@@ -10,6 +10,10 @@ function save(k,v){try{localStorage.setItem(prefix+k,JSON.stringify(v))}catch{if
 let s=fresh(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,stick={x:0,z:0},binding='',runLock=false
 let opts=Object.assign({mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,sens:1,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record=get('best',{wins:0,max:0})
 let active='A',speed=0,last=0,acc=0,backStack=[],danger={near:99,alert:0},prompt='',action=null,talk=0,captionTime=0,caption='',flash=0,hint=0,checkpointCountdown=0,footTime=0,nextMoan=0,wrong='',lastSave=0
+const archive=Object.fromEntries(ids.map(k=>{
+ const img=new Image();img.src=window.files?.[k]||'assets/'+k+'.webp'
+ return [k,img]
+}))
 const layer=$('layer'),hud=$('hud'),photo=$('photo'),viewEl=$('world'),snap=()=>JSON.parse(JSON.stringify(s)),gtime=()=>s.tick/30
 const key=c=>held[c]||0
 function text(k,v){if($(k).textContent!==v)$(k).textContent=v}
@@ -35,8 +39,13 @@ function photoSet(show){
  if(!show)return
  captionTime=0
  let k=s.area.length===1?s.area:goal(s)
+ const frame=archive[k]
+ if(frame.complete&&!frame.naturalWidth)frame.src=window.files?.[k]||'assets/'+k+'.webp'
  if(!s.history.includes(k))s.history.push(k)
- photo.innerHTML='<img alt="'+sites[k][4]+' 기록" src="'+(window.files?.[k]||'assets/'+k+'.webp')+'"><p>'+sites[k][4]+'　·　'+(s.seen.includes(k)?sites[k][5]:'기록 사진')+'</p>'+button('photo','접기')+button('zoom','확대')
+ photo.innerHTML='<p>'+sites[k][4]+'　·　'+(s.seen.includes(k)?sites[k][5]:'기록 사진')+'</p>'+button('photo','접기')+button('zoom','확대')
+ frame.alt=sites[k][4]+' 기록'
+ frame.onerror=()=>{frame.alt='사진을 불러오지 못했습니다. 다시 열어 주세요.'}
+ photo.prepend(frame)
  audio.note(0,.24,.13,0,2700)
 }
 function menuOpen(mode,html){
@@ -84,6 +93,7 @@ function canUse(k){
 }
 function interact(){
  if(!walking())return
+ if(ui.zoom){cmd('zoom');return}
  let k=s.area.length===1?s.area:null
  if(k&&canUse(k)){
   active=k
@@ -177,7 +187,7 @@ function cmd(c){
  if(c==='retry'&&safe)start({current:safe,safe})
  if(c==='home')home()
  if(c==='pause')pause()
- if(c==='resume'||c==='close'||c==='skip'){menuOpen('play');if(c==='skip'){say('지도에서 다음 목적지를 정하세요.',3);align()}}
+ if(c==='resume'||c==='close'||c==='skip'){menuOpen('play');if(c==='skip'){say(s.team.length>=2?'등대로 가거나 지도를 열어 남은 사람을 찾으세요.':'지도에서 다음 목적지를 정하세요.',3);align()}}
  if(c==='back')back()
  if(['help','credits','settings','rebind'].includes(c)){
   backStack.push(ui.mode);menuOpen(c,c==='help'?help(opts):c==='settings'?settingsPanel(opts):c==='credits'?creditPanel(record):bindings(opts))
@@ -391,6 +401,11 @@ addEventListener('keydown',e=>{
  let c=remapped(e.code);if(!c||e.repeat)return
  if(c==='KeyP'){if(ui.mode==='pause')cmd('resume');else if(timed())pause();return}
  if(c==='KeyM'&&(walking()||ui.mode==='map')){cmd('map');return}
+ if(['inspect','choose','pass','pause','help','settings','home','end','ask'].includes(ui.mode)&&['ArrowUp','ArrowDown'].includes(c)&&e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'){
+  let buttons=[...layer.querySelectorAll('button:not(:disabled)')],i=buttons.indexOf(document.activeElement)
+  buttons[(i<0?0:(i+(c==='ArrowDown'?1:-1)+buttons.length)%buttons.length)]?.focus()
+  e.preventDefault();return
+ }
  if(ui.mode==='inspect'&&/^Digit[123]$/.test(c)){cmd('guess:'+(Number(c.slice(-1))-1));return}
  if(ui.mode==='act'&&['KeyA','KeyW','KeyS','KeyD'].includes(c)){cmd('cancelAct');return}
  if(!walking())return
@@ -424,7 +439,7 @@ joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))stickInput(e)}
 joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=()=>{stick={x:0,z:0};joy.firstElementChild.style.transform=''}
 addEventListener('wheel',e=>{if(walking()&&ui.photo&&((e.deltaY<0)!==ui.zoom))cmd('zoom')})
 function loop(now){
- let dt=last?Math.min(1,(now-last)/1e3):.016;last=now
+ let dt=last?Math.min(.5,(now-last)/1e3):.016;last=now
  if(document.hidden){requestAnimationFrame(loop);return}
  if(timed()){acc+=dt;while(acc>=1/30){tick();acc-=1/30}}
  else acc=0

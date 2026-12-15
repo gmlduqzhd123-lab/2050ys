@@ -189,7 +189,8 @@ function palace(g){
  let p=group(g,0,0,-8.83)
  box(p,grey,0,.27,0,24.25,.54,9.6,0,2)
  for(let d of [-1,1])for(let i=-2;i<=2;i++){
- cyl(p,0x742b23,i*4,2.7,d*4.23,.26,.344,4.38)
+ let column=cyl(p,0x742b23,i*4,2.7,d*4.23,.26,.344,4.38)
+ if(i===0&&d===1){column.userData.keep=true;column.receiveShadow=true;column.castShadow=false}
  cyl(p,grey,i*4,.38,d*4.23,.45,.48,.76)
  for(let j=0;j<4;j++)box(p,j%2?0x346157:0x8b4228,i*4,4.5+j*.184,d*4.23,.87+j*.58,.18,1+j*.34)
  }
@@ -335,7 +336,13 @@ function pad(g,k){
  }
 }
 export function world(scene){
- let chunks=[],gates=[]
+ let chunks=[],gates=[],ripple=group(scene,106,.039,1.45)
+ let strips=[]
+ for(let i=0;i<26;i++){
+  let piece=box(ripple,'lit:9bd7e2',0,0,i*.088,.38+.25*Math.cos(i),.004,.021)
+  strips.push(piece)
+ }
+ 
  function chunk(x,y,z,r,create){
  let g=group(scene,x,y,z);create(g)
  batch(g);prune(g);chunks.push({g,r})
@@ -379,6 +386,8 @@ export function world(scene){
  }
  batch(land)
  return (s,cam,high)=>{
+ ripple.visible=Math.hypot(cam.position.x-106,cam.position.z)<50
+ if(ripple.visible)strips.forEach((m,i)=>{m.position.x=.109*Math.sin(i*1.3+s.tick*.054);m.scale.x=.55+.43*Math.cos(i*1.31+s.tick*.119)})
  for(let gate of gates)gate.visible=!pierOpen(s.tick/30)&&s.area!=='DF'
  for(let {g,r,c=g.position} of chunks){
  let distance=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)

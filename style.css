@@ -84,12 +84,12 @@ a{text-underline-offset:4px}
 #tools button:hover,#cue button:hover{background:#213539}
 #touch{display:none}
 #photo{position:absolute;right:7%;top:28%;width:min(37vw,54vh,467px);z-index:3;transform:rotate(3deg);padding:10px;background:#e6ddc8;color:#292b25;box-shadow:0 20px 52px #0008}
-#photo img{width:100%;max-height:37vh;object-fit:contain;display:block;background:#262623}
+#photo img{width:100%;aspect-ratio:1.56;max-height:37vh;object-fit:contain;display:block;background:#262623}
 #photo p{margin:6px 1px 0;font-size:14px;font-weight:700}
 #photo button{position:absolute;right:12px;top:12px;background:#091113ac;color:white;min-height:36px;padding:5px 12px}
 #photo button+button{right:auto;left:12px}
 #photo.expanded{top:50%;right:50%;width:min(86vw,94vh);transform:translate(50%,-50%)}
-#photo.expanded img{max-height:65vh}
+#photo.expanded img{max-height:65vh;aspect-ratio:auto}
 #layer.talk,#layer.act,#layer.end{background:linear-gradient(#050b10ba,transparent 28%,transparent 43%,#050c10e6);backdrop-filter:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
 .talk #line,.act #line{padding:16px 24px;text-align:center;margin-bottom:6vh;background:#071215c4;max-width:740px}
 #line b{color:var(--accent);font-size:14px}
