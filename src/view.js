@@ -1,3 +1,5 @@
+import {actionPlace,population,walker,actionMotion} from './exposure.js'
+import {behaviour} from './acting.js'
 import {procession} from './procession.js'
 import {escort,grade,motionLead} from './performance.js'
 import {contactEffects} from './contact.js'
@@ -18,6 +20,12 @@ export async function init(canvas,high,onLoad){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(52,1,.045,570),sky=skySea(scene,high),chunks=world(scene)
  const effects=contactEffects(scene),crowd=procession(scene)
  const present=makeLens(renderer,high,scene,cam)
+ const flashLamp=new T.PointLight(0xbce5fd,0,11,1.8)
+ scene.add(flashLamp)
+ const prints=Array.from({length:6},()=>{
+  let p=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x171e25,transparent:true,opacity:0,depthWrite:false}))
+  scene.add(p);p.visible=false;return p
+ })
  const hero=actor('hero',high),friends={},foes=[]
  scene.add(hero.rig)
  for(let k of 'BDE'){let a=actor(k,high);friends[k]=a;scene.add(a.rig)}
@@ -62,7 +70,7 @@ export async function init(canvas,high,onLoad){
  }
  let dam=(a,b,c=8)=>T.MathUtils.damp(a,b,c,dt)
  low=dam(low,s.crouch?1:0,13);run=dam(run,clamp((speed-2.3)/2,0,1));
- let hands=ui.photo||ui.mode==='act'||talk?1:s.recorder&&s.tick-s.recorder.at<17?.83:0
+ let hands=s.exposure||ui.photo||ui.mode==='act'||talk?1:s.recorder&&s.tick-s.recorder.at<17?.83:0
  let posX=s.room?517+s.room.x:s.x,posZ=s.room?-95+s.room.z:s.z,jump=(s.hop||0)/19,lift=Math.sin(pi*jump),arc=((s.vaultHeight||1.4)-.36)*lift
  posX+=(s.vaultX||0)*jump;posZ+=(s.vaultZ||0)*jump
  if(owner!==s){owner=s;anglePrev=s.facing;twist=0;exertion=0;lastX=posX;lastZ=posZ;travel=accTravel=0;step=0}
@@ -76,14 +84,14 @@ export async function init(canvas,high,onLoad){
   anglePrev=motionLead(anglePrev,s.facing,dt)
   exertion=dam(exertion,Math.max(1-s.energy/100,run*.62),2.8)
  }
- hero.photo(!title&&ui.photo&&ui.print?.complete?ui.print:null)
+ hero.photo(!title&&talk?ui.print||null:!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
  hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=-anglePrev
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{grade:grade(s),twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{grade:grade(s),camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
  let h=(s.room?0:s.y)+1.58-.34*low+arc*(ui.reduced?.18:.62)
  const yaw=s.yaw,pitch=s.pitch
  let a=Math.sin(yaw),c=Math.cos(yaw)
- inspection=dam(inspection,ui.photo?1:ui.mode==='act'?.68:0,7)
+ inspection=dam(inspection,s.exposure?.68:ui.photo?1:ui.mode==='act'?.68:0,7)
  dangerZoom=dam(dangerZoom,ui.alert&&!ui.reduced&&!s.room?1:0,3.4)
  let dest=1.88+run*.38-low*.23-inspection*.42+dangerZoom*.26,side=Math.min(.57,cam.aspect*.3*dest)
  let first=new V(posX,h,posZ),right=new V(c,0,a),forward=new V(a*Math.cos(pitch),Math.sin(pitch),-c*Math.cos(pitch))
@@ -145,30 +153,46 @@ export async function init(canvas,high,onLoad){
  }}
  if(!talk&&dist(a.rig.position,cam.position)<.77)a.rig.visible=false
  if(talk&&k!==anchor)a.rig.visible=false
- a.pose(t,(a.phase||0)+index,distNow>.18&&!talk?Math.max(speed,1):0,low,talk?Math.sin(t*2.4)*.15:back?.12*Math.sin(t+index):.29*Math.sin(t*.87+index),talk?.46+.22*Math.sin(t*4):0,0,{grade:grade(s)})
+ a.pose(t,(a.phase||0)+index,distNow>.18&&!talk?Math.max(speed,1):0,low,talk?Math.sin(t*2.4)*.15:back?.12*Math.sin(t+index):.29*Math.sin(t*.87+index),talk?.46+.22*Math.sin(t*4):0,0,{grade:grade(s),exchange:talk?.73:0})
  }}
  crowd([],t)
+ for(const mark of prints)mark.visible=false
  for(let o of foes)o.rig.visible=false
  if(title){
  for(let i of [0,1]){
  let o=foes[i],stride=t*(i?1.06:1.27)+i
- o.rig.visible=true;o.lod(8,high);o.rig.scale.set(i?.917:1,i?.955:1,1)
+ o.rig.visible=true;o.lod(8,high);o.rig.rotation.set(0,0,0);o.rig.scale.set(i?.917:1,i?.955:1,1)
  o.rig.position.set(29.33+i*4.79+.48*Math.cos(stride)-.36*Math.sin(stride),.014,-.58+i*1.87+.12*Math.sin(.59*t+i))
  o.rig.rotation.y=pi/2+.19*Math.sin(.6*t+i);o.pose(t,-.28+stride,.19+.14*Math.cos(stride),0,.16*Math.sin(t*.9+i),.18)
  }
- }else if(!talk&&!s.room&&!(ending&&s.finish==='escape')){
- let visible=s.enemies.filter(e=>dist(e,s)<(high?68:46)).sort((a,b)=>dist(a,s)-dist(b,s)).filter((e,i)=>i<(high?30:12)||dist(s,e)<13)
- let nearby=visible.filter((e,i)=>i<(high?5:3)||dist(e,s)<(high?12:8))
+ }else if(!talk&&(!s.room||s.room.field)&&!(ending&&s.finish==='escape')){
+ let viewer=walker(s)
+ let visible=population(s).concat((s.faint||[]).filter(e=>e.place===actionPlace(s))).filter(e=>dist(e,viewer)<(high?68:46)).sort((a,b)=>dist(a,viewer)-dist(b,viewer)).filter((e,i)=>i<(high?30:12)||dist(viewer,e)<13)
+ let nearby=visible.filter((e,i)=>i<(high?5:3)||dist(e,viewer)<(high?12:8)||e.fell!==undefined)
  crowd(visible.filter(e=>!nearby.includes(e)),t)
  for(let e of nearby){
- let kind=Number.isInteger(e.kind)&&e.kind>=0&&e.kind<6?e.kind:0,scale=[1,.958,1.066,.982,1.03,.937][kind]
+ let kind=Number.isInteger(e.kind)&&e.kind>=0&&e.kind<8?e.kind:0,scale=[1,.958,1.066,.982,1.03,.937,1.086,1.031][kind]
  let o=foes.find(a=>a.owner===e&&a.style===kind)||foes.find(a=>!a.rig.visible&&a.style===kind&&!nearby.includes(a.owner))||spawn(kind)
  o.owner=e;o.rig.visible=true
- o.lod(dist(s,e),high);o.rig.scale.set([1,.87,1.14,.98,.94,.96][kind],scale,scale)
+ o.lod(dist(viewer,e),high);o.rig.scale.set([1,.87,1.14,.98,.94,.96,1.24,.89][kind],scale,scale)
  let waking=e.riseAt!==undefined?1-T.MathUtils.smoothstep(s.tick-e.riseAt,0,23):!e.awake?1:0
- o.rig.position.set(e.x,e.y+.013-(kind===3?waking*.81:0),e.z);o.rig.rotation.y=-e.face
- let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?Math.min(1,.39+e.reach*3):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(s.x-e.x,s.z-e.z)):0
- o.pose(t+e.id.charCodeAt(1)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{grade:e.area?grade({...e,facing:e.face}):0})
+ let drop=e.fell===undefined?0:T.MathUtils.smoothstep(s.tick-e.fell,0,[24,18,22,31,27,20,34,19][kind])
+ if(drop>.24)o.shade.visible=false
+ if(drop>.24){
+  const mark=prints.find(p=>!p.visible)
+  if(mark){
+   mark.visible=true
+   mark.rotation.set(-pi*.5,-e.face,0,'YXZ')
+   mark.scale.set(.358,1.09,.29)
+   mark.material.opacity=.32*drop*(1-T.MathUtils.smoothstep(s.tick-e.fell,80,116))
+   mark.position.set(e.x+.81*Math.sin(e.face)+(s.room?517:0),e.y+.043,e.z-.81*Math.cos(e.face)-(s.room?95:0))
+  }
+ }
+ let sink=e.fell===undefined?0:T.MathUtils.smoothstep(s.tick-e.fell,88,116)*.85
+ o.rig.position.set(e.x+(s.room?517:0),e.y+.013-(kind===3?waking*.81:0)+.21*drop-sink,e.z-(s.room?95:0))
+ o.rig.rotation.set(-1.52*drop,-e.face+drop*.12*(kind%3-1),drop*(kind%2?-.16:.09),'YXZ')
+ let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?Math.min(1,.39+e.reach*3):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
+ o.pose(t+(e.id||'AD').charCodeAt(1)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{action:behaviour(e,s.tick),drop,seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  }
  }
  cam.fov=fov+(cam.aspect<1?12:0)
@@ -188,6 +212,12 @@ export async function init(canvas,high,onLoad){
  rim.intensity=4.6+night*1.17
  lantern.intensity*=lightCycle.power.value
  spot.intensity=s.room?21:32+night*15
+ flashLamp.intensity=0
+ if(!title&&!ui.reduced&&s.tick-s.printAt<5){
+  spot.visible=true;spot.intensity=100*(1-(s.tick-s.printAt)/5)
+  flashLamp.position.copy(hero.rig.position).addScaledVector(forward,.76);flashLamp.position.y+=1.45
+  flashLamp.intensity=42*(1-(s.tick-s.printAt)/5)
+ }
  let walk=posX>19&&posX<88&&Math.abs(posZ)<7&&!s.room
  let lightX=28+20*clamp(Math.round((posX-28)/20),0,2)
  spill.position.set(lightX,4.68,-5.29)

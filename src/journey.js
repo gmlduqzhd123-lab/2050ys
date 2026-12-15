@@ -1,8 +1,11 @@
+import {equipment,goods,skills,activeBuff,maxLife} from './satchel.js'
+import {dodgeActive} from './exposure.js'
 import {onboard} from './story.js'
 // Simulation values are integral 30 Hz ticks. Timed chapters share the 20:50 departure.
-import {sites,ids,targets,roads,center,dist,clamp,pierOpen,clock,routeTo,angle,delta,fresh,approach,surface,entryPoint,blocked} from './rules.js'
+import {sites,ids,targets,roads,center,dist,clamp,clock,routeTo,angle,delta,fresh,approach,surface,entryPoint,blocked} from './rules.js'
 export const modes={
  story:['이야기',0,'시간 제한 없이 단서를 찾습니다. 위협이 느려지고 자동 회복합니다.'],
+ saga:['항구 원정',2400,'40분간 여섯 외곽 구역에서 신호를 되찾고 세 동료와 승선하세요.'],
  normal:['생존',600,'세 사람 중 둘 이상과 등대에 도착하세요.'],
  hard:['악몽',420,'더 빠른 감염자와 부족한 보급품. 생존자의 위치가 바뀝니다.'],
  last:['마지막 밤',300,'폭우와 통제 구간을 지나세요. 90초 뒤 밀물이 들면 무리가 늘어납니다.'],
@@ -13,7 +16,7 @@ export const verses=['다리의 불빛이 모두 꺼진 날에도 아버지는 �
 export const names={B:'해진',D:'은호',E:'소라'}
 export const memories={A:'등불을 들던 사람은 해가 지기 전에 돌아오겠다고 했다.',B:'기둥 아래서 발견한 사진 뒷면에 내일 날짜가 적혀 있다.',C:'날개를 뒤집자 아무도 쓰지 않던 샛길의 이름이 드러났다.',D:'꺼져 있던 스피커에서 내 발소리가 한 박자 늦게 흘러나왔다.',E:'등대가 창에 비친 순간, 승선 명단의 빈칸에 이름이 나타났다.',F:'모두의 발자국이 끊긴 자리에서 작은 배가 기다리고 있었다.'}
 export const finales={B:'해진이 젖은 사진을 폈다. 사진 안에는 이제 우리도 보인다.',D:'은호가 테이프를 되감았다. 한 박자 늦던 발소리가 멎었다.',E:'소라가 승선부를 덮었다. 첫 장에서 사라졌던 내 이름이 돌아왔다.'}
-export const enemyNames=['배회자','질주자','메아리 감염자','침수 감염자','정지 감염자','군집 감염자']
+export const enemyNames=['배회자','질주자','메아리 감염자','침수 감염자','정지 감염자','군집 감염자','중증 감염자','변이 감염자']
 export const homeOf=(s,k)=>s.cast?.[k]||k
 export const who=(s,k)=>names[homeOf(s,k)]
 export const unlimited=s=>s.mode==='story'||s.mode==='free'
@@ -26,7 +29,7 @@ export const findBox=k=>({...center(k),x:sites[k][0]-7,z:sites[k][1]+8})
 export const doorAt=entryPoint
 export const journalSpot=i=>{let k='ADBECFDCB'[i];return {...center(k),k,x:sites[k][0]+(i>5?-10:5),z:sites[k][1]+(i>5?1:10)}}
 export function setup(mode='normal',seed=0,chapter='A',weather='auto'){
- const s=fresh(),hard=['last','hard'].includes(mode)
+ const s=equipment(fresh()),hard=['last','hard'].includes(mode)
  const duration=modes[mode][1],start=duration?18000-duration*30:0
  let shuffle=hard?['DEB','EBD'][seed%2]:'BDE'
  Object.assign(s,{mode,seed,chapter,begin:start,tick:start,team:[],hp:100,energy:100,charge:hard?45:100,kits:hard?0:1,cells:hard?0:1,
@@ -45,6 +48,7 @@ export function setup(mode='normal',seed=0,chapter='A',weather='auto'){
  if(e.kind===5)for(let n of [-1,1]){let r=roads[i];s.enemies.push({...e,...r.point(r.L*.53+n*3.5,n*1.3),dir:e.dir,pack:n})}
  if(i===8)break
  }
+ if(hard||mode==='saga')for(const [i,kind] of [[1,6],[3,7]])s.enemies.push({...s.enemies[i],...roads[i].point(roads[i].L*.4,-2.2),kind})
  if(hard)for(let i of [0,2,8])s.enemies.push({...s.enemies[i],...roads[i].point(roads[i].L*.68,-1),kind:1})
  }
  onboard(s)
@@ -58,24 +62,25 @@ export function restore(old){
   const door=entryPoint(base.area)
   if(dist(door,base)<4)Object.assign(base,door,{z:door.z+.94})
  }
+ base.exposure=null
  onboard(base)
  return base
 }
 export function routeInfo(s,dest){
  let path=routeTo(s,dest),d=0,p=s
  for(let id of path){let q=id===dest?targets[id]:center(id);d+=dist(p,q);p=q}
- return {path,d,eta:Math.ceil(d/2.25),safe:remaining(s)>=d/2.25+(dest==='F'?8:0)}
+ return {path,d,eta:Math.ceil(d/2.25),safe:remaining(s)>=d/2.25+(dest==='F'?(s.gear?.includes('ticket')?6:8):0)}
 }
 // Optimistic travel floor prevents replacing a viable checkpoint with a doomed one.
 export function viable(s){
  if(!s?.started||s.finish||s.contact||s.hp<=0)return false
  if(unlimited(s))return true
- const want=Math.max(0,2-s.team.length)
+ const want=Math.max(0,(s.mode==='saga'?3:2)-s.team.length)
  function cost(p,ks,n){
  if(!n)return Math.max(0,dist(p,targets.F)-2.25)/4.3+8
  return Math.min(...ks.map(k=>Math.max(0,dist(p,targets[k])-2.25)/4.3+8+cost(targets[k],ks.filter(x=>x!==k),n-1)))
  }
- return remaining(s)>=cost(s,[...'BDE'].filter(k=>!s.team.includes(k)),want)+3
+ return remaining(s)>=(s.mode==='saga'?(6-s.stamps.length)*13:0)+cost(s,[...'BDE'].filter(k=>!s.team.includes(k)),want)+3
 }
 export function rotate(s,list){
  if(!viable(s))return list
@@ -83,8 +88,16 @@ export function rotate(s,list){
  return [copy,...list.filter(x=>x.area!==s.area&&viable(x))].slice(0,3)
 }
 export function hydrate(v){
- if(!v||v.version!==3||!Number.isInteger(v.tick)||v.tick<0||(!unlimited(v)&&v.tick>=18000)||v.finish||v.contact)return null
+ if(!v||v.version!==3||!Number.isInteger(v.tick)||v.tick<(v.mode==='saga'?-54000:0)||(!unlimited(v)&&v.tick>=18000)||v.finish||v.contact)return null
  if(!Array.isArray(v.enemies)||!Array.isArray(v.team)||!Array.isArray(v.history)||!Array.isArray(v.echoes)||!Array.isArray(v.seen)||!Array.isArray(v.trail)||!Array.isArray(v.spoken)||!Array.isArray(v.doors)||v.team.some(x=>!names[x])||v.enemies.some(e=>!roads.some(r=>r.id===e?.id))||!surface(v.x,v.z)||v.mode&&!modes[v.mode])return null
+ // v3 did not carry an inventory or annex ids. Reject invalid new fields before opening the bag.
+ for(const k of ['gear','folio','discovered'])if(v[k]!==undefined&&(!Array.isArray(v[k])||v[k].some(id=>!Object.hasOwn(goods,id))))return null
+ for(const [k,dict] of [['bag',goods],['skills',skills]])if(v[k]!==undefined&&(!v[k]||typeof v[k]!=='object'||Object.entries(v[k]).some(([key,n])=>!Object.hasOwn(dict,key)||!Number.isSafeInteger(n)||n<1)))return null
+ if(v.quick&&!Object.hasOwn(goods,v.quick))return null
+ if(v.room?.field&&!/^[GHJPLK]$/.test(v.room.field))return null
+ if(v.room?.unit&&!/^([A-F][012]?|M|[GHJPLK][12])$/.test(v.room.unit))return null
+ if(v.room?.unit?.length>1&&!v.room?.parent)return null
+ if(v.job&&!/^[GHJPLK]$/.test(v.job))return null
  return restore(v)
 }
 export function survival(s,pace,emit){
@@ -93,17 +106,19 @@ export function survival(s,pace,emit){
  if(s.noise>0)s.noise--
  if(s.mode==='free'){s.charge=s.energy=s.hp=100;return}
  if(s.lamp){
- s.charge=Math.max(0,s.charge-1/42)
+ s.charge=Math.max(0,s.charge-1/(s.gear?.includes('bulb')?84:42))
  if(!s.charge){s.lamp=false;emit('empty')}
  }
- if(pace>3){s.energy=Math.max(0,s.energy-(s.mode==='last'?.184:.115));if(s.energy<.2)s.tired=true}
- else{s.energy=clamp(s.energy+.19,0,100);if(s.energy>24)s.tired=false}
- if(s.mode==='story'&&!s.hurt)s.hp=Math.min(100,s.hp+.1)
+ if(pace>3&&!activeBuff(s,'stamina')){s.energy=Math.max(0,s.energy-(s.mode==='last'?.184:.115)*(s.area==='C'&&s.y>9?1.36:1)*(s.skills?.stamina?.76:1)*(s.gear?.includes('coat')&&['rain','storm'].includes(s.weather)?.72:1));if(s.energy<.2)s.tired=true}
+ else{s.energy=clamp(s.energy+(s.gear?.includes('heron')?.28:.19),0,100);if(s.energy>24)s.tired=false}
+ if(s.mode==='story'&&!s.hurt)s.hp=Math.min(maxLife(s),s.hp+.1)
  if(s.mode!=='free'&&s.tick-s.begin>=s.eventAt&&!s.events.length){s.events.push(s.eventId);s.eventUntil=s.tick+540;emit('event',s.eventId)}
 }
 export function damage(s,emit){
  if(!s.contact||s.mode==='free')return
+ if(dodgeActive(s)){s.contact=0;return}
  if(!s.hurt){s.hp=Math.max(0,s.hp-(s.mode==='last'?65:s.mode==='hard'?53:36));s.hurt=105;emit('hurt')}
+ if(!s.hp&&s.gear?.includes('charm')&&!s.revived){s.revived=true;s.hp=30;emit('revived')}
  if(s.hp>0){s.contact=0;for(let e of s.enemies)e.reach=0}
 }
 export const clueAngles={A:'등불 아래 물웅덩이',B:'가운데 기둥의 발치',C:'거꾸로 된 날개',D:'물결 위의 흰 빛',E:'창에 들어온 붉은 형상',F:'난간 끝의 승선대'}

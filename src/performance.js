@@ -48,7 +48,14 @@ export function photoObject(parent){
  const g=new T.PlaneGeometry(.134,.08)
  let im=mesh(plate,g,new T.MeshBasicMaterial({side:T.DoubleSide}),0,.004,.003)
  plate.visible=false
- return img=>{
+ const camera=group(parent,.005,-.074,-.052)
+ box(camera,0x272b2d,0,0,0,.137,.082,.057)
+ box(camera,0x767873,0,.036,0,.138,.01,.061)
+ cyl(camera,0x1c2122,-.024,0,-.061,.034,.032,.071,16).rotation.x=pi/2
+ cyl(camera,0x234a56,-.024,0,-.098,.026,.026,.006,16).rotation.x=pi/2
+ camera.rotation.x=-.63;camera.visible=false
+ return (img,aim)=>{
+  camera.visible=!!aim
   plate.visible=!!img
   if(!img)return
   plate.rotation.set(-.77,-.22,.13)

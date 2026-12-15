@@ -46,9 +46,18 @@ export function success(){
 export function danger(pan=0){note(118,1.16,.21,0,52,pan);note(0,.67,.46,.16,880,pan);note(71,.91,.18,.32,39,pan)}
 
 
+let musicAt=0,measure=0
 export function ambience(s,near,speed,left,audible=[]){
  if(!ctx||opts.mute)return
  let t=ctx.currentTime
+ if(t>musicAt){
+  const rush=near<7||s.pressure>55,inside=s.room?.trip<0,beat=rush?.372:inside?1.36:.94
+  const tone=(s.area==='C'||s.area==='B'?110:98)*2**([0,7,12,15,10,7,3,2][measure%8]/12)
+  if(rush||measure%2===0)note(tone*(rush?.5:1),beat*2.4,rush?.062:.027,0,tone*(rush?.495:.999),.32*Math.sin(measure))
+  if(rush){note(84,.23,.111,0,35);note(0,.13,.038,beat*.48,467,Math.cos(measure))}
+  if(!rush&&measure%4===0)note(tone*2.003,beat*2.65,.016,beat*.5,tone*2,-.53)
+  musicAt=t+beat;measure++
+ }
  if(s.tick%10===0){
   const indoor=s.room?.trip<0,coast=/[ADF]/.test(s.area)
   send.gain.setTargetAtTime(indoor?.27:.048,t,.15)

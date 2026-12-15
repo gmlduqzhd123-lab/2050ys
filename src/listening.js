@@ -48,6 +48,7 @@ export function sensors(s,list,eyeClear){
  if(s.room||s.mode==='free'||!s.started)return []
  let audible=[]
  for(let e of list){
+ if(e.stun>s.tick||e.life===0)continue
  if(!e.awake&&(e.kind===3||e.kind===4))continue
  let d=metres(s,e)
  if(d>16)continue

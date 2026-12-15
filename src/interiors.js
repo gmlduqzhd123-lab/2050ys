@@ -1,5 +1,5 @@
 import {group,box,ball,cyl,beam,label,shadow,flare,rand,pi} from './art.js'
-import {venues,furnishings} from './story.js'
+import {interiors as venues,layouts as furnishings} from './city.js'
 const wood='wood:a27552',dark='wood:514338',steel='metal:676e6b',white=0xebe5cf,lit='lit:ffda91'
 const goods=[0xb5995e,0x435744,0x98352e,0x244d58,0xb9b29e,0xd38639]
 function bottles(g,y,z,n=13){

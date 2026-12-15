@@ -1,3 +1,4 @@
+import {passageOpen} from './rules.js'
 import {steps,harbourEdge,hills,shopName,promenadeLife} from './port.js'
 import {soleL,soleR} from './contact.js'
 import {fishBoats,lighthouseBeam} from './harbor.js'
@@ -9,7 +10,7 @@ import {packScenery,farModel} from './batching.js'
 import {findBox,doorAt,journalSpot,safeField,unlimited} from './journey.js'
 import {outpost,makeAnnex} from './district.js'
 import {T,V,pi,mat,mesh,box,group,ball,cyl,beam,flare,shadow,label,batch,prune,rand,jitter,canvas,textures} from './art.js'
-import {center,sites,roads,ids,targets,obstructions,clamp,pierOpen} from './rules.js'
+import {center,sites,roads,ids,targets,obstructions,clamp} from './rules.js'
 const iron='rust:6c706a',red='rust:d73420',grey='rock:b4b4ae',wood='wood:937152',warm='lit:ffdda0',steel=0x434a49
 const frontNames=['바다  슈퍼','동백식당','돌산 민박','파도 세탁','남해 수산','서울 약국','종포 건어물','여수사진관','여객선 매표소','갓김치','구항 상회']
 let wetMaterials={}
@@ -520,7 +521,7 @@ export function world(scene){
  if(far.children[0])far.children[0].material.color.setRGB(1-.946*lightCycle.dusk.value,1-.906*lightCycle.dusk.value,1-.824*lightCycle.dusk.value)
  }
  land.visible=!s.room&&cam.position.z< -34
- let dark=s.eventUntil>s.tick&&s.eventId===0
+ let dark=!s.grid&&s.eventUntil>s.tick&&s.eventId===0
  for(let [o,p,w] of dots){
  o.visible=!dark&&p.distanceToSquared(cam.position)<(high?1600:650)
  if(o.visible)o.scale.setScalar(w*(1-.17*lightCycle.dusk.value)*(.91+Math.sin(p.x+t*1.5)*.07+(Math.cos(t*3+p.z)>.987?-.41:0)))
@@ -528,7 +529,7 @@ export function world(scene){
 
  ripple.visible=Math.hypot(cam.position.x-106,cam.position.z)<50
  if(ripple.visible)strips.forEach((m,i)=>{m.position.x=.109*Math.sin(i*1.3+s.tick*.054);m.scale.x=.55+.43*Math.cos(i*1.31+s.tick*.119)})
- for(let gate of gates)gate.visible=!unlimited(s)&&!pierOpen(s.tick/30)&&s.area!=='DF'
+ for(let gate of gates)gate.visible=!unlimited(s)&&!passageOpen(s)&&s.area!=='DF'
  for(let {g,r,c=g.position,far} of chunks){
  let distance=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)
  g.visible=!s.room&&distance<(talk?11:high?47:22)+r;far.visible=!s.room&&!g.visible&&distance<(talk?45:high?143:99)+r

@@ -6,7 +6,7 @@ export function evening(state,title=false,override='auto'){
  if(title)return .23
  if(override==='night')return 1
  if(override==='sunset')return 0
- const f=unit((state.tick-900)/15600)
+ const f=unit(state.mode==='saga'?(state.tick-state.begin)/68000:(state.tick-900)/15600)
  return Math.max(f*f*(3-2*f),unit(state.afterglow||0))
 }
 export function lightState(s,t,title,override){

@@ -49,7 +49,7 @@ export const furnishings={
  E:[['model',-2.96,-2.62],['tower',2.88,-3.27],['seat',-3.12,1.61]],
  F:[['desk',-3,-2.84],['desk',2.88,-3.27],['stock',-3.3,1.3]]
 }
-export function canWalkIn(u,x,z){
+export function canWalkIn(u,x,z,layout=furnishings){
  if(Math.abs(x)<1.46&&Math.abs(z)<.82)return false
- return !furnishings[u].some(([type,a,b])=>Math.abs(x-a)<1.51&&Math.abs(z-b)<(type==='bed'?1.42:type==='dine'||type==='seat'?1.17:.91))
+ return !layout[u].some(([type,a,b])=>Math.abs(x-a)<1.51&&Math.abs(z-b)<(type==='bed'?1.42:type==='dine'||type==='seat'?1.17:.91))
 }

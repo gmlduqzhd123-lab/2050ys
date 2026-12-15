@@ -1,3 +1,4 @@
+import {outlying,roof,enrich} from './renewal.js'
 import {detailRoom,swingDoor,facade} from './interiors.js'
 import {station} from './port.js'
 import {pierMarket} from './harbor.js'
@@ -8,6 +9,7 @@ import {sites} from './rules.js'
 const pole=0x39464a,white='wall:dfdace',wood='wood:9d7555',light='lit:ffcc83',metal='rust:737877'
 const local=(p,k)=>[p.x-sites[k][0],0,p.z-sites[k][1]]
 export function outpost(g,k){
+ enrich(g,k)
  let a=group(g,...local(doorAt(k),k))
  // Shallow entrance in the plaza, preserving the existing pedestrian lanes.
  for(let d of [-1,1]){
@@ -61,6 +63,16 @@ function room(g,u){
  }
  }
  detailRoom(g,u)
+ if(u.length===1&&u!=='M'){
+  const gate=group(g,-4.48,0,0);gate.rotation.y=pi/2
+  box(gate,0x343b37,0,1.15,0,1.35,2.3,.086)
+  for(let j=0;j<3;j++)box(gate,metal,0,.073+j*.124,.58-j*.17,1.3,.143,.196)
+  label(gate,'계단  ↗  2층',0,1.87,.06,1.27,.392,'#1d5048')
+ }
+ if(u==='C0'){
+  for(let j=-2;j<=2;j++)box(g,j%2?'quay:ffffff':'dolsan:ffffff',j*.594,1.92,-2.97,.53,.348,.023).rotation.z=j*.104
+  beam(g,metal,[-2,2.13,-2.97],[2,2.13,-2.97],.011)
+ }
  for(let d of [-1,1])for(let z of [-1,1])box(g,metal,d*1.09,.42,z*.4,.093,.84,.093)
  box(g,wood,0,.86,0,2.45,.13,1.12,0,1.9)
  for(let i=0;i<18;i++)box(g,0xb1a788,(rand()-.5)*1.59,.932+i*.003,(rand()-.5)*.4,.392,.003,.25).rotation.y=rand()
@@ -121,16 +133,16 @@ export function makeAnnex(scene){
  for(let g of rooms.values())g.visible=false
  lamp.visible=!!r
  if(!r){active=null;return}
- let id=r.trip<0?r.unit||'A':r.trip
+ let id=r.field||(r.trip<0?r.unit||'A':r.trip),top=r.trip<0&&id?.endsWith('2')&&'ABCDEF'.includes(id[0])
  if(active!==r){active=r;enter=t}
  if(!rooms.has(id)){
- let g=group(scene,517,0,-95);if(r.trip<0)room(g,id);else island(g,id)
+ let g=group(scene,517,0,-95);if(top)roof(g,id);else if(r.trip<0)room(g,id);else{island(g,r.trip);if(r.field)outlying(g,r.field)}
  batch(g);packScenery(g);prune(g);rooms.set(id,g)
- if(r.trip<0)g.door=swingDoor(g)
+ if(r.trip<0&&!top)g.door=swingDoor(g)
  }
  const g=rooms.get(id);g.visible=true
  if(g.door)g.door.rotation.y=-1.12*(1-T.MathUtils.smoothstep(t-enter,0,.72))
- lamp.position.set(516.3,1.44,-94.7);lamp.intensity=r.trip<0?19:4
+ lamp.position.set(516.3,1.44,-94.7);lamp.color.set(id==='C0'?0xff4c32:0xffc888);lamp.intensity=r.trip<0&&!top?19:4
  lamp.position.y=r.trip<0?2.66:1.44
  }
 }

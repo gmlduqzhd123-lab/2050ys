@@ -78,10 +78,15 @@ export function makeSurfaces(t,high){
  #include <roughnessmap_fragment>
  if(tile==6.||tile==7.)roughnessFactor-=rain*.19;
  if(tile>=14.){
-  roughnessFactor=.59-.13*rain;
+  roughnessFactor=.67-.18*rain;
   vec2 pore=floor(vMapUv*512.);
   float grain=fract(sin(dot(pore,vec2(34.117,76.71)))*43576.1);
-  diffuseColor.rgb*=.92+.16*grain;
+  vec2 err=vMapUv*67.;
+  float micro=sin(err.x*4.+sin(err.y))*sin(err.y*6.+err.x);
+  roughnessFactor+=.065*micro;
+  diffuseColor.rgb*=.977+.046*grain+.012*micro;
+  diffuseColor.rgb+=vec3(.021,.009,.005)*pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),2.);
+
   diffuseColor.rgb+=vec3(.013,.003,.002)*smoothstep(.93,1.,grain);
  }`)
  // Re-dye the blue fabric and brown leather in linear light, preserving their grain.
@@ -95,6 +100,8 @@ export function makeSurfaces(t,high){
  if(tile==6.)dye=vec3(grain*2.63)*mix(.48,1.2,dirt);
  else dye=mix(vec3(grain),dye,.18)*6.8*mix(.61,1.4,dirt);
  float soak=rain*clamp(.35+.65*wear.r*3.1,0.,1.);
+ float salt=1.-smoothstep(.16,.93,anchor.y);
+ dye=mix(dye,dye*vec3(.53,.45,.39)+vec3(.12,.085,.046),salt*clamp(dirt*.67+rain*.23,0.,1.));
  dye*=.94+.06*seam;
  dye*=vec3(1.)-soak*vec3(.29,.24,.19);
  float thread=abs(fract(st.x*2.+.5)-.5);
@@ -116,12 +123,12 @@ export function makeSurfaces(t,high){
 }
 function addSign(g,map){
  if(!tiles.has(map)){
- const cell=next++,x=cell%6*336,y=Math.floor(cell/6)*64
- signs.image.getContext('2d').drawImage(map.image,x,y,336,64)
+ const cell=next++,x=cell%8*256,y=Math.floor(cell/8)*48
+ signs.image.getContext('2d').drawImage(map.image,x,y,256,48)
  tiles.set(map,[x,y]);signs.needsUpdate=true
  }
  let [x,y]=tiles.get(map),u=g.attributes.uv
- for(let i=0;i<u.count;i++)u.setXY(i,(x+2+u.getX(i)*332)/2048,1-(y+62-u.getY(i)*60)/2048)
+ for(let i=0;i<u.count;i++)u.setXY(i,(x+2+u.getX(i)*252)/2048,1-(y+46-u.getY(i)*44)/2048)
 }
 function coat(g,m){
  let id=m.isMeshBasicMaterial?-2:-1
@@ -140,6 +147,7 @@ export function packScenery(root){
  root.traverse(o=>{
  if(!o.isMesh||o.userData.keep)return
  let m=o.material,sign=m.map?.isCanvasTexture&&m.emissiveMap===m.map
+ if(sign&&!tiles.has(m.map)&&next>=336)return
  if(m.transparent||m.alphaTest||m.userData.wet||(!sign&&m.map&&!slots.some(k=>textures[k]===m.map)))return
  let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
  g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))

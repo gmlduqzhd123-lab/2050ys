@@ -16,9 +16,9 @@ export function hairstyle(root,name,infected,textures){
  let src=p.array.slice(),s=name==='bun'?1.09:name==='bob'?1.045:1
  hair.scale.set(s,s,s)
  let points=[]
- if(name==='braid')for(let j=0;j<p.count;j++){
+ if(name!=='short')for(let j=0;j<p.count;j++){
   let y=p.getY(j),z=p.getZ(j),w=T.MathUtils.smoothstep(.143-y,0,.29)
-  if(w>0&&z>.026)points.push([j,w])
+  if(w>0&&z>.026)points.push([j,w*(name==='bob'?.16:name==='bun'?.06:1)])
  }
  return (t,step,strength,turn)=>{
  if(!points.length)return
@@ -26,7 +26,7 @@ export function hairstyle(root,name,infected,textures){
  let ang=step-1.6*w,x=src[j*3],y=src[j*3+1],z=src[j*3+2]
  // Lay the plait over the folded hood and backpack, with a delay towards its tip.
  let flap=Math.sin(ang)*strength
- p.setXYZ(j,x+w*(.057*flap-.075+turn*.095+.008*Math.sin(t*2.2-w)),y+w*(.084+.035*flap*flap),z+w*(.221+.033*Math.sin(ang*2)*strength))
+ p.setXYZ(j,x+w*(.057*flap-(name==='braid'?.075:.005)+turn*.095+.008*Math.sin(t*2.2-w)),y+w*(.084+.035*flap*flap),z+w*((name==='braid'?.221:.015)+.033*Math.sin(ang*2)*strength))
  }
  p.needsUpdate=true
  }
@@ -69,7 +69,7 @@ export function eyelid(parent,infected,x,y,z){
 // Paint mottling, shadowed sockets and broken capillaries in the face UV space.
 // The colour follows the vertices across the articulated jaw and facial seams.
 export function complexion(geo,eye,infected,style){
- let p=geo.attributes.position,[ex,ey,ez]=eye,c=[],width=[1,.94,1.11,.97,.97,1][style]
+ let p=geo.attributes.position,[ex,ey,ez]=eye,c=[],width=[1,.94,1.11,.97,.97,1,1.23,.82][style]
  for(let j=0;j<p.count;j++){
  let x=p.getX(j),y=p.getY(j),z=p.getZ(j),u=Math.abs(x)
  let spot=(a,b,w,h)=>Math.exp(-(((u-a)/w)**2+((y-b)/h)**2))

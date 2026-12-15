@@ -22,6 +22,13 @@
 <div id="mark"></div><div id="caption" aria-live="polite"></div>
 <div id="threat"></div><div id="cue"></div>
 <div id="foot"><div id="vitals"><label>체력 <progress id="hp" max="100"></progress></label><label>기력 <progress id="energy" max="100"></progress></label><label>전지 <progress id="charge" max="100"></progress></label></div><div id="posture"></div><p id="keys"></p></div>
+<div id="focusTarget" hidden><b id="focusLabel"></b><progress max="1" value="0" id="shotProgress"></progress></div>
+<div id="combat" hidden>
+<button id="quickSlot" data-action="quickUse"><span id="quickUse"></span> <kbd id="hotV">V</kbd></button>
+<button id="dodge" data-action="dodge">회피 <kbd id="hotZ">Z</kbd></button>
+<button id="push" data-action="shove">밀기 <kbd id="hotR">R</kbd></button>
+<button id="develop">처치 <span id="filmCount"></span> <kbd id="hotX">X</kbd></button>
+</div>
 <div id="tools"><button id="recorder" data-action="recorder" aria-label="유인용 녹음기" hidden><span>유인음</span> <kbd>G</kbd></button><button id="bagBtn" data-action="bag">배낭 <kbd>I</kbd></button><button id="photoBtn" data-action="photo" aria-label="사진">사진 <kbd>Q</kbd></button><button id="mapBtn" data-action="map" aria-label="지도">지도 <kbd>M</kbd></button><button data-action="pause" aria-label="정지">Ⅱ</button></div>
 <div id="touch"><div id="stick"><i></i></div><button data-action="light">조명</button><button data-action="low">자세</button><button data-action="align">방향</button><button id="use" data-action="actNow">조사</button></div>
 </section>

@@ -1,3 +1,4 @@
+import {applyActing} from './acting.js'
 import {workwear,photoObject} from './performance.js'
 import {support,solveLeg,supportArm} from './gait.js'
 import {eyelid,hairstyle,hand,complexion} from './anatomy.js'
@@ -69,7 +70,7 @@ function backpack(root){
  batch(p);prune(p);return p
 }
 function face(p,infected,k,style=0){
- const cut=infected?['short','bob','short','bun','bob','short'][style]:({hero:'braid',B:'bob',D:'short',E:'bun'})[k]
+ const cut=infected?['short','bob','short','bun','bob','short','short','bun'][style]:({hero:'braid',B:'bob',D:'short',E:'bun'})[k]
  const sex=cut==='short'?'male':'female',skin=infected?0x736659:0xb17e68,hair=infected?0x302722:k==='E'?0x382219:0x1e1815
  const base=new T.BufferGeometry(),uv=new T.Float32BufferAttribute(heads.uv.map(v=>v/10000),2)
  let pos=new T.Float32BufferAttribute(heads[sex].map(v=>v/10000),3)
@@ -77,6 +78,15 @@ function face(p,infected,k,style=0){
  if(patterns[sex])base.copy(patterns[sex])
  const groupHead=group(p,0,-.016,-.021)
  complexion(base,heads[sex+'Eye'],infected,style)
+ // Age and face structure vary independently of the scalp and eye pivots.
+ const attrs=base.attributes.position
+ for(let i=0;i<attrs.count;i++){
+  let x=attrs.getX(i),y=attrs.getY(i),z=attrs.getZ(i),front=1-T.MathUtils.smoothstep(z,-.057,-.018)
+  let jaw=front*Math.exp(-(((y-.048)/.034)**2)),cheek=front*Math.exp(-(((y-.09)/.019)**2))
+  const shape=infected?[.36,-.41,.73,-.7,.14,.07,1,-1][style]:({B:-.73,D:.93,E:.54}[k]||0)
+  attrs.setXYZ(i,x*(1+.125*jaw*shape+.025*cheek*shape),y+shape*jaw*.003,z+.004*shape*cheek-.004*shape*jaw)
+ }
+ base.computeVertexNormals()
  let m=new T.MeshStandardMaterial({map:sex==='male'?textures.male:textures.face,vertexColors:true,roughness:.84})
  mesh(groupHead,base,m)
  garment(p,skin,[[-.09,.074,.071,.011],[-.038,.061,.063,.009],[.024,.05,.057,.011],[.05,.06,.058,.008],[.078,.067,.071,.009]],.001,23)
@@ -106,7 +116,7 @@ function face(p,infected,k,style=0){
  if(a.every(j=>cp.getY(j)>.146-.85*cp.getZ(j)))idx.push(...a)
  }
  cap.deleteAttribute('color');cap.setIndex(idx);cap.computeVertexNormals();mesh(groupHead,cap,hair)
- if(k==='hero'||cut==='bob')for(let j=0;j<(k==='hero'?22:10);j++){
+ if(k==='hero'||cut==='bob'||cut==='bun')for(let j=0;j<(k==='hero'?46:17);j++){
  let d=j%2?-1:1,u=(Math.sin(j*3.07)+1)/2
  curve(groupHead,j%3?hair:0x412c1f,[[d*.03,.213,-.039],[d*.066,.182,-.049],[d*(.073+.014*u),.129,-.048+.018*u],[d*(.064+.027*u),.076,-.042+.022*u],[d*(.063+.021*u),.021+.046*u,-.038+.032*u]],.00051)
  }
@@ -118,7 +128,7 @@ function face(p,infected,k,style=0){
 
 export function actor(kind,high=true,style=0){
  const hero=kind==='hero',dead=kind==='dead',rig=group(null),waist=group(rig,0,.925,0),body=group(waist),head=group(body,0,.514,-.014),parts=[]
- let coat=hero?'cloth:da9c5a':dead?['cloth:b9a68a','leather:ac654f','cloth:e2b36e','cloth:779b91','cloth:c8b7ab','leather:687369'][style]:kind==='B'?'cloth:ffc6ac':kind==='D'?'cloth:8cb3b6':'cloth:cad4a9'
+ let coat=hero?'cloth:da9c5a':dead?['cloth:b9a68a','leather:ac654f','cloth:e2b36e','cloth:779b91','cloth:c8b7ab','leather:687369','cloth:807467','cloth:464941'][style]:kind==='B'?'cloth:ffc6ac':kind==='D'?'cloth:8cb3b6':'cloth:cad4a9'
  let trim=hero?'cloth:ca8c50':coat,pants=dead?style%2?'cloth:68645d':'cloth:455453':'cloth:3a464a',glove=dead?0x70665a:0x312d27
  let faceData;let shade=shadow(rig,0,.033,.05,1.2,1.36)
  if(patterns.shell){const g=mesh(body,patterns.shell,coat);if(dead)g.scale.set(.91,1,.87)}
@@ -144,7 +154,7 @@ export function actor(kind,high=true,style=0){
  }else faceData=face(head,dead,kind,style)
  if(dead){
  // Worn workwear, reflective tape and asymmetrical, frayed hems
- let vest=['leather:695d43','cloth:934632','leather:92481c','cloth:61898b','cloth:967852','cloth:727956'][style]
+ let vest=['leather:695d43','cloth:934632','leather:92481c','cloth:61898b','cloth:967852','cloth:727956','leather:504137','cloth:2c4444'][style]
  garment(body,vest,[[-.081,.213,.142],[-.058,.21,.145],[.007,.197,.151],[.075,.19,.139],[.161,.18,.13],[.27,.21,.16],[.36,.233,.143],[.416,.216,.128],[.44,.18,.115],[.486,.087,.091]],.008,30)
  for(let d of [-1,1]){
  curve(body,web,[[d*.02,-.074,-.147],[d*.013,.14,-.141],[d*.029,.29,-.169],[d*.066,.415,-.12],[d*.069,.475,-.072]],.008)
@@ -159,6 +169,21 @@ export function actor(kind,high=true,style=0){
  box(body,0xa6a68f,.112*d,.314,-.205,.092,.061,.011).rotation.z=d*.046
  }
  for(let y of [.094,.167]){box(body,web,0,y,-.204,.32,.031,.018);box(body,steel,0,y,-.216,.064,.041,.021)}
+ }
+ if(style>=6){
+  if(style===6){
+   for(let d of [-1,1]){
+    ball(body,'leather:684633',d*.183,.373,.007,.11,.085,.145,14)
+    for(let j=0;j<3;j++)box(body,'cloth:ab8f60',d*.198,.409-.026*j,-.148,.128,.015,.018).rotation.z=d*.2
+   }
+   for(let y of [.08,.27])garment(body,'leather:393a34',[[y,.225,.174],[y+.04,.227,.171]],.004)
+  }else{
+   for(let i=0;i<29;i++){
+    const a=i*2.4,h=.023+.046*(.5+.5*Math.sin(i*.82))
+    ball(body,i%3?'rock:62584b':'rock:9c956e',.15+.071*Math.sin(a),.195+i*.009,.119*Math.cos(a),h*.84,h*1.36,h,11).rotation.z=-.4
+   }
+   for(let i=0;i<8;i++)curve(body,0x779285,[[.19,.324,-.087],[.116,.24,-.168],[.07+.021*i,.102,-.181],[.063+i*.013,-.055+.05*Math.sin(i),-.165]],.003)
+  }
  }
  if(style===5){
  curve(body,strap,[[-.19,.354,-.096],[-.062,.257,-.171],[.083,.103,-.15],[.192,.032,-.089]],.016)
@@ -245,7 +270,7 @@ export function actor(kind,high=true,style=0){
  parts.push({d,hip,knee,ankle,arm,elbow,wrist})
  }
  let jaw=group(head);let skin=bindActor(rig,jaw)
- let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39][style]:0x594937
+ let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
  let chest=group(cheap,0,.91,0)
  ball(chest,simple,0,.18,0,.232,.356,.151,8)
  ball(chest,0x574839,0,.633,-.067,.108,.142,.111,8)
@@ -263,6 +288,7 @@ export function actor(kind,high=true,style=0){
  cheap.visible=simpleSkin.visible=far;waist.visible=skin.visible=!far;shade.visible=!far
  }
  const photo=hero?photoObject(parts[1].wrist):null
+ const puppet={body,head,waist,parts,dead,hero,style,jaw,faceData,bag,blend:{}}
  let previous=null,motion=0,pace=0,extend=0,turn=0
  function pose(t,step,speed,low,look,reach=0,vault=0,state={}){
  const dt=previous!==null&&t>=previous?clamp(t-previous,0,.12):.14;previous=t
@@ -270,10 +296,10 @@ export function actor(kind,high=true,style=0){
  motion=damp(motion,clamp(speed*1.23,0,1),13)
  pace=damp(pace,clamp((speed-2.15)/2,0,1),9)
  extend=damp(extend,reach,reach>extend?13:5);turn=damp(turn,clamp(look,-.79,.79),9)
- let m=motion,run=pace,b=low*.82,phase=dead?step+[.19,.08,.3,.23,.17,.12][style]*Math.sin(step+style):step
- let walk=Math.sin(phase),tilt=dead?[.28,.08,-.183,.22,-.31,.143][style]:0
+ let m=motion,run=pace,b=low*.82,phase=dead?step+[.19,.08,.3,.23,.17,.12,.35,.44][style]*Math.sin(step+style):step
+ let walk=Math.sin(phase),tilt=dead?[.28,.08,-.183,.22,-.31,.143,.12,-.26][style]:0
  let twitch=dead?Math.sin(t*8+style)*Math.max(0,Math.cos(t*3.25+style))**8:0
- let lean=-(dead?[.36,.54,.28,.44,.48,.32][style]:.04)-b*.57-run*.2-m*.077-.31*vault
+ let lean=-(dead?[.36,.54,.28,.44,.48,.32,.37,.54][style]:.04)-b*.57-run*.2-m*.077-.31*vault
  if(cheap.visible){
  chest.rotation.set(lean,-.09*walk*m,tilt*.48)
  for(let {a,leg,d} of proxy){leg.rotation.x=d*walk*.5*m;a.rotation.set(-d*walk*.29*m+(dead?.61:0),0,d*.19)}
@@ -332,7 +358,7 @@ export function actor(kind,high=true,style=0){
  let floor=0,anchors=[]
  for(let {d,hip,knee,ankle,arm,elbow,wrist} of parts){
  let at=d===-1?3:6
- let limp=dead&&d===(style%2?-1:1)?[.69,.94,.79,.6,.74,.91][style]:1
+ let limp=dead&&d===(style%2?-1:1)?[.69,.94,.79,.6,.74,.91,.82,.58][style]:1
  hip.rotation.x=b+m*(.17+capture(at)+run*.13)*(.99-.42*b)*limp+vault*(d>0?1.52:1.13)
  knee.rotation.x=-1.71*b-.044+m*(capture(at+1)+.12)*(1-.66*b)*limp-vault*(d>0?1.94:2.06)
  ankle.rotation.x=-(hip.rotation.x+knee.rotation.x)*.81+m*capture(at+2)*.19
@@ -354,7 +380,7 @@ export function actor(kind,high=true,style=0){
  elbow.rotation.x=T.MathUtils.lerp(elbow.rotation.x,capture(channel+1)*.94+b*.46,mix*.87)
  elbow.rotation.z=-capture(channel+3)*.13*mix
  }else{
- let drag=[.91,.32,.71,.77,.86,.55][style]
+ let drag=[.91,.32,.71,.77,.86,.55,.91,.62][style]
  arm.rotation.y=d*(.145+.107*Math.cos(phase+.7*d))*drag
  arm.rotation.x+=.23*Math.sin(phase-.47*d+style)*drag-.18*extend
  elbow.rotation.x+=.128*Math.sin(phase*1.5+d)*drag
@@ -396,6 +422,7 @@ export function actor(kind,high=true,style=0){
  knee.rotation.x=T.MathUtils.lerp(knee.rotation.x,leg.knee,blend)
  ankle.rotation.x=T.MathUtils.lerp(ankle.rotation.x,-leg.hip-leg.knee+slope,blend)
  }
+ applyActing(puppet,state,t,phase,run,low,m,dt)
  }
  return {rig,pose,shade,lod,skin,photo}
 }

@@ -12,7 +12,7 @@ export function rangeOf(s,speed){
  const m=forecast(s),dim=s.eventId===0&&s.tick<s.eventUntil&&!s.grid
  const seen=9*(s.eventId===1&&s.tick<s.eventUntil?.52:m.vision)*(s.lamp?1.38:dim?.67:1)*(s.crouch?.65:1)
  const heard=(s.crouch?1.75:speed>3?10:4.55)*(speed>3?m.sprint:m.hear)
- return {seen,heard}
+ return {seen,heard:heard*(s.skills?.quiet?.75:1)*((s.buff?.hush??-Infinity)>s.tick?.48:1)}
 }
 export function sunsetStep(s){
  if(!s.started||s.room||s.mode==='free')return

@@ -1,0 +1,111 @@
+import {angle,clamp,delta,dist,sight,targets,move} from './rules.js'
+import {activeBuff,earn} from './satchel.js'
+export const actionPlace=s=>s.room?.field||(!s.room?'port':'inside')
+export const walker=s=>s.room?.field?{x:s.room.x,z:s.room.z,y:0,yaw:s.yaw}:s
+export const population=s=>s.room?.field?(s.fields[s.room.field]||[]):s.room?[]:s.enemies
+export const requiredTime=(s,e)=>Math.ceil((s.mode==='story'?18:30)*(s.skills.focus?.8:1)*(activeBuff(s,'lens')?.68:1)*(e.kind===7&&!s.gear.includes('research')?1.28:1))
+export function prepare(s){
+ for(let e of population(s)){
+  if(!e.uid)e.uid='y'+(++s.serial)
+  e.life??=e.kind===6?2:1
+  e.tempo??=.88+(Number(e.uid.slice(1))*37%23)*.011
+ }
+}
+export function clearFrame(s,e){
+ const p=walker(s)
+ let dx=e.x-p.x,dz=e.z-p.z,d2=dx*dx+dz*dz
+ function between(o,r){
+  const t=((o.x-p.x)*dx+(o.z-p.z)*dz)/(d2||1)
+  return t>.04&&t<.97&&(p.x+dx*t-o.x)**2+(p.z+dz*t-o.z)**2<r*r
+ }
+ if(s.room){
+  for(let sign of [-1,1])if(between({x:sign*9,z:2.3},1.74))return false
+ }else{
+  if(!sight(p,e,s.crouch?.98:1.5,e.awake===false?.68:1.19,.08))return false
+  for(const k of 'BDE'){
+   const t=targets[k],a=s.team.slice().reverse().indexOf(k)
+   const ally=a<0?{x:t.x+1.27,z:t.z+.1}:s.trail[(a+1)*10-1]
+   if(ally&&between(ally,.31))return false
+  }
+ }
+ return !population(s).some(o=>o!==e&&between(o,.28))
+}
+export function subject(s,locked=null){
+ if(!s.started||s.hop||s.hide||s.finish||s.mode==='free'||s.room&&!s.room.field)return null
+ const p=walker(s)
+ let best=Infinity,choice=null
+ for(let e of population(s)){
+  if(locked&&e.uid!==locked||e.life===0)continue
+  const d=dist(e,p),yaw=Math.abs(delta(angle(e.x-p.x,e.z-p.z),p.yaw))
+  if(d>13||Math.abs(Math.atan2(e.y-p.y-.32,Math.max(.85,d))-(s.pitch||0))>.69||yaw>(locked?.73:.53)||!clearFrame(s,e))continue
+  let score=d+11*yaw
+  if(score<best){best=score;choice=e}
+ }
+ return choice
+}
+export function beginExposure(s){
+ prepare(s)
+ if(!s.films)return '잔상 필름이 없습니다. 사진관이나 보급품을 확인하세요.'
+ let e=subject(s)
+ if(!e)return '감염자가 화면 가운데 가까이 보일 때 사용하세요.'
+ s.facing=s.yaw;s.exposure={uid:e.uid,held:0,need:requiredTime(s,e)}
+ return ''
+}
+export function shutter(s,emit){
+ const a=s.exposure
+ if(!a)return
+ const e=subject(s,a.uid)
+ if(!e||!s.films){s.exposure=null;emit('lost');return}
+ if(++a.held<a.need)return
+ s.films--;s.exposure=null;s.noise=18;s.printAt=s.tick
+ if(--e.life>0){
+  e.awake=true;e.stun=s.tick+63;e.reach=0;emit('stagger',e);return
+ }
+ const list=population(s)
+ list.splice(list.indexOf(e),1)
+ s.killLog.push(e.uid);earn(s,e.kind>=6?38:24)
+ s.faint=s.faint.filter(f=>s.tick-f.fell<110).slice(-5)
+ s.faint.push({...e,pace:0,awake:true,reach:0,ai:'fallen',fell:s.tick,place:actionPlace(s)})
+ emit('exposed',e)
+}
+export function evasion(s,shove){
+ if(!s.started||s.room&&!s.room.field||s.hide||s.hop||s.finish)return ''
+ if(s.energy<18||(s.readyAt??-Infinity)>s.tick)return '잠시 숨을 고르세요.'
+ const p=walker(s)
+ if(shove){
+  const enemies=population(s).filter(e=>dist(p,e)<2.46&&Math.abs(delta(angle(e.x-p.x,e.z-p.z),p.yaw))<1.22&&(s.room||sight(p,e)))
+  if(!enemies.length)return '가까이 다가온 감염자가 없습니다.'
+  for(const e of enemies){
+   const a=angle(e.x-p.x,e.z-p.z)
+   e.reach=0;e.stun=s.tick+(e.kind===6?22:46);e.pace=0;e.awake=true
+   for(let i=0;i<(e.kind===6?5:12);i++){
+    const x=.114*Math.sin(a),z=-.114*Math.cos(a)
+    if(s.room){e.x=clamp(e.x+x,-11,11);e.z=clamp(e.z+z,-2,11)}else move(e,x,z,s.tick/30,true)
+   }
+  }
+  s.shoveAt=s.tick
+ }else{
+  s.dodgeAt=s.tick;s.dodgeYaw=s.yaw+(s.sideStep||1)*Math.PI*.5
+ }
+ s.energy-=18;s.readyAt=s.tick+(s.skills.agility?26:41)
+ return null
+}
+export function combatTick(s,emit){
+ prepare(s)
+ if(s.exposure)shutter(s,emit)
+ if(s.tick-(s.dodgeAt??-Infinity)<9&&!s.hide&&!s.hop){
+  const a=s.dodgeYaw,x=.188*Math.sin(a),z=-.188*Math.cos(a)
+  if(s.room?.field){
+   s.room.x=clamp(s.room.x+x,-11,11);s.room.z=clamp(s.room.z+z,-2,11)
+  }else if(!s.room)move(s,x,z,s.tick/30)
+ }
+ if(s.faint.length)s.faint=s.faint.filter(e=>s.tick-e.fell<116)
+}
+export const dodgeActive=s=>s.tick-(s.dodgeAt??-Infinity)<12
+export const actionMotion=(s,k,span)=>{let t=(s.tick-(s[k]??-Infinity))/span;return t>=0&&t<1?Math.sin(Math.PI*t):0}
+export function training(s){
+ s.started=true;s.drill=true;s.doorman=true;s.area='D';s.weather='sun';s.films=3
+ Object.assign(s,{x:106,y:0,z:10,yaw:0,facing:0})
+ s.enemies=[[-.1,0],[4,1],[-4,4]].map(([x,kind],j)=>({x:106+x,y:0,z:4-j,face:Math.PI,ai:'walk',id:'AD',area:'D',dir:1,kind,awake:true,local:j,suspicion:0,reach:0,pace:0,last:0,stun:s.tick+260}))
+ prepare(s)
+}

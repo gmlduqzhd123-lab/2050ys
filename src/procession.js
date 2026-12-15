@@ -14,8 +14,8 @@ export function procession(scene){
   index=0
   for(let e of crowd.slice(0,30)){
    let k=e.kind||0,phase=(e.local||0)*1.22+(e.pack||0),h=e.ai==='chase'?1:.39
-   let coat=[0x563f34,0x5d3834,0x283945,0x536262,0x887552,0x344540][k],skin=0x9f8370,dark=0x221e1d
-   let scale=[1,.95,1.07,.98,1.03,.94][k],sleep=!e.awake&&(k===3||k===4)
+   let coat=[0x563f34,0x5d3834,0x283945,0x536262,0x887552,0x344540,0x51402c,0x38403a][k],skin=0x9f8370,dark=0x221e1d
+   let scale=[1,.95,1.07,.98,1.03,.94,1.18,1.07][k],sleep=!e.awake&&(k===3||k===4)
    root.position.set(e.x,e.y,e.z);root.rotation.y=-e.face;root.scale.set(scale,scale*(sleep?.57:1),scale);root.updateMatrix()
    let bob=.034*Math.sin(phase*2),sway=.03*Math.sin(t+phase)
    limb(coat,0,1.12+bob,-.08,.24,.44,.19,-.28,sway)

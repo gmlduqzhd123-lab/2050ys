@@ -1,0 +1,122 @@
+import {trips,districts,interiors,terminal,town,fieldDoors,objective,transmit,required,explore} from './city.js'
+import {earn,skills,acquire,consume,craft,learn,pointsLeft,tiers,goods,recipes,offers,limit,filmLimit,useItem} from './satchel.js'
+import {dist,center,sites,passageOpen} from './rules.js'
+import {routeInfo} from './journey.js'
+const btn=(c,t,n='')=>'<button data-action="'+c+'">'+t+(n?'<em>'+n+'</em>':'')+'</button>'
+const info=id=>'<span class="t'+goods[id][1]+'">'+tiers[goods[id][1]]+'</span> · '+goods[id][0]
+export function inventory(s){
+ let items=Object.keys(s.bag).filter(id=>Object.hasOwn(goods,id))
+ return '<section class="carry"><h3>잔상 필름 '+s.films+' / '+filmLimit(s)+'　·　처치 '+s.killLog.length+'　·　신호 '+s.stamps.length+' / 6</h3><p>소지품 '+items.length+' / '+limit(s)+'칸　·　발견 '+s.discovered.length+' / '+Object.keys(goods).length+'</p>'+
+ (items.map(id=>'<div class="pair"><b>'+info(id)+' × '+s.bag[id]+'</b><small>'+goods[id][2]+'</small>'+(!['part','power'].includes(goods[id][3])?btn('useItem:'+id,'사용')+btn('quick:'+id,s.quick===id?'✓ 빠른 사용':'빠른 사용'):'')+btn('drop:'+id,'1개 버리기')+'</div>').join('')||'<p>길가의 보급함이나 실내 탁자를 살펴보세요. 같은 종류는 한 칸에 보관됩니다.</p>')+
+ '<details open><summary>조합</summary>'+recipes.map(([a,b,c],i)=>'<button '+(!(s.bag[a]&&s.bag[b])?'disabled':'')+' data-action="craft:'+i+'">'+goods[c][0]+'<em>'+[a,b].map(id=>(s.bag[id]?'✓ ':'')+goods[id][0]).join(' + ')+'</em></button>').join('')+'</details>'+
+ '<details open><summary>성장　'+s.xp+' XP　·　남은 포인트 '+pointsLeft(s)+'</summary><p>경험치 50마다 한 가지 능력을 배울 수 있습니다.</p>'+Object.entries(skills).map(([id,[name,desc]])=>'<button '+(s.skills[id]||!pointsLeft(s)?'disabled':'')+' data-action="skill:'+id+'">'+(s.skills[id]?'✓ ':'')+name+'<em>'+desc+'</em></button>').join('')+'</details>'+
+ '<h3>장비와 수집 기록</h3>'+[...s.gear,...s.folio].filter(id=>Object.hasOwn(goods,id)).map(id=>'<p>'+info(id)+'　'+goods[id][2]+'</p>').join('')+'</section>'
+}
+const charted=(s,c)=>!!s.fields[c]||s.mode==='saga'||s.gear.includes('map')||s.area===trips[c][0]||s.history.includes(trips[c][0])
+export function connections(s,pts){
+ return districts.map(c=>{
+  const k=trips[c][0],[x,y]=pts(k),u=Math.max(x,61),v=y-44
+  const active=s.job===c,done=s.stamps.includes(c),show=active||done||charted(s,c)
+  const color=active?'#ffcd85':done?'#83eec6':show?'#a4d6d8':'#8e999c'
+  return '<g data-action="job:'+c+'" style="cursor:pointer"><path d="M'+x+' '+(y-20)+' L'+u+' '+v+'" stroke="'+color+'" stroke-width="2"/><rect x="'+(u-56)+'" y="'+(v-13)+'" rx="3" width="112" height="26" fill="#132428" stroke="'+color+'"/><text x="'+u+'" y="'+(v+5)+'" fill="'+color+'" font-size="14" text-anchor="middle">'+(done?'✓ ':'')+(show?town(c):'미탐색')+'</text></g>'
+ }).join('')
+}
+export function itinerary(s){
+ const known=c=>charted(s,c)
+ return '<section class="lines"><h3>외곽 신호　'+s.stamps.length+' / 6</h3><p>구역 동쪽의 청록색 정류장을 이용하세요. 각 지역의 실내 두 곳에서 부품을 찾고 중앙 등불을 켜세요.</p>'+districts.map(c=>{
+ const k=trips[c][0],n=required(s,c).length,meta=s.intel[k]
+ const status=s.stamps.includes(c)?'복구 완료':s.fields[c]?'부품 '+(2-n)+'/2':known(c)?'정류장 지정':'위치 탐색'
+ return btn('job:'+c,(known(c)?k+' · ':'')+town(c),status+'　'+(meta?meta.danger?'최근 위험':'최근 안전':'미확인')+' · '+routeInfo(s,k).eta+'초')
+ }).join('')+(s.gear.includes('tide')?'<p>조위표　'+(passageOpen(s)?'잔교 개방':'잔교 통제')+'　·　등대까지 '+routeInfo(s,'F').path.join(' → ')+' 약 '+routeInfo(s,'F').eta+'초</p>':'')+'</section>'
+}
+export function insidePrompt(s){
+ const r=s.room,u=r.unit,c=r.field
+ if(c){
+  for(let i=0;i<2;i++)if(dist(r,fieldDoors[i])<2.2)return ['visit',interiors[c+(i+1)][0]+' 들어가기',c+(i+1)]
+  if(r.z>9.45)return ['returnPort',sites[s.area][4]+' 귀환']
+  if(Math.hypot(r.x,r.z)<2.35)return ['signal',s.stamps.includes(c)?'신호 확인':'신호 복구']
+  return ['guide',objective(s).name+' 방향']
+ }
+ if(r.trip>=0)return null
+ if(u.length>1){
+  if(u==='D0'&&r.z< -2.38)return ['passage',s.enemies.some(e=>dist(e,{x:99,z:4})<7)?'후문 열기 · 바깥 위험':'후문 열기 · 근처 조용함']
+  if(Math.hypot(r.x,r.z)<2.46)return ['search',interiors[u][1]+' 조사']
+  return ['up',r.parent.field?'거리로 나가기':'1층으로 이동']
+ }
+ if(u!=='M'&&r.x< -3&&Math.abs(r.z)<1.02)return ['stairs','층 이동']
+ if(Math.hypot(r.x,r.z)<2.4&&s.evidence.includes(u)&&!s.gathered.includes('desk'+u))return ['loot','물품 고르기']
+ return null
+}
+export function buildingHint(s){
+ const r=s.room,u=r.unit
+ if(r.field){let p=objective(s);return p.name+' '+Math.ceil(dist(p,r))+'m　·　신호 '+s.stamps.length+'/6'}
+ if(!u)return ''
+ if(u.length>1)return u==='D0'?'탁자 조사 · 뒤쪽 비상문':interiors[u][1]+'　·　탁자 조사 후 출구'
+ return s.evidence.includes(u)?(u==='M'?'탁자 물품 · 뒷문으로 복귀':'왼쪽 계단 · 탁자 물품 · 뒤쪽 표지판'):interiors[u][1]+'　·　탁자 조사'
+}
+export const choices=(u)=>{
+ let k=u[0],shop=trips[k],site=shop?shop[0]:k
+ return shop?[offers(site,u[1]==='1'?6:8),offers('M',u[1]==='1'?6:8)].flat().concat('film'):
+ u==='C0'?['film','crystal','paper','boots','spool']:u==='D0'?['power','wire','parts']:u==='M'?['sole','rubber','salt','kelp']:
+ [...new Set([...offers(site,u.length===1?0:[2,5,9][+u[1]]),...(u.length===1?['film']:[])])]
+}
+export function operations(s,{menu,pane,say,save,align,sound,success,clear,album,refresh}){
+ function loot(key,items,note){
+  if(s.gathered.includes(key)){say(note||'이곳의 물품을 이미 챙겼습니다.');save();return}
+  const ids=[...new Set(items)]
+  menu('supply',pane('남은 공간 '+(limit(s)-Object.keys(s.bag).length)+'칸　 /　 필름 '+s.films+'장','한 가지 챙기기','<p>'+(note||'사용하지 않은 물품은 나중에 돌아와서 고를 수 있습니다.')+'</p>'+ids.map(id=>btn('take:'+key+':'+id,info(id),goods[id][2])).join('')+btn('close','나중에')))
+ }
+ function enter(u){
+  const parent=s.room
+  s.room={trip:-1,unit:u,parent,x:0,z:3.26,origin:s.yaw}
+  s.yaw=s.facing=0;s.pitch=-.13;clear();sound(130,.3,.2)
+  say(interiors[u][0]+'　·　'+buildingHint(s));save()
+ }
+ function outside(){
+  let r=s.room
+  s.room=r.parent||null;s.yaw=s.facing=r.origin;s.pitch=-.1;clear();s.trail=[]
+  if(!s.room){s.z=terminal(s.area).z+1.1;say(sites[s.area][4]+'에 돌아왔습니다.')}
+  else say(s.room.field?town(s.room.field):interiors[s.room.unit][0])
+  save()
+ }
+ return (code,id,value)=>{
+  let r=s.room,u=r?.unit,c=r?.field
+  switch(code){
+   case 'take':
+    if(s.gathered.includes(id))return
+    if(!acquire(s,value)){menu('play');say('공간 또는 필름이 가득 찼습니다. 배낭을 정리하고 다시 오세요.');return}
+    s.gathered.push(id);if(id.startsWith('box'))s.loot.push(id[3])
+    menu('play');say(goods[value][0]+' 획득　·　'+goods[value][2]);sound(500);save();break
+   case 'craft':case 'drop':case 'skill':case 'quick':{
+    const ok=code==='craft'?craft(s,+id):code==='skill'?learn(s,id):code==='drop'?consume(s,id):!!(s.quick=id)
+    if(ok){refresh();sound(480);save()}else{menu('play');say('재료와 배낭의 빈칸, 필름 한도를 확인하세요.')}break}
+   case 'useItem':menu('play');say(useItem(s,id));save();break
+   case 'box':loot('box'+id,id==='A'?['kit','cell','water','map']:choices(id));break
+   case 'loot':loot('desk'+u,choices(u));break
+   case 'terminal':
+    if(!explore(s,id))return
+    clear();sound(285,.7,.12);say(town(id)+'　·　좌우 건물의 탁자에서 부품을 모으세요. 뒤쪽 표지에서 귀환합니다.',6);save();break
+   case 'returnPort':case 'up':outside();break
+   case 'guide':align();say(buildingHint(s)+'　·　뒤쪽 표지에서 귀환');break
+   case 'signal':
+    if(required(s,c).length){align();say('먼저 '+objective(s).name+'의 탁자를 확인하세요.');return}
+    if(transmit(s,c)){album('memory'+r.trip);acquire(s,trips[c][5]);success();save()}
+    say(trips[c][4]+'　·　'+goods[trips[c][5]][0]+'　/　뒤쪽에서 귀환',6);break
+   case 'stairs':menu('stairs',pane('실내 이동',interiors[u][0],[0,1,2].map(i=>btn('floor:'+u+i,interiors[u+i][0],['별실','2층','옥상'][i])).join('')+btn('close','돌아가기')));break
+   case 'floor':case 'visit':menu('play')
+    if(id==='B2'&&!s.gear.includes('key')){say('여인숙 1층 탁자에서 열쇠를 찾으세요.');return}
+    enter(id);break
+   case 'search':{
+    const outside=!!r.parent.field
+    if(!s.visits.includes(u)){s.visits.push(u);earn(s,15);success();save()}
+    loot('desk'+u,choices(u),outside?interiors[u][1]+' 확보　·　부품 '+(2-required(s,u[0]).length)+'/2':'');break}
+   case 'passage':
+    if(!(s.passage||s.grid||s.gear.includes('pass')||consume(s,'power'))){say('예비 전원이나 항만 출입증을 찾으세요. 은호도 도와줄 수 있습니다.');return}
+    s.passage=true;s.room=null;Object.assign(s,center('D'));s.x-=7;s.z+=4;s.trail=[];s.yaw=s.facing=0
+    if(!s.doors.includes('D'))s.doors.push('D')
+    clear();say('종포 샛길을 열었습니다.');save();break
+   case 'broadcast':
+    if(consume(s,'power')){s.early=true;success();say('조기 개방 방송　·　출발 2분 뒤부터 잔교에 진입할 수 있습니다.');save()}break
+  }
+ }
+}

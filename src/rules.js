@@ -1,3 +1,4 @@
+import {activeBuff} from './satchel.js'
 import {rangeOf,sunsetStep} from './climate.js'
 import {advancePressure,radioTick,drawnByRadio,sensors} from './listening.js'
 // World metres. The route graph is shared by the renderer, navigation, AI and chart.
@@ -30,7 +31,7 @@ for(const k of ids){let {x,z,y}=center(k)
  box(door.x,door.z-1.51,2.31,1.125,'BC'.includes(k)?6:3,y)
  if(k==='A')box(x,z-6,8.35,3.83,6,y)
  if(k==='B'){box(x,z-9,12.2,3.6,8,y);for(let i=-2;i<=2;i++)box(x+i*4,z-4.6,.36,.36,5,y)}
- if(k==='C')box(x,z-5,8,.65,4,y)
+ if(k==='C'){box(x-.12,z-5,7.86,.65,4,y);box(x+10.07,z-3.9,.124,3.21,4.75,y);box(x+4.1,z-8.6,3.78,2,6,y)}
  if(k==='D'){box(x-4,z-5,5.4,2,2.4,y);box(x,z-1.65,.5,.48,3,y)}
  if(k==='E')box(x,z-9,10,4.6,8,y)
  if(k==='F')box(x,z-4,2.55,2.55,12,y)
@@ -57,7 +58,11 @@ export function sight(a,b,eye=1.5,end=1.38,rad=0){
  }return true
 }
 export const pierOpen=t=>t>=240&&t<480
+export const passageOpen=(s,t=s.tick/30)=>!!s.trial||pierOpen(t)||((s.early||s.mode==='saga')&&t*30-s.begin>=3600&&t<480)
 export function surface(x,z){
+ const dx=x-sites.C[0],dz=z-sites.C[1]
+ if(dx>=8.08&&dx<10.06&&dz<-.81&&dz>=-8.11)return {area:'C',y:sites.C[2]+Math.min(15,Math.floor((-dz-.81)/.36))*.172+.034}
+ if(z< -100.96&&z> -102.1&&Math.abs(x-sites.B[0])<1.71)return {area:'B',y:sites.B[2]+.135*(1+Math.min(2,Math.floor((-z-100.96)/.31)))}
  for(let k of ids){let s=sites[k];if((x-s[0])**2+(z-s[1])**2<=(s[3]-.6)**2)return {area:k,y:s[2]}}
  let found=null,best=-1
  for(let r of roads){
@@ -73,7 +78,7 @@ export function move(p,dx,dz,t,skip=false){
   let x=p.x+i,z=p.z+j,b=surface(x,z)
   if(!b||blocked(x,z)||Math.abs(p.y-b.y)>.85)continue
   if(!skip&&p.closed===b.area&&p.area!==b.area)continue
-  if(b.area==='DF'&&p.area!=='DF'&&!pierOpen(t)&&!skip&&!['story','free'].includes(p.mode)){gate=true;continue}
+  if(b.area==='DF'&&p.area!=='DF'&&!passageOpen(p,t)&&!skip&&!['story','free'].includes(p.mode)){gate=true;continue}
   Object.assign(p,b,{x,z});return gate
  }return gate
 }
@@ -81,7 +86,7 @@ export function goal(s){
  if(!s.started)return 'A'
  if(s.pin)return s.pin
  if(s.mode==='free')return s.area.length===1?s.area:s.area[1]
- if(s.team.length>=2)return 'F'
+ if(s.team.length>=(s.mode==='saga'?3:2))return 'F'
  const options=[...rescue].filter(k=>!s.team.includes(k))
  if(s.area.length===1&&options.includes(s.area))return s.area
  return options.sort((a,b)=>dist(s,targets[a])-dist(s,targets[b]))[0]
@@ -96,7 +101,7 @@ export function routeTo(s,dest){
  while(pool.size){
   let k=[...pool].sort((a,b)=>score[a]-score[b])[0];pool.delete(k)
   for(let r of roads){
-   if(!r.id.includes(k)||r.id===s.closed||(r.id==='DF'&&!['story','free'].includes(s.mode)&&!pierOpen(s.tick/30)&&s.area!=='DF'))continue
+   if(!r.id.includes(k)||r.id===s.closed||(r.id==='DF'&&!['story','free'].includes(s.mode)&&!passageOpen(s)&&s.area!=='DF'))continue
    let m=r.a===k?r.b:r.a
    if(score[k]+r.L<score[m]){score[m]=score[k]+r.L;prev[m]=k}
   }
@@ -144,16 +149,29 @@ export function ai(s,pace,event){
    }
   }
  }
+ if(s.started&&!s.doorman&&!s.drill&&s.mode!=='free'&&s.area==='D'){
+  s.doorman=true
+  const door=entryPoint('D'),p={...door,x:door.x-1.42,z:door.z+1.85}
+  if(dist(p,s)>3.2)s.enemies.push({...p,id:'DE',area:'D',ai:'walk',dir:1,face:-2.46,last:0,suspicion:0,reach:0,local:4,kind:4,awake:false})
+ }
+ if(s.started&&!s.special&&!s.drill&&s.mode==='normal'&&s.tick-s.begin>1200){
+  s.special=true
+  for(const [i,k] of [[3,7],[7,6]]){
+   let r=roads[i],p=r.point(r.L*.39,-1.76)
+   if(dist(p,s)>19)s.enemies.push({...p,id:r.id,area:r.id,ai:'walk',dir:1,face:0,last:0,suspicion:0,reach:0,local:k,kind:k})
+  }
+ }
  let t=s.tick/30,alert=0,near=99,which=null,dt=1/30
  for (let e of s.enemies){
   let r=roads.find(r=>r.id===e.id),d=dist(e,s),pos=r.project(e.x,e.z)
   if(!e.kind)e.kind=0
+  if(e.stun>s.tick){e.reach=e.pace=0;continue}
   if(!e.awake&&(e.kind===4||e.kind===3)){
    if(d>(e.kind===3?8:5.5)||s.hide||s.room||s.crouch&&d>2.5)continue
    e.awake=true;e.riseAt=s.tick;e.suspicion=.44;event('woke',e.kind)
   }
   if(d<near&&!s.room){near=d;which=e}
-  let dest,sp=.61,head=angle(s.x-e.x,s.z-e.z)
+  let dest,sp=e.kind===6?.46:e.kind===7?.74:.61,head=angle(s.x-e.x,s.z-e.z)
   let seen=d<range.seen&&Math.abs(delta(head,e.face))<1.08
   let heard=(pace>0&&d<range.heard*(e.kind===2?1.65:1))||(s.noise>0&&d<13)
   let clear=d<17&&!s.room&&!s.hide&&sight(e,s,1.43,s.crouch?.88:1.46)
@@ -172,7 +190,7 @@ export function ai(s,pace,event){
   }else e.suspicion=Math.max(0,e.suspicion-dt*.85)
   if(e.ai==='chase'){
    if(t-e.last>=3)e.ai='search'
-   else {dest={x:e.tx,z:e.tz};sp=(t-e.since>4.2?1.72:e.kind===1?3.86:3.13)*(s.mode==='story'?.62:s.mode==='hard'||s.mode==='last'?1.06:1);alert++}
+   else {dest={x:e.tx,z:e.tz};sp=(t-e.since>4.2?1.72:e.kind===1?3.86:e.kind===6?2.26:e.kind===7?3.59:3.13)*(s.mode==='story'?.62:s.mode==='hard'||s.mode==='last'?1.06:1);alert++}
   }
   if(e.ai==='listen'){
    let wave=(e.pack||e.index||0)*.54
@@ -197,6 +215,9 @@ export function ai(s,pace,event){
    }
   }
   if(e.suspicion>0&&e.ai!=='chase'){e.face+=clamp(delta(head,e.face),-.18,.18);sp=0}
+  sp*=(e.tempo||1)*(activeBuff(s,'slow')?.52:1)
+  if(e.ai==='walk')sp*=.84+.24*Math.cos(e.local*.38+e.kind)
+  if(e.kind===7&&e.ai==='chase')sp*=.81+.37*Math.sin(e.local*.61)
   e.pace=0
   if(sp>0&&dest&&dist(dest,e)>.2){
    if(e.kind===5&&e.ai==='walk')dest=r.point(clamp(pos.t+10*e.dir,r.L*.32,r.L*.7),(e.pack||0)*1.55)
@@ -266,7 +287,7 @@ export function pursuitWaypoint(e,dest){
 export const actionTicks=type=>({board:240,radio:240,quiet:720}[type])
 export function resolve(s,done){
  const unlimited=['story','free'].includes(s.mode)
- if(done==='board'&&s.team.length>=2&&(unlimited||s.tick<=18000))return 'escape'
+ if(done==='board'&&(s.mode!=='saga'||s.team.length===3&&s.stamps.length===6)&&s.team.length>=2&&(unlimited||s.tick<=18000))return 'escape'
  if(!unlimited&&s.tick>=18000)return 'late'
  if(s.contact)return 'caught'
  return null
