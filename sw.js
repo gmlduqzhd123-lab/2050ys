@@ -1,0 +1,23 @@
+const VERSION='ys2050-85787076748eef'
+const files=["./","index.html","game.js","style.css","manifest.webmanifest","assets/A.webp","assets/B.webp","assets/black-OFL.txt","assets/brick.webp","assets/brickN.webp","assets/C.webp","assets/cloth.webp","assets/clothN.webp","assets/D.webp","assets/dirt.webp","assets/dirtN.webp","assets/E.webp","assets/F.webp","assets/face.webp","assets/icon-192.png","assets/icon-512.png","assets/leather.webp","assets/leatherN.webp","assets/memory0.webp","assets/memory1.webp","assets/memory2.webp","assets/memory3.webp","assets/memory4.webp","assets/memory5.webp","assets/memory6.webp","assets/memory7.webp","assets/memory8.webp","assets/metal.webp","assets/metalN.webp","assets/road.webp","assets/roadN.webp","assets/rock.webp","assets/rockN.webp","assets/roof.webp","assets/roofN.webp","assets/rust.webp","assets/rustN.webp","assets/sand.webp","assets/sandN.webp","assets/sky.webp","assets/stone.webp","assets/stoneN.webp","assets/three-license.txt","assets/title.woff2","assets/trunk.webp","assets/trunkN.webp","assets/wall.webp","assets/wallN.webp","assets/wood.webp","assets/woodN.webp"]
+const base=self.registration.scope
+const urls=new Set(files.map(f=>new URL(f,base).href))
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ let c=await caches.open(VERSION)
+ // Bound connection concurrency. A partial cache never replaces the current release.
+ for(let i=0;i<files.length;i+=6)await c.addAll(files.slice(i,i+6).map(path=>new Request(new URL(path,base),{cache:'reload'})))
+})()))
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ for(let key of await caches.keys())if(key.startsWith('ys2050-')&&key!==VERSION)await caches.delete(key)
+ await self.clients.claim()
+})()))
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET')return
+ let u=new URL(e.request.url)
+ u.search=''
+ if(!urls.has(u.href))return
+ e.respondWith((async()=>{
+ const match=await (await caches.open(VERSION)).match(u.href)
+ return match||fetch(e.request)
+ })())
+})

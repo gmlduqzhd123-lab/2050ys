@@ -67,13 +67,15 @@ export function move(p,dx,dz,t,skip=false){
   if(!i&&!j)continue
   let x=p.x+i,z=p.z+j,b=surface(x,z)
   if(!b||blocked(x,z)||Math.abs(p.y-b.y)>.85)continue
-  if(b.area==='DF'&&p.area!=='DF'&&!pierOpen(t)&&!skip){gate=true;continue}
+  if(!skip&&p.closed===b.area&&p.area!==b.area)continue
+  if(b.area==='DF'&&p.area!=='DF'&&!pierOpen(t)&&!skip&&!['story','free'].includes(p.mode)){gate=true;continue}
   Object.assign(p,b,{x,z});return gate
  }return gate
 }
 export function goal(s){
  if(!s.started)return 'A'
  if(s.pin)return s.pin
+ if(s.mode==='free')return s.area.length===1?s.area:s.area[1]
  if(s.team.length>=2)return 'F'
  const options=[...rescue].filter(k=>!s.team.includes(k))
  if(s.area.length===1&&options.includes(s.area))return s.area
@@ -89,7 +91,7 @@ export function routeTo(s,dest){
  while(pool.size){
   let k=[...pool].sort((a,b)=>score[a]-score[b])[0];pool.delete(k)
   for(let r of roads){
-   if(!r.id.includes(k)||(r.id==='DF'&&!pierOpen(s.tick/30)&&s.area!=='DF'))continue
+   if(!r.id.includes(k)||r.id===s.closed||(r.id==='DF'&&!['story','free'].includes(s.mode)&&!pierOpen(s.tick/30)&&s.area!=='DF'))continue
    let m=r.a===k?r.b:r.a
    if(score[k]+r.L<score[m]){score[m]=score[k]+r.L;prev[m]=k}
   }
@@ -116,7 +118,7 @@ export function echoTick(s,event){
    for(let j=0;j<3;j++){
     let p=r.point(r.L-r.rb-6-j*2,(j-1)*1.6)
     if(dist(p,s)<6)p=r.point(r.L-r.rb-17-j*2,(j-1)*1.6)
-    s.enemies.push({...p,area:r.id,id:r.id,ai:'walk',dir:1,face:0,last:0,suspicion:0,reach:0,local:0,room:e.room,until:e.end,index:j})
+    s.enemies.push({...p,area:r.id,id:r.id,ai:'walk',dir:1,face:0,last:0,suspicion:0,reach:0,local:0,room:e.room,until:e.end,index:j,kind:5})
    }
   }
  }
@@ -126,18 +128,23 @@ export function ai(s,pace,event){
  let t=s.tick/30,alert=0,near=99,which=null,dt=1/30
  for (let e of s.enemies){
   let r=roads.find(r=>r.id===e.id),d=dist(e,s),pos=r.project(e.x,e.z)
-  if(d<near){near=d;which=e}
+  if(!e.kind)e.kind=0
+  if(!e.awake&&(e.kind===4||e.kind===3)){
+   if(d>(e.kind===3?8:5.5)||s.hide||s.room||s.crouch&&d>2.5)continue
+   e.awake=true;e.suspicion=.44;event('woke',e.kind)
+  }
+  if(d<near&&!s.room){near=d;which=e}
   let dest,sp=.61,head=angle(s.x-e.x,s.z-e.z)
   let seen=d<9&&Math.abs(delta(head,e.face))<1.08&&(!s.crouch||d<5.8)
-  let heard=pace>0&&d<(s.crouch?2:pace>3?10:5)
-  let aware=(seen||heard||d<1.7)&&sight(e,s,1.43,s.crouch?.88:1.46)
+  let heard=(pace>0&&d<(s.crouch?2:pace>3?10:5)*(e.kind===2?1.65:1))||(s.noise>0&&d<13)
+  let aware=!s.room&&!s.hide&&(seen||heard||d<1.7)&&sight(e,s,1.43,s.crouch?.88:1.46)
   if(aware){
    e.suspicion+=dt;e.last=t;e.tx=s.x;e.tz=s.z
    if(e.ai!=='chase'&&e.suspicion>=.8){e.ai='chase';e.since=t;event('chase',e)}
   }else e.suspicion=Math.max(0,e.suspicion-dt*.85)
   if(e.ai==='chase'){
    if(t-e.last>=3)e.ai='search'
-   else {dest={x:e.tx,z:e.tz};sp=t-e.since>4.2?1.72:3.13;alert++}
+   else {dest={x:e.tx,z:e.tz};sp=(t-e.since>4.2?1.72:e.kind===1?3.86:3.13)*(s.mode==='story'?.62:s.mode==='hard'||s.mode==='last'?1.06:1);alert++}
   }
   if(e.ai==='search'){
    dest={x:e.tx,z:e.tz};sp=1
@@ -156,6 +163,7 @@ export function ai(s,pace,event){
   }
   if(e.suspicion>0&&e.ai!=='chase'){e.face=head;sp=0}
   if(sp>0&&dest&&dist(dest,e)>.2){
+   if(e.kind===5&&e.ai==='walk')dest=r.point(clamp(pos.t+10*e.dir,r.L*.32,r.L*.7),(e.pack||0)*1.55)
    let yaw=angle(dest.x-e.x,dest.z-e.z)
    e.face+=clamp(delta(yaw,e.face),-.13,.13)
    sp*=Math.max(.05,Math.cos(delta(yaw,e.face)))
@@ -173,8 +181,9 @@ export function ai(s,pace,event){
 }
 export const actionTicks=type=>({board:240,radio:240,quiet:720}[type])
 export function resolve(s,done){
- if(done==='board'&&s.team.length>=2&&s.tick<=18000)return 'escape'
- if(s.tick>=18000)return 'late'
+ const unlimited=['story','free'].includes(s.mode)
+ if(done==='board'&&s.team.length>=2&&(unlimited||s.tick<=18000))return 'escape'
+ if(!unlimited&&s.tick>=18000)return 'late'
  if(s.contact)return 'caught'
  return null
 }

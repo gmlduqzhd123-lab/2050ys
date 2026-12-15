@@ -1,0 +1,27 @@
+{
+  "name": "2050 뒤틀린 여수",
+  "short_name": "뒤틀린 여수",
+  "description": "기록 사진과 구항의 풍경을 비교해 마지막 배에 올라타세요.",
+  "lang": "ko",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090f12",
+  "theme_color": "#101515",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

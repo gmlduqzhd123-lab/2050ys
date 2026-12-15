@@ -1,10 +1,10 @@
-let ctx,master,sea,wind,noise,opts,voice
+let delay,send,heartbeat=0,stepsAt=0,rainAt=0,ctx,master,sea,wind,noise,opts,voice
 export function sound(settings){
  opts=settings
  if(!window.AudioContext)return
  if(!ctx){
  ctx=new AudioContext()
- master=ctx.createGain();master.connect(ctx.destination)
+ master=ctx.createGain();master.connect(ctx.destination);delay=ctx.createDelay();delay.delayTime.value=.117;send=ctx.createGain();send.gain.value=.08;delay.connect(send);send.connect(master);send.connect(delay)
  noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
  const a=noise.getChannelData(0)
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
@@ -19,13 +19,13 @@ export function sound(settings){
  ctx.resume().catch(()=>{});volume(1)
 }
 export function volume(v){if(ctx)master.gain.setTargetAtTime(opts.mute?0:v*.78,ctx.currentTime,.08)}
-export function note(hz,length=.4,loud=.08,delay=0,end=hz,pan=0){
+export function note(hz,length=.4,loud=.08,offset=0,end=hz,pan=0){
  if(!ctx||opts.mute)return
- let at=ctx.currentTime+delay,g=ctx.createGain(),o=hz?ctx.createOscillator():ctx.createBufferSource(),f=ctx.createBiquadFilter()
+ let at=ctx.currentTime+offset,g=ctx.createGain(),o=hz?ctx.createOscillator():ctx.createBufferSource(),f=ctx.createBiquadFilter()
  if(hz){o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(end,at+length)}
  else{o.buffer=noise;f.type='lowpass';f.frequency.value=end||510}
  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(loud,at+Math.min(.085,length*.23));g.gain.exponentialRampToValueAtTime(.00001,at+length)
- let p=ctx.createStereoPanner();p.pan.value=pan;o.connect(f).connect(g).connect(p).connect(master);o.start(at);o.stop(at+length)
+ let p=ctx.createStereoPanner();p.pan.value=pan;o.connect(f).connect(g).connect(p).connect(master);p.connect(delay);o.start(at);o.stop(at+length)
 }
 export function voiceover(text){
  if(!ctx||!opts.voice||opts.mute||!window.speechSynthesis)return
@@ -42,4 +42,22 @@ export function success(){
  for(let [i,hz] of [220,329.63,440,493.88,659.25].entries())note(hz,2,.06,i*.19)
 }
 export function danger(pan=0){note(118,1.16,.21,0,52,pan);note(0,.67,.46,.16,880,pan);note(71,.91,.18,.32,39,pan)}
+
+
+export function ambience(s,near,speed,left){
+ if(!ctx||opts.mute)return
+ let t=ctx.currentTime
+ if(s.tick%10===0){send.gain.setTargetAtTime(s.room?.32:.048,t,.15);volume(near<7?.73:1)}
+ if(t>heartbeat&&(left<=60||s.hp<60||near<10||speed>3)){
+ let level=left<=60||near<6?.32:.16
+ heartbeat=t+(left<15||near<6?.46:.81)
+ note(67,.25,level,0,41);note(72,.19,level*.76,.16,42)
+ note(0,.59,.081,.09,1100)
+ }
+ if(t>stepsAt&&near<14){stepsAt=t+.62;note(0,.23,.23*(1-near/16),0,438,Math.sin(t*.5))}
+ if(t>rainAt&&(s.weather==='storm'||s.weather==='rain')){
+ rainAt=t+.38;note(0,.81,s.room?.052:.14,0,1970,Math.sin(t)*.8)
+ if(s.weather==='storm'&&t%19.7<.4)note(36,2.38,.33,.48,22)
+ }
+}
 

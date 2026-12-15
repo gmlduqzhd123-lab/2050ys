@@ -1,3 +1,6 @@
+import {packScenery,farModel} from './batching.js'
+import {findBox,doorAt,journalSpot,safeField,unlimited} from './journey.js'
+import {outpost,makeAnnex} from './district.js'
 import {T,V,pi,mat,mesh,box,group,ball,cyl,beam,flare,shadow,label,batch,prune,rand,jitter,canvas,textures} from './art.js'
 import {center,sites,roads,ids,targets,obstructions,clamp,pierOpen} from './rules.js'
 const iron='rust:6c706a',red='rust:d73420',grey='rock:b4b4ae',wood='wood:937152',warm='lit:ffdda0',steel=0x434a49
@@ -6,7 +9,7 @@ let wetMaterials={}
 function wet(k){
  if(wetMaterials[k])return wetMaterials[k]
  let m=mat(k).clone()
- m.roughness=.54;m.normalScale.setScalar(.59)
+ m.userData.wet=true;m.roughness=.48;m.normalScale.setScalar(.59)
  m.onBeforeCompile=s=>{
  s.uniforms.skyWet={value:textures.sky}
  s.vertexShader='varying vec3 wpos;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nwpos=(modelMatrix*vec4(transformed,1.)).xyz;')
@@ -20,23 +23,23 @@ function wet(k){
  }
  wetMaterials[k]=m;return m
 }
-let leaves
+let leaves,wind={value:0}
 function tree(p,x,z,h=5){
  let g=group(p,x,0,z)
  cyl(g,'trunk:6d6853',0,h*.34,0,.09,.19,h*.71,8).rotation.z=.048
  if(!leaves){
- let t=canvas(256,256,g=>{for(let i=0;i<1550;i++){
- let a=rand()*2*pi,r=Math.sqrt(rand()),x=Math.sin(a)*r*115,y=Math.cos(a)*r*111
+ let t=canvas(512,512,g=>{g.scale(2,2);for(let i=0;i<1580;i++){
+ let a=rand()*2*pi,r=Math.sqrt(rand())*(.88+.12*Math.cos(a*7)),x=Math.sin(a)*r*128,y=Math.cos(a)*r*120
  g.fillStyle=['#4b5233','#777743','#35402b','#797541','#504f30','#242e24'][Math.floor(rand()*6)]
- g.beginPath();g.ellipse(128+x,128+y,rand()*7+1,rand()*4+1,a*i,0,pi*2);g.fill()
+ g.beginPath();g.ellipse(128+x,128+y,rand()*6+1,rand()*2.4+1,a*i,0,pi*2);g.fill()
  }})
- leaves=new T.MeshStandardMaterial({map:t,side:T.DoubleSide,alphaTest:.43,roughness:1})
+ leaves=new T.MeshStandardMaterial({map:t,side:T.DoubleSide,alphaTest:.43,roughness:1});leaves.onBeforeCompile=q=>{q.uniforms.gust=wind;q.vertexShader='uniform float gust;\\n'.replace('\\n','\n')+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=sin(gust*1.48+position.x*.69+position.z)*.082*uv.y; transformed.z+=.052*cos(gust+position.y)*uv.y;')}
  }
- for(let i=0;i<8;i++){
- let a=i*2.4,bx=Math.sin(a)*h*.262,bz=Math.cos(a)*h*.262,by=h*(.68+.28*rand())
+ for(let i=0;i<11;i++){
+ let a=i*2.4,bx=Math.sin(a)*h*(.16+.19*rand()),bz=Math.cos(a)*h*(.16+.19*rand()),by=h*(.62+.42*rand())
  beam(g,0x453a32,[-.08,h*.42,0],[bx,by,bz],.056)
  for(let j=0;j<4;j++){
- let m=mesh(g,new T.PlaneGeometry(h*.53,h*.42),leaves,bx+jitter()*.8,by+.35+jitter(),bz+jitter())
+ let m=mesh(g,new T.PlaneGeometry(h*.47,h*.42),leaves,bx+jitter()*.8,by+.35+jitter(),bz+jitter())
  m.rotation.set(jitter()*2.4,rand()*pi,jitter()*1.35)
  }}
  shadow(g,0,.043,0,4,3)
@@ -96,7 +99,7 @@ function store(p,x,z,w,name,side=0){
  let a=mesh(g,new T.PlaneGeometry(1.67-j*.074,1.94-j*.059),leaves,x+.66*jitter(),h-.28*j,.41)
  a.rotation.z=jitter()*.44
  }}
- 
+
  if(rand()<.47)cyl(g,'rust:72513a',-w*.23,h+1.53,-2,.71,.69,1.46)
  return g
 }
@@ -148,6 +151,14 @@ function street(p,r){
 function turtle(g){
  let p=group(g,0,.57,-6)
  box(p,grey,0,-.31,0,16.8,.61,7.53,0,2)
+ for(let i=-7;i<=7;i+=2.35){
+ box(p,'lit:f6b24b',i,.16,3.72,.38,.093,.15)
+ flare(p,i,.37,3.69,1.81,0xff9e49)
+ }
+ for(let x of [-7.8,7.8])for(let d of [-1,1]){
+ beam(p,0x8e7851,[x,2.85,d*3],[x*.5,7.75,d*.2],.019)
+ beam(p,0x6e573a,[x,2.8,d*2.5],[x*.52,11.45,d*.1],.022)
+ }
  for(let i=0;i<10;i++){
   let t=i/9,l=12.4+3.5*Math.sqrt(t),w=4.4+2.4*Math.sqrt(t)
   box(p,wood,0,.157+i*.268,0,l,.267,w,0,2)
@@ -259,6 +270,7 @@ function tower(g){
  for(let i=0;i<12;i++)cyl(p,steel,Math.cos(i*pi/6)*1.04,12.06,Math.sin(i*pi/6)*1.04,.043,.043,1.5,6)
  for(let i=0;i<4;i++)flare(p,Math.sin(i*pi/2)*1.12,12.06,Math.cos(i*pi/2)*1.12,6)
  let boat=group(g,4,-1.17,20.66)
+ boat.name='outbound'
  for(let j=0;j<6;j++)box(boat,j<3?0x224149:0xc1b8a0,0,j*.231,0,9+j*.63,.24,3+j*.169)
  box(boat,grey,0,2.46,0,6.3,2.33,3.03)
  box(boat,steel,0,2.64,0,6.41,.82,3.14)
@@ -319,6 +331,7 @@ function pad(g,k){
  box(g,i%6?0x604f36:0xa19982,x,.012,z,.045+rand()*.135,.014,rand()*.13+.05).rotation.y=rand()*pi
  }
  if('DEF'.includes(k))passage(g,k)
+ outpost(g,k)
  if(k==='A')turtle(g)
  if(k==='B')palace(g)
  if(k==='C')mural(g)
@@ -336,20 +349,37 @@ function pad(g,k){
  }
 }
 export function world(scene){
- let chunks=[],gates=[],ripple=group(scene,106,.039,1.45)
+ let annex=makeAnnex(scene),chunks=[],gates=[],ripple=group(scene,106,.039,1.45)
  let strips=[]
  for(let i=0;i<26;i++){
   let piece=box(ripple,'lit:9bd7e2',0,0,i*.088,.38+.25*Math.cos(i),.004,.021)
   strips.push(piece)
  }
- 
- function chunk(x,y,z,r,create){
+
+ let pending=[],boat
+ function chunk(x,y,z,r,create,mid){
+ let c=mid||{x,y,z}
+ pending.push({r,c,build(){
  let g=group(scene,x,y,z);create(g)
- batch(g);prune(g);chunks.push({g,r})
+ let launch=g.getObjectByName('outbound')
+ if(launch){
+ boat=launch;boat.removeFromParent();batch(boat);packScenery(boat);prune(boat);g.add(boat)
+ }
+ batchDistrict(g,launch)
+ let far=farModel(g);scene.add(far)
+ g.traverse(o=>{if(o.isSprite)dots.push([o,o.getWorldPosition(new V()),o.scale.x])})
+ chunks.push({g,r,c,far})
+ }})
+ }
+ function batchDistrict(g,launch){
+ if(launch)launch.removeFromParent()
+ batch(g);packScenery(g);prune(g)
+ if(launch)g.add(launch)
  }
  for(let k of ids){let [x,z,y,r]=sites[k];chunk(x,y,z,r+14,g=>pad(g,k))}
  for(let r of roads){
- let c=r.point(r.L/2),g=group(scene,r.A.x,r.A.y,r.A.z)
+ let c=r.point(r.L/2)
+ chunk(r.A.x,r.A.y,r.A.z,r.L*.5+16,g=>{
  street(g,r)
  for(let a of [1,-1]){
   let start=a===1?r.ra:r.L-r.rb,P=r.point(start,a*(r.w-.79)),q=group(g,P.x-r.A.x,P.y-r.A.y,P.z-r.A.z)
@@ -357,7 +387,7 @@ export function world(scene){
   cyl(q,steel,0,1.38,0,.047,.068,2.76)
   label(q,sites[a===1?r.b:r.a][4]+' ↑',0,2.44,0,2.7,.62,'#1a4642')
  }
- batch(g);prune(g);chunks.push({g,r:r.L*.5+16,c})
+ },c)
  if(r.id==='DF')for(let t of [r.ra+1.56,r.L-r.rb-1.56]){
  let p=r.point(t),gate=group(scene,p.x,p.y,p.z);box(gate,red,0,.97,0,.14,.31,r.w*1.9)
  for(let d of [-1,1])label(gate,'침수 구간  ·  20:44 개방',d*.09,1,0,4.2,.46,'#952d16','#fff7c6',d*pi/2)
@@ -384,14 +414,75 @@ export function world(scene){
  box(land,i%2?grey:'brick:796a61',x,h*.5-1,z,7,h,8,0,4)
  for(let y=3;y<h-2;y+=3)for(let j of [-1,0,1])box(land,rand()<.1?warm:steel,x+2*j,y,z+4,1.6,1.66,.08)
  }
- batch(land)
- return (s,cam,high)=>{
+ batch(land);packScenery(land)
+
+ let sprites=[];scene.traverse(o=>{if(o.isSprite)sprites.push(o)})
+ scene.updateMatrixWorld(true);let dots=sprites.map(o=>[o,o.getWorldPosition(new V()),o.scale.x])
+ // GPU instancing preserves hundreds of individual leaves and roadside weeds.
+ const stems=new T.InstancedMesh(new T.PlaneGeometry(.048,.4),new T.MeshStandardMaterial({color:0x99a767,side:T.DoubleSide}),1850)
+ const litter=new T.InstancedMesh(new T.PlaneGeometry(.067,.119),new T.MeshStandardMaterial({color:0xf7ca76,side:T.DoubleSide}),1320)
+ let obj=new T.Object3D(),tint=new T.Color()
+ for(let pool of [stems,litter])for(let j=0;j<pool.count;j++){
+ let r=roads[Math.floor(rand()*roads.length)],u=r.ra+rand()*(r.L-r.ra-r.rb)
+ let edge=(j%2?1:-1)*(r.w-.25-rand()*(pool===stems?.65:2.81)),p=r.point(u,edge)
+ if(pool===litter&&j%3===0){p.x=jitter()*32;p.z=jitter()*15+7;p.y=0}
+ let sc=.42+rand()*1.31
+ obj.position.set(p.x,p.y+(pool===stems?.12*sc:.024),p.z)
+ obj.rotation.set(pool===stems?jitter()*1.2:-pi/2,jitter()*.45,rand()*(pool===stems?1.2:6.2))
+ obj.scale.set(sc,sc,sc);obj.updateMatrix();pool.setMatrixAt(j,obj.matrix)
+ tint.setHSL(.087+rand()*.18,.12+rand()*.36,.2+rand()*.44);pool.setColorAt(j,tint)
+ }
+ scene.add(stems,litter)
+ let blockades={}
+ for(let id of ['AB','AC','BC','CE']){
+ let r=roads.find(v=>v.id===id),g=group(scene)
+ for(let d of [-1,1]){
+ let p=r.point(d>0?r.ra+2:r.L-r.rb-2),a=group(g,p.x,p.y,p.z)
+ a.rotation.y=Math.atan2(-r.ux*d,-r.uz*d)
+ for(let y of [.49,1.17])box(a,0x9a4229,0,y,0,r.w*1.94,.24,.15)
+ label(a,'낙석 위험  ·  우회',0,1.37,.11,3.14,.68,'#982f24')
+ }
+ batch(g);packScenery(g);blockades[id]=g
+ }
+ let rays=group(scene)
+ for(let i=0;i<4;i++){
+ let ray=mesh(rays,new T.ConeGeometry(3.4,11,12,1,true),new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.031,blending:T.AdditiveBlending,color:0xffd691,side:T.DoubleSide}),i*27+21,2.8,-3.6)
+ ray.rotation.z=-.8
+ }
+ let departing=0
+ return (s,cam,high,t,title,talk)=>{
+ wind.value=t;annex(s.room,t)
+ if(!s.room&&pending.length){
+ // Stream independent districts from the bundled geometry definitions.
+ pending=pending.filter(part=>{
+ let d=Math.hypot(part.c.x-cam.position.x,part.c.z-cam.position.z)-part.r
+ if(d>(high?116:95))return true
+ part.build();return false
+ })
+ }
+ if(boat){
+ if(s.finish!=='escape')departing=0
+ else if(!departing)departing=t
+ let distance=departing?Math.min(34,(t-departing)*.97):0
+ boat.position.set(4+distance*.4,-1.17+.069*Math.sin(t*1.8),20.66+distance)
+ boat.rotation.x=.012*Math.sin(t*2.3);boat.rotation.z=.008*Math.sin(t*1.51)
+ }
+ for(let key in blockades)blockades[key].visible=s.closed===key
+ stems.visible=litter.visible=!s.room&&!talk
+ rays.visible=high&&!s.room&&(title||s.area==='AD')
+ land.visible=!s.room&&cam.position.z< -34
+ let dark=s.eventUntil>s.tick&&s.eventId===0
+ for(let [o,p,w] of dots){
+ o.visible=!dark&&p.distanceToSquared(cam.position)<(high?1600:650)
+ if(o.visible)o.scale.setScalar(w*(.91+Math.sin(p.x+t*1.5)*.07+(Math.cos(t*3+p.z)>.987?-.41:0)))
+ }
+
  ripple.visible=Math.hypot(cam.position.x-106,cam.position.z)<50
  if(ripple.visible)strips.forEach((m,i)=>{m.position.x=.109*Math.sin(i*1.3+s.tick*.054);m.scale.x=.55+.43*Math.cos(i*1.31+s.tick*.119)})
- for(let gate of gates)gate.visible=!pierOpen(s.tick/30)&&s.area!=='DF'
- for(let {g,r,c=g.position} of chunks){
+ for(let gate of gates)gate.visible=!unlimited(s)&&!pierOpen(s.tick/30)&&s.area!=='DF'
+ for(let {g,r,c=g.position,far} of chunks){
  let distance=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)
- g.visible=distance<(high?127:91)+r
+ g.visible=!s.room&&distance<(talk?11:high?47:22)+r;far.visible=!s.room&&!g.visible&&distance<(talk?45:high?143:99)+r
  }
  }
 }

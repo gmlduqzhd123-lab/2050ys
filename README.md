@@ -2,14 +2,16 @@
 
 [GitHub Pages에서 플레이](https://gmlduqzhd123-lab.github.io/2050ys/)
 
+**2.0 · 구항의 기억**
+
 2050년 여수 구항에서 펼쳐지는 1인용 3D 생존 게임입니다. 사진을 보고 달라진 장소를 조사해 세 사람을 찾으세요. 두 명 이상과 하멜등대에서 20시 50분까지 탑승을 끝내야 합니다.
 
 ## 처음 시작하기
 
 1. WebGL 2가 켜진 브라우저에서 새 게임을 누릅니다. 모바일은 가로 화면을 권장합니다.
-2. 거북선 쪽으로 걸어가 등불 앞에서 Q로 사진을 펼치고 E로 조사합니다. 광장에서 출발을 확정하기 전에는 시간이 흐르지 않습니다.
+2. 거북선 쪽으로 걸어가 등불 앞에서 Q로 사진을 펼치고 E로 조사합니다. 사진을 들고 표식에 구도를 맞춘 뒤 Space나 ‘기억 복원’을 눌러도 됩니다. 광장에서 출발을 확정하기 전에는 시간이 흐르지 않습니다.
 3. M으로 지도를 열어 목적지를 선택합니다. F로 다음 길을 바라보고 이동합니다. 길이 굽으면 방향을 다시 맞추세요. 지도와 사진을 보는 동안에도 시간이 흐릅니다.
-4. 진남관의 해진, 종포해양공원의 은호, 하멜전시관의 소라가 기다립니다. 사진을 열고 사물을 조사한 뒤 현장에서 합류하세요.
+4. 기본 난이도에서는 진남관의 해진, 종포해양공원의 은호, 하멜전시관의 소라가 기다립니다. 사진을 열고 사물을 조사한 뒤 현장에서 합류하세요.
 5. 조용히 합류하면 24초가 걸립니다. 방송을 사용하면 8초 뒤 합류하고 45초 뒤 다른 구역에서 메아리가 20초 동안 울립니다. 고소동에서 나비 벽화를 조사하면 샛길 하나를 열 수 있습니다.
 6. 종포와 등대 사이의 잔교는 20시 44분부터 20시 48분 직전까지 진입 가능합니다. 닫히면 전시관을 경유하세요. 등대 승선대에서 탑승에 8초가 걸립니다.
 
@@ -22,6 +24,20 @@
 |조사와 탑승|E|조사 또는 상황별 버튼|
 |자세와 조명|C와 L|자세와 조명|
 |지도와 정지|M과 P 또는 Esc|지도와 Ⅱ|
+|배낭과 동료 대화|I|배낭|
+|사진으로 기억 복원|Q 후 구도 100%에서 Space|기억 복원|
+|장애물 넘기|가까이서 Space 또는 E|상황 버튼|
+|시네마틱 표시 전환|H|설정 또는 ◉|
+
+## 새로 달라진 점
+
+- 제목 화면에서 난이도를 고른 뒤 새 게임을 누릅니다. 생존은 10분, 악몽은 7분, 마지막 밤은 5분입니다. 이야기는 시간 제한이 없고 체력이 천천히 회복됩니다. 자유 탐험은 감염자와 시간 제한이 없습니다.
+- 상위 난이도는 합류 장소와 통제 구간이 달라집니다. 지도에서 남은 시간, 도보 예상 시간, 위험 구역, 우회 경로를 확인하세요. 이동 시간은 걷기 속도와 구역의 연결 거리를 이용한 추정치입니다. 추격과 조사는 포함하지 않습니다.
+- 체력, 기력과 조명 전지를 관리하세요. 지치면 걸으면서 기력을 회복합니다. 구역의 보급함과 기록실 탁자에서 구급팩과 전지를 얻습니다. 문이나 옆 창으로 돌아갈 수 있습니다. 추격을 벗어나면 은신처를 이용할 수 있습니다.
+- 구역별 필름과 사진을 수집하고 제목 화면의 여수의 기억에서 확인합니다. 돌산대교 등 외곽 아홉 곳은 별도의 짧은 3D 산책 장면입니다. 중앙 등불 근처에서 E로 사진을 복원하세요. 구항과 외곽의 지형, 건물 배치는 게임용으로 압축했습니다.
+- 본편은 동행 조합에 따른 네 가지 탈출 결말을 기록합니다. 챕터 선택에서는 개별 구역부터 연습합니다. 연습과 외곽 산책은 본편 진행과 탈출 기록을 변경하지 않습니다. 사진 도감은 공유합니다.
+- 출발 이후 자동 저장됩니다. 정지 메뉴에서 최근 세 구역 중 하나를 고를 수 있습니다. 남은 시간으로 합류와 탑승이 어려운 시점은 복구 목록에서 제외합니다. 수동으로 이전 구역을 고르면 그 뒤의 진행은 되돌아갑니다.
+- 설치 가능한 브라우저에서는 앱 설치 또는 홈 화면 추가를 사용할 수 있습니다. 온라인으로 처음 접속해 캐시가 완성되면 오프라인 재접속이 가능합니다. 새 버전이 보이지 않으면 게임 탭을 모두 닫고 다시 여세요.
 
 저장은 현재 브라우저의 로컬 저장소를 사용합니다. 기기와 브라우저 간에 자동 동기화되지 않습니다. 저장이 제한되면 현재 판만 진행됩니다. 한국어 음성은 기기에 지원 음성이 있을 때 설정에서 선택할 수 있습니다. 음향과 대사 자막은 별도로 동작합니다. 성능이 낮으면 환경 설정의 화질을 절약으로 바꾼 후 새로고침하세요.
 
@@ -36,19 +52,20 @@ npm run build
 node build.cjs --offline
 ~~~
 
-마지막 명령은 자원을 내장한 offline.html을 만듭니다. 일반 index.html은 HTTP 서버에서 열어야 합니다. 배포 전 game.js도 함께 커밋하세요. GitHub Pages는 main 브랜치의 루트에서 제공합니다.
+마지막 명령은 자원을 내장한 offline.html을 만듭니다. 일반 index.html은 HTTP 서버에서 열어야 합니다. 배포 전 game.js와 sw.js도 함께 커밋하세요. GitHub Pages는 main 브랜치의 루트에서 제공합니다.
 
-- src/rules.js는 이동과 충돌, 안내 경로, 좀비 AI, 방송, 판정을 처리합니다.
+- src/rules.js와 src/journey.js는 이동과 충돌, 안내 경로, 좀비 AI, 방송, 판정을 처리합니다.
 - src/game.js와 src/panels.js는 30 Hz 시뮬레이션, 입력, 저장과 화면 흐름을 담당합니다.
-- src/art.js, world.js, actors.js, view.js는 Three.js 장면과 인물, 카메라, 재질을 구성합니다.
+- src/art.js, world.js, district.js, batching.js, actors.js, view.js는 Three.js 장면과 인물, 카메라, 재질을 구성합니다.
 - src/sound.js는 브라우저에서 소리를 합성합니다.
 - src/credits.json에는 사진별 링크와 사용한 질감 이름이 있습니다.
 
 ## 출처
 
-- [여수시 여수관광문화](https://www.yeosu.go.kr/tour/operation_guide/photo_download)의 [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) 사진 6장을 축소하고 WebP로 변환했습니다. 제목 화면의 ‘기록과 출처’에서 각 게시물로 이동할 수 있습니다.
+- [여수시 여수관광문화](https://www.yeosu.go.kr/tour/operation_guide/photo_download)의 [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) 사진 15장을 축소하고 WebP로 변환했습니다. 제목 화면의 ‘제작진과 출처’에서 각 게시물로 이동할 수 있습니다.
 - [Poly Haven](https://polyhaven.com/license)의 CC0 하늘과 표면 질감을 최적화해 사용했습니다.
 - [MakeHuman 코어 데이터](https://static.makehumancommunity.org/about/license.html)의 [기본 인체 중 머리 부분](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/3dobjs), [MPFB 변형 데이터](https://github.com/makehumancommunity/mpfb2/tree/master/src/mpfb/data/targets/macrodetails), [OnlyTheGhosts의 얼굴 질감](https://static.makehumancommunity.org/assets/assetpacks/skins01.html)을 가공했습니다. 모두 CC0입니다.
+- 보행과 달리기 각도는 [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/)의 02_01과 02_03 구간을 선택해 휴머노이드용으로 재구성했습니다. [Bruce Hahne BVH 변환본](https://github.com/una-dinosauria/cmu-mocap)에서 추출했습니다. The collection of the data in this database was supported by NSF Grant #0196217.
 - Three.js의 MIT 라이선스와 Black Han Sans 부분 글꼴의 SIL OFL 사본은 assets에 있습니다.
 
 게임 안의 2050년 도시, 인물, 지리, 물때와 배편은 창작한 설정입니다. 실제 길 안내와 관계없습니다.
