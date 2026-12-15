@@ -1,3 +1,4 @@
+import {strideLength} from './gait.js'
 import {modes,setup,hydrate,stamp,who,homeOf,duration,remaining,unlimited,routeInfo,distanceText,rotate,viable,survival,damage,safeField,findBox,doorAt,journalSpot,places,verses,memories,enemyNames,alignClue,clueAngles} from './journey.js'
 import {levels,chapters,album,results,bagPanel} from './panels.js'
 import {sites,center,targets,roads,ids,dist,angle,delta,clamp,goal,approach,routeTo,move,ai,echoTick,rescue,echo,arrival,fresh,actionTicks,resolve,pierOpen,clock,surface,sight,blocked,around} from './rules.js'
@@ -294,7 +295,7 @@ function tick(){
    speed=Math.hypot(s.x-x,s.z-z)*30
    if(speed>0){
     if(!s.trail.length||dist(s,s.trail[0])>=.16){s.trail.unshift({x:s.x,z:s.z,y:s.y});s.trail.length=Math.min(56,s.trail.length)}
-    if(footTime<=0){audio.note(0,.213,s.crouch?.062:.145,0,450+speed*91);audio.note(100,.12,s.crouch?.015:.041,0,41);footTime=s.crouch?.62:run?.304:.43}
+    if(footTime<=0){audio.note(0,.213,s.crouch?.062:.145,0,450+speed*91);audio.note(100,.12,s.crouch?.015:.041,0,41);footTime=strideLength(run&&!s.crouch?1:0,+!!s.crouch)/(2*Math.max(.6,speed))}
    }
    if(old!==s.area){
     hint=0;photoSet(false)

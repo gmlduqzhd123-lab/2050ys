@@ -1,3 +1,4 @@
+import {horizon} from './coast.js'
 import {makeSurfaces,packScenery} from './batching.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -10,7 +11,7 @@ export const rand=()=>((n=16807*n%2147483647)/2147483647),jitter=()=>rand()-.5
 export const textures={}
 const common=new Map(),geos=new Map()
 export async function loadTextures(quality,progress){
- let loader=new T.TextureLoader(),files=['sky','face',...'rock stone wall brick rust wood cloth leather roof dirt metal trunk sand road'.split(' ').flatMap(x=>[x,x+'N'])]
+ let loader=new T.TextureLoader(),files=['sky','skyline','quay','dolsan','plaza','face','male','short','braid','bob','bun',...'rock stone wall brick rust wood cloth leather roof dirt metal trunk sand road'.split(' ').flatMap(x=>[x,x+'N'])]
  let count=0
  await Promise.all(files.map(async name=>{
   let t=await loader.loadAsync(window.files?.[name]||'assets/'+name+'.webp')
@@ -131,8 +132,8 @@ export function skySea(scene,high){
  const vs='varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}'
  const frag=end=>commonGL+'\n'+end+'\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
  let sky=mesh(scene,new T.SphereGeometry(460,48,30),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,vertexShader:vs,fragmentShader:frag('void main(){gl_FragColor=vec4(sky(v-cameraPosition),1.);')}))
- let sea=mesh(scene,new T.PlaneGeometry(850,820),new T.ShaderMaterial({uniforms,vertexShader:vs,fragmentShader:frag('void main(){vec3 p=normalize(v-cameraPosition);vec2 f=v.xz;float t=uTime;float a=sin(f.y*7.+sin(f.x*3.+t)+t)*.3+sin(f.x*6.+sin(f.y*5.+t)*1.8+t*.77)*.6+sin(f.x*21.+f.y*4.+t*2.)*.39;vec3 q=normalize(vec3(p.x,-p.y+a*.079,p.z+a*.042));vec3 c=mix(vec3(.026,.067,.083),sky(q),.16+.66*pow(1.+p.y,6.)) + max(0.,a)*.028 + vec3(.3,.45,.44)*smoothstep(1.08,1.28,a)*(.22+.44*sin(t+f.x*.72));gl_FragColor=vec4(mix(c,vec3(.415,.39,.34),smoothstep(74.,205.,length(v-cameraPosition))),1.);')}),85,-1.46,-10)
- sea.rotation.x=-pi/2
+ let sea=mesh(scene,new T.PlaneGeometry(850,820),new T.ShaderMaterial({uniforms,vertexShader:vs,fragmentShader:frag('void main(){vec3 p=normalize(v-cameraPosition);vec2 f=v.xz;float t=uTime;float a=sin(f.y*7.+sin(f.x*3.+t)+t)*.3+sin(f.x*6.+sin(f.y*5.+t)*1.8+t*.77)*.6+sin(f.x*21.+f.y*4.+t*2.)*.39;vec3 q=normalize(vec3(p.x,-p.y+a*.079,p.z+a*.042));vec3 c=mix(vec3(.026,.067,.083),sky(q),.16+.66*pow(1.+p.y,6.)) + max(0.,a)*.028 + vec3(.3,.45,.44)*smoothstep(1.08,1.28,a)*(.22+.44*sin(t+f.x*.72));gl_FragColor=vec4(mix(c,vec3(.238,.253,.265),smoothstep(74.,205.,length(v-cameraPosition))),1.);')}),85,-1.46,-10)
+ sky.renderOrder=-6;sea.rotation.x=-pi/2
  let silhouettes=group(scene),ridge=group(scene)
  for(let layer=0;layer<3;layer++){
  let g=new T.BufferGeometry(),vs=[],idx=[],R=295-layer*40
@@ -142,16 +143,9 @@ export function skySea(scene,high){
  let k=i*2;if(i)idx.push(k-2,k-1,k,k-1,k+1,k)
  }
  g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setIndex(idx)
- mesh(ridge,g,new T.MeshBasicMaterial({color:[0x9a9592,0x7e7a78,0x535b62][layer],side:T.DoubleSide,fog:false}))
+ mesh(ridge,g,new T.MeshBasicMaterial({color:[0x9a9592,0x7e7a78,0x535b62][layer],side:T.DoubleSide,fog:false,depthWrite:false})).renderOrder=-5+layer
  }
- for(let i=0;i<(high?105:78);i++){
- let x=jitter()*440+105,z=i%2?109+rand()*22:-167-rand()*39,h=rand()**2*29+4
- box(silhouettes,'wall:8a8680',x,h/2-2,z,8,h,9,0,6)
- for(let y=1;y<h-3;y+=2.6)for(let u=-2;u<=2;u+=2){
- let window=mesh(silhouettes,new T.PlaneGeometry(1.15,1.08),rand()<.23?'lit:ffc486':0x384246,x+u,y,z+(i%2?-4.52:4.52))
- if(i%2)window.rotation.y=pi
- }
- }
+ const coast=horizon(scene,high)
  for(let j of [0,1]){
  let x=108+j*85,z=78
  for(let b of [-1,1]){
@@ -193,7 +187,7 @@ export function skySea(scene,high){
  }
  motes.visible=!room&&!wet;silhouettes.visible=!room
 
- uniforms.uTime.value=time;sky.position.copy(cam.position);ridge.position.set(cam.position.x,0,cam.position.z)
+ coast(time,room);uniforms.uTime.value=time;sky.position.copy(cam.position);ridge.position.set(cam.position.x,0,cam.position.z)
  motes.position.set(Math.round(cam.position.x/20)*20+Math.sin(time*.56)*4,cam.position.y+Math.sin(time*.5),Math.round(cam.position.z/20)*20+Math.cos(time*.29)*1.4)
  sun.target.position.copy(cam.position);sun.position.copy(cam.position).add(new V(42,22,15))
  }

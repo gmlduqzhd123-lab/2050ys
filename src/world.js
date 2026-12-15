@@ -1,3 +1,6 @@
+import {frontage,glaze,alley} from './streets.js'
+import {plaza,hall,shell,exhibition} from './landmarks.js'
+import {shoreRail,promenade,palm} from './coast.js'
 import {packScenery,farModel} from './batching.js'
 import {findBox,doorAt,journalSpot,safeField,unlimited} from './journey.js'
 import {outpost,makeAnnex} from './district.js'
@@ -7,11 +10,23 @@ const iron='rust:6c706a',red='rust:d73420',grey='rock:b4b4ae',wood='wood:937152'
 const frontNames=['바다  슈퍼','동백식당','돌산 민박','파도 세탁','남해 수산','서울 약국','종포 건어물','여수사진관','여객선 매표소','갓김치','구항 상회']
 let wetMaterials={}
 function wet(k){
+ let walk=k==='quay'
  if(wetMaterials[k])return wetMaterials[k]
- let m=mat(k).clone()
+ let m=mat(walk?'stone:e2d8ca':k).clone()
+ m.customProgramCacheKey=()=>walk?'quay':'asphalt'
  m.userData.wet=true;m.roughness=.48;m.normalScale.setScalar(.59)
  m.onBeforeCompile=s=>{
  s.uniforms.skyWet={value:textures.sky}
+ if(walk)s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+ #include <map_fragment>
+ vec2 p=wpos.xz;
+ float r=p.y-.93*sin(p.x*.178),band=abs(r);
+ float border=1.-smoothstep(.11,.17,abs(band-3.89));
+ float seam=1.-smoothstep(.025,.055,abs(fract((p.x+.56*p.y)/4.2)-.5));
+ vec3 body=mix(vec3(1.48,1.58,1.62),vec3(.67,.82,1.03),smoothstep(.031,.046,fract((p.x+.69*p.y)/4.2))*(1.-smoothstep(.36,.38,fract((p.x+.69*p.y)/4.2))));
+ vec3 edge=mix(vec3(1.55,.63,.38),vec3(1.83,1.51,.94),smoothstep(4.4,4.43,band));
+ diffuseColor.rgb*=mix(body,edge,smoothstep(3.86,3.91,band))*(1.-.75*border-.51*seam);
+ `)
  s.vertexShader='varying vec3 wpos;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nwpos=(modelMatrix*vec4(transformed,1.)).xyz;')
  s.fragmentShader='varying vec3 wpos;uniform sampler2D skyWet;\n'+s.fragmentShader.replace('#include <opaque_fragment>',[
  'vec2 q=wpos.xz;float rain=sin(q.x*1.43+sin(q.y*1.76))+sin(q.y*1.07+sin(q.x*1.24))+sin(q.y*3.71+q.x*2.64)*.36;',
@@ -75,7 +90,8 @@ function store(p,x,z,w,name,side=0){
  if(y>h-2)continue
  for(let j=-w*.5+1;j<w*.5-.6;j+=2.06){
  box(g,steel,j,y+1.39,0,1.51,1.6,.21)
- box(g,rand()<.09?'lit:d1a373':0x273137,j,y+1.38,.112,1.32,1.43,.047)
+ if(rand()<.09)box(g,'lit:644521',j,y+1.38,.112,1.32,1.43,.047)
+ else glaze(g,j,y+1.38,.112,1.32,1.43,.047)
  box(g,iron,j,y+1.38,.144,.055,1.43,.05)
  box(g,grey,j,y+.61,.21,1.68,.117,.42)
  if(rand()<.19){box(g,grey,j,y+.45,.42,.86,.49,.5);cyl(g,steel,j,y+.45,.682,.18,.18,.033,10).rotation.x=pi/2}
@@ -100,6 +116,7 @@ function store(p,x,z,w,name,side=0){
  a.rotation.z=jitter()*.44
  }}
 
+ frontage(g,w,h,name,x)
  if(rand()<.47)cyl(g,'rust:72513a',-w*.23,h+1.53,-2,.71,.69,1.46)
  return g
 }
@@ -108,10 +125,11 @@ function street(p,r){
  g.rotation.y=Math.atan2(-r.uz,r.ux)
  let road=group(g),slope=(r.B.y-r.A.y)/L,W=r.w
  road.rotation.z=Math.atan(slope);let l=L*Math.sqrt(1+slope*slope),wharf=r.id==='DF'||r.id==='EF',alley=['BC','CE','AC','AB'].includes(r.id),coast=['AD','DF','EF'].includes(r.id)
- box(road,wet(wharf?'rock:b0a690':alley?'stone:aea798':'road:b8b5ad'),l/2,-.314,0,l+.43,.6,W*2+.2,0,wharf?3:5)
+ box(road,wet(r.id==='AD'?'quay':wharf?'rock:b0a690':alley?'stone:aea798':'road:b8b5ad'),l/2,-.314,0,l+.43,.6,W*2+.2,0,wharf?3:r.id==='AD'?3.5:5)
+ if(r.id==='AD')promenade(road,l,W)
  for(let d of [-1,1]){
  box(road,grey,l/2,-.1,d*(W-.18),l,.26,.42,0,1.55)
- if(!wharf&&!alley)for(let i=2;i<l-1;i+=4.4)box(road,0x8b7b52,i,.002,d*.144,2.23,.008,.061)
+ if(!coast&&!wharf&&!alley)for(let i=2;i<l-1;i+=4.4)box(road,0x8b7b52,i,.002,d*.144,2.23,.008,.061)
  let shop=!wharf&&(r.id!=='AD'||d===-1)&&!(r.id==='DE'&&d===1)
  if(shop){
  let N=Math.round(L/7.8)
@@ -119,11 +137,13 @@ function street(p,r){
  let a=L*(i+.5)/N
  store(g,a,d*(W+.65),L/N,frontNames[Math.floor(rand()*frontNames.length)],d===1?pi:0).position.y=a*slope
  }
- }else rail(road,l/2,(W-.095)*d,l)
+ }else if(coast)shoreRail(road,l/2,(W-.095)*d,l)
+ else rail(road,l/2,(W-.095)*d,l)
  for(let i=4;i<l;i+=7){weeds(road,i,(W-.45)*d,2)
- if(!wharf&&i%2===0&&rand()<.7)tree(road,i,(W-.18)*d,4.2+rand()*3.4)}
+ if(!wharf&&(r.id!=='AD'||d===-1)&&i%2===0&&rand()<.7)tree(road,i,(W-.18)*d,4.2+rand()*3.4)}
  for(let i=9;i<l;i+=20){
   let z=(W-.19)*d
+  if(r.id==='AD'&&d===1)continue
   lamp(road,i,z,wharf?3.25:4.95,rand()>.34)
   if(!wharf){
    cyl(road,iron,i,3.98,z,.063,.112,8)
@@ -193,27 +213,25 @@ function turtle(g){
  for(let i=0;i<8;i++)ball(dragon,wood,.096*i,.161*i,0,.46,.39,.46)
  ball(dragon,0x7c573d,1.08,1.22,0,.6,.37,.43);ball(dragon,wood,1.56,1.28,0,.44,.2,.35)
  for(let d of [-1,1]){beam(dragon,0x9f743a,[.85,1.36,d*.166],[.46,1.98,d*.46],.063);ball(dragon,warm,1.2,1.31,d*.397,.057,.055,.044)}
- label(p,'전라좌수영',0,.61,3.31,3.47,.63)
- shadow(g,0,.038,-6,23,12)
-}
-function palace(g){
- let p=group(g,0,0,-8.83)
- box(p,grey,0,.27,0,24.25,.54,9.6,0,2)
- for(let d of [-1,1])for(let i=-2;i<=2;i++){
- let column=cyl(p,0x742b23,i*4,2.7,d*4.23,.26,.344,4.38)
- if(i===0&&d===1){column.userData.keep=true;column.receiveShadow=true;column.castShadow=false}
- cyl(p,grey,i*4,.38,d*4.23,.45,.48,.76)
- for(let j=0;j<4;j++)box(p,j%2?0x346157:0x8b4228,i*4,4.5+j*.184,d*4.23,.87+j*.58,.18,1+j*.34)
+ label(p,'전라좌수영',2.29,.61,3.31,3.19,.61)
+ for(let i=-7;i<=7;i++){
+ beam(p,0x564735,[i,2.79,3.436],[i,2.88,3.48],.091,8)
+ for(let d of [-1,1])for(let j=0;j<4;j++){
+ let a=.36*j+.18
+ let x=i+.36*(j%2),y=2.79+Math.sin(a)*1.71,z=3.41*Math.cos(a)
+ let spike=cyl(p,0x636665,x,y+.091,d*z,.007,.082,.3,6)
+ spike.rotation.x=d*(1.57-a)
+ }
  }
  for(let d of [-1,1]){
- box(p,0x31473c,0,5.19,d*4.56,24,.47,1)
- let tile=box(p,'roof:605f5b',0,6.77,3.16*d,25.45,.35,7.44,0,2.22);tile.rotation.x=.38*d
- for(let i=-12;i<=12;i+=.41)beam(p,0x3a4244,[i,8.29,0],[i,5.52,d*6.64],.09)
- box(p,0x723626,0,5.35,d*6.39,25.68,.23,.23)
+ box(p,'lit:b47531',0,2.631,d*3.435,15.85,.045,.083)
+ for(let i=-7;i<8;i+=1.47){
+ box(p,0x926b3b,i,1.82,d*3.473,.58,.61,.088)
+ box(p,0x2e2822,i,1.82,d*3.532,.462,.444,.06)
+ for(let j=-1;j<=1;j++)box(p,0xad824b,i+j*.119,1.82,d*3.564,.034,.44,.035)
  }
- box(p,0x3f3d36,0,8.18,0,26,.44,.47)
- label(p,'鎭  南  館',0,5.04,6.51,3.41,.86)
- for(let i of [-2,-1,1,2])shadow(g,i*4,.044,-2.77,1.32,5.69)
+ }
+ shadow(g,0,.038,-6,23,12)
 }
 function mural(g){
  box(g,'wall:e0d6c0',0,2,-5,16,4.1,1,0,2)
@@ -227,24 +245,8 @@ function mural(g){
  beam(a,0x241d19,[0,.23,0],[d*.21,.651,0],.022)
  }ball(a,0x241d19,0,0,.03,.072,.42,.044)
  }
- for(let i=0;i<10;i++)box(g,grey,8.9,.16*i,-1-i*.42,1.8,.31,.42)
+ alley(g)
  tree(g,-5,-6,7.5);tree(g,3,-6,6.5)
-}
-function museum(g){
- let p=group(g,0,0,-9.4)
- box(p,'wall:dfddd7',0,3.64,0,20.35,7.3,9.3,0,5)
- box(p,'wall:cbc7bd',-1.4,8,0,12.2,2.46,6,0,4)
- for(let x=-9;x<=9;x+=1.5)box(p,0x746e65,x,3.62,4.66,.031,7.2,.041)
- for(let y=1;y<7;y+=1.14)box(p,0x807a72,0,y,4.67,20,.036,.04)
- for(let i of [-1,1])for(let n=0;n<3;n++){
- box(p,steel,i*(n*1.52+4.4),4.89,4.71,.84,1,.079)
- box(p,0x213538,i*(n*1.52+4.4),4.89,4.771,.72,.86,.041)
- }
- box(p,0x252d30,0,1.53,4.721,4.2,3.1,.15)
- box(p,0x304147,0,1.53,4.826,1.74,2.74,.079)
- cyl(p,red,0,1.46,4.881,.11,.194,1.6)
- box(p,warm,0,2.34,4.89,.246,.22,.065)
- label(p,'하멜 전시관',0,4.18,4.89,5.16,.92)
 }
 function tower(g){
  let p=group(g,0,0,-4)
@@ -268,6 +270,21 @@ function tower(g){
  cyl(p,red,0,13.37,0,.19,1.52,1.22)
  cyl(p,iron,0,14.5,0,.027,.05,1.66)
  for(let i=0;i<12;i++)cyl(p,steel,Math.cos(i*pi/6)*1.04,12.06,Math.sin(i*pi/6)*1.04,.043,.043,1.5,6)
+ for(let j=0;j<8;j++){
+ let a=j*pi/4,x=Math.sin(a),z=Math.cos(a)
+ beam(p,red,[x*1.39,8.67,z*1.39],[x*2.01,9.99,z*2.01],.062)
+ beam(p,red,[x*1.19,12.86,z*1.19],[x*.145,13.99,z*.145],.04)
+ }
+ for(let j=0;j<3;j++){
+ let r=2.087-j*.093
+ cyl(p,red,0,9.93-j*.089,0,r,r-.09,.091,32)
+ }
+ for(let y of [11.39,12.77,12.94])cyl(p,red,0,y,0,1.19,1.19,.085,24)
+ for(let d of [-1,1]){
+ box(p,0x3d2922,.565*d,1.807,2.173,.076,2.51,.169)
+ for(let j=0;j<3;j++)box(p,0x89291f,.347*d,1.182+.497*j,2.224,.226,.349,.052)
+ }
+ box(p,red,0,3.11,2.135,1.5,.187,.624)
  for(let i=0;i<4;i++)flare(p,Math.sin(i*pi/2)*1.12,12.06,Math.cos(i*pi/2)*1.12,6)
  let boat=group(g,4,-1.17,20.66)
  boat.name='outbound'
@@ -292,17 +309,6 @@ function tower(g){
 
 
 
-function park(g){
- let p=group(g,-4,0,-5)
- box(p,wood,0,.38,0,10.93,.74,4,0,2)
- for(let i of [-1,1]){
- box(p,steel,i*4.91,2.73,0,.21,4.82,.26)
- for(let y=0;y<3;y++)box(p,0x242a2a,i*4.29,1.14+.77*y,1.37,.76,.74,.87)
- }
- box(p,iron,0,5.1,0,10.81,.19,4.12)
- label(p,'여수 밤바다',0,3.12,-.13,8.08,1.74)
- for(let i=0;i<5;i++){tree(g,10,-13+i*6.5,5.22+i*.14)}
-}
 function pad(g,k){
  let R=sites[k][3],h=sites[k][2]
  let ground=new T.CylinderGeometry(R,R,2+h,56)
@@ -321,7 +327,7 @@ function pad(g,k){
  if(k!=='F'&&k!=='D'&&Math.cos(a)<.2&&j%2===0&&k!=='B'){
  store(m,0,1.7,R*.486,frontNames[j%frontNames.length],pi)
  }else if(k!=='F'&&j%3===0&&Math.cos(a)<.67)tree(m,0,0,6+rand()*2)
- else if(!(k==='F'&&j===1))rail(m,0,0,R*.257)
+ else if(!(k==='F'&&j===1))('ADF'.includes(k)?shoreRail:rail)(m,0,0,R*.257)
  if(j%4===1)lamp(m,0,-.36,4.55)
  weeds(m,0,-.41,4)
  }
@@ -332,11 +338,11 @@ function pad(g,k){
  }
  if('DEF'.includes(k))passage(g,k)
  outpost(g,k)
- if(k==='A')turtle(g)
- if(k==='B')palace(g)
+ if(k==='A'){turtle(g);plaza(g)}
+ if(k==='B')hall(g)
  if(k==='C')mural(g)
- if(k==='D')park(g)
- if(k==='E')museum(g)
+ if(k==='D'){shell(g);for(let i=0;i<5;i++)palm(g,10,-13+i*6.5,4.83+i*.35)}
+ if(k==='E')exhibition(g)
  if(k==='F')tower(g)
  if(k==='A'||k==='D'||k==='F'){
  let x=k==='F'?1:0,z=targets[k].z-sites[k][1]-1.41
@@ -490,13 +496,13 @@ export function world(scene){
 
 
 function wreck(g){
- let rust='rust:968c74',glass=0x253539
+ let rust='rust:968c74'
  box(g,rust,0,.68,0,2.17,.7,4.28,.12)
  box(g,rust,0,1.39,-.29,2.03,1.06,3.54,.113)
- box(g,glass,0,1.462,1.48,1.91,.728,.084).rotation.x=-.11
- box(g,glass,0,1.423,-2.07,1.78,.585,.08)
+ glaze(g,0,1.462,1.48,1.91,.728,.084).rotation.x=-.11
+ glaze(g,0,1.423,-2.07,1.78,.585,.08)
  for(let d of [-1,1]){
- for(let j=0;j<3;j++)box(g,glass,1.015*d,1.42,.868-j*1.16,.035,.63,1.01)
+ for(let j=0;j<3;j++)glaze(g,1.015*d,1.42,.868-j*1.16,.035,.63,1.01)
  box(g,0x332f28,1.04*d,.824,.91,.045,.065,.248)
  box(g,steel,.82*d,.825,2.142,.317,.184,.064)
  box(g,d===1?'lit:dfa85a':0x9f9971,.821*d,.826,2.176,.247,.123,.045)
@@ -513,6 +519,19 @@ function wreck(g){
  box(g,iron,0,1.926,-.42,1.92,.14,2.72)
  for(let i=0;i<5;i++)box(g,steel,0,2.02,i*.47-1.52,1.97,.048,.051)
  for(let i=0;i<9;i++)beam(g,0x969991,[.43,1.47,1.535],[.44+Math.cos(i*6.7)*rand()*.39,1.5+Math.sin(i*6.7)*.29,1.531],.005,4)
+ for(let d of [-1,1]){
+ box(g,0x373a39,1.047*d,.987,0,.05,.038,4.033)
+ for(let j=0;j<3;j++){
+ box(g,0x383834,d*1.051,.861,1.39-j*1.17,.032,.053,.231)
+ box(g,0x382c26,d*1.043,.684,1.487-j*1.17,.023,.705,.021)
+ }
+ for(let k of [-1,1])for(let j=0;j<8;j++){
+ let a=j*pi/4
+ cyl(g,0x4d4a44,d*1.181,.353+.169*Math.sin(a),k*1.373+.169*Math.cos(a),.037,.037,.036,6).rotation.z=pi/2
+ }
+ beam(g,0x1e2223,[.81*d,1.115,1.586],[.11*d,1.29,1.559],.018)
+ }
+ box(g,0x868273,0,.444,2.215,.57,.142,.022)
  shadow(g,0,.046,0,3.3,6)
 }
 function passage(g,k){

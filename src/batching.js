@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 // One padded, repeatable PBR atlas for rigid scenery and one for people.
 // Store UV derivatives before wrapping, so repeated tiling doesn't blur the seams.
 let textile,paint,marks,textures,signs,signCount=0,tiles=new Map(),next=0
-const slots='rock stone wall brick rust wood cloth leather roof dirt metal trunk sand road face'.split(' ')
+const slots='rock stone wall brick rust wood cloth leather roof dirt metal trunk sand road face male'.split(' ')
 function sheet(size){
  let bitmap=document.createElement('canvas');bitmap.width=bitmap.height=size
  let t=new T.CanvasTexture(bitmap);t.colorSpace=T.SRGBColorSpace;t.anisotropy=2
@@ -32,15 +32,47 @@ export function makeSurfaces(t,high){
  vec2 sheetUV=(vec2(mod(tile,4.),3.-floor(tile/4.))+.009+.982*fract(vMapUv))*.25;
  vec2 du=dFdx(vMapUv)*.245; vec2 dv=dFdy(vMapUv)*.245;
  if(texId>-.5){ vec3 dye=`+sample+`.rgb;
+ if(tile==2.){
+ float mineral=dot(dye,vec3(.21,.66,.13));
+ dye=mix(vec3(.66,.647,.608),vec3(mineral),.49);
+ }
+ if(tile==3.)dye=mix(dye,dye.bgr,.09)*1.35;
+ if(tile==8.)dye*=1.52;
  diffuseColor.rgb*=dye*(tile==6.?1.34:1.0); }
  `).replace('#include <normal_fragment_maps>',`
  if(texId>-.5){ vec3 n=textureGrad(normalMap,sheetUV,du,dv).rgb*2.-1.;
- n.xy*=tile==6.?.34:.58;normal=normalize(tbn*normalize(n));}
+ n.xy*=tile==6.?.34:.58;
+ if(tile==2.)n.xy*=.28;normal=normalize(tbn*normalize(n));}
  `).replace('#include <opaque_fragment>',`
  if(texId < -1.5) outgoingLight=diffuseColor.rgb*2.;
  #include <opaque_fragment>`)
  }
- paint=m;textile=m.clone();textile.onBeforeCompile=m.onBeforeCompile
+ paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors3'
+ textile.onBeforeCompile=shader=>{
+ m.onBeforeCompile(shader)
+ // Re-dye the blue fabric and brown leather in linear light, preserving their grain.
+ shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb*=dye*(tile==6.?1.34:1.0);',`
+ if(tile==6.||tile==7.){
+ vec2 st=vMapUv;
+ float seam=smoothstep(.035,.008,abs(fract(st.y*3.0)-.5));
+ vec3 wear=textureGrad(map,(vec2(1.,1.)+.02+fract(st*1.43)*.96)*.25,du,dv).rgb;
+ float grain=dot(dye,vec3(.26,.58,.16));
+ float dirt=clamp(dot(wear,vec3(2.55,3.45,1.4)),.23,1.31);
+ if(tile==6.)dye=vec3(grain*2.63)*mix(.48,1.2,dirt);
+ else dye=mix(vec3(grain),dye,.18)*6.8*mix(.61,1.4,dirt);
+ dye*=.94+.06*seam;
+ diffuseColor.rgb+=vec3(.084,.057,.034)*pow(max(0.,dirt-.52),4.);
+ }
+ diffuseColor.rgb*=dye;`.replace('smoothstep(.035,.008,','1.-smoothstep(.008,.035,'))
+ .replace('n.xy*=tile==6.?.34:.58;',`
+ n.xy*=tile==6.?.51:.64;
+ if(tile==6.){
+ float u=vMapUv.x*6.283185,v=vMapUv.y;
+ float f=38.*v+1.9*sin(3.*u+v*6.)+sin(7.*u-11.*v);
+ n.y+=sin(f)*.125+.05*sin(f*2.);
+ n.x+=.04*cos(f)*sin(u*4.);
+ }`)
+ }
  textile.roughness=.71;textile.side=T.DoubleSide
 }
 function addSign(g,map){
@@ -96,11 +128,16 @@ export function bindActor(root,jaw){
  let b=bones.indexOf(bone),g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
  g.applyMatrix4(o.matrixWorld);coat(g,m)
  let n=g.attributes.position.count,indices=new Uint16Array(n*4),weights=new Uint8Array(n*4)
- let p=g.attributes.position
+ let p=g.attributes.position,joint=bone.userData.bend
+ if(joint&&!bones.includes(joint.target))bones.push(joint.target)
  for(let i=0;i<n;i++){
  indices[4*i]=b;weights[4*i]=255
- if(m.map===textures.face&&p.getZ(i)<-.04){
- let f=1-T.MathUtils.smoothstep(p.getY(i),1.482,1.507)
+ if(joint){
+ let w=Math.round(255*(1-T.MathUtils.smoothstep(p.getY(i),joint.y-.076,joint.y+.076)))
+ indices[4*i+1]=bones.indexOf(joint.target);weights[4*i+1]=w;weights[4*i]=255-w
+ }
+ if((m.map===textures.face||m.map===textures.male)&&p.getZ(i)<-.04){
+ let f=1-T.MathUtils.smoothstep(p.getY(i),1.474,1.497)
  let w=Math.round(f*255);indices[4*i+1]=0;weights[4*i+1]=w;weights[4*i]=255-w
  }
  }

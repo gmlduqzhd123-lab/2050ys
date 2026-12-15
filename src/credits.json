@@ -107,5 +107,31 @@
     "rusted_shutter",
     "bark_willow",
     "concrete_debris"
+  ],
+  "views": [
+    [
+      "skyline",
+      "0697",
+      "구시가지 전경",
+      "https://www.yeosu.go.kr/tour/operation_guide/photo_download?idx=6169&list_num=3383&page=2&mode=view"
+    ],
+    [
+      "quay",
+      "0698",
+      "구시가지 전경",
+      "https://www.yeosu.go.kr/tour/operation_guide/photo_download?idx=6169&list_num=3383&page=2&mode=view"
+    ],
+    [
+      "dolsan",
+      "0514",
+      "종포해양공원",
+      "https://www.yeosu.go.kr/tour/operation_guide/photo_download?idx=6286&list_num=3499&mode=view"
+    ],
+    [
+      "plaza",
+      "0720",
+      "이순신광장 파노라마",
+      "https://www.yeosu.go.kr/tour/operation_guide/photo_download?idx=4744&list_num=2003&page=16&mode=view"
+    ]
   ]
 }

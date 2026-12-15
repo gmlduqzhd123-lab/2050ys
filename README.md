@@ -2,9 +2,16 @@
 
 [GitHub Pages에서 플레이](https://gmlduqzhd123-lab.github.io/2050ys/)
 
-**2.0 · 구항의 기억**
+**3.0 · 구항의 기억**
 
 2050년 여수 구항에서 펼쳐지는 1인용 3D 생존 게임입니다. 사진을 보고 달라진 장소를 조사해 세 사람을 찾으세요. 두 명 이상과 하멜등대에서 20시 50분까지 탑승을 끝내야 합니다.
+
+## 3.0에서 달라진 점
+
+- 주인공과 동료의 얼굴, 손가락, 헤어스타일과 옷을 다시 구성했습니다. 이동 속도에 따라 보폭과 지면에 닿는 시간이 달라집니다. 어깨와 팔, 손목, 머리카락, 가방이 서로 다른 시점에 움직입니다.
+- 여섯 유형의 감염자에 체격과 옷차림, 기울기, 절뚝임과 손을 뻗는 동작을 다르게 적용했습니다. 먼 거리에서도 걷는 모습이 이어집니다.
+- 이순신광장 바닥과 거북선, 진남관 처마와 단청, 고소동 벽화와 계단, 종포 산책로와 야외무대, 하멜전시관 외벽과 하멜등대를 여수시 사진을 참고해 모델링했습니다. 보행 경로와 건물 크기, 상호는 게임에 맞게 구성했습니다. 실측 지도와 일치하지 않습니다.
+- 지난 버전의 저장 형식과 플레이 규칙을 유지합니다. 설치 버전이 갱신되지 않으면 열려 있는 게임 탭과 설치 앱을 모두 닫고 다시 여세요.
 
 ## 처음 시작하기
 
@@ -56,15 +63,16 @@ node build.cjs --offline
 
 - src/rules.js와 src/journey.js는 이동과 충돌, 안내 경로, 좀비 AI, 방송, 판정을 처리합니다.
 - src/game.js와 src/panels.js는 30 Hz 시뮬레이션, 입력, 저장과 화면 흐름을 담당합니다.
-- src/art.js, world.js, district.js, batching.js, actors.js, view.js는 Three.js 장면과 인물, 카메라, 재질을 구성합니다.
+- src/art.js, world.js, district.js, coast.js, streets.js, landmarks.js, batching.js, anatomy.js, gait.js, actors.js, view.js는 Three.js 장면과 인물, 카메라, 재질을 구성합니다.
 - src/sound.js는 브라우저에서 소리를 합성합니다.
 - src/credits.json에는 사진별 링크와 사용한 질감 이름이 있습니다.
 
 ## 출처
 
-- [여수시 여수관광문화](https://www.yeosu.go.kr/tour/operation_guide/photo_download)의 [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) 사진 15장을 축소하고 WebP로 변환했습니다. 제목 화면의 ‘제작진과 출처’에서 각 게시물로 이동할 수 있습니다.
+- [여수시 여수관광문화](https://www.yeosu.go.kr/tour/operation_guide/photo_download)의 [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) 기록 사진 15장과 원경 자료 4장을 축소하고 WebP로 변환했습니다. 구시가지 전경 0697·0698, 해상케이블카 주변 0514, 이순신광장 0720은 일부를 원경의 해안선과 산 능선에 맞춘 메시로 재구성했습니다. 제목 화면의 ‘제작진과 출처’에서 각 게시물로 이동할 수 있습니다.
 - [Poly Haven](https://polyhaven.com/license)의 CC0 하늘과 표면 질감을 최적화해 사용했습니다.
-- [MakeHuman 코어 데이터](https://static.makehumancommunity.org/about/license.html)의 [기본 인체 중 머리 부분](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/3dobjs), [MPFB 변형 데이터](https://github.com/makehumancommunity/mpfb2/tree/master/src/mpfb/data/targets/macrodetails), [OnlyTheGhosts의 얼굴 질감](https://static.makehumancommunity.org/assets/assetpacks/skins01.html)을 가공했습니다. 모두 CC0입니다.
+- [MakeHuman 코어 데이터](https://static.makehumancommunity.org/about/license.html)의 [기본 인체 중 머리와 손](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/3dobjs), [MPFB 변형 데이터](https://github.com/makehumancommunity/mpfb2/tree/master/src/mpfb/data/targets/macrodetails), [OnlyTheGhosts의 얼굴 질감](https://static.makehumancommunity.org/assets/assetpacks/skins01.html)을 가공했습니다. 모두 CC0입니다.
+- [MakeHuman Community CC0 에셋 팩](https://static.makehumancommunity.org/assets/assetpacks.html) 중 hair01의 Elvs, Cortu, RehmanPolanski, Toigo가 제작한 헤어 메시와 질감, skins02의 OnlyTheGhosts 얼굴 부분을 사용했습니다. 머리와 손은 게임 크기에 맞게 좌표를 변환했고 머리카락은 캐릭터 머리에 맞춰 변형했습니다.
 - 보행과 달리기 각도는 [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/)의 02_01과 02_03 구간을 선택해 휴머노이드용으로 재구성했습니다. [Bruce Hahne BVH 변환본](https://github.com/una-dinosauria/cmu-mocap)에서 추출했습니다. The collection of the data in this database was supported by NSF Grant #0196217.
 - Three.js의 MIT 라이선스와 Black Han Sans 부분 글꼴의 SIL OFL 사본은 assets에 있습니다.
 

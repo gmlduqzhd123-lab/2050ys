@@ -1,0 +1,69 @@
+import detail from './details.json'
+import {T,mesh,group} from './art.js'
+
+// Local coordinates in tenths of a millimetre. Hair uses separate alpha-cut cards
+// so that the loose end of the plait can deform independently of the head.
+function geometry(name){
+ let {p,uv,i}=detail[name],g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p.map(k=>k/1e4),3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv.map(k=>k/1e4),2))
+ g.setIndex(i);g.computeVertexNormals();return g
+}
+export function hairstyle(root,name,infected,textures){
+ let g=geometry(name),m=new T.MeshStandardMaterial({color:{short:0x54463f,bob:0x724f43,bun:0xc3aca4,braid:0xbbbfbf}[name],map:textures[name],roughness:infected?.71:.59,side:T.DoubleSide,alphaTest:.32})
+ let hair=mesh(root,g,m),p=g.attributes.position
+ hair.userData.keep=true;hair.castShadow=hair.receiveShadow=true
+ let src=p.array.slice(),s=name==='bun'?1.09:name==='bob'?1.045:1
+ hair.scale.set(s,s,s)
+ let points=[]
+ if(name==='braid')for(let j=0;j<p.count;j++){
+  let y=p.getY(j),z=p.getZ(j),w=T.MathUtils.smoothstep(.143-y,0,.29)
+  if(w>0&&z>.026)points.push([j,w])
+ }
+ return (t,step,strength,turn)=>{
+ if(!points.length)return
+ for(let [j,w] of points){
+ let ang=step-1.6*w,x=src[j*3],y=src[j*3+1],z=src[j*3+2]
+ // Lay the plait over the folded hood and backpack, with a delay towards its tip.
+ let flap=Math.sin(ang)*strength
+ p.setXYZ(j,x+w*(.057*flap-.075+turn*.095+.008*Math.sin(t*2.2-w)),y+w*(.084+.035*flap*flap),z+w*(.221+.033*Math.sin(ang*2)*strength))
+ }
+ p.needsUpdate=true
+ }
+}
+export function hand(parent,d,dead,color){
+ let wrist=group(parent,0,-.262,0),g=geometry('hand'),p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+ let x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=T.MathUtils.smoothstep(-y,.083,.19)
+ p.setXYZ(i,(z*(dead?1:1.15)-k*(dead?.025:.049))*d,y+k*(dead?.004:.022),x*1.04)
+ }
+ g.computeVertexNormals()
+ mesh(wrist,g,dead?'leather:b0a597':color)
+ return wrist
+}
+// Paint mottling, shadowed sockets and broken capillaries in the face UV space.
+// The colour follows the vertices across the articulated jaw and facial seams.
+export function complexion(geo,eye,infected,style){
+ let p=geo.attributes.position,[ex,ey,ez]=eye,c=[],width=[1,.94,1.11,.97,.97,1][style]
+ for(let j=0;j<p.count;j++){
+ let x=p.getX(j),y=p.getY(j),z=p.getZ(j),u=Math.abs(x)
+ let spot=(a,b,w,h)=>Math.exp(-(((u-a)/w)**2+((y-b)/h)**2))
+ let eyeMask=spot(Math.abs(ex),ey-.005,.022,.018)
+ let jaw=spot(.039,.055,.046,.042),cheek=spot(.047,ey-.04,.028,.022)
+ let lip=spot(.001,.051,.023,.011),front=1-T.MathUtils.smoothstep(z,-.052,-.022)
+ let tint=infected?[.58,.69,.68]:[.94,.88,.84]
+ if(infected){
+ let vein=Math.sin(148*x+Math.sin(y*89+style)*2.6+Math.sin(y*318+x*140)*.64)
+ let noise=.67+.33*Math.sin(x*531+Math.cos(y*379))*Math.sin(y*628+x*53)
+ let stain=(.48*cheek+.84*eyeMask+.65*lip+.33*jaw*noise+.46*Math.pow(Math.abs(vein),12)*noise)*front
+ for(let n=0;n<3;n++)tint[n]*=Math.max(.04,1-stain*(n===0?.97:1.24))
+ p.setXYZ(j,x*(1+(width-1)*jaw-.13*cheek*front),y-.005*jaw,z+front*(.008*cheek+.004*eyeMask-.002*jaw))
+ }else{
+ let shade=1-.19*eyeMask-.08*cheek
+ tint=tint.map(q=>q*shade)
+ }
+ c.push(...tint)
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(c,3))
+ geo.computeVertexNormals()
+}

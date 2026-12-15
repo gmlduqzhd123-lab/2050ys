@@ -1,3 +1,4 @@
+import {advance} from './gait.js'
 import {homeOf,remaining} from './journey.js'
 import {T,V,skySea,loadTextures,group,pi} from './art.js'
 import {actor} from './actors.js'
@@ -12,11 +13,11 @@ export async function init(canvas,high,onLoad){
  const hero=actor('hero',high),friends={},foes=[]
  scene.add(hero.rig)
  for(let k of 'BDE'){let a=actor(k,high);friends[k]=a;scene.add(a.rig)}
- let source=actor('dead',high)
- for(let i=0;i<6;i++){
- let a=i===0?source:actor('dead',high)
- foes.push(a);scene.add(a.rig)
+ function spawn(style){
+ let o=actor('dead',high,style)
+ o.style=style;o.rig.visible=false;foes.push(o);scene.add(o.rig);return o
  }
+ for(let i=0;i<6;i++)spawn(i)
  let spot=new T.SpotLight(0xffeacd,38,17,.46,.7,1.35)
  scene.add(spot,spot.target)
  let soft=new T.PointLight(0xffd2aa,5.5,7,1.75),rim=new T.PointLight(0x8dbbcc,4.4,4,1.85);scene.add(soft,rim)
@@ -43,12 +44,12 @@ export async function init(canvas,high,onLoad){
  if(fast>10&&detail<(high?.98:.8)){detail+=.1;fast=0;resize()}
  }
  let dam=(a,b,c=8)=>T.MathUtils.damp(a,b,c,dt)
- low=dam(low,s.crouch?1:0,13);run=dam(run,clamp((speed-2.3)/2,0,1));step+=freeze?0:dt*speed*(speed>3?2.48:3.53)
+ low=dam(low,s.crouch?1:0,13);run=dam(run,clamp((speed-2.3)/2,0,1));step+=freeze?0:advance(dt*speed,run,low)
  let hands=ui.photo||ui.mode==='act'||talk?1:0
  let posX=s.room?517+s.room.x:s.x,posZ=s.room?-95+s.room.z:s.z,jump=(s.hop||0)/19,arc=1.22*Math.sin(pi*jump)
  posX+=(s.vaultX||0)*jump;posZ+=(s.vaultZ||0)*jump
  hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=-s.facing
- hero.pose(t,step,speed,low,delta(s.facing,s.yaw),hands)
+ if(!title)hero.pose(t,step,speed,low,delta(s.facing,s.yaw),hands,arc/1.22)
  hero.rig.visible=!s.hide
  let h=(s.room?0:s.y)+1.58-.34*low+arc*.63
  const yaw=s.yaw,pitch=s.pitch
@@ -102,21 +103,35 @@ export async function init(canvas,high,onLoad){
  let jump=distNow>8
  if(distNow>.09){
  let ratio=jump?1:Math.min(1,dt*(speed+1.9)/distNow)
- a.rig.rotation.y=-angle(goal.x-a.rig.position.x,goal.z-a.rig.position.z)
+ let target=-angle(goal.x-a.rig.position.x,goal.z-a.rig.position.z)
+ a.rig.rotation.y+=delta(target,a.rig.rotation.y)*(jump?1:1-Math.exp(-dt*12))
+ a.phase=(a.phase||0)+advance(jump?0:distNow*ratio,run,low)
  a.rig.position.lerp(new V(goal.x,goal.y+.02,goal.z),ratio)
  }}
  if(!talk&&dist(a.rig.position,cam.position)<.77)a.rig.visible=false
  if(talk&&k!==anchor)a.rig.visible=false
- a.pose(t,step+index,distNow>.18&&!talk?Math.max(speed,1):0,low,talk?Math.sin(t*2.4)*.15:0,talk?.46+.22*Math.sin(t*4):0)
+ a.pose(t,(a.phase||0)+index,distNow>.18&&!talk?Math.max(speed,1):0,low,talk?Math.sin(t*2.4)*.15:0,talk?.46+.22*Math.sin(t*4):0)
  }}
- let nearby=s.enemies.filter(e=>dist(e,s)<(high?52:41)).sort((a,b)=>dist(a,s)-dist(b,s))
- foes.forEach((o,i)=>{
- let e=nearby[i];o.rig.visible=!!e&&!talk&&!s.room&&!title&&!(ending&&s.finish==='escape')
- if(title&&i<2){o.rig.visible=true;o.lod(high?10:12,high);o.rig.position.set(33+i*4.4+Math.sin(t*.24+i)*1.7,0,-.81+i*2.03);o.rig.rotation.y=pi/2;o.pose(t,t*1.7+i,.2,0,0);return}
- if(!o.rig.visible)return
- o.lod(dist(s,e),high);o.rig.scale.setScalar([1,.94,1.07,.97,1.02,.92][e.kind||0]);o.rig.position.set(e.x,e.y+.02-(!e.awake&&e.kind===3?.97:0),e.z);o.rig.rotation.y=-e.face
- o.pose(t+e.id.charCodeAt(1),e.local,e.ai==='chase'?3.5:e.kind===4&&!e.awake?0:e.suspicion?.2:.89,e.kind===4&&!e.awake?1:0,0,e.reach>0?1:.15)
- })
+ for(let o of foes)o.rig.visible=false
+ if(title){
+ for(let i of [0,1]){
+ let o=foes[i],stride=t*(i?1.06:1.27)+i
+ o.rig.visible=true;o.lod(8,high);o.rig.scale.set(i?.917:1,i?.955:1,1)
+ o.rig.position.set(29.33+i*4.79+.48*Math.cos(stride)-.36*Math.sin(stride),.014,-.58+i*1.87+.12*Math.sin(.59*t+i))
+ o.rig.rotation.y=pi/2+.19*Math.sin(.6*t+i);o.pose(t,-.28+stride,.19+.14*Math.cos(stride),0,.16*Math.sin(t*.9+i),.18)
+ }
+ }else if(!talk&&!s.room&&!(ending&&s.finish==='escape')){
+ let nearby=s.enemies.filter(e=>dist(e,s)<(high?52:41)).sort((a,b)=>dist(a,s)-dist(b,s)).slice(0,6)
+ for(let e of nearby){
+ let kind=Number.isInteger(e.kind)&&e.kind>=0&&e.kind<6?e.kind:0,scale=[1,.958,1.066,.982,1.03,.937][kind]
+ let o=foes.find(a=>a.owner===e&&a.style===kind)||foes.find(a=>!a.rig.visible&&a.style===kind&&!nearby.includes(a.owner))||spawn(kind)
+ o.owner=e;o.rig.visible=true
+ o.lod(dist(s,e),high);o.rig.scale.set([1,.87,1.14,.98,.94,.96][kind],scale,scale)
+ o.rig.position.set(e.x,e.y+.013-(!e.awake&&kind===3?.97:0),e.z);o.rig.rotation.y=-e.face
+ let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?Math.min(1,.39+e.reach*3):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(s.x-e.x,s.z-e.z)):0
+ o.pose(t+e.id.charCodeAt(1)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21][kind]+(e.pack||0),sleep?0:e.ai==='chase'?3.52:e.suspicion?.18:.9,sleep?1:0,glance,lunge)
+ }
+ }
  cam.fov=fov+(cam.aspect<1?12:0);cam.updateProjectionMatrix();cam.updateMatrixWorld()
  spot.visible=!title&&s.lamp;spot.position.copy(first);spot.target.position.copy(first).addScaledVector(forward,8)
  soft.position.set(cam.position.x-1,cam.position.y+.4,cam.position.z+.4)
