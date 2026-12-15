@@ -8,7 +8,7 @@ const hash=require('crypto').createHash('sha256').update(policy)
 for(const f of assets.slice(1))hash.update(fs.readFileSync(f))
 fs.writeFileSync('sw.js',policy.replace('__HASH__',hash.digest('hex').slice(0,14)).replace('__FILES__',JSON.stringify(assets)))
 if(process.argv.includes('--offline')){
-let files={}
+let files={cast:'data:model/gltf-binary;base64,'+fs.readFileSync('assets/cast.glb').toString('base64')}
 for(let f of fs.readdirSync('assets').filter(x=>x.endsWith('.webp')))files[f.split('.')[0]]='data:image/webp;base64,'+fs.readFileSync('assets/'+f).toString('base64')
 let css=read('style.css').replace('./assets/title.woff2','data:font/woff2;base64,'+fs.readFileSync('assets/title.woff2').toString('base64'))
 let html=read('index.html').replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>/g,'').replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+css+'</style>').replace('<script src="./game.js"></script>',()=>'<script>window.files='+JSON.stringify(files)+';\n/*\n'+read('assets/black-OFL.txt')+'\n'+read('assets/three-license.txt')+'\n*/\n'+code.replace(/<\/script>/gi,'<\\/script>')+'</script>')

@@ -1,3 +1,4 @@
+import {steps,harbourEdge,hills,shopName,promenadeLife} from './port.js'
 import {soleL,soleR} from './contact.js'
 import {fishBoats,lighthouseBeam} from './harbor.js'
 import {lightCycle} from './evening.js'
@@ -157,7 +158,7 @@ function street(p,r){
  let road=group(g),slope=(r.B.y-r.A.y)/L,W=r.w
  road.rotation.z=Math.atan(slope);let l=L*Math.sqrt(1+slope*slope),wharf=r.id==='DF'||r.id==='EF',alley=['BC','CE','AC','AB'].includes(r.id),coast=['AD','DF','EF'].includes(r.id)
  box(road,wet(r.id==='AD'?'quay':wharf?'rock:b0a690':alley?'stone:aea798':'road:b8b5ad'),l/2,-.314,0,l+.43,.6,W*2+.2,0,wharf?3:r.id==='AD'?3.5:5)
- if(r.id==='AD')promenade(road,l,W)
+ if(r.id==='AD'){promenade(road,l,W);promenadeLife(road,l,W)}
  for(let d of [-1,1]){
  box(road,grey,l/2,-.1,d*(W-.18),l,.26,.42,0,1.55)
  if(!coast&&!wharf&&!alley)for(let i=2;i<l-1;i+=4.4)box(road,0x8b7b52,i,.002,d*.144,2.23,.008,.061)
@@ -166,7 +167,14 @@ function street(p,r){
  let N=Math.round(L/7.8)
  for(let i=0;i<N;i++){
  let a=L*(i+.5)/N
- store(g,a,d*(W+.65),L/N,frontNames[Math.floor(rand()*frontNames.length)],d===1?pi:0).position.y=a*slope
+ if(alley&&i%3!==1){
+  let plot=group(g,a,a*slope,d*(W+.64));plot.rotation.y=d===1?pi:0
+  hills(plot,L/N,i+(d===1?2:0))
+ }else{
+  const storey=store(g,a,d*(W+.65),L/N,shopName(r.id,i,d,frontNames[Math.floor(rand()*frontNames.length)]),d===1?pi:0)
+  storey.position.y=a*slope
+  if(r.id==='AD')harbourEdge(storey,i,L/N)
+ }
  }
  }else if(coast)shoreRail(road,l/2,(W-.095)*d,l)
  else rail(road,l/2,(W-.095)*d,l)
@@ -371,7 +379,7 @@ function pad(g,k){
  outpost(g,k)
  if(k==='A'){turtle(g);plaza(g)}
  if(k==='B')hall(g)
- if(k==='C')mural(g)
+ if(k==='C'){mural(g);steps(g)}
  if(k==='D'){shell(g);for(let i=0;i<5;i++)palm(g,10,-13+i*6.5,4.83+i*.35)}
  if(k==='E')exhibition(g)
  if(k==='F')tower(g)
@@ -489,7 +497,7 @@ export function world(scene){
  }
  let departing=0
  return (s,cam,high,t,title,talk)=>{
- wind.value=t;annex(s.room,t);fleet(t,cam,s.room);beamSweep(t,cam,s.room)
+ wind.value=t;annex(s.room,t);fleet(t,cam,s.room);beamSweep(t,cam,s.room,s.beacon,s.rewind)
  if(!s.room&&pending.length){
  // Stream independent districts from the bundled geometry definitions.
  pending=pending.filter(part=>{

@@ -360,3 +360,9 @@ a{text-underline-offset:4px}
 }
 #camMessage a{display:inline-flex;gap:9px;align-items:center;min-height:32px;color:#ffc489;text-decoration:underline}
 #camMessage img{width:50px;height:30px;object-fit:cover;-webkit-touch-callout:default;user-select:auto}
+
+#stats{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:12px/1.35 monospace;letter-spacing:.05em;padding:4px 10px;border:1px solid #edece438;color:#efebce;background:#0d171adc;white-space:nowrap;pointer-events:none}
+#notes{border-left:2px solid #ccae74;margin:14px 0;padding:0 0 0 14px}
+#notes p{line-height:1.7}
+#notes b{color:#ebcb94}
+@media(max-width:680px){#stats{font-size:10px;top:33%;padding:2px 6px}}

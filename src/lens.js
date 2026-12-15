@@ -1,3 +1,4 @@
+import {lightCycle} from './evening.js'
 import * as T from 'three'
 
 // One full-screen triangle. The scene is kept linear until the final display pass.
@@ -11,7 +12,7 @@ export function makeLens(renderer,high,scene,cam){
  type:T.HalfFloatType,depthTexture:new T.DepthTexture(size.x,size.y,T.UnsignedIntType),
  minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true
  })
- uniforms={rgb:{value:target.texture},depths:{value:target.depthTexture},pixel:{value:new T.Vector2()},rangeZ:{value:new T.Vector2(cam.near,cam.far)},tint:{value:0},focusAt:{value:0}}
+ uniforms={haze:lightCycle.wet,solar:{value:new T.Vector3()},rgb:{value:target.texture},depths:{value:target.depthTexture},pixel:{value:new T.Vector2()},rangeZ:{value:new T.Vector2(cam.near,cam.far)},tint:{value:0},focusAt:{value:0}}
  let geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
  let material=new T.ShaderMaterial({
@@ -19,7 +20,7 @@ export function makeLens(renderer,high,scene,cam){
  vertexShader:`varying vec2 st;
  void main(){st=.5*position.xy+.5;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`
- varying vec2 st;uniform sampler2D rgb,depths;uniform vec2 pixel,rangeZ;uniform float tint,focusAt;
+ varying vec2 st;uniform float haze;uniform vec3 solar;uniform sampler2D rgb,depths;uniform vec2 pixel,rangeZ;uniform float tint,focusAt;
  float depth(vec2 tc){
  float z=texture2D(depths,tc).r;
  return (rangeZ.x*rangeZ.y)/(rangeZ.y-z*(rangeZ.y-rangeZ.x));
@@ -65,6 +66,19 @@ export function makeLens(renderer,high,scene,cam){
  }
  }
  if(w>0.)c=mix(c,soft/w,.78*smoothstep(focusAt+1.,focusAt+6.,z));
+ // March toward the projected sun through the depth buffer. Opaque
+ // silhouettes break up the shafts; no full-screen bloom across foregrounds.
+ if(solar.z>0.001&&z>2.2){
+  vec2 ray=(solar.xy-st)*.055;
+  vec2 uv=st;
+  float lit=0.;
+  for(int i=0;i<9;i++){
+   uv+=ray;
+   lit+=(1.-float(i)*.074)*smoothstep(15.,102.,depth(uv));
+  }
+  float mist=solar.z*lit*.009*exp(-length(ray)*48.)*smoothstep(2.,17.,z);
+  c+=vec3(1.,.69,.393)*mist*(.64+haze*.77);
+ }
  c+=glow*vec3(1.,.926,.82);
  c=mix(vec3(luma(c)),c,1.07);
  c*=mix(vec3(.933,1.009,1.072),vec3(1.068,1.,.936),smoothstep(.018,.385,luma(c)));
@@ -81,6 +95,10 @@ export function makeLens(renderer,high,scene,cam){
  if(!target)create()
  target.setSize(size.x,size.y)
  uniforms.pixel.value.set(1/size.x,1/size.y)
+ let sun=uniforms.solar.value.set(.94,.139-.201*level,.34).normalize()
+ const visible=cam.getWorldDirection(new T.Vector3()).dot(sun)
+ sun.multiplyScalar(80).add(cam.position).project(cam)
+ sun.set(.5+sun.x*.5,.5+sun.y*.5,visible>.44?(1-level)*Math.min(1,(visible-.44)*4):0)
  uniforms.tint.value=level;uniforms.focusAt.value=focus
  const check=!target.userDataOK
  renderer.setRenderTarget(target)

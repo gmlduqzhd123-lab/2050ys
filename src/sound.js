@@ -12,6 +12,7 @@ export function sound(settings){
  for(let n of [260,620]){
  let source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
  filter.type='lowpass';filter.frequency.value=n
+ if(n===260)sea=filter;else wind=filter
  source.buffer=noise;source.loop=true;source.playbackRate.value=n/480;source.connect(filter).connect(gain).connect(master)
  gain.gain.value=n===260?.25:.054;source.start()
  let mod=ctx.createOscillator(),mix=ctx.createGain();mix.gain.value=n===260?.133:.03;mod.frequency.value=n===260?.16:.31;mod.connect(mix).connect(gain.gain);mod.start()
@@ -48,7 +49,26 @@ export function danger(pan=0){note(118,1.16,.21,0,52,pan);note(0,.67,.46,.16,880
 export function ambience(s,near,speed,left,audible=[]){
  if(!ctx||opts.mute)return
  let t=ctx.currentTime
- if(s.tick%10===0){send.gain.setTargetAtTime(s.room?.32:.048,t,.15);volume(near<7?.73:1)}
+ if(s.tick%10===0){
+  const indoor=s.room?.trip<0,coast=/[ADF]/.test(s.area)
+  send.gain.setTargetAtTime(indoor?.27:.048,t,.15)
+  delay.delayTime.setTargetAtTime(indoor?.076:.147,t,.34)
+  sea.frequency.setTargetAtTime(indoor?68:coast?312:152,t,.53)
+  wind.frequency.setTargetAtTime(indoor?97:s.weather==='storm'?1260:s.weather==='rain'?884:540,t,.37)
+  volume(near<7?.73:1)
+ }
+ if(t>portAt){
+  portAt=t+6.13+3.4*Math.sin(t*.37)
+  if(s.room?.trip<0){
+   const store=['A','M','D'].includes(s.room.unit)
+   note(store?79:163,.73,.039,0,store?76:112,-.57)
+   note(0,.24,.04,.24,920,.72)
+  }else if(!s.room&&/[ADF]/.test(s.area)&&near>8){
+   const pan=relativeSound(s,{x:118,z:31}).pan
+   note(0,2.75,.145,0,360,pan)
+   note(619,.43,.022,.45,733,pan);note(739,.39,.021,.78,521,pan)
+  }
+ }
  if(t>heartbeat&&(left<=60||s.hp<60||near<10||speed>3)){
  let level=left<=60||near<6?.32:.16
  heartbeat=t+(left<15||near<6?.46:.81)
@@ -78,7 +98,7 @@ export function ambience(s,near,speed,left,audible=[]){
 }
 
 
-let nextChord=0
+let nextChord=0,portAt=0
 export function radio(s,point){
  if(s.room)return
  const q=relativeSound(s,point),level=.125/(1+.19*q.distance)

@@ -74,6 +74,16 @@ export function makeSurfaces(t,high){
  paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors3'
  textile.onBeforeCompile=shader=>{
  m.onBeforeCompile(shader)
+ shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+ #include <roughnessmap_fragment>
+ if(tile==6.||tile==7.)roughnessFactor-=rain*.19;
+ if(tile>=14.){
+  roughnessFactor=.59-.13*rain;
+  vec2 pore=floor(vMapUv*512.);
+  float grain=fract(sin(dot(pore,vec2(34.117,76.71)))*43576.1);
+  diffuseColor.rgb*=.92+.16*grain;
+  diffuseColor.rgb+=vec3(.013,.003,.002)*smoothstep(.93,1.,grain);
+ }`)
  // Re-dye the blue fabric and brown leather in linear light, preserving their grain.
  shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb*=dye*(tile==6.?1.34:1.0);',`
  if(tile==6.||tile==7.){
@@ -84,7 +94,12 @@ export function makeSurfaces(t,high){
  float dirt=clamp(dot(wear,vec3(2.55,3.45,1.4)),.23,1.31);
  if(tile==6.)dye=vec3(grain*2.63)*mix(.48,1.2,dirt);
  else dye=mix(vec3(grain),dye,.18)*6.8*mix(.61,1.4,dirt);
+ float soak=rain*clamp(.35+.65*wear.r*3.1,0.,1.);
  dye*=.94+.06*seam;
+ dye*=vec3(1.)-soak*vec3(.29,.24,.19);
+ float thread=abs(fract(st.x*2.+.5)-.5);
+ float tuck=(1.-smoothstep(.002,.011,thread))*step(.41,fract(st.y*54.));
+ dye+=tuck*.048;
  diffuseColor.rgb+=vec3(.084,.057,.034)*pow(max(0.,dirt-.52),4.);
  }
  diffuseColor.rgb*=dye;`.replace('smoothstep(.035,.008,','1.-smoothstep(.008,.035,'))
@@ -101,12 +116,12 @@ export function makeSurfaces(t,high){
 }
 function addSign(g,map){
  if(!tiles.has(map)){
- const cell=next++,x=cell%5*400,y=Math.floor(cell/5)*80
- signs.image.getContext('2d').drawImage(map.image,x,y,400,80)
+ const cell=next++,x=cell%6*336,y=Math.floor(cell/6)*64
+ signs.image.getContext('2d').drawImage(map.image,x,y,336,64)
  tiles.set(map,[x,y]);signs.needsUpdate=true
  }
  let [x,y]=tiles.get(map),u=g.attributes.uv
- for(let i=0;i<u.count;i++)u.setXY(i,(x+2+u.getX(i)*396)/2048,1-(y+78-u.getY(i)*76)/2048)
+ for(let i=0;i<u.count;i++)u.setXY(i,(x+2+u.getX(i)*332)/2048,1-(y+62-u.getY(i)*60)/2048)
 }
 function coat(g,m){
  let id=m.isMeshBasicMaterial?-2:-1
@@ -149,7 +164,8 @@ export function bindActor(root,jaw){
  if(m.map&&!slots.some(k=>textures[k]===m.map))return
  let bone=o.parent
  if(!bones.includes(bone))bones.push(bone)
- let b=bones.indexOf(bone),g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
+ let b=bones.indexOf(bone),g=o.geometry.clone()
+ if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i))
  g.applyMatrix4(o.matrixWorld);coat(g,m)
  let n=g.attributes.position.count,indices=new Uint16Array(n*4),weights=new Uint8Array(n*4)
  let p=g.attributes.position,joint=bone.userData.bend

@@ -1,10 +1,11 @@
+import {onboard} from './story.js'
 // Simulation values are integral 30 Hz ticks. Timed chapters share the 20:50 departure.
-import {sites,ids,targets,roads,center,dist,clamp,pierOpen,clock,routeTo,angle,delta,fresh,approach,surface} from './rules.js'
+import {sites,ids,targets,roads,center,dist,clamp,pierOpen,clock,routeTo,angle,delta,fresh,approach,surface,entryPoint,blocked} from './rules.js'
 export const modes={
  story:['이야기',0,'시간 제한 없이 단서를 찾습니다. 위협이 느려지고 자동 회복합니다.'],
  normal:['생존',600,'세 사람 중 둘 이상과 등대에 도착하세요.'],
  hard:['악몽',420,'더 빠른 감염자와 부족한 보급품. 생존자의 위치가 바뀝니다.'],
- last:['마지막 밤',300,'폭우 속 마지막 기회. 무작위 통제 구간과 강화된 추격.'],
+ last:['마지막 밤',300,'폭우와 통제 구간을 지나세요. 90초 뒤 밀물이 들면 무리가 늘어납니다.'],
  free:['자유 탐험',0,'감염자와 제한 시간 없이 모든 구역을 둘러봅니다.']
 }
 export const places=['돌산대교','해상케이블카','오동도','여수엑스포역','엑스포해양공원','만성리해수욕장','낭만포차거리','여수수산시장','여수국가산업단지']
@@ -22,14 +23,14 @@ export const stamp=s=>clock(unlimited(s)?Math.min(s.tick,17999):s.tick)
 export const distanceText=d=>Math.round(d)+' m'
 export const safeField=(k)=>({...center(k),x:sites[k][0]+(k==='F'?9:11),z:sites[k][1]+7})
 export const findBox=k=>({...center(k),x:sites[k][0]-7,z:sites[k][1]+8})
-export const doorAt=k=>({...center(k),x:sites[k][0]+(k==='F'?11:12),z:sites[k][1]-(k==='B'?1:6)})
+export const doorAt=entryPoint
 export const journalSpot=i=>{let k='ADBECFDCB'[i];return {...center(k),k,x:sites[k][0]+(i>5?-10:5),z:sites[k][1]+(i>5?1:10)}}
 export function setup(mode='normal',seed=0,chapter='A',weather='auto'){
  const s=fresh(),hard=['last','hard'].includes(mode)
  const duration=modes[mode][1],start=duration?18000-duration*30:0
  let shuffle=hard?['DEB','EBD'][seed%2]:'BDE'
  Object.assign(s,{mode,seed,chapter,begin:start,tick:start,team:[],hp:100,energy:100,charge:hard?45:100,kits:hard?0:1,cells:hard?0:1,
- loot:[],notes:[],friendTalk:[],events:[],room:null,hide:false,hurt:0,hop:0,noise:0,lookAt:null,
+ evidence:[],grid:false,rewind:false,beacon:false,afterglow:0,loot:[],notes:[],friendTalk:[],events:[],room:null,hide:false,hurt:0,hop:0,noise:0,lookAt:null,
  weather:weather==='auto'?(mode==='last'?'storm':['mist','rain','sun'][seed%3]):weather,
  cast:{B:shuffle[0],D:shuffle[1],E:shuffle[2]},closed:hard?['AC','CE','AB','BC'][seed%4]:null,
  eventAt:30*(40+seed%33),eventId:seed%3})
@@ -46,11 +47,19 @@ export function setup(mode='normal',seed=0,chapter='A',weather='auto'){
  }
  if(hard)for(let i of [0,2,8])s.enemies.push({...s.enemies[i],...roads[i].point(roads[i].L*.68,-1),kind:1})
  }
+ onboard(s)
  return s
 }
 export function restore(old){
  const base=setup(old.mode||'normal',old.seed||0,old.chapter||'A')
- return Object.assign(base,old,{hop:0,contact:0,hide:false})
+ Object.assign(base,old,{hop:0,contact:0,hide:false})
+ if(base.room?.trip<0)base.room.unit||=base.area
+ if(base.area?.length===1&&sites[base.area]&&blocked(base.x,base.z)){
+  const door=entryPoint(base.area)
+  if(dist(door,base)<4)Object.assign(base,door,{z:door.z+.94})
+ }
+ onboard(base)
+ return base
 }
 export function routeInfo(s,dest){
  let path=routeTo(s,dest),d=0,p=s

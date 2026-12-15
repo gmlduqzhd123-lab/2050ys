@@ -1,9 +1,10 @@
-import {support,solveLeg} from './gait.js'
+import {workwear,photoObject} from './performance.js'
+import {support,solveLeg,supportArm} from './gait.js'
 import {eyelid,hairstyle,hand,complexion} from './anatomy.js'
 import {bindActor} from './batching.js'
 import stride from './stride.json'
 import heads from './heads.json'
-import {T,V,pi,box,ball,group,mesh,beam,cyl,batch,shadow,label,mat,prune,textures} from './art.js'
+import {patterns,T,V,pi,box,ball,group,mesh,beam,cyl,batch,shadow,label,mat,prune,textures} from './art.js'
 import {clamp} from './rules.js'
 // Tailored rings with non-circular cross sections and compressed fabric along seams.
 function garment(parent,m,rows,fold=.004,count=22,order=2){
@@ -73,6 +74,7 @@ function face(p,infected,k,style=0){
  const base=new T.BufferGeometry(),uv=new T.Float32BufferAttribute(heads.uv.map(v=>v/10000),2)
  let pos=new T.Float32BufferAttribute(heads[sex].map(v=>v/10000),3)
  base.setAttribute('position',pos);base.setAttribute('uv',uv);base.setIndex(heads.index);base.computeVertexNormals()
+ if(patterns[sex])base.copy(patterns[sex])
  const groupHead=group(p,0,-.016,-.021)
  complexion(base,heads[sex+'Eye'],infected,style)
  let m=new T.MeshStandardMaterial({map:sex==='male'?textures.male:textures.face,vertexColors:true,roughness:.84})
@@ -119,7 +121,8 @@ export function actor(kind,high=true,style=0){
  let coat=hero?'cloth:da9c5a':dead?['cloth:b9a68a','leather:ac654f','cloth:e2b36e','cloth:779b91','cloth:c8b7ab','leather:687369'][style]:kind==='B'?'cloth:ffc6ac':kind==='D'?'cloth:8cb3b6':'cloth:cad4a9'
  let trim=hero?'cloth:ca8c50':coat,pants=dead?style%2?'cloth:68645d':'cloth:455453':'cloth:3a464a',glove=dead?0x70665a:0x312d27
  let faceData;let shade=shadow(rig,0,.033,.05,1.2,1.36)
- garment(body,coat,[[-.117,.218,.151],[-.104,.221,.155],[-.067,.211,.147],[-.03,.191,.127],[.006,.185,.139],[.039,.187,.13],[.082,.176,.115],[.148,.172,.118],[.234,.178,.141],[.31,.212,.151],[.365,.225,.133],[.416,.219,.117],[.45,.147,.104],[.48,.093,.093],[.491,.071,.079]],.005)
+ if(patterns.shell){const g=mesh(body,patterns.shell,coat);if(dead)g.scale.set(.91,1,.87)}
+ else garment(body,coat,[[-.117,.218,.151],[-.104,.221,.155],[-.067,.211,.147],[-.03,.191,.127],[.006,.185,.139],[.039,.187,.13],[.082,.176,.115],[.148,.172,.118],[.234,.178,.141],[.31,.212,.151],[.365,.225,.133],[.416,.219,.117],[.45,.147,.104],[.48,.093,.093],[.491,.071,.079]],.005)
  if(!dead)for(let j=0;j<3;j++){
  let y=-.078+j*.044,r=.14-j*.005
  curve(body,coat,[[-.17,y,-r*.53],[-.104,y+.025,-r*.88],[-.026,y+.009,-r],[.074,y-.013,-r*.95],[.166,y+.012,-r*.54]],.0038)
@@ -190,9 +193,16 @@ export function actor(kind,high=true,style=0){
  }
  if(kind==='B')curve(body,0x573c30,[[.158,.437,-.049],[.098,.311,-.166],[-.113,.066,-.142],[-.18,-.082,-.084]],.014)
  }
+ workwear(head,body,kind,style)
  head.removeFromParent()
  batch(body);body.add(head)
  let bag=hero?backpack(body):null
+ let tag=group(bag||body,.078,.068,.24)
+ if(bag){
+  box(tag,0x8c6f50,0,-.031,0,.018,.06,.007,.002)
+  box(tag,0xbeb396,0,-.066,0,.021,.02,.005,.003)
+ }
+ if(!dead&&!hero)rig.scale.setScalar(kind==='D'?1.053:kind==='B'?.967:1.012)
  for(let d of [-1,1]){
  let hip=group(waist,d*.103,0,0),knee=group(hip,0,-.435,0),ankle=group(knee,0,-.394,0)
  let arm=group(body,d*.202,.382,0),elbow=group(arm,0,-.302,0)
@@ -202,7 +212,8 @@ export function actor(kind,high=true,style=0){
  batch(ankle);ankle.removeFromParent()
  let lowerLeg=[[-.376,.065,.067],[-.339,.082,.083],[-.316,.069,.075],[-.252,.079,.087],[-.186,.081,.098,.02],[-.113,.09,.094],[-.06,.078,.09],[-.025,.087,.099],[.023,.082,.084],[.056,.065,.077]]
  knee.add(ankle);knee.removeFromParent()
- garment(hip,pants,[...lowerLeg.slice(0,7).map(([y,w,h,z])=>[y-.435,w,h,z]),[-.463,.081,.098],[-.436,.092,.095],[-.405,.094,.101],[-.384,.092,.099],[-.319,.095,.115],[-.189,.103,.13],[-.09,.105,.118],[-.027,.086,.082],[.028,.069,.064]],.004,16)
+ if(patterns.trousers)mesh(hip,patterns.trousers,pants)
+ else garment(hip,pants,[...lowerLeg.slice(0,7).map(([y,w,h,z])=>[y-.435,w,h,z]),[-.463,.081,.098],[-.436,.092,.095],[-.405,.094,.101],[-.384,.092,.099],[-.319,.095,.115],[-.189,.103,.13],[-.09,.105,.118],[-.027,.086,.082],[.028,.069,.064]],.004,16)
  box(hip,pants,d*.094,-.212,.002,.041,.151,.143,.017)
  box(hip,web,d*.117,-.162,.002,.01,.032,.144)
  cyl(hip,strap,0,-.32,0,.098,.096,.021,16)
@@ -217,7 +228,8 @@ export function actor(kind,high=true,style=0){
  let wrist=hand(elbow,d,dead,'leather:564939')
  arm.userData.bend={target:elbow,y:1.001}
  hip.userData.bend={target:knee,y:.49}
- garment(arm,coat,[...sleeve.slice(0,8).map(([y,w,h])=>[y-.302,w,h]),[-.317,.082,.08],[-.304,.088,.081],[-.263,.082,.093],[-.242,.086,.091],[-.209,.082,.094],[-.139,.086,.101],[-.052,.1,.111],[.002,.091,.104],[.043,.073,.095],[.068,.041,.053],[.077,.001,.001]],.004,18)
+ if(patterns.sleeve)mesh(arm,patterns.sleeve,coat)
+ else garment(arm,coat,[...sleeve.slice(0,8).map(([y,w,h])=>[y-.302,w,h]),[-.317,.082,.08],[-.304,.088,.081],[-.263,.082,.093],[-.242,.086,.091],[-.209,.082,.094],[-.139,.086,.101],[-.052,.1,.111],[.002,.091,.104],[.043,.073,.095],[.068,.041,.053],[.077,.001,.001]],.004,18)
  if(dead&&[2,3,5].includes(style)){
  for(let y of [-.156,-.215])cyl(arm,style===3?'cloth:dd9e4c':'cloth:c6bf91',0,y,0,.097,.095,.026,16)
  }
@@ -250,8 +262,9 @@ export function actor(kind,high=true,style=0){
  let far=!hero&&d>(high?23:12)
  cheap.visible=simpleSkin.visible=far;waist.visible=skin.visible=!far;shade.visible=!far
  }
+ const photo=hero?photoObject(parts[1].wrist):null
  let previous=null,motion=0,pace=0,extend=0,turn=0
- function pose(t,step,speed,low,look,reach=0,vault=0){
+ function pose(t,step,speed,low,look,reach=0,vault=0,state={}){
  const dt=previous!==null&&t>=previous?clamp(t-previous,0,.12):.14;previous=t
  const damp=(a,b,k)=>T.MathUtils.damp(a,b,k,dt)
  motion=damp(motion,clamp(speed*1.23,0,1),13)
@@ -275,6 +288,10 @@ export function actor(kind,high=true,style=0){
  jaw.position.y=-(dead?.011+.005*breath+.009*extend:!hero&&extend>.2?.006+.004*Math.cos(t*12)+.002*Math.sin(t*33):.0003)
  jaw.position.z=-jaw.position.y*.31
  faceData.sway(t,phase,m,turn)
+ if(bag){
+  tag.rotation.x=-.32-.29*m*Math.cos(phase*2-.65)
+  tag.rotation.z=.16*Math.sin(phase+.53)*m+.08*turn
+ }
  const gaze=t*(kind==='B'?1.073:kind==='D'?.924:1)+kind.charCodeAt(0)*.79+style
  const glance=.0016*Math.tanh(3*Math.sin(gaze*1.14)+.77*Math.sin(3.19*gaze))
  const blink=dead?0:Math.pow(Math.max(0,Math.cos(1.71*gaze+.56*Math.sin(.89*gaze))),86)
@@ -297,18 +314,33 @@ export function actor(kind,high=true,style=0){
  body.rotation.x+=.093*Math.sin(phase+style)*m+.043*breath
  head.rotation.x+=.082*Math.cos(phase*2+style)*m
  }
+ const slope=state.grade||0,twist=state.twist||0,winded=state.winded||0
+ if(!dead){
+  body.rotation.y+=.18*twist;waist.rotation.y+=.066*twist
+  body.rotation.z+=.096*twist*m
+  body.rotation.x-=.57*slope+.076*winded+.023*winded*Math.cos(t*8)
+  head.rotation.x+=.4*slope+.081*winded
+  waist.position.z=-.019*winded-.018*m*run
+  if(bag){bag.rotation.y=.08*twist+.035*walk*m;bag.position.z=.149+.014*run*Math.sin(2*phase-.7)}
+ }else{
+  const jolt=Math.max(0,Math.sin(t*3.2+style*.7))**5
+  body.rotation.y+=.124*Math.sin(phase+style)+.08*twitch
+  body.rotation.x-=.09*extend*jolt
+  head.rotation.y+=.17*jolt*(style%2?-1:1)
+  waist.position.x+=.022*m*Math.cos(phase+style)
+ }
  let floor=0,anchors=[]
  for(let {d,hip,knee,ankle,arm,elbow,wrist} of parts){
  let at=d===-1?3:6
  let limp=dead&&d===(style%2?-1:1)?[.69,.94,.79,.6,.74,.91][style]:1
- hip.rotation.x=b+m*(.17+capture(at)+run*.13)*(.99-.42*b)*limp+vault*(d>0?1.31:.42)
- knee.rotation.x=-1.71*b-.044+m*(capture(at+1)+.12)*(1-.66*b)*limp-vault*(d>0?1.26:.74)
+ hip.rotation.x=b+m*(.17+capture(at)+run*.13)*(.99-.42*b)*limp+vault*(d>0?1.52:1.13)
+ knee.rotation.x=-1.71*b-.044+m*(capture(at+1)+.12)*(1-.66*b)*limp-vault*(d>0?1.94:2.06)
  ankle.rotation.x=-(hip.rotation.x+knee.rotation.x)*.81+m*capture(at+2)*.19
  let angle=hip.rotation.x+knee.rotation.x,toe=angle+ankle.rotation.x
  let sole=.435*Math.cos(hip.rotation.x)+.394*Math.cos(angle)+.095*Math.cos(toe)+Math.max(.09*Math.sin(toe),-.19*Math.sin(toe))
  floor=Math.max(floor,sole-d*.102*waist.rotation.z)
  let target=support(phase,d,run,low)
- if(!dead&&target.weight>0&&m>.02&&vault<.1)anchors.push({d,hip,knee,ankle,...target})
+ if(target.weight>0&&m>.02&&vault<.1)anchors.push({d,hip,knee,ankle,...target,weight:target.weight*(dead?.48*limp:1)})
  let counter=(capture(at)*1.88+.08)*m,side=d>0
  arm.rotation.z=d*(.144+.031*Math.sin(t*2+d)+.19*vault+(dead?.105+.074*Math.cos(phase+d):0))
  arm.rotation.x=-lean*.35-(.42+.29*run)*counter-.137+(dead?.51+.165*d+.71*extend+.106*Math.cos(phase*.5+d+style):side?extend*.43:0)+.6*vault*d
@@ -327,11 +359,30 @@ export function actor(kind,high=true,style=0){
  arm.rotation.x+=.23*Math.sin(phase-.47*d+style)*drag-.18*extend
  elbow.rotation.x+=.128*Math.sin(phase*1.5+d)*drag
  }
+ if(dead){
+  const sidePull=d*Math.sin(t*2.37+style)
+  arm.rotation.x+=extend*(.25+.23*sidePull)+.08*twitch
+  elbow.rotation.x+=.12*extend*(1-sidePull)
+  arm.rotation.z+=d*.067*extend
+ }else if(side){
+  arm.rotation.x+=.24*extend+.29*vault
+ }else if(vault>0)elbow.rotation.x+=.26*vault
  wrist.userData.bend.target.rotation.z=-d*(dead?.31+.17*breath+.29*extend:.23+run*.47+.36*extend)
- wrist.rotation.set(dead?-.31+Math.sin(phase*2+d)*.19:.035,-d*(dead?.39:.081),d*(dead?.25+.13*twitch:.037))
+ wrist.rotation.set(dead?-.31+Math.sin(phase*2+d)*.19:.035-.27*extend,-d*(dead?.39:.081),d*(dead?.25+.13*twitch:.037))
+ }
+ if(hero&&vault>.02&&state.rail!==undefined){
+  const contact=vault*(1-T.MathUtils.smoothstep(Math.abs(state.rail),.21,.81))
+  const pose=supportArm(state.rail-.145,clamp(state.drop-.31,.16,.51))
+  for(const {arm,elbow,wrist,d} of parts){
+   const mix=contact*(d===1?1:.67)
+   arm.rotation.x=T.MathUtils.lerp(arm.rotation.x,pose.shoulder-body.rotation.x,mix)
+   arm.rotation.z=T.MathUtils.lerp(arm.rotation.z,.13*d,mix)
+   elbow.rotation.x=T.MathUtils.lerp(elbow.rotation.x,pose.elbow,mix)
+   wrist.rotation.x=T.MathUtils.lerp(wrist.rotation.x,pose.palm,mix)
+  }
  }
  // Keep a planted sole at pavement height; leave flight phases in the run clip.
- waist.position.y=T.MathUtils.lerp(floor,waist.position.y,Math.max(run*.82,vault))+.002*breath
+ waist.position.y=T.MathUtils.lerp(floor,waist.position.y,Math.max(run*.82,vault))+.002*breath-.31*vault
  for(let {d,hip,knee,ankle,weight,forward} of anchors){
  let goal=forward-d*.103*Math.sin(waist.rotation.y)
  let weightNow=weight*m*(1-vault)
@@ -339,13 +390,13 @@ export function actor(kind,high=true,style=0){
  waist.position.y+=Math.min(0,limit-waist.position.y)*weightNow
  }
  for(let {d,hip,knee,ankle,weight,forward} of anchors){
- let leg=solveLeg(forward-d*.103*Math.sin(waist.rotation.y),waist.position.y-.095+d*.103*waist.rotation.z)
+ let leg=solveLeg(forward-d*.103*Math.sin(waist.rotation.y),waist.position.y-.095+d*.103*waist.rotation.z-slope*forward)
  let blend=weight*m*(1-vault)
  hip.rotation.x=T.MathUtils.lerp(hip.rotation.x,leg.hip,blend)
  knee.rotation.x=T.MathUtils.lerp(knee.rotation.x,leg.knee,blend)
- ankle.rotation.x=T.MathUtils.lerp(ankle.rotation.x,-leg.hip-leg.knee,blend)
+ ankle.rotation.x=T.MathUtils.lerp(ankle.rotation.x,-leg.hip-leg.knee+slope,blend)
  }
  }
- return {rig,pose,shade,lod,skin}
+ return {rig,pose,shade,lod,skin,photo}
 }
 

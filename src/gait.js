@@ -21,3 +21,12 @@ export function solveLeg(forward,drop){
  let hip=Math.atan2(forward,drop)-Math.atan2(shin*Math.sin(knee),thigh+shin*Math.cos(knee))
  return {hip,knee}
 }
+
+// Solve in the sagittal plane for a fixed palm as the body passes the rail.
+export function supportArm(forward,drop){
+ const upper=.302,fore=.262
+ const r=Math.max(.095,Math.min(.563,Math.hypot(forward,drop)))
+ const elbow=Math.acos((r*r-upper*upper-fore*fore)/(2*upper*fore))
+ const shoulder=Math.atan2(forward,drop)-Math.atan2(fore*Math.sin(elbow),upper+fore*Math.cos(elbow))
+ return {shoulder,elbow,palm:Math.PI*.5-shoulder-elbow}
+}

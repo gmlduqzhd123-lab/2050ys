@@ -1,3 +1,5 @@
+import {detailRoom,swingDoor,facade} from './interiors.js'
+import {station} from './port.js'
 import {pierMarket} from './harbor.js'
 import {T,group,box,mesh,beam,ball,cyl,label,batch,prune,shadow,pi,flare,rand} from './art.js'
 import {packScenery} from './batching.js'
@@ -13,7 +15,7 @@ export function outpost(g,k){
  box(a,wood,.8*d,.41,-.36,.34,.82,.16)
  }
  box(a,wood,0,2.5,-.35,2.6,.15,1.36)
- label(a,'기 록 실',0,2.19,.067,1.93,.48,'#243e45')
+ facade(a,k)
  box(a,light,0,2.38,.23,.89,.046,.065)
  for(let d of [-1,1]){
  box(a,'brick:9d8d7e',d*1.69,1.51,-1.18,1.36,3.02,2.47,0,2.32)
@@ -40,34 +42,31 @@ export function outpost(g,k){
  box(p,'lit:ffd488',0,.84,0,.22,.23,.22);label(p,'필 름',0,.51,.222,.39,.164)
  }
 }
-function room(g){
- box(g,'wood:ab8a71',0,-.1,0,10,.2,10,0,2)
+function room(g,u){
+ box(g,'AMD'.includes(u)?'stone:9c988e':'wood:ab8a71',0,-.1,0,10,.2,10,0,2)
  box(g,'wood:6c6b69',0,3.64,0,10,.21,10,0,3)
  for(let d of [-1,1]){
- box(g,'wall:897968',0,1.8,d*4.84,10,3.6,.2,0,2)
+ if(d<0)box(g,'wall:897968',0,1.8,d*4.84,10,3.6,.2,0,2)
+ else{
+ for(let sign of [-1,1])box(g,'wall:897968',sign*2.895,1.8,4.84,4.21,3.6,.2,0,2)
+ box(g,'wall:897968',0,3.02,4.84,1.59,1.16,.21)
+ box(g,'quay:ffffff',0,1.64,7,10,6,.11)
+ }
  if(d===-1)box(g,'brick:85715c',-4.83,1.8,0,.23,3.6,10,0,2)
  else{
  for(let z of [-3.42,3.42])box(g,white,4.83,1.8,z,.23,3.6,3.2)
  box(g,wood,4.83,.48,0,.25,.96,4);box(g,wood,4.83,3.2,0,.25,1.1,4)
+ box(g,'BE'.includes(u)?'plaza:ffffff':'quay:ffffff',7.6,1.85,0,.033,5.7,12.3)
  for(let i=-2;i<=2;i++)box(g,metal,4.87,1.89,i*.91,.11,1.95,.054)
  }
  }
- for(let d of [-1,1]){
- let shelf=group(g,2.74*d,0,-4.23)
- for(let j of [-1,1])box(shelf,wood,j*1.38,1.42,0,.09,2.84,.66)
- for(let y=.13;y<2.87;y+=.54){
- box(shelf,wood,0,y,0,2.8,.065,.66)
- for(let x=-1.2;x<1.3;x+=.16){
- if(rand()>.16)box(shelf,[0x654039,0x3c4c4c,0x75705e,0x5a6550][Math.floor(rand()*4)],x,y+.23,.091,.135,.31+rand()*.111,.37).rotation.z=(rand()-.5)*.085
- }}
- }
- label(g,'여 수   항 구   기 록 원',0,2.26,-4.61,2.45,.52)
+ detailRoom(g,u)
  for(let d of [-1,1])for(let z of [-1,1])box(g,metal,d*1.09,.42,z*.4,.093,.84,.093)
  box(g,wood,0,.86,0,2.45,.13,1.12,0,1.9)
  for(let i=0;i<18;i++)box(g,0xb1a788,(rand()-.5)*1.59,.932+i*.003,(rand()-.5)*.4,.392,.003,.25).rotation.y=rand()
  cyl(g,pole,-.84,1.22,0,.025,.035,.65)
  cyl(g,light,-.84,1.53,0,.079,.26,.23);flare(g,-.84,1.36,.18,1.6)
- box(g,wood,0,1.22,4.65,1.55,2.44,.18)
+
 }
 function island(g,id){
  let beach=id===2||id===5
@@ -75,6 +74,7 @@ function island(g,id){
  label(g,places[id],0,1.21,.2,2.42,.59,'#23454c')
  for(let d of [-1,1])cyl(g,pole,d*.95,.68,0,.043,.062,1.33)
  cyl(g,light,0,1.71,0,.07,.118,.36);flare(g,0,1.79,.13,2.6)
+ if(id===3){station(g);return}
  if(id===6||id===7){pierMarket(g,id);return}
  for(let j=-3;j<=3;j++){
  let x=j*4
@@ -99,12 +99,6 @@ function island(g,id){
  ball(g,'rock:777572',x+rand()*3,-.55,-5.8-rand()*7,1.06+rand(),h,1.7,7)
  if(id===2&&m%2===0)ball(g,0x394835,x+rand()*3,1.88,-8-rand()*6,1.86,1.76,1.92,8)
  }
- if(id===3){
- let hut=group(g,x,0,-7.6)
- box(hut,white,0,3.1,0,4.04,6.2,4)
- box(hut,0x314952,0,2.4,2.05,3.84,4.2,.144)
- for(let d of [-1,1])box(hut,pole,d*1.7,2.31,2.26,.19,4.61,.21)
- }
  if(id===8){
  cyl(g,metal,x,3,-12,.45,.76,12+(j%2)*3)
  for(let y=2;y<9;y+=1.17)cyl(g,0xaa4228,x,y,-12,.69,.69,.29)
@@ -116,22 +110,27 @@ function island(g,id){
  mesh(g,new T.TorusGeometry(7.5,.74,10,48),white,0,6,-18)
  for(let j=0;j<36;j++)ball(g,light,7.51*Math.cos(j*pi/18),6+7.51*Math.sin(j*pi/18),-17.25,.1,.1,.09,6)
  }
- if(id===3)label(g,places[id],0,5.39,-4.35,7.2,1.13,'#273e49')
+
 }
 export function makeAnnex(scene){
  const rooms=new Map()
  let lamp=new T.PointLight(0xffc888,0,9,1.55)
  scene.add(lamp)
- return r=>{
+ let active=null,enter=0
+ return (r,t)=>{
  for(let g of rooms.values())g.visible=false
  lamp.visible=!!r
- if(!r)return
- let id=r.trip
+ if(!r){active=null;return}
+ let id=r.trip<0?r.unit||'A':r.trip
+ if(active!==r){active=r;enter=t}
  if(!rooms.has(id)){
- let g=group(scene,517,0,-95);if(id<0)room(g);else island(g,id)
+ let g=group(scene,517,0,-95);if(r.trip<0)room(g,id);else island(g,id)
  batch(g);packScenery(g);prune(g);rooms.set(id,g)
+ if(r.trip<0)g.door=swingDoor(g)
  }
- rooms.get(id).visible=true
- lamp.position.set(516.3,1.44,-94.7);lamp.intensity=id<0?11:4
+ const g=rooms.get(id);g.visible=true
+ if(g.door)g.door.rotation.y=-1.12*(1-T.MathUtils.smoothstep(t-enter,0,.72))
+ lamp.position.set(516.3,1.44,-94.7);lamp.intensity=r.trip<0?19:4
+ lamp.position.y=r.trip<0?2.66:1.44
  }
 }

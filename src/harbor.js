@@ -163,9 +163,9 @@ export function lighthouseBeam(scene){
  vertexShader:'varying float strength;varying vec3 n,p;void main(){strength=1.-uv.y;vec4 q=modelViewMatrix*vec4(position,1.);p=q.xyz;n=normalMatrix*normal;gl_Position=projectionMatrix*q;}',
  fragmentShader:'uniform float energy;varying vec3 n,p;varying float strength;void main(){float k=abs(dot(normalize(n),normalize(p)));gl_FragColor=vec4(1.,.83,.51,k*k*energy*pow(strength,1.85));}'})
  mesh(arm,geo,m,32.48,0,0).rotation.z=-pi/2
- return (t,cam,room)=>{
+ return (t,cam,room,beacon,rewind)=>{
  arm.visible=!room&&Math.abs(cam.position.x-238)<125
- arm.rotation.y=t*.616;arm.rotation.z=-.024
- u.energy.value=(.016+.081*lightCycle.dusk.value+.038*lightCycle.wet.value)*lightCycle.power.value
+ arm.rotation.y=t*(rewind?-.78:.616);arm.rotation.z=-.024
+ u.energy.value=(beacon?.127:0)+(rewind?.17:0)+(.016+.081*lightCycle.dusk.value+.038*lightCycle.wet.value)*lightCycle.power.value
  }
 }

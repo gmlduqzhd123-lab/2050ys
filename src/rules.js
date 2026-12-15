@@ -1,3 +1,4 @@
+import {rangeOf,sunsetStep} from './climate.js'
 import {advancePressure,radioTick,drawnByRadio,sensors} from './listening.js'
 // World metres. The route graph is shared by the renderer, navigation, AI and chart.
 export const sites={
@@ -21,9 +22,12 @@ export const roads=routes.map((id,i)=>{
  function project(x,z){return {t:(x-A.x)*ux+(z-A.z)*uz,v:(z-A.z)*ux-(x-A.x)*uz}}
  return {a,b,id,A,B,L,w,ux,uz,ra,rb,point,project}
 })
+export const entryPoint=k=>({...center(k),x:sites[k][0]+(k==='F'?11:12),z:sites[k][1]-(k==='B'?1:6)})
 export const blocks=[]
 export function box(x,z,rx,rz,h=3,y=0){blocks.push({x,z,rx,rz,h,y})}
 for(const k of ids){let {x,z,y}=center(k)
+ const door=entryPoint(k)
+ box(door.x,door.z-1.51,2.31,1.125,'BC'.includes(k)?6:3,y)
  if(k==='A')box(x,z-6,8.35,3.83,6,y)
  if(k==='B'){box(x,z-9,12.2,3.6,8,y);for(let i=-2;i<=2;i++)box(x+i*4,z-4.6,.36,.36,5,y)}
  if(k==='C')box(x,z-5,8,.65,4,y)
@@ -127,6 +131,19 @@ export function echoTick(s,event){
 }
 export function ai(s,pace,event){
  radioTick(s,event)
+ sunsetStep(s)
+ const range=rangeOf(s,pace)
+ if(s.mode==='last'&&!s.tide&&s.started&&s.tick-s.begin>=2700){
+  s.tide=true;event('tide')
+  for(const id of ['AD','DE','DF','EF']){
+   const r=roads.find(r=>r.id===id)
+   for(let n=0;n<5;n++){
+    const p=r.point(r.L*.41+2.8*n,n%2?1.23:-1.23)
+    if(dist(p,s)<16||blocked(p.x,p.z))continue
+    s.enemies.push({...p,id,area:id,ai:'walk',kind:5,pack:n%3-1,dir:n%2?1:-1,face:0,last:0,suspicion:0,reach:0,local:n})
+   }
+  }
+ }
  let t=s.tick/30,alert=0,near=99,which=null,dt=1/30
  for (let e of s.enemies){
   let r=roads.find(r=>r.id===e.id),d=dist(e,s),pos=r.project(e.x,e.z)
@@ -137,8 +154,8 @@ export function ai(s,pace,event){
   }
   if(d<near&&!s.room){near=d;which=e}
   let dest,sp=.61,head=angle(s.x-e.x,s.z-e.z)
-  let seen=d<9&&Math.abs(delta(head,e.face))<1.08&&(!s.crouch||d<5.8)
-  let heard=(pace>0&&d<(s.crouch?2:pace>3?10:5)*(e.kind===2?1.65:1))||(s.noise>0&&d<13)
+  let seen=d<range.seen&&Math.abs(delta(head,e.face))<1.08
+  let heard=(pace>0&&d<range.heard*(e.kind===2?1.65:1))||(s.noise>0&&d<13)
   let clear=d<17&&!s.room&&!s.hide&&sight(e,s,1.43,s.crouch?.88:1.46)
   let drawn=drawnByRadio(s,e,d,seen&&clear)
   let aware=!drawn&&clear&&(seen||heard||d<1.7)
@@ -150,7 +167,8 @@ export function ai(s,pace,event){
   }
   if(aware){
    e.suspicion=Math.min(1,e.suspicion+dt*(s.quietUntil>s.tick&&d>4&&!e.room?.61:1));e.last=t;e.tx=s.x;e.tz=s.z
-   if(e.ai!=='chase'&&e.suspicion>=.8){e.ai='chase';e.since=t;event('chase',e)}
+   if(e.ai!=='chase'&&e.suspicion>=.8){e.ai='chase';e.since=t;event('chase',e)
+    for(let o of s.enemies)if(o.ai==='walk'&&o!==e&&dist(o,e)<5.3&&sight(e,o)&&(o.awake||![3,4].includes(o.kind)))Object.assign(o,{ai:'search',tx:e.x,tz:e.z,last:t-4})}
   }else e.suspicion=Math.max(0,e.suspicion-dt*.85)
   if(e.ai==='chase'){
    if(t-e.last>=3)e.ai='search'
@@ -225,6 +243,14 @@ export function pursuitWaypoint(e,dest){
  let end={x:dest.x,z:dest.z,y:e.y}
  if(sight(e,end,.58,.58,.33)){e.detour=null;return dest}
  if(e.detour&&dist(e,e.detour)>.18&&sight(e,e.detour,.6,.6,.31))return e.detour
+ if(e.area?.length===1&&surface(end.x,end.z)?.area===e.area){
+  const turn=around(e,end)
+  if(turn!==end&&dist(turn,e)>.18)return e.detour=turn
+ }
+ if(e.area?.length===2){
+  const turn=laneTurn(e,end)
+  if(turn)return e.detour=turn
+ }
  let best=null,min=Infinity
  for(let b of blocks){
  if(dist(e,b)>Math.hypot(b.rx,b.rz)+6.2)continue
@@ -279,4 +305,47 @@ export function around(p,end){
  }}
  let i=all.length-1;while(prev[i]>0)i=prev[i]
  return all[i]
+}
+
+// Each pair of lanes is a strip of triangles. Use the first visible bend
+// of the cheapest walkable corridor, not a straight line through a parked car.
+const strips=new Map()
+export function roadMesh(r){
+ if(strips.has(r.id))return strips.get(r.id)
+ let count=Math.ceil((r.L-r.ra-r.rb)/2.45),cells=[],nodes=[],edges=[]
+ const w=r.w-.81
+ for(let i=0;i<=count;i++)for(let j=0;j<5;j++){
+  const p=r.point(r.ra+(r.L-r.ra-r.rb)*i/count,(j/2-1)*w),k=nodes.length
+  nodes.push(p);edges.push([])
+  if(i&&j)for(const tri of [[k-6,k-5,k],[k-6,k-1,k]]){
+   if(tri.some((a,i)=>blocked(nodes[a].x,nodes[a].z,.35)||!sight(nodes[a],nodes[tri[(i+1)%3]],.56,.56,.36)))continue
+   cells.push(tri)
+   for(const a of tri)for(const b of tri)if(a!==b&&!edges[a].includes(b))edges[a].push(b)
+  }
+ }
+ const m={nodes,edges,cells};strips.set(r.id,m);return m
+}
+function laneTurn(e,end){
+ const r=roads.find(r=>r.id===e.area)
+ if(!r)return
+ const {nodes,edges}=roadMesh(r)
+ const q=surface(end.x,end.z)
+ if(q)end.y=q.y
+ let costs=[],turn=[],open=new Set()
+ for(let [i,p] of nodes.entries()){
+  costs[i]=Infinity
+  if(edges[i].length&&dist(p,e)<6&&dist(p,e)>.31&&sight(e,p,.56,.56,.35)){
+   costs[i]=dist(p,e);turn[i]=i;open.add(i)
+  }
+ }
+ while(open.size){
+  let i=-1
+  for(let k of open)if(i<0||costs[k]+dist(nodes[k],end)<costs[i]+dist(nodes[i],end))i=k
+  open.delete(i)
+  if(sight(nodes[i],end,.56,.56,.35))return nodes[turn[i]]
+  for(let j of edges[i]){
+   let d=costs[i]+dist(nodes[i],nodes[j])
+   if(d+.0001<costs[j]){costs[j]=d;turn[j]=turn[i];open.add(j)}
+  }
+ }
 }

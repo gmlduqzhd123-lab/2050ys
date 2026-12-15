@@ -1,3 +1,6 @@
+import {regionalTones} from './climate.js'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+export const patterns={}
 import {lightCycle} from './evening.js'
 import {horizon} from './coast.js'
 import {makeSurfaces,packScenery} from './batching.js'
@@ -14,12 +17,15 @@ const common=new Map(),geos=new Map()
 export async function loadTextures(quality,progress){
  let loader=new T.TextureLoader(),files=['sky','skyline','quay','dolsan','plaza','face','male','short','braid','bob','bun',...'rock stone wall brick rust wood cloth leather roof dirt metal trunk sand road'.split(' ').flatMap(x=>[x,x+'N'])]
  let count=0
- await Promise.all(files.map(async name=>{
+ const cast=new GLTFLoader().loadAsync(window.files?.cast||'assets/cast.glb').then(d=>{
+  d.scene.traverse(o=>{if(o.isMesh)patterns[o.name]=o.geometry})
+ })
+ await Promise.all([cast,...files.map(async name=>{
   let t=await loader.loadAsync(window.files?.[name]||'assets/'+name+'.webp')
   if(!name.endsWith('N'))t.colorSpace=T.SRGBColorSpace
   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=quality?4:2;textures[name]=t
   progress(++count/files.length)
- }))
+ })])
  makeSurfaces(textures,quality)
 }
 export function mat(c){
@@ -27,7 +33,7 @@ export function mat(c){
  if(!common.has(c)){
  let [k,tint,rough]=typeof c==='string'?c.split(':'):['',null],m
  if(k==='lit')m=new T.MeshBasicMaterial({color:'#'+tint})
- else if(k){m=new T.MeshStandardMaterial({map:textures[k],normalMap:textures[k+'N'],color:'#'+(tint||'ffffff'),roughness:+rough||.83})
+ else if(k){m=new T.MeshStandardMaterial({map:textures[k],normalMap:textures[k+'N']||null,color:'#'+(tint||'ffffff'),roughness:+rough||.83})
  m.normalScale.setScalar(k==='cloth'?.36:.75)}
  else m=new T.MeshStandardMaterial({color:c})
  common.set(c,m)
@@ -151,16 +157,30 @@ export function skySea(scene,high){
  const vs='varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}'
  const frag=end=>commonGL+'\n'+end+'\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
  let sky=mesh(scene,new T.SphereGeometry(460,48,30),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,vertexShader:vs,fragmentShader:frag('void main(){gl_FragColor=vec4(sky(v-cameraPosition),1.);')}))
- let sea=mesh(scene,new T.PlaneGeometry(850,820),new T.ShaderMaterial({uniforms,vertexShader:vs,fragmentShader:frag(`
+ // A pair of deep-water swells displaces the vertices. Finer wave normals
+ // are evaluated per fragment, keeping the bright track aligned to the sun.
+ const surfaceVS=vs.replace('varying vec3 v;', 'varying vec3 v;uniform float uTime,uWet;').replace('gl_Position=',`
+ float a=dot(v.xz,vec2(.12,.27))+uTime*1.76;
+ float b=dot(v.xz,vec2(-.41,.13))+uTime*2.05;
+ v.y+=(.066*sin(a)+.044*sin(b))*(1.+.68*uWet);
+ v.xz+=vec2(.05*cos(a),.038*cos(b));
+ gl_Position=`)
+ let sea=mesh(scene,new T.PlaneGeometry(850,820,high?150:76,high?136:68),new T.ShaderMaterial({uniforms,vertexShader:surfaceVS,fragmentShader:frag(`
  void main(){
  vec3 p=normalize(v-cameraPosition);vec2 f=v.xz;float t=uTime;
  float ripple=sin(f.y*7.+sin(f.x*3.+t)+t)*.3+sin(f.x*6.+sin(f.y*5.+t)*1.8+t*.77)*.6+sin(f.x*21.+f.y*4.+t*2.)*.39;
  float a=ripple+.24*sin(f.x*1.55+t+sin(f.y*4.4))+.14*cos(f.x*31.+f.y*40.+t*4.);
- vec3 q=normalize(vec3(p.x,-p.y+a*.089,p.z+a*.048));
+ float d=length(v-cameraPosition);
+ float swell=cos(f.x*.12+f.y*.27+t*1.76)*.022+cos(f.x*-.41+f.y*.13+t*2.05)*.019;
+ float micro=.047*(.78+uWet*.4)*(1.-smoothstep(19.,175.,d));
+ vec3 n=normalize(vec3(swell+micro*a,1.,swell*.7+micro*(ripple+sin(f.x*3.23-f.y*7.02+t)*.42)));
+ vec3 q=reflect(p,n);
  float fresnel=.17+.66*pow(max(.0,1.+p.y),6.);
  vec3 deep=mix(vec3(.026,.067,.083),vec3(.003,.009,.016),uDusk);
  vec3 c=mix(deep,sky(q),fresnel);
  float glint=max(0.,a)*.022+smoothstep(1.2,1.55,a)*.165;
+ float spec=pow(max(0.,dot(q,normalize(vec3(.94,.139-.17*uDusk,.34)))),430.);
+ c+=vec3(2.91,1.67,.61)*spec*(1.-uDusk);
  c+=glint*mix(vec3(1.),vec3(.11,.25,.37),uDusk);
  // Reproject the bridge lights across the moving wave normal.
  float angle=atan(p.x,p.z)+.008*a;
@@ -206,18 +226,19 @@ export function skySea(scene,high){
  const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xbfe0ef,transparent:true,opacity:.25,depthWrite:false}));rain.frustumCulled=false;scene.add(rain)
  let prev=0
  return (cam,time,s,title,room,steady)=>{
- let wet=s.weather==='rain'||s.weather==='storm',storm=s.weather==='storm',mist=s.weather==='mist'||(s.eventUntil>s.tick&&s.eventId===1),outage=s.eventUntil>s.tick&&s.eventId===0
+ let wet=s.weather==='rain'||s.weather==='storm',storm=s.weather==='storm',mist=s.weather==='mist'||(s.eventUntil>s.tick&&s.eventId===1),outage=!s.grid&&s.eventUntil>s.tick&&s.eventId===0
  let dt=clamp(time-prev,0,.1);prev=time
  let dim=room?.6:storm?.49:wet?.62:mist?.82:1
  let night=lightCycle.dusk.value
  for(let [m,a,b] of mountains)m.color.copy(a).lerp(b,night)
  let lightning=storm&&time%19.7<.16&&!room&&!steady
  sun.intensity=3.15*dim*(1-night*.902)+(lightning?2.4:0)
+ skyL.groundColor.set(room?regionalTones.market:s.area==='B'?regionalTones.hall:s.area==='C'?regionalTones.alley:s.area==='E'?regionalTones.expo:regionalTones.harbour).lerp(new T.Color(regionalTones.night),night)
  sun.color.set(0xffce98).lerp(new T.Color(0xe37d49),night*.86)
- skyL.intensity=(outage?1.07:1.51)*(.7+dim*.3)*(1-.54*night)
+ skyL.intensity=(outage?1.12:1.68)*(.7+dim*.3)*(1-.54*night)
  skyL.color.set(0xd2e5ff).lerp(new T.Color(0x8dadde),night)
  back.intensity=.45-.31*night
- scene.fog.density=room?.013:mist?.019:wet?.016:.0118
+ scene.fog.density=room?.013:mist?.027:storm?.024:wet?.017:.0107
  scene.fog.color.set(mist?0x9fadb0:wet?0x778c96:0x948c84).lerp(new T.Color(mist?0x475d6f:0x233652),night)
  rain.visible=wet&&!room
  if(rain.visible){

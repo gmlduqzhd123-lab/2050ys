@@ -7,12 +7,12 @@ export function evening(state,title=false,override='auto'){
  if(override==='night')return 1
  if(override==='sunset')return 0
  const f=unit((state.tick-900)/15600)
- return f*f*(3-2*f)
+ return Math.max(f*f*(3-2*f),unit(state.afterglow||0))
 }
 export function lightState(s,t,title,override){
  let u=lightCycle
  u.time.value=t;u.sim.value=t;u.dusk.value=evening(s,title,override)
- u.power.value=!title&&s.eventId===0&&s.tick<s.eventUntil?.025:1
+ u.power.value=!title&&!s.grid&&s.eventId===0&&s.tick<s.eventUntil?.025:1
  u.wet.value=title?.55:s.weather==='storm'?1:s.weather==='rain'?.87:.18
  return u.dusk.value
 }
