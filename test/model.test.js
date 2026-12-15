@@ -1,0 +1,43 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {buildSync} from 'esbuild'
+
+// Run the production model builders and skinning code in Node. Only texture
+// painting is stubbed here. GPU shader tests still require the browser.
+test('주인공, 동료 3명, 감염자 6종의 눈과 손 관절, 정점 가중치가 유지된다',()=>{
+ const data=buildSync({
+  stdin:{contents:"export {actor} from './src/actors.js'; export {textures,T} from './src/art.js'; export {makeSurfaces} from './src/batching.js'",resolveDir:process.cwd()},
+  bundle:true,write:false,format:'cjs',platform:'node'
+ })
+ const mock={createElement:()=>({getContext:()=>({fillRect(){},strokeRect(){},drawImage(){},fillText(){},createRadialGradient(){return {addColorStop(){}}}})})}
+ const mod={exports:{}}
+ new Function('document','module','exports',data.outputFiles[0].text)(mock,mod,mod.exports)
+ const {actor,textures,T,makeSurfaces}=mod.exports
+ for(let k of 'cloth leather face male bob braid bun short rust'.split(' '))textures[k]=textures[k+'N']=new T.Texture({})
+ makeSurfaces(textures,true)
+ for(let k=0;k<10;k++){
+  const a=actor(['hero','B','D','E'][k]||'dead',true,Math.max(k-4,0))
+  let eyes=[],wrist=[]
+  a.rig.traverse(b=>{
+   if(b.userData.origin)eyes.push(b)
+   if(b.userData.bend?.soft===.039)wrist.push(b)
+  })
+  assert.equal(eyes.length,2);assert.equal(wrist.length,2)
+  const {skinIndex,skinWeight,uv,position}=a.skin.geometry.attributes
+  assert.equal(position.count,uv.count)
+  const bones=a.skin.skeleton.bones,used=new Set()
+  for(let i=0;i<position.count;i++){
+   assert.ok(Math.abs(skinWeight.getX(i)+skinWeight.getY(i)-1)<1e-5)
+   if(skinWeight.getY(i)>.5)used.add(bones[skinIndex.getY(i)])
+  }
+  for(let w of wrist)assert.ok(used.has(w.userData.bend.target))
+  for(let i=0;i<=96;i++){
+   let phase=i/24
+   a.pose(phase,phase*8,i<24?0:i<58?2.25:4.3,i>70?1:0,Math.sin(phase),i>=40?.8:0)
+   a.rig.updateMatrixWorld(true)
+   for(let b of bones)assert.ok(b.matrixWorld.elements.every(Number.isFinite))
+   for(let e of eyes)assert.ok(e.position.distanceTo(e.userData.origin)<.004)
+   assert.ok(Math.abs(eyes[0].position.x-eyes[1].position.x)>.049)
+  }
+ }
+})

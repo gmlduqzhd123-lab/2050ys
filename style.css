@@ -322,4 +322,41 @@ a{text-underline-offset:4px}
 }
 #use{max-width:62px}
 #frame{mask:none;border:0;background:linear-gradient(#fff2c7,#fff2c7) top left,linear-gradient(#fff2c7,#fff2c7) top right,linear-gradient(#fff2c7,#fff2c7) bottom left,linear-gradient(#fff2c7,#fff2c7) bottom right,linear-gradient(#fff2c7,#fff2c7) top left,linear-gradient(#fff2c7,#fff2c7) top right,linear-gradient(#fff2c7,#fff2c7) bottom left,linear-gradient(#fff2c7,#fff2c7) bottom right;background-size:20px 2px,20px 2px,20px 2px,20px 2px,2px 20px,2px 20px,2px 20px,2px 20px;background-repeat:no-repeat;clip-path:none}
-
+#hud #listen{position:absolute;top:51%;left:50%;width:clamp(98px,22vh,228px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+#listen i{position:absolute;inset:0;filter:drop-shadow(0 1px 2px #04080c)}
+#listen i::before{content:"";position:absolute;left:33%;width:34%;height:13%;border-radius:50%;border-top:2px solid #bce8dd}
+#listen i[data-risk=amber]::before{border-color:#ffd284}
+#listen i[data-risk=red]::before{border-top:4px double #ff8a61}
+#listen i[data-risk=red]::after{content:"";position:absolute;top:-7%;left:calc(50% - 4px);border:4px solid transparent;border-top-color:#ff855b}
+#recorder[data-state=waiting],#recorder[data-state=playing]{color:#ffc787;background:#432d20de;border-color:#ecac79aa}
+#recorder[data-state=cool]{color:#bbc7c9}
+#recorder span{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-height:550px) and (orientation:landscape) {
+.touch #tools{gap:2px}
+.touch #tools button{min-width:41px}
+.touch #threat{top:21%;max-width:60%;font-size:11px}
+}
+@media (orientation:portrait){.touch #hud #threat{top:22%;font-size:12px;max-width:89%}}
+#layer.studio{background:none;backdrop-filter:none;display:flex;flex-direction:column;padding:0;touch-action:none;align-items:stretch}
+#cameraTop,#cameraDock{display:flex;position:relative;align-items:center;color:#fff8ed;z-index:1}
+#cameraTop{padding:12px 4vw;gap:1em;background:linear-gradient(#0a1217bf,transparent);text-shadow:0 1px 5px #000}
+#cameraTop span{font-size:12px}
+#cameraTop button{margin-left:auto}
+#cameraDock{align-self:center;width:max-content;max-width:96%;padding:10px 16px;gap:6px;background:#0a1217dd;flex-direction:column;margin:0 auto 2.5vh;border-top:1px solid #ffe2ac69}
+#cameraPad{position:relative;flex:1;cursor:grab;outline:none;touch-action:none}
+#cameraPad:active{cursor:grabbing}
+#grid4{position:absolute;inset:0;background:linear-gradient(to right,transparent calc(100% - 1px),#fff5 1px),linear-gradient(to bottom,transparent calc(100% - 1px),#fff5 1px);background-size:33.33333% 33.33333%;pointer-events:none}
+.camRow{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
+.studio button,.studio select{padding:8px 14px;background:#15212aee;border:1px solid #bfcec54a;color:#fff3d8;line-height:1.3;font-size:14px;text-align:center}
+.studio button:hover,.studio button[aria-pressed=true],.studio #shoot4{color:#17201f;background:#efb37f}
+.studio label{display:flex;align-items:center;gap:6px;font-size:13px}
+.studio input{width:clamp(70px,11vw,150px);accent-color:#efa36f}
+#camMessage{font-size:12px;color:#bfd0cf}
+@media(max-height:560px),(max-width:640px){
+ #cameraTop{padding:5px 2vw}#cameraDock{padding:6px 8px;margin-bottom:1vh;gap:4px}
+ .studio button,.studio select{padding:7px 9px;font-size:13px}
+ .camRow{gap:4px}
+ #camMessage{font-size:11px}
+}
+#camMessage a{display:inline-flex;gap:9px;align-items:center;min-height:32px;color:#ffc489;text-decoration:underline}
+#camMessage img{width:50px;height:30px;object-fit:cover;-webkit-touch-callout:default;user-select:auto}

@@ -1,3 +1,6 @@
+import {soleL,soleR} from './contact.js'
+import {fishBoats,lighthouseBeam} from './harbor.js'
+import {lightCycle} from './evening.js'
 import {frontage,glaze,alley} from './streets.js'
 import {plaza,hall,shell,exhibition} from './landmarks.js'
 import {shoreRail,promenade,palm} from './coast.js'
@@ -17,6 +20,8 @@ function wet(k){
  m.userData.wet=true;m.roughness=.48;m.normalScale.setScalar(.59)
  m.onBeforeCompile=s=>{
  s.uniforms.skyWet={value:textures.sky}
+ s.uniforms.seconds=lightCycle.sim;s.uniforms.leftSole=soleL;s.uniforms.rightSole=soleR
+ s.uniforms.night=lightCycle.dusk;s.uniforms.grid=lightCycle.power;s.uniforms.rain=lightCycle.wet
  if(walk)s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
  #include <map_fragment>
  vec2 p=wpos.xz;
@@ -28,12 +33,38 @@ function wet(k){
  diffuseColor.rgb*=mix(body,edge,smoothstep(3.86,3.91,band))*(1.-.75*border-.51*seam);
  `)
  s.vertexShader='varying vec3 wpos;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nwpos=(modelMatrix*vec4(transformed,1.)).xyz;')
- s.fragmentShader='varying vec3 wpos;uniform sampler2D skyWet;\n'+s.fragmentShader.replace('#include <opaque_fragment>',[
- 'vec2 q=wpos.xz;float rain=sin(q.x*1.43+sin(q.y*1.76))+sin(q.y*1.07+sin(q.x*1.24))+sin(q.y*3.71+q.x*2.64)*.36;',
- 'float mask=smoothstep(.99,1.28,rain+normal.r*.24);vec3 dir=normalize(wpos-cameraPosition);vec3 rv=reflect(dir,normalize(vec3(normal.x*.052,1.,normal.y*.056)));',
+ s.fragmentShader=`
+ varying vec3 wpos;uniform sampler2D skyWet;uniform float night,grid,rain,seconds;
+ uniform vec4 leftSole,rightSole;
+ float footprint(vec4 foot,vec2 uv,float mask){
+  float age=seconds-foot.z;
+  if(age<0.||age>1.83)return 0.;
+  vec2 offset=uv-foot.xy;
+  float r=length(offset),c=cos(foot.w),s=sin(foot.w);
+  vec2 p=mat2(c,s,-s,c)*offset;
+  float d=length(p*vec2(17.1,7.1));
+  float tread=(1.-smoothstep(.86,1.1,d))*(.67+.3*cos(p.y*260.))*(1.-age*.546);
+  float ridge=r-.024-.51*age;
+  float ripple=cos(119.*ridge)*exp(-62.*abs(ridge))*(1.-smoothstep(.0,.79,age));
+  return mask*.32*ripple-.19*tread;
+ }
+ `+s.fragmentShader.replace('#include <opaque_fragment>',[
+ 'vec2 q=wpos.xz;float pools=sin(q.x*1.43+sin(q.y*1.76))+sin(q.y*1.07+sin(q.x*1.24))+sin(q.y*3.71+q.x*2.64)*.36;',
+ 'float mask=smoothstep(1.49-.89*rain,1.78-.84*rain,pools+normal.r*.24);vec3 dir=normalize(wpos-cameraPosition);vec3 rv=reflect(dir,normalize(vec3(normal.x*.052,1.,normal.y*.056)));',
  'vec3 sky=texture2D(skyWet,vec2(atan(rv.z,rv.x)*.159155+.554,.5+asin(clamp(rv.y,-1.,1.))*.3183)).rgb;',
  'float shin=pow(1.-abs(dir.y),3.);float shine=exp(-19.*distance(rv,normalize(vec3(.94,.137,.34))));',
- 'outgoingLight=mix(outgoingLight,sky*.61+vec3(1.,.55,.21)*shine*3.,(.084+.6*mask)*(.1+shin*.9));',
+ 'outgoingLight=mix(outgoingLight,(sky*.51+vec3(1.,.55,.21)*shine*3.*(1.-night))*mix(vec3(1.),vec3(.062,.117,.224),night),(.084+.6*mask)*(.1+shin*.9));',
+ 'if(wpos.x>19.&&wpos.x<88.&&abs(wpos.z)<6.3){',
+ 'vec2 dl=vec2(mod(q.x-18.,20.)-10.,q.y+5.79);float street=exp(-.107*dot(dl,dl));',
+ 'float led=exp(-1.6*pow(abs(mod(q.x-20.6+.18*normal.x,8.8)-4.4),2.)-.52*pow(abs(q.y-5.39),2.));',
+ 'outgoingLight+=grid*(.035+night)*(.35+mask)*(.19*street*vec3(1.,.57,.21)+.097*led*vec3(.78,.41,1.));}',
+ 'if(rain>.6&&distance(cameraPosition,wpos)<17.){',
+ 'vec2 p=q*2.7;vec2 cell=floor(p);vec2 d=fract(p)-.5;',
+ 'float phase=fract(dot(fract(cell*vec2(.116,.317)),cell.yx+13.43));',
+ 'float age=fract(phase+seconds*1.76);float gap=length(d)-age*.466;',
+ 'float wave=cos(gap*133.)*exp(-abs(gap)*23.)*(1.-age);',
+ 'float k=footprint(leftSole,q,mask)+footprint(rightSole,q,mask);',
+ 'outgoingLight*=1.+min(0.,k);outgoingLight+=vec3(.51,.66,.75)*(.12*mask*wave+max(0.,k))*(1.-night*.61)*(1.-smoothstep(6.,17.,distance(cameraPosition,wpos)));}',
  '#include <opaque_fragment>'].join('\n'))
  }
  wetMaterials[k]=m;return m
@@ -285,7 +316,7 @@ function tower(g){
  for(let j=0;j<3;j++)box(p,0x89291f,.347*d,1.182+.497*j,2.224,.226,.349,.052)
  }
  box(p,red,0,3.11,2.135,1.5,.187,.624)
- for(let i=0;i<4;i++)flare(p,Math.sin(i*pi/2)*1.12,12.06,Math.cos(i*pi/2)*1.12,6)
+ for(let i=0;i<4;i++)flare(p,Math.sin(i*pi/2)*1.12,12.06,Math.cos(i*pi/2)*1.12,4.91)
  let boat=group(g,4,-1.17,20.66)
  boat.name='outbound'
  for(let j=0;j<6;j++)box(boat,j<3?0x224149:0xc1b8a0,0,j*.231,0,9+j*.63,.24,3+j*.169)
@@ -355,6 +386,7 @@ function pad(g,k){
  }
 }
 export function world(scene){
+ let fleet=fishBoats(scene),beamSweep=lighthouseBeam(scene)
  let annex=makeAnnex(scene),chunks=[],gates=[],ripple=group(scene,106,.039,1.45)
  let strips=[]
  for(let i=0;i<26;i++){
@@ -418,7 +450,7 @@ export function world(scene){
  let x=jitter()*295+63,z=-113-rand()*24,h=rand()*12+9
  if(x>165||x< -57)continue
  box(land,i%2?grey:'brick:796a61',x,h*.5-1,z,7,h,8,0,4)
- for(let y=3;y<h-2;y+=3)for(let j of [-1,0,1])box(land,rand()<.1?warm:steel,x+2*j,y,z+4,1.6,1.66,.08)
+ for(let y=3;y<h-2;y+=3)for(let j of [-1,0,1])box(land,rand()<.1?'lit:795429':steel,x+2*j,y,z+4,1.6,1.66,.08)
  }
  batch(land);packScenery(land)
 
@@ -457,7 +489,7 @@ export function world(scene){
  }
  let departing=0
  return (s,cam,high,t,title,talk)=>{
- wind.value=t;annex(s.room,t)
+ wind.value=t;annex(s.room,t);fleet(t,cam,s.room);beamSweep(t,cam,s.room)
  if(!s.room&&pending.length){
  // Stream independent districts from the bundled geometry definitions.
  pending=pending.filter(part=>{
@@ -475,12 +507,15 @@ export function world(scene){
  }
  for(let key in blockades)blockades[key].visible=s.closed===key
  stems.visible=litter.visible=!s.room&&!talk
- rays.visible=high&&!s.room&&(title||s.area==='AD')
+ rays.visible=high&&lightCycle.dusk.value<.67&&!s.room&&(title||s.area==='AD')
+ for(let {far} of chunks){
+ if(far.children[0])far.children[0].material.color.setRGB(1-.946*lightCycle.dusk.value,1-.906*lightCycle.dusk.value,1-.824*lightCycle.dusk.value)
+ }
  land.visible=!s.room&&cam.position.z< -34
  let dark=s.eventUntil>s.tick&&s.eventId===0
  for(let [o,p,w] of dots){
  o.visible=!dark&&p.distanceToSquared(cam.position)<(high?1600:650)
- if(o.visible)o.scale.setScalar(w*(.91+Math.sin(p.x+t*1.5)*.07+(Math.cos(t*3+p.z)>.987?-.41:0)))
+ if(o.visible)o.scale.setScalar(w*(1-.17*lightCycle.dusk.value)*(.91+Math.sin(p.x+t*1.5)*.07+(Math.cos(t*3+p.z)>.987?-.41:0)))
  }
 
  ripple.visible=Math.hypot(cam.position.x-106,cam.position.z)<50

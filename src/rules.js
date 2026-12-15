@@ -1,3 +1,4 @@
+import {advancePressure,radioTick,drawnByRadio,sensors} from './listening.js'
 // World metres. The route graph is shared by the renderer, navigation, AI and chart.
 export const sites={
  A:[0,0,0,21,'이순신광장','거북선 앞, 물에 비치지 않는 등불','거북선 옆의 등불을 살핀다.'],
@@ -125,29 +126,45 @@ export function echoTick(s,event){
  s.echoes=s.echoes.filter(e=>s.tick<e.end)
 }
 export function ai(s,pace,event){
+ radioTick(s,event)
  let t=s.tick/30,alert=0,near=99,which=null,dt=1/30
  for (let e of s.enemies){
   let r=roads.find(r=>r.id===e.id),d=dist(e,s),pos=r.project(e.x,e.z)
   if(!e.kind)e.kind=0
   if(!e.awake&&(e.kind===4||e.kind===3)){
    if(d>(e.kind===3?8:5.5)||s.hide||s.room||s.crouch&&d>2.5)continue
-   e.awake=true;e.suspicion=.44;event('woke',e.kind)
+   e.awake=true;e.riseAt=s.tick;e.suspicion=.44;event('woke',e.kind)
   }
   if(d<near&&!s.room){near=d;which=e}
   let dest,sp=.61,head=angle(s.x-e.x,s.z-e.z)
   let seen=d<9&&Math.abs(delta(head,e.face))<1.08&&(!s.crouch||d<5.8)
   let heard=(pace>0&&d<(s.crouch?2:pace>3?10:5)*(e.kind===2?1.65:1))||(s.noise>0&&d<13)
-  let aware=!s.room&&!s.hide&&(seen||heard||d<1.7)&&sight(e,s,1.43,s.crouch?.88:1.46)
+  let clear=d<17&&!s.room&&!s.hide&&sight(e,s,1.43,s.crouch?.88:1.46)
+  let drawn=drawnByRadio(s,e,d,seen&&clear)
+  let aware=!drawn&&clear&&(seen||heard||d<1.7)
+  if(drawn){
+   e.ai='listen';e.tx=s.recorder.x;e.tz=s.recorder.z;e.last=t;e.suspicion=0;e.reach=0
+  }else if(e.ai==='listen'){e.ai='search';e.last=t-3}
+  if(!aware&&heard&&!clear&&!drawn&&!s.hide&&!s.room&&e.ai==='walk'){
+   e.ai='search';e.tx=s.x;e.tz=s.z;e.last=t-3
+  }
   if(aware){
-   e.suspicion+=dt;e.last=t;e.tx=s.x;e.tz=s.z
+   e.suspicion=Math.min(1,e.suspicion+dt*(s.quietUntil>s.tick&&d>4&&!e.room?.61:1));e.last=t;e.tx=s.x;e.tz=s.z
    if(e.ai!=='chase'&&e.suspicion>=.8){e.ai='chase';e.since=t;event('chase',e)}
   }else e.suspicion=Math.max(0,e.suspicion-dt*.85)
   if(e.ai==='chase'){
    if(t-e.last>=3)e.ai='search'
    else {dest={x:e.tx,z:e.tz};sp=(t-e.since>4.2?1.72:e.kind===1?3.86:3.13)*(s.mode==='story'?.62:s.mode==='hard'||s.mode==='last'?1.06:1);alert++}
   }
+  if(e.ai==='listen'){
+   let wave=(e.pack||e.index||0)*.54
+   dest={x:e.tx+wave,z:e.tz+Math.sin(wave)*.42};sp=e.kind===2?2.73:1.81
+  }
   if(e.ai==='search'){
    dest={x:e.tx,z:e.tz};sp=1
+   if(dist(dest,e)<.5){
+    e.face+=Math.sin((t-e.last)*2.37)*.041;sp=0
+   }
    if(t-e.last>=8){e.ai='walk';e.suspicion=0}
   }
   if(e.ai==='walk'){
@@ -161,23 +178,64 @@ export function ai(s,pace,event){
     dest=r.point(aim,Math.sin(t*.49+r.L)*1.16)
    }
   }
-  if(e.suspicion>0&&e.ai!=='chase'){e.face=head;sp=0}
+  if(e.suspicion>0&&e.ai!=='chase'){e.face+=clamp(delta(head,e.face),-.18,.18);sp=0}
+  e.pace=0
   if(sp>0&&dest&&dist(dest,e)>.2){
    if(e.kind===5&&e.ai==='walk')dest=r.point(clamp(pos.t+10*e.dir,r.L*.32,r.L*.7),(e.pack||0)*1.55)
-   let yaw=angle(dest.x-e.x,dest.z-e.z)
+   let way=pursuitWaypoint(e,dest)
+   let vx=way.x-e.x,vz=way.z-e.z,n=Math.max(.05,Math.hypot(vx,vz));vx/=n;vz/=n
+   for(let other of s.enemies){
+    if(other===e||Math.abs(other.x-e.x)>1.14||Math.abs(other.z-e.z)>1.14)continue
+    let gap=dist(other,e)
+    if(gap>1.1||gap<.001)continue
+    let w=(1.1-gap)*1.54/gap
+    vx+=(e.x-other.x)*w;vz+=(e.z-other.z)*w
+   }
+   let yaw=angle(vx,vz)
    e.face+=clamp(delta(yaw,e.face),-.13,.13)
    sp*=Math.max(.05,Math.cos(delta(yaw,e.face)))
    if(e.reach>0)sp*=.28
+   if(clear&&e.ai==='chase')sp=Math.min(sp,Math.max(0,d-.78)/dt)
+   if(e.riseAt!==undefined)sp*=clamp((s.tick-e.riseAt)/18,0,1)
    let ox=e.x,oz=e.z
    move(e,Math.sin(yaw)*sp*dt,-Math.cos(yaw)*sp*dt,t,true)
-   if(ox===e.x&&oz===e.z)move(e,Math.cos(yaw)*sp*dt,Math.sin(yaw)*sp*dt,t,true)
-   e.local+=sp*dt*3
+   if(ox===e.x&&oz===e.z){
+    let sign=(e.pack||e.dir||1)
+    move(e,Math.cos(yaw)*sp*dt*sign,Math.sin(yaw)*sp*dt*sign,t,true)
+   }
+   e.pace=Math.hypot(e.x-ox,e.z-oz)/dt
+   e.local+=e.pace*dt*3
+  }
+  if(aware&&d<.61&&e.ai==='chase'){
+   let gap=Math.min(.12,.61-d)
+   move(e,-Math.sin(head)*gap,Math.cos(head)*gap,t,true)
   }
   if(e.ai==='chase'&&d<1.18&&aware){e.reach+=dt;if(e.reach===dt)event('reach',e);if(e.reach>=.8)s.contact=1}
   else e.reach=0
  }
  s.enemies=s.enemies.filter(e=>!e.room||s.tick<e.until||e.ai!=='walk')
- return {alert,near,which}
+ advancePressure(s,alert,near)
+ return {alert,near,which,audible:sensors(s,s.enemies,sight)}
+}
+
+// Navigate to a clear corner of the nearest blocking footprint. Only a short leg
+// is cached so a moving player can reverse course without the pursuer oscillating.
+export function pursuitWaypoint(e,dest){
+ if(e.ai==='walk')return dest
+ let end={x:dest.x,z:dest.z,y:e.y}
+ if(sight(e,end,.58,.58,.33)){e.detour=null;return dest}
+ if(e.detour&&dist(e,e.detour)>.18&&sight(e,e.detour,.6,.6,.31))return e.detour
+ let best=null,min=Infinity
+ for(let b of blocks){
+ if(dist(e,b)>Math.hypot(b.rx,b.rz)+6.2)continue
+ for(let a of [-1,1])for(let c of [-1,1]){
+ let p={x:b.x+a*(b.rx+.63),z:b.z+c*(b.rz+.63),y:e.y}
+ if(dist(p,e)<.2||blocked(p.x,p.z)||!surface(p.x,p.z)||!sight(e,p,.58,.58,.33))continue
+ let score=dist(e,p)+dist(p,end)+(sight(p,end,.58,.58,.33)?0:5)
+ if(score<min){best=p;min=score}
+ }}
+ e.detour=best
+ return best||dest
 }
 export const actionTicks=type=>({board:240,radio:240,quiet:720}[type])
 export function resolve(s,done){

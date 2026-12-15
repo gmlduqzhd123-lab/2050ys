@@ -1,3 +1,6 @@
+import {mergeBindings} from './controls.js'
+import {cameraSetup,studioControls,saveFrame} from './studio.js'
+import {signal,deploy} from './listening.js'
 import {strideLength} from './gait.js'
 import {modes,setup,hydrate,stamp,who,homeOf,duration,remaining,unlimited,routeInfo,distanceText,rotate,viable,survival,damage,safeField,findBox,doorAt,journalSpot,places,verses,memories,enemyNames,alignClue,clueAngles} from './journey.js'
 import {levels,chapters,album,results,bagPanel} from './panels.js'
@@ -12,7 +15,8 @@ let storage=true
 function save(k,v){try{localStorage.setItem(prefix+k,JSON.stringify(v))}catch{if(storage)say('저장 공간을 사용할 수 없어 이번 판만 기억합니다.',6);storage=false}}
 let lockTime=0,points=[],chapterRun=false,sceneTime=0,mapSignature='',insight='',suggestion=null,holdLook=0,level=get('level','normal'),s=setup(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,stick={x:0,z:0},binding='',runLock=false
 if(!modes[level])level="normal"
-let opts=Object.assign({sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,sens:1,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record=get('best',{wins:0,max:0})
+let opts=Object.assign({sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,sens:1,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record=get('best',{wins:0,max:0})
+opts.keys=mergeBindings(keyLabels,opts.keys)
 let active='A',speed=0,last=0,acc=0,backStack=[],danger={near:99,alert:0},prompt='',action=null,talk=0,captionTime=0,caption='',flash=0,hint=0,checkpointCountdown=0,footTime=0,nextMoan=0,wrong='',lastSave=0
 const archive=Object.fromEntries(ids.map(k=>{
  const img=new Image();img.src=window.files?.[k]||'assets/'+k+'.webp'
@@ -62,20 +66,21 @@ function photoSet(show){
  audio.note(0,.24,.13,0,2700)
 }
 function menuOpen(mode,html){
+ if(mode!=='studio'){ui.studio?.dispose?.();ui.studio=null}
  ui.mode=mode
  if(mode==='map')mapSignature='';if(mode!=='play'){clearKeys();photoSet(false)}
  layer.hidden=mode==='play';hud.hidden=!['play'].includes(mode)
  layer.className=mode==='map'?'mapView':mode;layer.innerHTML=html||''
  if(!timed()&&mode!=='talk'&&mode!=='end')audio.stop()
  if(walking()){audio.volume(1);hint=0;prompt='';$('cue').innerHTML=''}
- if(mode==='play'){document.querySelectorAll('#tools kbd').forEach((e,i)=>e.textContent=displayKeys(opts,['KeyI','KeyQ','KeyM'][i]))}
+ if(mode==='play'){document.querySelectorAll('#tools kbd').forEach((e,i)=>e.textContent=displayKeys(opts,['KeyG','KeyI','KeyQ','KeyM'][i]))}
  if(!layer.hidden&&mode!=='home')layer.querySelector('button')?.focus({preventScroll:true})
 }
 function home(){chapterRun=false;points=[];safe=null;audio.stop();backStack=[];active='A';s=fresh();ui.photo=false;action=null;menuOpen('home',menu(previous(),level));speed=0}
 function pause(){
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('항구 기록　 /　 '+stamp(s),'일시 정지','<p>'+sites[goal(s)][4]+' 방면　·　동행 '+s.team.length+'명</p>'+button('resume','계속하기','ESC','primary')+button('help','플레이 방법')+button('settings','환경 설정')+(safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('항구 기록　 /　 '+stamp(s),'일시 정지','<p>'+sites[goal(s)][4]+' 방면　·　동행 '+s.team.length+'명</p>'+button('resume','계속하기','ESC','primary')+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 function start(slot=null,chapter=null,trip=null){
  $('lens').style.boxShadow=''
@@ -89,7 +94,7 @@ function start(slot=null,chapter=null,trip=null){
  if(!slot&&!chapterRun){save('slot',null);save('backup',null)}
  if(s.started&&!slot&&!s.room)checkpoint()
  sceneTime=0;insight='';holdLook=0;suggestion=null
- speed=0;action=null;hint=0;danger={near:99,alert:0};flash=0;lastSave=s.tick;nextMoan=0;checkpointCountdown=0
+ speed=0;footTime=0;action=null;hint=0;danger={near:99,alert:0};flash=0;lastSave=s.tick;nextMoan=0;checkpointCountdown=0
  active=s.area.length===1?s.area:goal(s)
  menuOpen('play');say(s.started?'기록을 불러왔습니다. '+sites[goal(s)][4]+' 쪽으로 가세요.':'윤슬　“사진이랑 지금 풍경이 달라. 저 등불부터 살펴보자.”',6,true)
  if(!slot)audio.horn()
@@ -218,6 +223,11 @@ function pickPin(k){
 function cmd(c){
  if(loading)return
  if(extraCommand(c))return
+ if(c==='studio'&&ui.mode==='pause'&&!s.hide){
+ ui.studio=cameraSetup(s);menuOpen('studio')
+ studioControls(layer,s,ui.studio,()=>pause(),()=>saveFrame(view,s,ui,speed))
+ return
+ }
  if(c==='new')start()
  if(c==='newAsk'){menuOpen('ask',pane('새 게임','지금 기록을 비울까요?','<p>이전 판을 이어 할 수 없게 됩니다. 탈출 기록은 보존됩니다.</p>'+button('new','처음부터 시작','','primary')+button('home','돌아가기')));return}
  if(c==='continue')start(previous())
@@ -256,6 +266,13 @@ function cmd(c){
  if(c==='photo'){photoSet(!ui.photo);if(ui.photo&&opts.assist&&s.area.length===1&&dist(s,targets[s.area])<4)faceTarget(targets[s.area])}
  if(c==='zoom'&&ui.photo){ui.zoom=!ui.zoom;photo.classList.toggle('expanded',ui.zoom);photo.querySelector('[data-action=zoom]').textContent=ui.zoom?'축소':'확대'}
  if(c==='interact')interact()
+ if(c==='recorder'){
+  let r=signal(s)
+  if(deploy(s)){
+   audio.note(426,.17,.07);say('녹음기를 놓았다. 3초 뒤 울리니 지금 이동하세요.',2.85)
+  }else if(r.state!=='ready')say(r.state==='cool'?'재사용까지 '+r.seconds+'초':'이미 녹음기를 놓았습니다.',1.3)
+  else say('출발 후 실외에서 사용할 수 있습니다.',1.8)
+ }
  if(c==='low'){s.crouch=!s.crouch;runLock=false}
  if(c==='light'){if(s.charge>0)s.lamp=!s.lamp;else say('전지가 비었습니다. 배낭에서 교체하세요.')}
  if(c==='align')align()
@@ -264,6 +281,7 @@ function cmd(c){
 
 
 function gameEvent(type,x){
+ if(type==='ping')audio.radio(s,x)
  if(type==='empty')say('전지가 소진됐습니다. 배낭에서 교체하세요.')
  if(type==='woke'){say(enemyNames[x]+'가 움직이기 시작했다.',2.2);audio.danger()}
  if(type==='hurt'){flash=1;say('체력 '+s.hp+'　·　거리를 벌린 뒤 배낭에서 회복하세요.',2.3);audio.danger()}
@@ -295,7 +313,10 @@ function tick(){
    speed=Math.hypot(s.x-x,s.z-z)*30
    if(speed>0){
     if(!s.trail.length||dist(s,s.trail[0])>=.16){s.trail.unshift({x:s.x,z:s.z,y:s.y});s.trail.length=Math.min(56,s.trail.length)}
-    if(footTime<=0){audio.note(0,.213,s.crouch?.062:.145,0,450+speed*91);audio.note(100,.12,s.crouch?.015:.041,0,41);footTime=strideLength(run&&!s.crouch?1:0,+!!s.crouch)/(2*Math.max(.6,speed))}
+    if(footTime<=0){
+      view.foot(s,opts.reduced)
+      if(s.weather==='rain'||s.weather==='storm')audio.note(0,.317,s.crouch?.036:.109,.028,2370)
+      audio.note(0,.213,s.crouch?.062:.145,0,450+speed*91);audio.note(100,.12,s.crouch?.015:.041,0,41);footTime=strideLength(run&&!s.crouch?1:0,+!!s.crouch)/(2*Math.max(.6,speed))}
    }
    if(old!==s.area){
     hint=0;photoSet(false)
@@ -315,9 +336,9 @@ function tick(){
  s.tick++;survival(s,speed,gameEvent)
  echoTick(s,gameEvent)
  danger=ai(s,speed,gameEvent);damage(s,gameEvent)
- audio.ambience(s,danger.near,speed,remaining(s))
- if(danger.near<13&&s.tick>=nextMoan){
-  let e=danger.which,pan=Math.sin(angle(e.x-s.x,e.z-s.z)-s.yaw)
+ audio.ambience(s,danger.near,speed,remaining(s),danger.audible)
+ if(danger.audible?.length&&s.tick>=nextMoan){
+  let e=danger.audible[0].enemy,pan=Math.sin(angle(e.x-s.x,e.z-s.z)-s.yaw)
   audio.note(123,.74,.062,0,63,pan);audio.note(0,.39,.147,.04,620,pan)
   nextMoan=s.tick+75
  }
@@ -412,13 +433,32 @@ function hudUpdate(){
  prompt=tag;cue.innerHTML=label?button(code,(touch?'':'<kbd>'+displayKeys(opts,hk)+'</kbd>　')+label):''
  }
  text('caption',captionTime>0?caption:'')
- let threat=''
- if(danger.which&&danger.near<12){
- let a=delta(angle(danger.which.x-s.x,danger.which.z-s.z),s.yaw)
- let region=Math.abs(a)>2.36?'뒤':Math.abs(a)<.7?'앞':a<0?'왼쪽':'오른쪽'
- $('edge').style.setProperty('--azimuth',a+'rad');threat=region+'　·　'+enemyNames[danger.which.kind||0]+'　·　'+(danger.which.reach?'지금 달리세요':danger.alert?'추격 중':danger.which.suspicion?'기척을 들었다':'젖은 발소리')
+ let threat='',first=danger.audible?.[0],ear=$('listen'),device=$('recorder')
+ device.hidden=!s.started||!!s.room||s.hide||s.mode==='free'||ui.photo
+ if(!device.hidden){
+ let {state,seconds}=signal(s)
+ device.dataset.state=state
+ device.firstElementChild.textContent=state==='ready'?'유인음':(state==='cool'?'대기 ':state==='waiting'?'예약 ':'재생 ')+seconds
  }
- text('threat',threat);$('edge').hidden=!threat||s.hide||!!s.room
+ ear.hidden=!opts.hearing||!first||s.hide||!!s.room||ui.photo
+ if(!ear.hidden){
+ for(let i=0;i<3;i++){
+  let el=ear.children[i],o=danger.audible[i]
+  el.hidden=!o
+  if(!o)continue
+  el.style.transform='rotate('+o.bearing+'rad)'
+  el.style.opacity=.38+.6*o.strength
+  el.dataset.risk=o.priority>2?'red':o.priority===2?'amber':'low'
+ }
+ }
+ if(first&&first.distance<12&&!s.hide&&!s.room){
+ let a=first.bearing,e=first.enemy
+ let region=Math.abs(a)>2.36?'뒤':Math.abs(a)<.7?'앞':a<0?'왼쪽':'오른쪽'
+ $('edge').style.setProperty('--azimuth',a+'rad')
+ let action=e.reach?'지금 달리세요':e.ai==='chase'?'추격 중':e.ai==='listen'?'유인음으로 이동':e.suspicion?'기척을 들었다':e.ai==='search'?'수색 중':'발소리'
+ threat=region+' '+Math.ceil(first.distance)+'m　·　'+enemyNames[e.kind||0]+'　·　'+action
+ }
+ text('threat',threat);$('edge').hidden=!threat
  text('posture',(s.crouch?'웅크리기':speed>3?'달리는 중':'')+(s.lamp?'　조명 켬':'')+(s.shortcut?'　샛길 1회':''))
  text('keys',['W','A','S','D'].map(k=>displayKeys(opts,'Key'+k)).join('')+' 이동　 Shift 달리기　 '+displayKeys(opts,'KeyC')+' 자세　 '+displayKeys(opts,'KeyF')+' 방향　 '+displayKeys(opts,'KeyL')+' 조명')
  $('lens').style.boxShadow=flash>0?'inset 0 0 14vw #8e2019d9':''
@@ -550,6 +590,7 @@ function textMap(){
 }
 function cancel(){
  let m=ui.mode
+ if(m==='studio'){pause();return}
  if(m==='bag'||m==='memory'){cmd('close');return}
  if(walking()){if(ui.photo)photoSet(false);else pause()}
  else if(m==='pause')cmd('resume')
@@ -580,6 +621,7 @@ function remapped(c){
 addEventListener('keydown',e=>{
  if(loading||e.ctrlKey||e.metaKey||e.altKey)return
  if(e.code==='Escape'){if(!e.repeat)cancel();e.preventDefault();return}
+ if(ui.mode==='studio'){ui.studio.keys(e);return}
  if(binding){
   if(!/^Key[A-Z]$/.test(e.code)||['KeyI','KeyH'].includes(e.code))return
   let used=Object.keys(keyLabels).find(k=>(opts.keys[k]||k)===e.code)
@@ -603,9 +645,9 @@ addEventListener('keydown',e=>{
  if(c==='Space')return
  held[c]=1
  if(c==='ShiftLeft'||c==='ShiftRight')runLock=!runLock
- if(['KeyE','KeyC','KeyQ','KeyL','KeyF','Equal','Minus'].includes(c)){
+ if(['KeyE','KeyC','KeyQ','KeyL','KeyG','KeyF','Equal','Minus'].includes(c)){
  e.preventDefault()
- cmd(({KeyE:'interact',KeyC:'low',KeyQ:'photo',KeyF:'align',KeyL:'light',Equal:ui.zoom?'':'zoom',Minus:ui.zoom?'zoom':''})[c])
+ cmd(({KeyE:'interact',KeyC:'low',KeyQ:'photo',KeyG:'recorder',KeyF:'align',KeyL:'light',Equal:ui.zoom?'':'zoom',Minus:ui.zoom?'zoom':''})[c])
  }
 })
 addEventListener('keyup',e=>{held[remapped(e.code)]=0})
@@ -637,8 +679,11 @@ function loop(now){
  else acc=0
  if(ui.mode==='talk'){talk-=dt;if(talk<=0)cmd('skip')}
  if(walking()){captionTime-=dt;flash-=dt}
+ if(ui.mode==='studio'&&ui.studio?.dirty){
+  ui.studio.dirty=false;view.draw(s,ui,0,speed)
+ }
  if(['home','play','act','talk','end','map','choose','pass','inspect'].includes(ui.mode)){
- ui.reduced=opts.reduced
+ ui.reduced=opts.reduced;ui.time=opts.time;ui.lens=opts.lens
  document.body.classList.toggle('lowMotion',opts.reduced)
  view.draw(s,ui,dt,speed)
  hudUpdate()
@@ -653,7 +698,7 @@ function fail(message){
 }
 viewEl.addEventListener('webglcontextlost',e=>{e.preventDefault();suspend();loading=true;fail('그래픽 연결이 중단되었습니다. 다시 불러온 뒤 이어하기를 선택하세요.')})
 viewEl.addEventListener('webglcontextrestored',()=>location.reload())
-window.addEventListener('resize',clearKeys)
+window.addEventListener('resize',()=>{clearKeys();if(ui.studio)ui.studio.dirty=true})
 let swiped=false
 photo.addEventListener('touchmove',e=>{if(e.touches.length===2&&!ui.zoom&&!swiped){cmd('zoom');swiped=true}},{passive:true})
 photo.addEventListener('touchend',()=>swiped=false)

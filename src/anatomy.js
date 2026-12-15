@@ -10,7 +10,7 @@ function geometry(name){
  g.setIndex(i);g.computeVertexNormals();return g
 }
 export function hairstyle(root,name,infected,textures){
- let g=geometry(name),m=new T.MeshStandardMaterial({color:{short:0x54463f,bob:0x724f43,bun:0xc3aca4,braid:0xbbbfbf}[name],map:textures[name],roughness:infected?.71:.59,side:T.DoubleSide,alphaTest:.32})
+ let g=geometry(name),m=new T.MeshStandardMaterial({color:{short:0x54463f,bob:0x724f43,bun:0xc3aca4,braid:0xbbbfbf}[name],map:textures[name],roughness:infected?.8:.715,side:T.DoubleSide,alphaTest:.32})
  let hair=mesh(root,g,m),p=g.attributes.position
  hair.userData.keep=true;hair.castShadow=hair.receiveShadow=true
  let src=p.array.slice(),s=name==='bun'?1.09:name==='bob'?1.045:1
@@ -39,7 +39,32 @@ export function hand(parent,d,dead,color){
  }
  g.computeVertexNormals()
  mesh(wrist,g,dead?'leather:b0a597':color)
+ let fingers=group(wrist,0,-.092,0)
+ wrist.userData.bend={target:fingers,soft:.039}
  return wrist
+}
+// The hinged upper lid follows the globe. Its arc closes over the iris, with
+// the outer corners moving less than the midpoint.
+export function eyelid(parent,infected,x,y,z){
+ const hinge=group(parent,x,y,z),vertices=[],indices=[],edge=[],uv=[]
+ for(let i=0;i<=12;i++){
+  const a=(i/12-.5)*2.26
+  for(let k=0;k<=4;k++){
+   const v=.339+k*.228,r=.01432*Math.cos(a)
+   const pt=[.01432*Math.sin(a),r*Math.sin(v),-r*Math.cos(v)]
+   vertices.push(...pt);uv.push(i/12,k/4)
+   if(!k)edge.push(new T.Vector3(...pt))
+   let j=i*5+k
+   if(i&&k)indices.push(j-6,j-1,j-5,j-5,j-1,j)
+  }
+ }
+ let g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(indices);g.computeVertexNormals()
+ mesh(hinge,g,infected?0x493932:0x935f4e)
+ mesh(hinge,new T.TubeGeometry(new T.CatmullRomCurve3(edge),12,.00056,4),0x34251f)
+ return hinge
 }
 // Paint mottling, shadowed sockets and broken capillaries in the face UV space.
 // The colour follows the vertices across the articulated jaw and facial seams.
@@ -59,8 +84,10 @@ export function complexion(geo,eye,infected,style){
  for(let n=0;n<3;n++)tint[n]*=Math.max(.04,1-stain*(n===0?.97:1.24))
  p.setXYZ(j,x*(1+(width-1)*jaw-.13*cheek*front),y-.005*jaw,z+front*(.008*cheek+.004*eyeMask-.002*jaw))
  }else{
- let shade=1-.19*eyeMask-.08*cheek
- tint=tint.map(q=>q*shade)
+ const nose=spot(.009,.084,.016,.017),crease=spot(.012,.069,.008,.008)
+ const wind=front*(.85*cheek+.62*nose+lip)
+ const shade=(1-.39*eyeMask-.21*crease-.15*cheek-.18*lip)*(.74+.07*Math.cos(123*y+1.6*Math.sin(96*x)))
+ tint=tint.map((q,i)=>q*shade*(1-wind*[.025,.195,.15][i]))
  }
  c.push(...tint)
  }

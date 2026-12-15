@@ -1,3 +1,4 @@
+import {relativeSound} from './listening.js'
 let delay,send,heartbeat=0,stepsAt=0,rainAt=0,ctx,master,sea,wind,noise,opts,voice
 export function sound(settings){
  opts=settings
@@ -44,7 +45,7 @@ export function success(){
 export function danger(pan=0){note(118,1.16,.21,0,52,pan);note(0,.67,.46,.16,880,pan);note(71,.91,.18,.32,39,pan)}
 
 
-export function ambience(s,near,speed,left){
+export function ambience(s,near,speed,left,audible=[]){
  if(!ctx||opts.mute)return
  let t=ctx.currentTime
  if(s.tick%10===0){send.gain.setTargetAtTime(s.room?.32:.048,t,.15);volume(near<7?.73:1)}
@@ -54,10 +55,34 @@ export function ambience(s,near,speed,left){
  note(67,.25,level,0,41);note(72,.19,level*.76,.16,42)
  note(0,.59,.081,.09,1100)
  }
- if(t>stepsAt&&near<14){stepsAt=t+.62;note(0,.23,.23*(1-near/16),0,438,Math.sin(t*.5))}
+ if(t>stepsAt&&audible.length){
+ let a=audible[0]
+ stepsAt=t+(a.enemy.ai==='chase'?.283:.641)
+ for(let [i,q] of audible.slice(0,2).entries()){
+  let volume=q.strength*(i?.14:.255),metal=s.area==='DF'||s.area==='EF'
+  let freq=q.muffled?238:metal?1098:590
+  note(0,.21,volume,.12*i,freq,q.pan)
+  note(metal?164:91,.13,volume*.27,.12*i,57,q.pan)
+ }
+ }
+ if(s.pressure>65&&t>nextChord&&!s.hide&&!s.room){
+  let f=35+s.pressure*.047
+  note(f,1.5,.025+s.pressure*.00017,0,f*.92)
+  note(f*1.512,1.2,.03,.27,f*1.49)
+  nextChord=t+1.75
+ }
  if(t>rainAt&&(s.weather==='storm'||s.weather==='rain')){
  rainAt=t+.38;note(0,.81,s.room?.052:.14,0,1970,Math.sin(t)*.8)
  if(s.weather==='storm'&&t%19.7<.4)note(36,2.38,.33,.48,22)
  }
+}
+
+
+let nextChord=0
+export function radio(s,point){
+ if(s.room)return
+ const q=relativeSound(s,point),level=.125/(1+.19*q.distance)
+ for(let [i,f] of [515,676,462].entries())note(f,.171,level,i*.162,f*.91,q.pan)
+ note(0,.473,level*.91,0,1340,q.pan)
 }
 

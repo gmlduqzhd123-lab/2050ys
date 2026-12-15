@@ -1,3 +1,4 @@
+import {lightCycle} from './evening.js'
 import {T,V,pi,group,mesh,cyl,beam,box,ball,flare,canvas,shadow,textures,batch,prune} from './art.js'
 
 // Surveyed silhouettes in source image pixels, with the bottom edge at the seawall.
@@ -22,9 +23,12 @@ export function horizon(scene,high){
  let g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index)
  let m=new T.MeshBasicMaterial({map:textures[image],color:0xc4b3a7,side:T.DoubleSide,fog:false})
- m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+ m.onBeforeCompile=s=>{s.uniforms.night=lightCycle.dusk;s.uniforms.grid=lightCycle.power;s.fragmentShader='uniform float night,grid;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
  float air=smoothstep(40.,300.,gl_FragCoord.z/gl_FragCoord.w);
  outgoingLight=mix(outgoingLight,vec3(.247,.236,.223),.03+air*.55);
+ float urban=pow(max(0.,diffuseColor.r-.31),1.1);
+ float lamp=step(.84,fract(172.39*sin(dot(floor(vMapUv*vec2(351.,206.)),vec2(13.31,37.62)))));
+ outgoingLight=mix(outgoingLight,outgoingLight*vec3(.068,.137,.23)+vec3(.006,.009,.018)+grid*lamp*urban*vec3(2.8,1.64,.57),night);
  #include <opaque_fragment>`)}
  mesh(root,g,m,x,0,z).rotation.y=yaw
  }

@@ -1,3 +1,4 @@
+import {lightCycle} from './evening.js'
 import {T,V,pi,group,mesh,cyl,beam,box,ball,flare,canvas,shadow,label,textures} from './art.js'
 
 const trim=0x596064,metal=0x495254,slate=0x313035
@@ -7,9 +8,9 @@ function glassMaterial(){
  glass=new T.MeshStandardMaterial({color:0x24343a,roughness:.25,metalness:.19})
  glass.userData.wet=true
  glass.onBeforeCompile=s=>{
- s.uniforms.skybox={value:textures.sky}
+ s.uniforms.skybox={value:textures.sky};s.uniforms.night=lightCycle.dusk;s.uniforms.grid=lightCycle.power
  s.vertexShader='varying vec3 pane;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npane=(modelMatrix*vec4(transformed,1.)).xyz;')
- s.fragmentShader='varying vec3 pane;uniform sampler2D skybox;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ s.fragmentShader='varying vec3 pane;uniform float night,grid;uniform sampler2D skybox;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
  vec3 d=normalize(pane-cameraPosition);
  vec3 norm=inverseTransformDirection(normal,viewMatrix);
  vec3 r=reflect(d,norm);
@@ -18,8 +19,10 @@ function glassMaterial(){
  float line=fract(pane.y*11.8);
  float horizon=.065+.045*sin((pane.x+pane.z)*.94)+.025*sin(3.*(pane.x-pane.z));
  float mask=smoothstep(horizon-.01,horizon+.008,r.y);
- outgoingLight+=env*(.16+fresnel*.44)*(.063+.71*mask)*vec3(.84,.92,1.);
- outgoingLight+=vec3(.051,.047,.042)*(1.-smoothstep(.023,.12,line))*(1.-mask);
+ outgoingLight+=mix(vec3(1.),vec3(.11,.22,.37),night)*env*(.16+fresnel*.44)*(.063+.71*mask)*vec3(.84,.92,1.);
+ outgoingLight+=grid*vec3(.051,.047,.042)*(1.-smoothstep(.023,.12,line))*(1.-mask);
+ float room=fract(sin(dot(floor(pane*.52),vec3(78.11,76.89,34.46)))*367.8);
+ outgoingLight+=night*grid*step(.81,room)*vec3(.22,.123,.047)*(1.-.53*line);
  #include <opaque_fragment>`)
  }
  return glass

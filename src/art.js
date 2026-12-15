@@ -1,3 +1,4 @@
+import {lightCycle} from './evening.js'
 import {horizon} from './coast.js'
 import {makeSurfaces,packScenery} from './batching.js'
 import * as T from 'three'
@@ -81,7 +82,7 @@ function gradient(glow){return canvas(128,128,g=>{
 })}
 export function flare(p,x,y,z,w,color=0xffcf99){
  lightTexture??=gradient(true)
- let m=new T.Sprite(new T.SpriteMaterial({map:lightTexture,color,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+ let m=new T.Sprite(new T.SpriteMaterial({map:lightTexture,color,opacity:.53,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
  m.position.set(x,y,z);m.scale.setScalar(w);p.add(m);return m
 }
 let black
@@ -127,14 +128,50 @@ export function skySea(scene,high){
  sun.shadow.normalBias=.028;sun.shadow.bias=-.00032;scene.add(sun,sun.target)
  let skyL=new T.HemisphereLight(0xd2e5ff,0xad9b8f,1.75);scene.add(skyL)
  let back=new T.DirectionalLight(0xffe3d0,.45);back.position.set(-15,7,-22);scene.add(back)
- const uniforms={uSky:{value:textures.sky},uTime:{value:0}}
- const commonGL='uniform sampler2D uSky;uniform float uTime;varying vec3 v;vec3 sky(vec3 dir){vec3 p=normalize(dir); float u=atan(p.z,p.x)*.15915494+.554;float v=.5+asin(clamp(p.y,-1.,1.))*.31831;vec3 raw=texture2D(uSky,vec2(u,v)).rgb;float d=length(p-normalize(vec3(.94,.137,.34)));raw=pow(raw,vec3(1.2))*vec3(.84,.78,.82); raw+=vec3(1.,.5,.15)*(.65*exp(-4.*d)+3.*exp(-17.*d)+5.*(1.-smoothstep(.021,.024,d)));return mix(vec3(.44,.404,.377),raw,smoothstep(-.08,.07,p.y));}'
+ const uniforms={uSky:{value:textures.sky},uTime:lightCycle.time,uDusk:lightCycle.dusk,uWet:lightCycle.wet,uPower:lightCycle.power}
+ const commonGL=`
+ uniform sampler2D uSky;uniform float uTime,uDusk,uWet,uPower;
+ varying vec3 v;
+ vec3 sky(vec3 dir){
+ vec3 p=normalize(dir);
+ float u=atan(p.z,p.x)*.15915494+.554;
+ float v=.5+asin(clamp(p.y,-1.,1.))*.31831;
+ vec3 raw=texture2D(uSky,vec2(u+.000122*uTime,v)).rgb;
+ float d=length(p-normalize(vec3(.94,.139-.201*uDusk,.34)));
+ raw=pow(raw,vec3(1.2))*vec3(.84,.78,.82);
+ vec3 evening=raw*vec3(.029,.063,.143)+vec3(.003,.006,.017);
+ evening+=vec3(.137,.051,.031)*exp(-abs(p.y)*12.)*exp(-d*1.65);
+ float stars=fract(sin(dot(floor(vec2(u,v)*vec2(1641.,955.)),vec2(16.0231,31.48)))*63451.1);
+ evening+=smoothstep(.9986,1.,stars)*smoothstep(.14,.65,p.y)*(1.-uWet)*.32;
+ raw=mix(raw,evening,uDusk);
+ raw+=vec3(1.,.47,.124)*(.86*exp(-4.*d)+3.*exp(-17.*d)+6.*(1.-smoothstep(.021,.024,d)))*(1.-uDusk);
+ raw=mix(raw,vec3(dot(raw,vec3(.31,.53,.16)))*vec3(.61,.72,.82),uWet*.52);
+ return mix(mix(vec3(.44,.404,.377),vec3(.037,.036,.065),uDusk),raw,smoothstep(-.08,.07,p.y));
+ }`
  const vs='varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}'
  const frag=end=>commonGL+'\n'+end+'\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
  let sky=mesh(scene,new T.SphereGeometry(460,48,30),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,vertexShader:vs,fragmentShader:frag('void main(){gl_FragColor=vec4(sky(v-cameraPosition),1.);')}))
- let sea=mesh(scene,new T.PlaneGeometry(850,820),new T.ShaderMaterial({uniforms,vertexShader:vs,fragmentShader:frag('void main(){vec3 p=normalize(v-cameraPosition);vec2 f=v.xz;float t=uTime;float a=sin(f.y*7.+sin(f.x*3.+t)+t)*.3+sin(f.x*6.+sin(f.y*5.+t)*1.8+t*.77)*.6+sin(f.x*21.+f.y*4.+t*2.)*.39;vec3 q=normalize(vec3(p.x,-p.y+a*.079,p.z+a*.042));vec3 c=mix(vec3(.026,.067,.083),sky(q),.16+.66*pow(1.+p.y,6.)) + max(0.,a)*.028 + vec3(.3,.45,.44)*smoothstep(1.08,1.28,a)*(.22+.44*sin(t+f.x*.72));gl_FragColor=vec4(mix(c,vec3(.238,.253,.265),smoothstep(74.,205.,length(v-cameraPosition))),1.);')}),85,-1.46,-10)
+ let sea=mesh(scene,new T.PlaneGeometry(850,820),new T.ShaderMaterial({uniforms,vertexShader:vs,fragmentShader:frag(`
+ void main(){
+ vec3 p=normalize(v-cameraPosition);vec2 f=v.xz;float t=uTime;
+ float ripple=sin(f.y*7.+sin(f.x*3.+t)+t)*.3+sin(f.x*6.+sin(f.y*5.+t)*1.8+t*.77)*.6+sin(f.x*21.+f.y*4.+t*2.)*.39;
+ float a=ripple+.24*sin(f.x*1.55+t+sin(f.y*4.4))+.14*cos(f.x*31.+f.y*40.+t*4.);
+ vec3 q=normalize(vec3(p.x,-p.y+a*.089,p.z+a*.048));
+ float fresnel=.17+.66*pow(max(.0,1.+p.y),6.);
+ vec3 deep=mix(vec3(.026,.067,.083),vec3(.003,.009,.016),uDusk);
+ vec3 c=mix(deep,sky(q),fresnel);
+ float glint=max(0.,a)*.022+smoothstep(1.2,1.55,a)*.165;
+ c+=glint*mix(vec3(1.),vec3(.11,.25,.37),uDusk);
+ // Reproject the bridge lights across the moving wave normal.
+ float angle=atan(p.x,p.z)+.008*a;
+ float x=cameraPosition.x+(78.-cameraPosition.z)*tan(angle);
+ float lights=abs(fract((x-56.)/5.+.5)-.5);
+ float gold=exp(-lights*13.)*smoothstep(-.08,.6,a)*(1.-smoothstep(.09,.48,abs(p.y)));
+ if(p.z>.02&&x>55.&&x<246.) c+=vec3(1.13,.43,.084)*gold*uDusk*uPower;
+ gl_FragColor=vec4(mix(c,mix(vec3(.238,.253,.265),vec3(.024,.04,.065),uDusk),smoothstep(88.,205.,length(v-cameraPosition))),1.);
+ `)}),85,-1.46,-10)
  sky.renderOrder=-6;sea.rotation.x=-pi/2
- let silhouettes=group(scene),ridge=group(scene)
+ let silhouettes=group(scene),ridge=group(scene),mountains=[]
  for(let layer=0;layer<3;layer++){
  let g=new T.BufferGeometry(),vs=[],idx=[],R=295-layer*40
  for(let i=0;i<=360;i++){
@@ -143,7 +180,9 @@ export function skySea(scene,high){
  let k=i*2;if(i)idx.push(k-2,k-1,k,k-1,k+1,k)
  }
  g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setIndex(idx)
- mesh(ridge,g,new T.MeshBasicMaterial({color:[0x9a9592,0x7e7a78,0x535b62][layer],side:T.DoubleSide,fog:false,depthWrite:false})).renderOrder=-5+layer
+ let range=new T.MeshBasicMaterial({color:[0x9a9592,0x7e7a78,0x535b62][layer],side:T.DoubleSide,fog:false,depthWrite:false})
+ mountains.push([range,range.color.clone(),new T.Color([0x293c58,0x1b2c44,0x111e2d][layer])])
+ mesh(ridge,g,range).renderOrder=-5+layer
  }
  const coast=horizon(scene,high)
  for(let j of [0,1]){
@@ -166,14 +205,20 @@ export function skySea(scene,high){
  rainGeo.setAttribute('position',new T.BufferAttribute(rainPos,3))
  const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xbfe0ef,transparent:true,opacity:.25,depthWrite:false}));rain.frustumCulled=false;scene.add(rain)
  let prev=0
- return (cam,time,s,title,room)=>{
+ return (cam,time,s,title,room,steady)=>{
  let wet=s.weather==='rain'||s.weather==='storm',storm=s.weather==='storm',mist=s.weather==='mist'||(s.eventUntil>s.tick&&s.eventId===1),outage=s.eventUntil>s.tick&&s.eventId===0
  let dt=clamp(time-prev,0,.1);prev=time
  let dim=room?.6:storm?.49:wet?.62:mist?.82:1
- let lightning=storm&&time%19.7<.16
- sun.intensity=3.15*dim+(lightning?3:0);skyL.intensity=(outage?.82:1.51)*(.7+dim*.3)
+ let night=lightCycle.dusk.value
+ for(let [m,a,b] of mountains)m.color.copy(a).lerp(b,night)
+ let lightning=storm&&time%19.7<.16&&!room&&!steady
+ sun.intensity=3.15*dim*(1-night*.902)+(lightning?2.4:0)
+ sun.color.set(0xffce98).lerp(new T.Color(0xe37d49),night*.86)
+ skyL.intensity=(outage?1.07:1.51)*(.7+dim*.3)*(1-.54*night)
+ skyL.color.set(0xd2e5ff).lerp(new T.Color(0x8dadde),night)
+ back.intensity=.45-.31*night
  scene.fog.density=room?.013:mist?.019:wet?.016:.0118
- scene.fog.color.set(mist?0x9fadb0:wet?0x778c96:0x948c84)
+ scene.fog.color.set(mist?0x9fadb0:wet?0x778c96:0x948c84).lerp(new T.Color(mist?0x475d6f:0x233652),night)
  rain.visible=wet&&!room
  if(rain.visible){
  rain.position.copy(cam.position)
@@ -189,7 +234,7 @@ export function skySea(scene,high){
 
  coast(time,room);uniforms.uTime.value=time;sky.position.copy(cam.position);ridge.position.set(cam.position.x,0,cam.position.z)
  motes.position.set(Math.round(cam.position.x/20)*20+Math.sin(time*.56)*4,cam.position.y+Math.sin(time*.5),Math.round(cam.position.z/20)*20+Math.cos(time*.29)*1.4)
- sun.target.position.copy(cam.position);sun.position.copy(cam.position).add(new V(42,22,15))
+ sun.target.position.copy(cam.position);sun.position.copy(cam.position).add(new V(42,22-night*12,15))
  }
 }
 

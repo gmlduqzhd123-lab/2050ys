@@ -1,3 +1,7 @@
+import {contactEffects} from './contact.js'
+import {positionCamera} from './studio.js'
+import {makeLens} from './lens.js'
+import {lightState,lightCycle} from './evening.js'
 import {advance} from './gait.js'
 import {homeOf,remaining} from './journey.js'
 import {T,V,skySea,loadTextures,group,pi} from './art.js'
@@ -10,6 +14,8 @@ export async function init(canvas,high,onLoad){
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18
  await loadTextures(high,onLoad)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(52,1,.045,570),sky=skySea(scene,high),chunks=world(scene)
+ const effects=contactEffects(scene)
+ const present=makeLens(renderer,high,scene,cam)
  const hero=actor('hero',high),friends={},foes=[]
  scene.add(hero.rig)
  for(let k of 'BDE'){let a=actor(k,high);friends[k]=a;scene.add(a.rig)}
@@ -23,6 +29,8 @@ export async function init(canvas,high,onLoad){
  let soft=new T.PointLight(0xffd2aa,5.5,7,1.75),rim=new T.PointLight(0x8dbbcc,4.4,4,1.85);scene.add(soft,rim)
  let lantern=new T.PointLight(0xffac49,0,6,1.65);scene.add(lantern)
  spot.penumbra=.65
+ let spill=new T.PointLight(0xffb76d,0,10.8,1.55)
+ scene.add(spill)
  let detail=high?1:.81
  function resize(){
  let w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix()
@@ -31,12 +39,18 @@ export async function init(canvas,high,onLoad){
  }
  resize();window.addEventListener('resize',resize)
  let tick=0,step=0,low=0,fov=52,run=0,follow=1.66,lastArea='',lastFrame=0,slow=0,fast=0
- let titleTime=0,focus=0
+ let titleTime=0,focus=0,poseTime=0
  function draw(s,ui,dt,speed){
  let title=ui.mode==='home',ending=ui.mode==='end',talk=ui.mode==='talk'
- let freeze=['pause','help','credits','settings','mapPause','ask'].includes(ui.mode)
- let t=title?titleTime:tick
- if(!freeze){tick+=dt;titleTime+=dt}
+ let studio=ui.mode==='studio'?ui.studio:null
+ let night=lightState(s,title?titleTime:tick,title,studio&&studio.time!=='auto'?studio.time:ui.time)
+ let freeze=!!studio||['pause','help','credits','settings','mapPause','ask'].includes(ui.mode)
+ if(ui.reduced)lightCycle.sim.value=0
+ else if(freeze)lightCycle.sim.value=poseTime
+ effects.update(s,title,ui.reduced)
+ if(studio)dt=0
+ let t=title?titleTime:freeze?poseTime:tick
+ if(!freeze){poseTime=t;tick+=dt;titleTime+=dt}
  if(!freeze&&!title&&dt>0){
  slow=dt>(high?.034:.05)?slow+dt:Math.max(0,slow-dt)
  fast=dt<.023?fast+dt:0
@@ -45,7 +59,7 @@ export async function init(canvas,high,onLoad){
  }
  let dam=(a,b,c=8)=>T.MathUtils.damp(a,b,c,dt)
  low=dam(low,s.crouch?1:0,13);run=dam(run,clamp((speed-2.3)/2,0,1));step+=freeze?0:advance(dt*speed,run,low)
- let hands=ui.photo||ui.mode==='act'||talk?1:0
+ let hands=ui.photo||ui.mode==='act'||talk?1:s.recorder&&s.tick-s.recorder.at<17?.83:0
  let posX=s.room?517+s.room.x:s.x,posZ=s.room?-95+s.room.z:s.z,jump=(s.hop||0)/19,arc=1.22*Math.sin(pi*jump)
  posX+=(s.vaultX||0)*jump;posZ+=(s.vaultZ||0)*jump
  hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=-s.facing
@@ -127,12 +141,15 @@ export async function init(canvas,high,onLoad){
  let o=foes.find(a=>a.owner===e&&a.style===kind)||foes.find(a=>!a.rig.visible&&a.style===kind&&!nearby.includes(a.owner))||spawn(kind)
  o.owner=e;o.rig.visible=true
  o.lod(dist(s,e),high);o.rig.scale.set([1,.87,1.14,.98,.94,.96][kind],scale,scale)
- o.rig.position.set(e.x,e.y+.013-(!e.awake&&kind===3?.97:0),e.z);o.rig.rotation.y=-e.face
+ let waking=e.riseAt!==undefined?1-T.MathUtils.smoothstep(s.tick-e.riseAt,0,23):!e.awake?1:0
+ o.rig.position.set(e.x,e.y+.013-(kind===3?waking*.81:0),e.z);o.rig.rotation.y=-e.face
  let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?Math.min(1,.39+e.reach*3):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(s.x-e.x,s.z-e.z)):0
- o.pose(t+e.id.charCodeAt(1)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21][kind]+(e.pack||0),sleep?0:e.ai==='chase'?3.52:e.suspicion?.18:.9,sleep?1:0,glance,lunge)
+ o.pose(t+e.id.charCodeAt(1)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge)
  }
  }
- cam.fov=fov+(cam.aspect<1?12:0);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.fov=fov+(cam.aspect<1?12:0)
+ let focusRange=studio?positionCamera(studio,s,cam,hero,new V()):talk?2.34:0
+ cam.updateProjectionMatrix();cam.updateMatrixWorld()
  spot.visible=!title&&s.lamp;spot.position.copy(first);spot.target.position.copy(first).addScaledVector(forward,8)
  soft.position.set(cam.position.x-1,cam.position.y+.4,cam.position.z+.4)
  rim.position.copy(hero.rig.position).addScaledVector(right,1.55).addScaledVector(forward,.56);rim.position.y+=2.15
@@ -142,16 +159,24 @@ export async function init(canvas,high,onLoad){
  lantern.position.set(search.x,search.y+1.86,search.z-.89)
  lantern.intensity=7+.58*Math.sin(t*4.1)
  }
- let brightness=s.room?.96:title?1.21:s.weather==='storm'?1.02:1.29
+ let brightness=(s.room?.96:title?1.21:s.weather==='storm'?1.05:1.29)+night*.32
+ soft.intensity=3.53-night*1.43
+ rim.intensity=4.6+night*1.17
+ lantern.intensity*=lightCycle.power.value
+ spot.intensity=s.room?21:32+night*15
+ let walk=posX>19&&posX<88&&Math.abs(posZ)<7&&!s.room
+ let lightX=28+20*clamp(Math.round((posX-28)/20),0,2)
+ spill.position.set(lightX,4.68,-5.29)
+ spill.intensity=walk?31*night*lightCycle.power.value:0
  renderer.toneMappingExposure=dam(renderer.toneMappingExposure,brightness,2)
- sky(cam,t,s,title,s.room?.trip<0);chunks(s,cam,high,t,title,talk)
+ sky(cam,t,s,title,s.room?.trip<0,ui.reduced);chunks(s,cam,high,t,title,talk)
  document.body.classList.toggle('raining',!s.room&&(s.weather==='rain'||s.weather==='storm'))
- renderer.render(scene,cam)
+ present(night,focusRange,ui.lens!==false)
  }
  function project(x,y,z){
  let p=new V(x,y,z).project(cam)
  return {left:(p.x+1)*50,top:(1-p.y)*50,inside:p.z<1&&p.z>0&&Math.abs(p.x)<.95&&Math.abs(p.y)<.9}
  }
- return {draw,project,renderer,cam,scene}
+ return {foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
 }
 

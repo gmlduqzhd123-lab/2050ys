@@ -7,7 +7,7 @@ export const pane=(head,title,body,extra='')=>'<div class="pane '+extra+'"><div 
 const ret=button('back','돌아가기','ESC','ret')
 export const people={B:'해진',D:'은호',E:'소라'}
 const bio='기록원 해진 · 공연 기사 은호 · 안내원 소라'
-export const keyLabels={KeyW:'앞으로',KeyS:'뒤로',KeyA:'왼쪽',KeyD:'오른쪽',KeyQ:'사진',KeyE:'조사',KeyM:'지도',KeyC:'자세',KeyL:'조명',KeyP:'정지',KeyF:'길 찾기'}
+export const keyLabels={KeyW:'앞으로',KeyS:'뒤로',KeyA:'왼쪽',KeyD:'오른쪽',KeyQ:'사진',KeyE:'조사',KeyM:'지도',KeyC:'자세',KeyL:'조명',KeyG:'유인음',KeyP:'정지',KeyF:'길 찾기'}
 export function displayKeys(settings,c){return (settings.keys[c]||c).replace(/^Key/,'').replace('Digit','')}
 const picture=(k)=>window.files?.[k]||'assets/'+k+'.webp'
 export function menu(load,mode='normal'){
@@ -38,14 +38,15 @@ export function bagPanel(s){
  return pane('소지품　 /　 일시 정지','윤슬의 배낭','<p>체력 '+Math.ceil(s.hp)+'　·　기력 '+Math.ceil(s.energy)+'　·　전지 '+Math.ceil(s.charge)+'%</p>'+button('heal','구급팩 사용　× '+s.kits,'체력 +50')+button('cell','전지 교체　× '+s.cells,'조명 충전')+'<p>찾은 보급품 '+s.loot.length+'곳　·　숨은 필름 '+s.notes.length+'장</p>'+s.team.map(k=>button('friend:'+k,who(s,k)+'에게 말 걸기','동행')).join('')+button('close','배낭 닫기','I'))
 }
 export function help(settings){
- return pane('플레이 방법','마지막 배에 오르기','<p>거북선 앞에서 사진을 들고 등불을 바라보세요. 구도 100%가 되면 기억 복원 버튼이나 Space를 누르세요. 현장 조사로도 풀 수 있습니다. 출발 전에는 시간이 흐르지 않습니다. 생존 난이도에서는 두 명 이상과 등대에서 8초간 탑승해야 합니다.</p><p>'+bio+' 중 누구를 먼저 만날지는 지도를 열어 정하세요. 방송으로 빨리 부르면 45초 뒤 다른 구역으로 좀비가 몰립니다.</p><p>사진을 든 채 목표를 바라보고 현장을 조사하세요. 문과 보급함, 은신처, 낮은 장애물에 다가가면 행동이 표시됩니다. 추격 중에는 달려서 거리를 벌리세요. 시야 밖에서 3초를 버티면 추격이 끝납니다.</p>'+
- [['이동과 달리기','WASD · Shift / 왼쪽 스틱 끝'],['시점','드래그 · 방향키'],['사진과 조사','Q · E'],['목표 방향 정렬','F · 방향 버튼'],['지도와 경유지 지정','M'],['웅크리기 · 손전등','C · L'],['배낭 · 화면 숨김','I · H'],['넘기 · 행동','Space · E'],['정지 · 뒤로','P · Esc']].map(([a,b])=>'<div class="line"><span>'+a+'</span><span>'+b.replace(/\b[QEFMCLP]\b/g,x=>displayKeys(settings,'Key'+x)).replace('WASD',['W','A','S','D'].map(k=>displayKeys(settings,'Key'+k)).join(''))+'</span></div>').join('')+'<p>상호작용은 한 번 누르면 진행합니다. 움직이거나 취소하면 중단됩니다. 모바일은 가로 화면을 권장합니다.</p>'+ret)
+ return pane('플레이 방법','마지막 배에 오르기','<p>거북선 앞에서 사진을 들고 등불을 바라보세요. 구도 100%가 되면 기억 복원 버튼이나 Space를 누르세요. 현장 조사로도 풀 수 있습니다. 출발 전에는 시간이 흐르지 않습니다. 생존 난이도에서는 두 명 이상과 등대에서 8초간 탑승해야 합니다.</p><p>'+bio+' 중 누구를 먼저 만날지는 지도를 열어 정하세요. 방송으로 빨리 부르면 45초 뒤 다른 구역으로 좀비가 몰립니다.</p><p>사진을 든 채 목표를 바라보고 현장을 조사하세요. 문과 보급함, 은신처, 낮은 장애물에 다가가면 행동이 표시됩니다. 추격 중에는 달려서 거리를 벌리세요. 시야를 벗어나 소리를 내지 않고 3초를 버티면 추격이 끝납니다.</p><p>유인음을 누르면 발밑에 둔 녹음기가 3초 후부터 7초 동안 울립니다. 바로 곁의 감염자는 계속 따라오니 미리 놓고 이동하세요. 32초 후에 다시 쓸 수 있습니다. 화면 중앙의 짧은 호는 발소리가 나는 방향입니다.</p><p>일시 정지 메뉴의 여수 사진관에서는 시간을 멈추고 구도를 돌려 PNG 사진을 저장할 수 있습니다. 은신 중에는 사용할 수 없습니다.</p>'+
+ [['이동과 달리기','WASD · Shift / 왼쪽 스틱 끝'],['시점','드래그 · 방향키'],['사진과 조사','Q · E'],['목표 방향 정렬','F · 방향 버튼'],['지도와 경유지 지정','M'],['웅크리기 · 손전등','C · L'],['유인용 녹음기','G'],['배낭 · 화면 숨김','I · H'],['넘기 · 행동','Space · E'],['정지 · 뒤로','P · Esc']].map(([a,b])=>'<div class="line"><span>'+a+'</span><span>'+b.replace(/\b[QEFMCLPG]\b/g,x=>displayKeys(settings,'Key'+x)).replace('WASD',['W','A','S','D'].map(k=>displayKeys(settings,'Key'+k)).join(''))+'</span></div>').join('')+'<p>상호작용은 한 번 누르면 진행합니다. 움직이거나 취소하면 중단됩니다. 모바일은 가로 화면을 권장합니다.</p>'+ret)
 }
 export function settingsPanel(o){
- let toggles=[['mute','소리 끄기'],['voice','기기에 설치된 한국어 음성 사용'],['invert','시점 상하 반전'],['toggle','달리기 전환 방식'],['reduced','화면 흔들림 제거'],['read','사진 확대 중 시간 정지'],['guidance','길 안내 표시'],['cinema','시네마틱 모드 · H로 전환'],['assist','사진 구도 자동 보정'],['left','왼손잡이 터치 배치']]
+ let toggles=[['mute','소리 끄기'],['voice','기기에 설치된 한국어 음성 사용'],['invert','시점 상하 반전'],['toggle','달리기 전환 방식'],['reduced','화면 흔들림과 번개 섬광 제거'],['lens','높은 화질에서 접촉 그림자와 빛 번짐'],['read','사진 확대 중 시간 정지'],['guidance','길 안내 표시'],['hearing','감염자 방향을 화면에 표시'],['cinema','시네마틱 모드 · H로 전환'],['assist','사진 구도 자동 보정'],['left','왼손잡이 터치 배치']]
  return pane('환경 설정','화면과 조작','<label>시점 감도<input data-setting="sens" type="range" min="0.35" max="2.1" step="0.05" value="'+o.sens+'"></label>'+
  toggles.map(([k,n])=>'<label>'+n+'<input data-setting="'+k+'" type="checkbox" '+(o[k]?'checked':'')+'></label>').join('')+
  [['sub','자막 크기',85,150],['opacity','자막 배경 농도',25,100],['buttons','터치 버튼 크기',85,120],['inset','터치 여백',0,40]].map(([k,n,min,max])=>'<label>'+n+'<input type="range" min="'+min+'" max="'+max+'" data-setting="'+k+'" value="'+o[k]+'"></label>').join('')+'<label>날씨 · 새 게임<select data-setting="weather">'+['auto','sun','mist','rain','storm'].map((k,i)=>'<option value="'+k+'" '+(o.weather===k?'selected':'')+'>'+['매번 다르게','노을','바다 안개','비','폭우'][i]+'</option>').join('')+'</select></label>'+
+ '<label>시간대<select data-setting="time">'+['auto','sunset','night'].map((k,i)=>'<option value="'+k+'" '+(o.time===k?'selected':'')+'>'+['출항 시각에 따라 변화','노을 고정','밤바다 고정'][i]+'</option>').join('')+'</select></label>'+
  '<label>화질 · 다음 실행부터<select data-setting="quality"><option value="auto">기기 기준</option><option value="high" '+(o.quality==='high'?'selected':'')+'>높음</option><option value="low" '+(o.quality==='low'?'selected':'')+'>절약</option></select></label>'+
  button('rebind','키 변경','키보드')+ret)
 }

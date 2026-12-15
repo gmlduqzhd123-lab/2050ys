@@ -1,3 +1,4 @@
+import {pierMarket} from './harbor.js'
 import {T,group,box,mesh,beam,ball,cyl,label,batch,prune,shadow,pi,flare,rand} from './art.js'
 import {packScenery} from './batching.js'
 import {places,journalSpot,findBox,doorAt,safeField} from './journey.js'
@@ -74,6 +75,7 @@ function island(g,id){
  label(g,places[id],0,1.21,.2,2.42,.59,'#23454c')
  for(let d of [-1,1])cyl(g,pole,d*.95,.68,0,.043,.062,1.33)
  cyl(g,light,0,1.71,0,.07,.118,.36);flare(g,0,1.79,.13,2.6)
+ if(id===6||id===7){pierMarket(g,id);return}
  for(let j=-3;j<=3;j++){
  let x=j*4
  if(id===0){
@@ -97,16 +99,11 @@ function island(g,id){
  ball(g,'rock:777572',x+rand()*3,-.55,-5.8-rand()*7,1.06+rand(),h,1.7,7)
  if(id===2&&m%2===0)ball(g,0x394835,x+rand()*3,1.88,-8-rand()*6,1.86,1.76,1.92,8)
  }
- if(id===3||id===7||id===6){
+ if(id===3){
  let hut=group(g,x,0,-7.6)
- let market=id!==3
- box(hut,id===3?white:wood,0,market?1.42:3.1,0,4.04,market?2.9:6.2,4)
- box(hut,0x314952,0,market?1.4:2.4,2.05,3.84,market?1.89:4.2,.144)
- if(market){
- box(hut,id===7?'cloth:5896a0':'cloth:e55d32',0,2.75,2.16,4,.13,2.08).rotation.x=.33
- box(hut,wood,0,.49,2.38,3.83,.98,.69)
- for(let d of [-1,0,1]){ball(hut,light,d*1.19,2.19,2.48,.16,.22,.16);cyl(hut,metal,d*1.19,1.05,2.4,.33,.28,.18)}
- }else for(let d of [-1,1])box(hut,pole,d*1.7,2.31,2.26,.19,4.61,.21)
+ box(hut,white,0,3.1,0,4.04,6.2,4)
+ box(hut,0x314952,0,2.4,2.05,3.84,4.2,.144)
+ for(let d of [-1,1])box(hut,pole,d*1.7,2.31,2.26,.19,4.61,.21)
  }
  if(id===8){
  cyl(g,metal,x,3,-12,.45,.76,12+(j%2)*3)
@@ -119,7 +116,7 @@ function island(g,id){
  mesh(g,new T.TorusGeometry(7.5,.74,10,48),white,0,6,-18)
  for(let j=0;j<36;j++)ball(g,light,7.51*Math.cos(j*pi/18),6+7.51*Math.sin(j*pi/18),-17.25,.1,.1,.09,6)
  }
- if([3,7,6].includes(id))label(g,places[id],0,id===3?5.39:3.11,-4.35,7.2,1.13,'#273e49')
+ if(id===3)label(g,places[id],0,5.39,-4.35,7.2,1.13,'#273e49')
 }
 export function makeAnnex(scene){
  const rooms=new Map()

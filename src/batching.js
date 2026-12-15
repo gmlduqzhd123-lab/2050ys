@@ -1,3 +1,4 @@
+import {lightCycle} from './evening.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 // One padded, repeatable PBR atlas for rigid scenery and one for people.
@@ -23,11 +24,16 @@ export function makeSurfaces(t,high){
  }}
  signs=sheet(2048)
  marks=new T.MeshStandardMaterial({map:signs,roughness:.74,emissiveMap:signs,emissive:0x756951})
+ marks.onBeforeCompile=s=>{
+ s.uniforms.grid=lightCycle.power;s.uniforms.night=lightCycle.dusk
+ s.fragmentShader='uniform float grid,night;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=grid*(1.+1.33*night);')
+ }
  let m=new T.MeshStandardMaterial({map:diffuse,normalMap:normal,vertexColors:true,roughness:.78})
  m.onBeforeCompile=shader=>{
- shader.vertexShader='attribute float atlasIndex;varying float texId;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntexId=atlasIndex;')
+ shader.uniforms.night=lightCycle.dusk;shader.uniforms.grid=lightCycle.power;shader.uniforms.rain=lightCycle.wet
+ shader.vertexShader='attribute float atlasIndex;varying float texId;varying vec3 anchor;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntexId=atlasIndex;anchor=(modelMatrix*vec4(position,1.)).xyz;')
  let sample='textureGrad(map,sheetUV,du,dv)'
- shader.fragmentShader='varying float texId;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader='uniform float night,grid,rain;varying float texId;varying vec3 anchor;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
  float tile=max(0.,floor(texId+.5));
  vec2 sheetUV=(vec2(mod(tile,4.),3.-floor(tile/4.))+.009+.982*fract(vMapUv))*.25;
  vec2 du=dFdx(vMapUv)*.245; vec2 dv=dFdy(vMapUv)*.245;
@@ -44,7 +50,25 @@ export function makeSurfaces(t,high){
  n.xy*=tile==6.?.34:.58;
  if(tile==2.)n.xy*=.28;normal=normalize(tbn*normalize(n));}
  `).replace('#include <opaque_fragment>',`
- if(texId < -1.5) outgoingLight=diffuseColor.rgb*2.;
+ if(texId < -1.5) outgoingLight=diffuseColor.rgb*(.029+grid*(1.67+.79*night));
+ if(tile==2.||tile==3.||tile==5.||tile==10.){
+ float salt=textureGrad(map,(vec2(1.,1.)+.017+.96*fract(vMapUv*vec2(2.77,.671)))*.25,du,dv).r;
+ outgoingLight*=.83+min(.34,salt*1.73);
+ }
+ #ifndef USE_SKINNING
+ if(texId> -1.5 && night>.001){
+  float hall=step(abs(anchor.x+31.),13.51)*step(abs(anchor.z+106.83),7.12)*step(8.12,anchor.y);
+  float hull=step(abs(anchor.x),8.64)*step(abs(anchor.z+6.),4.17)*step(anchor.y,5.3);
+  float stage=step(abs(anchor.x-102.),6.)*step(abs(anchor.z+5.),3.1)*step(.12,anchor.y);
+  float gallery=step(abs(anchor.x-183.),11.1)*step(abs(anchor.z+73.),5.38)*step(2.32,anchor.y);
+  float wash=hall*(.13+.42*exp(-.23*abs(anchor.y-11.)))+hull*(.31+.69*exp(-abs(anchor.y-1.9)))+.12*gallery;
+  outgoingLight+=grid*night*(diffuseColor.rgb+.056)*(vec3(2.47,1.146,.302)*wash+stage*vec3(.24,.397,.425));
+ }
+ #endif
+ if((tile==6.||tile==7.||tile>=14.)&&texId>=0.){
+ float rim=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
+ outgoingLight+=rim*(.016+.03*rain)*vec3(.68,.81,1.)*smoothstep(.05,.88,normal.y+.33);
+ }
  #include <opaque_fragment>`)
  }
  paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors3'
@@ -129,11 +153,12 @@ export function bindActor(root,jaw){
  g.applyMatrix4(o.matrixWorld);coat(g,m)
  let n=g.attributes.position.count,indices=new Uint16Array(n*4),weights=new Uint8Array(n*4)
  let p=g.attributes.position,joint=bone.userData.bend
+ const pivotY=joint?.y??joint?.target.matrixWorld.elements[13]
  if(joint&&!bones.includes(joint.target))bones.push(joint.target)
  for(let i=0;i<n;i++){
  indices[4*i]=b;weights[4*i]=255
  if(joint){
- let w=Math.round(255*(1-T.MathUtils.smoothstep(p.getY(i),joint.y-.076,joint.y+.076)))
+ let w=Math.round(255*(1-T.MathUtils.smoothstep(p.getY(i),pivotY-(joint.soft||.076),pivotY+(joint.soft||.076))))
  indices[4*i+1]=bones.indexOf(joint.target);weights[4*i+1]=w;weights[4*i]=255-w
  }
  if((m.map===textures.face||m.map===textures.male)&&p.getZ(i)<-.04){

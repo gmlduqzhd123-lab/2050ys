@@ -1,0 +1,18 @@
+// Visual time is mapped to the departure clock. Indoor and title lighting are stable.
+export const lightCycle={dusk:{value:0},power:{value:1},wet:{value:0},sim:{value:0},time:{value:0}}
+const unit=x=>Math.max(0,Math.min(1,x))
+export function evening(state,title=false,override='auto'){
+ if(state.room?.trip<0)return 0
+ if(title)return .23
+ if(override==='night')return 1
+ if(override==='sunset')return 0
+ const f=unit((state.tick-900)/15600)
+ return f*f*(3-2*f)
+}
+export function lightState(s,t,title,override){
+ let u=lightCycle
+ u.time.value=t;u.sim.value=t;u.dusk.value=evening(s,title,override)
+ u.power.value=!title&&s.eventId===0&&s.tick<s.eventUntil?.025:1
+ u.wet.value=title?.55:s.weather==='storm'?1:s.weather==='rain'?.87:.18
+ return u.dusk.value
+}

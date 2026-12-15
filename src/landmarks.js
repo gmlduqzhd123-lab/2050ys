@@ -1,3 +1,4 @@
+import {dancheong} from './harbor.js'
 import {T,V,pi,group,mesh,cyl,beam,box,ball,flare,canvas,shadow,label,mat} from './art.js'
 const green=0x35634f,teal=0x3b766b,clay=0xae4b30,stone='rock:d9d5c9',ash=0x414140,bronze=0x675e4b
 
@@ -97,6 +98,7 @@ export function hall(g){
  for(let i=0;i<24;i++)pipe(p,ash,samples(6,u=>edge(i/23,u)),.06,7)
  }
  pipe(p,ash,[[-9.62,9.22,0],[-8.84,8.84,0],[-5.5,8.59,0],[0,8.54,0],[5.5,8.59,0],[8.84,8.84,0],[9.62,9.22,0]],.202,24)
+ dancheong(p)
  label(p,'鎭  南  館',0,4.65,5.81,3.28,.86,'#212523','#d6b77b')
  for(let i of [-2,-1,1,2])shadow(g,i*4,.044,-2.77,1.32,5.69)
 }

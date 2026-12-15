@@ -1,5 +1,5 @@
 import {support,solveLeg} from './gait.js'
-import {hairstyle,hand,complexion} from './anatomy.js'
+import {eyelid,hairstyle,hand,complexion} from './anatomy.js'
 import {bindActor} from './batching.js'
 import stride from './stride.json'
 import heads from './heads.json'
@@ -79,19 +79,22 @@ function face(p,infected,k,style=0){
  mesh(groupHead,base,m)
  garment(p,skin,[[-.09,.074,.071,.011],[-.038,.061,.063,.009],[.024,.05,.057,.011],[.05,.06,.058,.008],[.078,.067,.071,.009]],.001,23)
  let [ex,ey,ez]=heads[sex+'Eye']
- let features=[]
+ let features=[],lids=[]
  for(let d of [-1,1]){
  let fx=ex*d
- ball(groupHead,infected?0xa99675:0x9c8b81,fx,ey,ez,.0136,.0136,.0136)
+ lids.push(eyelid(groupHead,infected,fx,ey,ez))
+ ball(groupHead,infected?0xa99675:0xa19589,fx,ey,ez,.0136,.0136,.0136)
  let eye=group(groupHead,fx,ey,ez-.0125)
+ eye.userData.origin=eye.position.clone()
  features.push(eye)
- ball(eye,infected?'lit:c79157':0x2c2016,0,-.00085,0,.0059,.006,.0016)
- ball(eye,0x131412,0,-.00085,-.0015,.003,.003,.0008)
+ ball(eye,infected?'lit:c79157':0x362319,0,-.00035,0,.0055,.00565,.00155)
+ ball(eye,0x111416,0,-.00035,-.00135,.0026,.0026,.00071)
+ ball(eye,infected?0xe0a766:0xece4c9,.00174,.00104,-.00204,.00071,.00061,.00033)
  for(let i=0;i<5;i++){
- let h=i*.00055
- curve(groupHead,0x38221c,[[d*.011+i*.0007,ey+.012+h,ez-.021],[d*.031,ey+.017+h,ez-.019],[d*.043,ey+.017+h,ez-.014],[d*.049+i*.0009,ey+.013+h*.65,ez-.009]],.00042)
+ let h=i*.00047
+ curve(groupHead,i%2?0x533b2c:0x473226,[[d*.011+i*.0007,ey+.012+h,ez-.021],[d*.031,ey+.017+h,ez-.019],[d*.043,ey+.017+h,ez-.014],[d*.049+i*.0009,ey+.013+h*.65,ez-.009]],.00042)
  }
- curve(groupHead,0x34211e,[[fx-.011,ey+.001,ez-.009],[fx,ey+.005,ez-.0132],[fx+.01,ey+.001,ez-.009]],.00066)
+
  }
  // Narrow scalp cap under the individual strands.
  let cap=base.clone(),cp=cap.attributes.position,idx=[]
@@ -105,10 +108,10 @@ function face(p,infected,k,style=0){
  let d=j%2?-1:1,u=(Math.sin(j*3.07)+1)/2
  curve(groupHead,j%3?hair:0x412c1f,[[d*.03,.213,-.039],[d*.066,.182,-.049],[d*(.073+.014*u),.129,-.048+.018*u],[d*(.064+.027*u),.076,-.042+.022*u],[d*(.063+.021*u),.021+.046*u,-.038+.032*u]],.00051)
  }
- for(let e of features){batch(e);e.removeFromParent()}
- batch(p);for(let e of features)groupHead.add(e)
+ for(let e of [...features,...lids]){batch(e);e.removeFromParent()}
+ batch(p);for(let e of [...features,...lids])groupHead.add(e)
  let sway=hairstyle(groupHead,cut,infected,textures)
- return {features,sway}
+ return {features,lids,sway}
 }
 
 export function actor(kind,high=true,style=0){
@@ -128,11 +131,11 @@ export function actor(kind,high=true,style=0){
  garment(body,trim,[[.29,.097,.074,.121],[.335,.158,.079,.116],[.38,.177,.106,.088],[.407,.19,.126,.083],[.418,.177,.131,.075],[.453,.176,.136,.074],[.465,.165,.132,.072],[.478,.16,.117,.074],[.49,.136,.119,.075],[.513,.119,.109,.081],[.521,.089,.083,.061]],.008,42)
  faceData=face(head,false,'hero')
  for(let d of [-1,1]){
-  curve(body,strap,[[d*.04,.518,.164],[d*.129,.495,.126],[d*.16,.464,.039],[d*.117,.428,-.091]],.005)
-  curve(body,dark,[[d*.149,.382,.144],[d*.169,.443,.077],[d*.169,.436,-.085],[d*.146,.283,-.129],[d*.18,.074,-.064]],.028)
+  curve(body,strap,[[d*.04,.518,.164],[d*.129,.495,.126],[d*.16,.464,.039],[d*.117,.433,-.085]],.005)
+  curve(body,dark,[[d*.149,.382,.144],[d*.169,.443,.077],[d*.159,.436,-.089],[d*.146,.283,-.129],[d*.18,.074,-.064]],.028)
   box(body,steel,d*.14,.308,-.149,.044,.04,.021,.005)
   box(body,0x252825,d*.14,.308,-.163,.033,.022,.009)
-  curve(body,strap,[[d*.093,.452,-.098],[d*.082,.399,-.14],[d*.069,.353,-.154],[d*.073,.318,-.158]],.003)
+  curve(body,strap,[[d*.094,.454,-.086],[d*.082,.399,-.14],[d*.069,.353,-.154],[d*.073,.318,-.158]],.003)
   cyl(body,steel,d*.073,.304,-.158,.006,.006,.028,7)
  }
  }else faceData=face(head,dead,kind,style)
@@ -147,6 +150,17 @@ export function actor(kind,high=true,style=0){
  if(style===2||style===3||style===5)curve(body,style===3?0x557c73:0xb4aa8b,[[d*.144,.19,-.11],[d*.108,.313,-.155],[d*.153,.438,-.089],[d*.146,.462,.045],[d*.129,.214,.115]],.019)
  }
  if(style===2||style===3)garment(body,0xb8b19a,[[.1,.197,.146],[.137,.198,.147]],.004)
+ if(style===3){
+ for(let d of [-1,1]){
+ garment(body,'cloth:de773c',[[.028,.071,.031,-.131,.098*d],[.122,.084,.054,-.146,.1*d],[.264,.081,.052,-.157,.112*d],[.387,.079,.046,-.128,.117*d],[.468,.063,.035,-.069,.102*d],[.486,.051,.028,.02,.11*d]],.006,17,3)
+ box(body,0xa6a68f,.112*d,.314,-.205,.092,.061,.011).rotation.z=d*.046
+ }
+ for(let y of [.094,.167]){box(body,web,0,y,-.204,.32,.031,.018);box(body,steel,0,y,-.216,.064,.041,.021)}
+ }
+ if(style===5){
+ curve(body,strap,[[-.19,.354,-.096],[-.062,.257,-.171],[.083,.103,-.15],[.192,.032,-.089]],.016)
+ box(body,'leather:817258',.136,.037,-.135,.145,.143,.073,.021).rotation.y=-.42
+ }
  if(style===1||style===4)garment(body,'cloth:5c5248',[[.391,.19,.142],[.435,.165,.149],[.475,.146,.13],[.488,.116,.118],[.509,.093,.092]],.008)
  for(let i=0;i<24;i++){
  let a=i*pi/12,b=a+.28,drop=.078+.11*(.5+.5*Math.sin(12.1*i+style))**2
@@ -163,6 +177,18 @@ export function actor(kind,high=true,style=0){
  box(body,trim,.082*d,.259,-.148,.117,.046,.021,.009).rotation.y=-.35*d
  cyl(body,0x655640,.084*d,.251,-.163,.006,.006,.008).rotation.x=pi/2
  }
+ }
+ if(!dead&&!hero){
+ let id=kind==='B'?'기 록 팀':kind==='D'?'무 대 팀':'안 내 팀'
+ curve(body,kind==='B'?0x663f37:0x354b54,[[-.075,.467,-.065],[-.056,.37,-.141],[0,.283,-.18],[.054,.375,-.148],[.064,.466,-.074]],.006)
+ box(body,0x585e54,0,.233,-.178,.094,.115,.012,.005)
+ box(body,0xe4dcc4,0,.235,-.187,.08,.096,.005)
+ label(body,id,0,.228,-.191,.076,.025,'#2e4348','#ede3ce',pi)
+ if(kind==='D')for(let d of [-1,1]){
+ ball(body,web,d*.12,.453,-.063,.04,.052,.064,11)
+ ball(body,0x695d48,d*.152,.457,-.063,.022,.037,.043,10)
+ }
+ if(kind==='B')curve(body,0x573c30,[[.158,.437,-.049],[.098,.311,-.166],[-.113,.066,-.142],[-.18,-.082,-.084]],.014)
  }
  head.removeFromParent()
  batch(body);body.add(head)
@@ -192,6 +218,9 @@ export function actor(kind,high=true,style=0){
  arm.userData.bend={target:elbow,y:1.001}
  hip.userData.bend={target:knee,y:.49}
  garment(arm,coat,[...sleeve.slice(0,8).map(([y,w,h])=>[y-.302,w,h]),[-.317,.082,.08],[-.304,.088,.081],[-.263,.082,.093],[-.242,.086,.091],[-.209,.082,.094],[-.139,.086,.101],[-.052,.1,.111],[.002,.091,.104],[.043,.073,.095],[.068,.041,.053],[.077,.001,.001]],.004,18)
+ if(dead&&[2,3,5].includes(style)){
+ for(let y of [-.156,-.215])cyl(arm,style===3?'cloth:dd9e4c':'cloth:c6bf91',0,y,0,.097,.095,.026,16)
+ }
  if(hero){
  cyl(arm,'leather:393b38',0,-.089,0,.102,.095,.063,18)
  cyl(arm,0xc0b59b,0,-.127,0,.095,.096,.021)
@@ -239,17 +268,35 @@ export function actor(kind,high=true,style=0){
  }
  let frame=((phase/(pi*2))%1+1)%1*48,i=frame|0,j=(i+1)%48
  let capture=k=>T.MathUtils.lerp(T.MathUtils.lerp(stride.walk[i][k],stride.walk[j][k],frame-i),T.MathUtils.lerp(stride.run[i][k],stride.run[j][k],frame-i),run)
- let breath=Math.sin(t*(dead?3.11:2.32)+style)
+ let breath=Math.sin(t*(dead?3.11:2.32)+style),settle=Math.sin(t*1.32+style)*(1-m)
  waist.position.y=.919-.266*b-.024*m+capture(0)*m+.004*breath
- waist.position.x=.023*walk*m
+ waist.position.x=.023*walk*m+.009*settle
  waist.rotation.set(0,capture(2)*m,capture(1)*m)
  jaw.position.y=-(dead?.011+.005*breath+.009*extend:!hero&&extend>.2?.006+.004*Math.cos(t*12)+.002*Math.sin(t*33):.0003)
  jaw.position.z=-jaw.position.y*.31
  faceData.sway(t,phase,m,turn)
- for(let eye of faceData.features){eye.rotation.y=.21*Math.sin(t*1.17);eye.scale.y=1-(dead?.08:.9)*Math.pow(Math.max(0,Math.cos(1.9*t)),120)}
+ const gaze=t*(kind==='B'?1.073:kind==='D'?.924:1)+kind.charCodeAt(0)*.79+style
+ const glance=.0016*Math.tanh(3*Math.sin(gaze*1.14)+.77*Math.sin(3.19*gaze))
+ const blink=dead?0:Math.pow(Math.max(0,Math.cos(1.71*gaze+.56*Math.sin(.89*gaze))),86)
+ for(let lid of faceData.lids)lid.rotation.x=dead?.095:-.725*blink-.047*run-.016*breath
+ for(let eye of faceData.features){
+  eye.position.x=eye.userData.origin.x+glance-.0022*turn
+  eye.position.y=eye.userData.origin.y+.00037*Math.sin(gaze*.81)
+  eye.scale.y=1-.98*blink
+ }
  body.rotation.set(lean+.01*breath,-.125*m*Math.cos(phase)+(dead?.146*Math.sin(t*3):turn*.19),dead?tilt*.43+.072*Math.cos(phase):.037*m*walk)
  head.rotation.set(-lean*(dead?.53:.82)+.024*breath+(dead?.147*twitch-.088*extend:.033*extend),turn+(dead?.169*Math.sin(phase*.5)+.22*twitch:.045*breath),tilt+.061*extend*Math.cos(3*t)+.088*twitch)
  if(bag){bag.rotation.x=.041*Math.cos(2*phase+.42)*m;bag.rotation.z=.051*m*walk;bag.position.y=.24+.016*m*Math.cos(2*phase-.76)}
+ if(!dead){
+ body.rotation.x+=m*.7*capture(10)
+ body.rotation.y+=m*(.82*capture(9)+.087*Math.cos(phase))
+ body.rotation.z-=.67*m*capture(11)
+ head.rotation.x+=.74*m*capture(12)
+ head.rotation.y+=.68*m*capture(13)-.06*settle
+ }else{
+ body.rotation.x+=.093*Math.sin(phase+style)*m+.043*breath
+ head.rotation.x+=.082*Math.cos(phase*2+style)*m
+ }
  let floor=0,anchors=[]
  for(let {d,hip,knee,ankle,arm,elbow,wrist} of parts){
  let at=d===-1?3:6
@@ -266,6 +313,21 @@ export function actor(kind,high=true,style=0){
  arm.rotation.z=d*(.144+.031*Math.sin(t*2+d)+.19*vault+(dead?.105+.074*Math.cos(phase+d):0))
  arm.rotation.x=-lean*.35-(.42+.29*run)*counter-.137+(dead?.51+.165*d+.71*extend+.106*Math.cos(phase*.5+d+style):side?extend*.43:0)+.6*vault*d
  elbow.rotation.x=.29+m*.28+run*.71+b*.47+(dead?.082+.21*Math.sin(phase+d)+.11*twitch:side?extend*.92:0)
+ let channel=d<0?14:18
+ if(!dead){
+ let mix=m*(1-extend*.7)*(1-vault)
+ arm.rotation.x=T.MathUtils.lerp(arm.rotation.x,capture(channel)-lean*.49-.055,mix*.82)
+ arm.rotation.z+=d*Math.abs(capture(channel+2))*.51*mix
+ arm.rotation.y=d*(.055+.21*run)+capture(channel+3)*.18*mix
+ elbow.rotation.x=T.MathUtils.lerp(elbow.rotation.x,capture(channel+1)*.94+b*.46,mix*.87)
+ elbow.rotation.z=-capture(channel+3)*.13*mix
+ }else{
+ let drag=[.91,.32,.71,.77,.86,.55][style]
+ arm.rotation.y=d*(.145+.107*Math.cos(phase+.7*d))*drag
+ arm.rotation.x+=.23*Math.sin(phase-.47*d+style)*drag-.18*extend
+ elbow.rotation.x+=.128*Math.sin(phase*1.5+d)*drag
+ }
+ wrist.userData.bend.target.rotation.z=-d*(dead?.31+.17*breath+.29*extend:.23+run*.47+.36*extend)
  wrist.rotation.set(dead?-.31+Math.sin(phase*2+d)*.19:.035,-d*(dead?.39:.081),d*(dead?.25+.13*twitch:.037))
  }
  // Keep a planted sole at pavement height; leave flight phases in the run clip.
