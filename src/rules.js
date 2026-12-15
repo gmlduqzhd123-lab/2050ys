@@ -31,8 +31,10 @@ for(const k of ids){let {x,z,y}=center(k)
  box(door.x,door.z-1.51,2.31,1.125,'BC'.includes(k)?6:3,y)
  if(k==='A')box(x,z-6,8.35,3.83,6,y)
  if(k==='B'){box(x,z-9,12.2,3.6,8,y);for(let i=-2;i<=2;i++)box(x+i*4,z-4.6,.36,.36,5,y)}
- if(k==='C'){box(x-.12,z-5,7.86,.65,4,y);box(x+10.07,z-3.9,.124,3.21,4.75,y);box(x+4.1,z-8.6,3.78,2,6,y)}
- if(k==='D'){box(x-4,z-5,5.4,2,2.4,y);box(x,z-1.65,.5,.48,3,y)}
+ if(k==='C'){
+  for(let j=1;j<7;j++)box(x-7.99-j*.63,z-4.995+j*.299+.08*j*j,.47,.61,3.58-j*.315,y)
+  box(x-.12,z-5,7.86,.65,4,y);box(x+10.07,z-3.9,.124,3.21,4.75,y);box(x+4.1,z-8.6,3.78,2,6,y)}
+ if(k==='D'){box(x+7.6,z-6.36,2.32,1.58,5.4,y);box(x-4,z-5,5.4,2,2.4,y);box(x,z-1.65,.5,.48,3,y)}
  if(k==='E')box(x,z-9,10,4.6,8,y)
  if(k==='F')box(x,z-4,2.55,2.55,12,y)
 }
@@ -59,7 +61,12 @@ export function sight(a,b,eye=1.5,end=1.38,rad=0){
 }
 export const pierOpen=t=>t>=240&&t<480
 export const passageOpen=(s,t=s.tick/30)=>!!s.trial||pierOpen(t)||((s.early||s.mode==='saga')&&t*30-s.begin>=3600&&t<480)
+export const berth=(z,d)=>1+(z-9.2)*.196+d*(2.38-(z-9.2)*.091)
 export function surface(x,z){
+ if(z>8.91&&Math.abs(x-238)<16){
+  if(z<=17.68&&x-238>berth(z,-1)+.27&&x-238<berth(z,1)-.27)return {area:'F',y:0}
+  return null
+ }
  const dx=x-sites.C[0],dz=z-sites.C[1]
  if(dx>=8.08&&dx<10.06&&dz<-.81&&dz>=-8.11)return {area:'C',y:sites.C[2]+Math.min(15,Math.floor((-dz-.81)/.36))*.172+.034}
  if(z< -100.96&&z> -102.1&&Math.abs(x-sites.B[0])<1.71)return {area:'B',y:sites.B[2]+.135*(1+Math.min(2,Math.floor((-z-100.96)/.31)))}
@@ -172,7 +179,8 @@ export function ai(s,pace,event){
   }
   if(d<near&&!s.room){near=d;which=e}
   let dest,sp=e.kind===6?.46:e.kind===7?.74:.61,head=angle(s.x-e.x,s.z-e.z)
-  let seen=d<range.seen&&Math.abs(delta(head,e.face))<1.08
+  const shadow=s.area==='D'&&s.exitPath==='dark'&&!s.lamp&&s.crouch
+  let seen=d<range.seen*(shadow?.44:1)&&Math.abs(delta(head,e.face))<1.08
   let heard=(pace>0&&d<range.heard*(e.kind===2?1.65:1))||(s.noise>0&&d<13)
   let clear=d<17&&!s.room&&!s.hide&&sight(e,s,1.43,s.crouch?.88:1.46)
   let drawn=drawnByRadio(s,e,d,seen&&clear)

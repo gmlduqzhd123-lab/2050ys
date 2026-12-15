@@ -225,7 +225,7 @@ export function skySea(scene,high){
  rainGeo.setAttribute('position',new T.BufferAttribute(rainPos,3))
  const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xbfe0ef,transparent:true,opacity:.25,depthWrite:false}));rain.frustumCulled=false;scene.add(rain)
  let prev=0
- return (cam,time,s,title,room,steady)=>{
+ return (cam,time,s,title,room,steady,stressed)=>{
  let wet=s.weather==='rain'||s.weather==='storm',storm=s.weather==='storm',mist=s.weather==='mist'||(s.eventUntil>s.tick&&s.eventId===1),outage=!s.grid&&s.eventUntil>s.tick&&s.eventId===0
  let dt=clamp(time-prev,0,.1);prev=time
  let dim=room?.6:storm?.49:wet?.62:mist?.82:1
@@ -244,7 +244,9 @@ export function skySea(scene,high){
  if(rain.visible){
  rain.position.copy(cam.position)
  rain.material.opacity=storm?.35:.21
- for(let i=0;i<rainPos.length;i+=6){
+ const lines=stressed?(high?480:240):rainPos.length/6
+ rainGeo.setDrawRange(0,lines*2)
+ for(let i=0;i<lines*6;i+=6){
  let y=rainPos[i+1]-dt*(storm?18:12)
  if(y< -7){y+=17;rainPos[i]=jitter()*31;rainPos[i+2]=jitter()*31}
  rainPos[i+1]=y;rainPos[i+4]=y+(storm?.37:.24);rainPos[i+3]=rainPos[i]-.052;rainPos[i+5]=rainPos[i+2]+.013

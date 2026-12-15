@@ -1,3 +1,4 @@
+import {localPrompt,jobs,solve,ready,taskHint} from './errands.js'
 import {trips,districts,interiors,terminal,town,fieldDoors,objective,transmit,required,explore} from './city.js'
 import {earn,skills,acquire,consume,craft,learn,pointsLeft,tiers,goods,recipes,offers,limit,filmLimit,useItem} from './satchel.js'
 import {dist,center,sites,passageOpen} from './rules.js'
@@ -23,18 +24,19 @@ export function connections(s,pts){
 }
 export function itinerary(s){
  const known=c=>charted(s,c)
- return '<section class="lines"><h3>외곽 신호　'+s.stamps.length+' / 6</h3><p>구역 동쪽의 청록색 정류장을 이용하세요. 각 지역의 실내 두 곳에서 부품을 찾고 중앙 등불을 켜세요.</p>'+districts.map(c=>{
+ return '<section class="lines"><h3>외곽 신호　'+s.stamps.length+' / 6</h3><p>구역 동쪽의 청록색 정류장을 이용하세요. 현장 임무를 해결하거나 좌우 건물에서 부품을 찾아 중앙 등불을 켜세요. 임무와 수색 중 한 가지만 마치면 됩니다.</p>'+districts.map(c=>{
  const k=trips[c][0],n=required(s,c).length,meta=s.intel[k]
- const status=s.stamps.includes(c)?'복구 완료':s.fields[c]?'부품 '+(2-n)+'/2':known(c)?'정류장 지정':'위치 탐색'
+ const status=s.stamps.includes(c)?'복구 완료':s.fields[c]?jobs[c][0]+' · 부품 '+(2-n)+'/2':known(c)?jobs[c][0]:'위치 탐색'
  return btn('job:'+c,(known(c)?k+' · ':'')+town(c),status+'　'+(meta?meta.danger?'최근 위험':'최근 안전':'미확인')+' · '+routeInfo(s,k).eta+'초')
  }).join('')+(s.gear.includes('tide')?'<p>조위표　'+(passageOpen(s)?'잔교 개방':'잔교 통제')+'　·　등대까지 '+routeInfo(s,'F').path.join(' → ')+' 약 '+routeInfo(s,'F').eta+'초</p>':'')+'</section>'
 }
 export function insidePrompt(s){
  const r=s.room,u=r.unit,c=r.field
  if(c){
+  const task=localPrompt(s);if(task)return task
   for(let i=0;i<2;i++)if(dist(r,fieldDoors[i])<2.2)return ['visit',interiors[c+(i+1)][0]+' 들어가기',c+(i+1)]
   if(r.z>9.45)return ['returnPort',sites[s.area][4]+' 귀환']
-  if(Math.hypot(r.x,r.z)<2.35)return ['signal',s.stamps.includes(c)?'신호 확인':'신호 복구']
+  if(Math.hypot(r.x,r.z)<2.35)return ['signal',s.unclaimed===c?'보상 받기':s.stamps.includes(c)?'신호 확인':'신호 복구']
   return ['guide',objective(s).name+' 방향']
  }
  if(r.trip>=0)return null
@@ -49,7 +51,7 @@ export function insidePrompt(s){
 }
 export function buildingHint(s){
  const r=s.room,u=r.unit
- if(r.field){let p=objective(s);return p.name+' '+Math.ceil(dist(p,r))+'m　·　신호 '+s.stamps.length+'/6'}
+ if(r.field){let p=objective(s);if(required(s,r.field).length&&!s.stamps.includes(r.field)&&!ready(s,r.field))return taskHint(s,r.field);return p.name+' '+Math.ceil(dist(p,r))+'m　·　신호 '+s.stamps.length+'/6'}
  if(!u)return ''
  if(u.length>1)return u==='D0'?'탁자 조사 · 뒤쪽 비상문':interiors[u][1]+'　·　탁자 조사 후 출구'
  return s.evidence.includes(u)?(u==='M'?'탁자 물품 · 뒷문으로 복귀':'왼쪽 계단 · 탁자 물품 · 뒤쪽 표지판'):interiors[u][1]+'　·　탁자 조사'
@@ -65,6 +67,14 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
   if(s.gathered.includes(key)){say(note||'이곳의 물품을 이미 챙겼습니다.');save();return}
   const ids=[...new Set(items)]
   menu('supply',pane('남은 공간 '+(limit(s)-Object.keys(s.bag).length)+'칸　 /　 필름 '+s.films+'장','한 가지 챙기기','<p>'+(note||'사용하지 않은 물품은 나중에 돌아와서 고를 수 있습니다.')+'</p>'+ids.map(id=>btn('take:'+key+':'+id,info(id),goods[id][2])).join('')+btn('close','나중에')))
+ }
+ function complete(c,r){
+  if(transmit(s,c)){
+   album('memory'+r.trip)
+   if(!acquire(s,trips[c][5]))s.unclaimed=c
+   success();save()
+  }else if(s.unclaimed===c&&acquire(s,trips[c][5])){s.unclaimed=null;save()}
+  return s.unclaimed===c?'배낭이 가득 찼습니다. 중앙 등불에 보상을 맡겼습니다.':goods[trips[c][5]][0]+' · 뒤쪽 표지에서 귀환'
  }
  function enter(u){
   const parent=s.room
@@ -95,13 +105,18 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
    case 'loot':loot('desk'+u,choices(u));break
    case 'terminal':
     if(!explore(s,id))return
-    clear();sound(285,.7,.12);say(town(id)+'　·　좌우 건물의 탁자에서 부품을 모으세요. 뒤쪽 표지에서 귀환합니다.',6);save();break
+    clear();sound(285,.7,.12);say(town(id)+' · '+taskHint(s,id)+' / 좌우 건물의 부품으로도 복구 가능',6);save();break
    case 'returnPort':case 'up':outside();break
    case 'guide':align();say(buildingHint(s)+'　·　뒤쪽 표지에서 귀환');break
+   case 'task':{
+    const message=solve(s,id)
+    if(!message)return
+    sound(c==='L'?256+id*83:490,.36,.16)
+    if(!ready(s,c)){say(message,4);save();return}
+    say(message+' · '+complete(c,r),6);break}
    case 'signal':
-    if(required(s,c).length){align();say('먼저 '+objective(s).name+'의 탁자를 확인하세요.');return}
-    if(transmit(s,c)){album('memory'+r.trip);acquire(s,trips[c][5]);success();save()}
-    say(trips[c][4]+'　·　'+goods[trips[c][5]][0]+'　/　뒤쪽에서 귀환',6);break
+    if(required(s,c).length&&!ready(s,c)){align();say(taskHint(s,c)+' 또는 양쪽 건물의 부품 확보');return}
+    say(trips[c][4]+'　·　'+complete(c,r),6);break
    case 'stairs':menu('stairs',pane('실내 이동',interiors[u][0],[0,1,2].map(i=>btn('floor:'+u+i,interiors[u+i][0],['별실','2층','옥상'][i])).join('')+btn('close','돌아가기')));break
    case 'floor':case 'visit':menu('play')
     if(id==='B2'&&!s.gear.includes('key')){say('여인숙 1층 탁자에서 열쇠를 찾으세요.');return}

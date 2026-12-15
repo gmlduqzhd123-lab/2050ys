@@ -1,14 +1,17 @@
 import {actionPlace,population,walker,actionMotion} from './exposure.js'
 import {behaviour} from './acting.js'
 import {procession} from './procession.js'
-import {escort,grade,motionLead} from './performance.js'
+import {transfer,landing} from './animation.js'
+import {photoObject} from './performance.js'
+import {escortGoal,cameraBlocked} from './crossing.js'
+import {grade,motionLead} from './performance.js'
 import {contactEffects} from './contact.js'
 import {positionCamera} from './studio.js'
 import {makeLens} from './lens.js'
 import {lightState,lightCycle} from './evening.js'
 import {advance} from './gait.js'
 import {homeOf,remaining} from './journey.js'
-import {T,V,skySea,loadTextures,group,pi} from './art.js'
+import {textures,T,V,skySea,loadTextures,group,pi} from './art.js'
 import {actor} from './actors.js'
 import {world} from './world.js'
 import {approach,sites,targets,center,dist,clamp,delta,angle,sight} from './rules.js'
@@ -26,6 +29,7 @@ export async function init(canvas,high,onLoad){
   let p=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x171e25,transparent:true,opacity:0,depthWrite:false}))
   scene.add(p);p.visible=false;return p
  })
+ const dialogue=group(scene),paper=photoObject(dialogue,true)
  const hero=actor('hero',high),friends={},foes=[]
  scene.add(hero.rig)
  for(let k of 'BDE'){let a=actor(k,high);friends[k]=a;scene.add(a.rig)}
@@ -41,7 +45,8 @@ export async function init(canvas,high,onLoad){
  spot.penumbra=.65
  let spill=new T.PointLight(0xffb76d,0,10.8,1.55)
  scene.add(spill)
- let detail=high?1:.81
+ let detail=high?1:.86
+ const minimum=high?.67:.64,maximum=detail
  function resize(){
  let w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix()
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,(high?1920:1280)/Math.max(w,h))*detail)
@@ -50,12 +55,14 @@ export async function init(canvas,high,onLoad){
  resize();window.addEventListener('resize',resize)
  let dangerZoom=0,inspection=0,tick=0,step=0,low=0,fov=52,run=0,follow=1.66,lastArea='',lastFrame=0,slow=0,fast=0
  let owner,anglePrev=0,twist=0,exertion=0,lastX,lastZ,accTravel=0,travel=0
- let titleTime=0,focus=0,poseTime=0
+ let spring=0,prevSpeed=0,boom=0,floorY=null,titleTime=0,focus=0,poseTime=0
  function draw(s,ui,dt,speed){
  let title=ui.mode==='home',ending=ui.mode==='end',talk=ui.mode==='talk'
  let studio=ui.mode==='studio'?ui.studio:null
+ textures.hairWet=+(s.weather==='rain'||s.weather==='storm')
  let night=lightState(s,title?titleTime:tick,title,studio&&studio.time!=='auto'?studio.time:ui.time)
  let freeze=!!studio||['pause','help','credits','settings','mapPause','ask'].includes(ui.mode)
+ const stressed=detail<=minimum+.05
  if(ui.reduced)lightCycle.sim.value=0
  else if(freeze)lightCycle.sim.value=poseTime
  effects.update(s,title,ui.reduced)
@@ -63,17 +70,17 @@ export async function init(canvas,high,onLoad){
  let t=title?titleTime:freeze?poseTime:tick
  if(!freeze){poseTime=t;tick+=dt;titleTime+=dt}
  if(!freeze&&!title&&dt>0){
- slow=dt>(high?.034:.05)?slow+dt:Math.max(0,slow-dt)
- fast=dt<.023?fast+dt:0
- if(slow>3&&detail>(high?.74:.68)){detail-=.12;slow=0;resize()}
- if(fast>10&&detail<(high?.98:.8)){detail+=.1;fast=0;resize()}
+ slow=dt>(high?.023:.041)?slow+dt:Math.max(0,slow-dt*.45)
+ fast=dt<(high?.019:.029)?fast+dt:0
+ if(slow>2.2&&detail>minimum){detail=Math.max(minimum,detail-.12);slow=0;resize()}
+ if(fast>8&&detail<maximum){detail=Math.min(maximum,detail+.09);fast=0;resize()}
  }
  let dam=(a,b,c=8)=>T.MathUtils.damp(a,b,c,dt)
  low=dam(low,s.crouch?1:0,13);run=dam(run,clamp((speed-2.3)/2,0,1));
  let hands=s.exposure||ui.photo||ui.mode==='act'||talk?1:s.recorder&&s.tick-s.recorder.at<17?.83:0
  let posX=s.room?517+s.room.x:s.x,posZ=s.room?-95+s.room.z:s.z,jump=(s.hop||0)/19,lift=Math.sin(pi*jump),arc=((s.vaultHeight||1.4)-.36)*lift
  posX+=(s.vaultX||0)*jump;posZ+=(s.vaultZ||0)*jump
- if(owner!==s){owner=s;anglePrev=s.facing;twist=0;exertion=0;lastX=posX;lastZ=posZ;travel=accTravel=0;step=0}
+ if(owner!==s){floorY=null;spring=boom=prevSpeed=0;owner=s;anglePrev=s.facing;twist=0;exertion=0;lastX=posX;lastZ=posZ;travel=accTravel=0;step=0}
  if(!freeze&&!title){
   let moved=Math.hypot(posX-lastX,posZ-lastZ)
   if(moved<2.39&&!jump)accTravel+=moved
@@ -84,28 +91,41 @@ export async function init(canvas,high,onLoad){
   anglePrev=motionLead(anglePrev,s.facing,dt)
   exertion=dam(exertion,Math.max(1-s.energy/100,run*.62),2.8)
  }
- hero.photo(!title&&talk?ui.print||null:!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
- hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=-anglePrev
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{grade:grade(s),camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ const exchangeTime=ui.talkTime||0
+ const lookDown=talk?T.MathUtils.smoothstep(exchangeTime,.1,.65)*(1-T.MathUtils.smoothstep(exchangeTime,2.16,2.95)):0
+ const pass=talk?T.MathUtils.smoothstep(exchangeTime,.35,1.6)*(1-T.MathUtils.smoothstep(exchangeTime,2.95,3.8)):0
+ dialogue.visible=talk&&exchangeTime<4.09
+ hero.photo(!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
+ hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,wet:night,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
- let h=(s.room?0:s.y)+1.58-.34*low+arc*(ui.reduced?.18:.62)
+ const fy=s.room?0:s.y
+ if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
+ floorY=dam(floorY,fy,17)
+ if(!freeze){
+  const impulse=clamp(prevSpeed-speed,-2,2)*.045
+  spring=dam(spring,0,12)+impulse;prevSpeed=speed
+  boom=dam(boom,clamp(twist*.075,-.09,.09),5)
+ }
+ let h=Math.max(fy-.13,floorY)+1.58-.34*low+arc*(ui.reduced?.18:.62)
  const yaw=s.yaw,pitch=s.pitch
  let a=Math.sin(yaw),c=Math.cos(yaw)
  inspection=dam(inspection,s.exposure?.68:ui.photo?1:ui.mode==='act'?.68:0,7)
  dangerZoom=dam(dangerZoom,ui.alert&&!ui.reduced&&!s.room?1:0,3.4)
  let dest=1.88+run*.38-low*.23-inspection*.42+dangerZoom*.26,side=Math.min(.57,cam.aspect*.3*dest)
+ if(!ui.reduced){side+=boom;dest-=spring}
  let first=new V(posX,h,posZ),right=new V(c,0,a),forward=new V(a*Math.cos(pitch),Math.sin(pitch),-c*Math.cos(pitch))
  let pivot=first.clone().addScaledVector(right,side),pos=pivot.clone().addScaledVector(forward,-dest)
  for(let k=0;k<10;k++){
- let groundOffset=pos.y-s.y
- if(s.room?(s.room.trip>=0||Math.abs(pos.x-517)<4.59&&Math.abs(pos.z+95)<4.56):sight(s,pos,h-s.y,0,.16)&&groundOffset>.24)break
+ let groundOffset=pos.y-fy
+ if(s.room?(s.room.trip>=0||Math.abs(pos.x-517)<4.59&&Math.abs(pos.z+95)<4.56):sight(s,pos,h-s.y,0,.23)&&groundOffset>.24)break
  dest*=.78;side*=.83
  pos=first.clone().addScaledVector(right,side).addScaledVector(forward,-dest)
  }
  follow=Math.min(dest,dam(follow,dest,10));if(follow<.57)hero.rig.visible=false
  cam.position.copy(first).addScaledVector(right,side).addScaledVector(forward,-follow)
- if(!ui.reduced)cam.position.y+=Math.sin(step*2)*.012*Math.min(1,speed*.5)
- cam.rotation.set(pitch,-yaw,0,'YXZ')
+ if(!ui.reduced)cam.position.y+=Math.sin(step*2)*.012*Math.min(1,speed*.5)-spring*.14
+ cam.rotation.set(pitch,-yaw,ui.reduced||talk?0:-boom*.088,'YXZ')
  fov=dam(fov,52+run*4-inspection*6+dangerZoom*3,12)
  if(title){
  const extra=ui.reduced?0:Math.sin(t*.087)*.039
@@ -128,32 +148,28 @@ export async function init(canvas,high,onLoad){
  if(dist(a.rig.position,s)>43)a.rig.visible=false
  a.rig.rotation.y=-angle(s.x-a.rig.position.x,s.z-a.rig.position.z);a.pose(t,k.charCodeAt(0),0,0,.1)
  }else{
- let goal=escort(s,index,a)
- let distNow=dist(goal,a.rig.position),back=dist(s,a.rig.position)<4&&speed<.1
+ const person=s.party?.[k]||escortGoal(s,index)
+ const back=dist(s,person)<4&&speed<.1
  if(talk&&k===anchor){
  let x=targets[k].x,z=targets[k].z+.77
- hero.rig.position.set(x-.63,s.y,z);a.rig.position.set(x+.63,s.y,z)
+ const card=transfer(exchangeTime)
+ dialogue.position.set(x+card.x,s.y+card.y,z+card.z)
+ paper(ui.print?.naturalWidth?ui.print:null,false)
+ hero.rig.position.set(x-.59,s.y,z);a.rig.position.set(x+.59,s.y,z)
  a.rig.rotation.y=1.79
  hero.rig.rotation.y=-1.83
- cam.position.set(x+.07+Math.sin(t*.53)*.064,s.y+1.58,z+1.84)
- cam.lookAt(x,s.y+1.36,z)
+ cam.position.set(x+.08+(ui.reduced?0:.065*Math.sin(exchangeTime*.69)),s.y+1.54,z+Math.max(1.62,1.44/cam.aspect))
+ cam.lookAt(x,s.y+1.39-.081*lookDown,z)
  fov=42
  }else if(!freeze){
- let jump=distNow>8
- if(distNow<=.09&&back){
-  let yaw=-angle(s.x-a.rig.position.x,s.z-a.rig.position.z)
-  a.rig.rotation.y=motionLead(a.rig.rotation.y,yaw,dt*.36)
+ const snap=dist(a.rig.position,person)>6
+ a.rig.position.set(person.x,person.y+.014,person.z)
+ a.rig.rotation.y=snap?-(person.face??s.facing):motionLead(a.rig.rotation.y,-(person.face??s.facing),dt)
+ a.phase=advance(person.travel||0,clamp(((person.pace||0)-2.3)/2,0,1),low)
  }
- if(distNow>.09){
- let ratio=jump?1:Math.min(1,dt*(speed+1.9)/distNow)
- let target=-angle(goal.x-a.rig.position.x,goal.z-a.rig.position.z)
- a.rig.rotation.y+=delta(target,a.rig.rotation.y)*(jump?1:1-Math.exp(-dt*12))
- a.phase=(a.phase||0)+advance(jump?0:distNow*ratio,run,low)
- a.rig.position.lerp(new V(goal.x,goal.y+.02,goal.z),ratio)
- }}
- if(!talk&&dist(a.rig.position,cam.position)<.77)a.rig.visible=false
+ if(!talk&&!studio&&cameraBlocked(cam.position,forward,a.rig.position))a.rig.visible=false
  if(talk&&k!==anchor)a.rig.visible=false
- a.pose(t,(a.phase||0)+index,distNow>.18&&!talk?Math.max(speed,1):0,low,talk?Math.sin(t*2.4)*.15:back?.12*Math.sin(t+index):.29*Math.sin(t*.87+index),talk?.46+.22*Math.sin(t*4):0,0,{grade:grade(s),exchange:talk?.73:0})
+ a.pose(t,(a.phase||0)+index,talk?0:person.pace||0,low,talk?Math.sin(t*2.4)*.15:back?.12*Math.sin(t+index):.29*Math.sin(t*.87+index),talk?.46+.22*Math.sin(t*4):0,0,{grade:grade(s),talk:talk?exchangeTime:null,down:lookDown,pass,exchange:talk?.73:0,waiting:s.waiting})
  }}
  crowd([],t)
  for(const mark of prints)mark.visible=false
@@ -168,8 +184,7 @@ export async function init(canvas,high,onLoad){
  }else if(!talk&&(!s.room||s.room.field)&&!(ending&&s.finish==='escape')){
  let viewer=walker(s)
  let visible=population(s).concat((s.faint||[]).filter(e=>e.place===actionPlace(s))).filter(e=>dist(e,viewer)<(high?68:46)).sort((a,b)=>dist(a,viewer)-dist(b,viewer)).filter((e,i)=>i<(high?30:12)||dist(viewer,e)<13)
- let nearby=visible.filter((e,i)=>i<(high?5:3)||dist(e,viewer)<(high?12:8)||e.fell!==undefined)
- crowd(visible.filter(e=>!nearby.includes(e)),t)
+ let nearby=visible.filter((e,i)=>i<(stressed?2:high?5:3)||dist(e,viewer)<(stressed?6:high?12:8)||e.fell!==undefined||e.uid===s.exposure?.uid)
  for(let e of nearby){
  let kind=Number.isInteger(e.kind)&&e.kind>=0&&e.kind<8?e.kind:0,scale=[1,.958,1.066,.982,1.03,.937,1.086,1.031][kind]
  let o=foes.find(a=>a.owner===e&&a.style===kind)||foes.find(a=>!a.rig.visible&&a.style===kind&&!nearby.includes(a.owner))||spawn(kind)
@@ -177,22 +192,26 @@ export async function init(canvas,high,onLoad){
  o.lod(dist(viewer,e),high);o.rig.scale.set([1,.87,1.14,.98,.94,.96,1.24,.89][kind],scale,scale)
  let waking=e.riseAt!==undefined?1-T.MathUtils.smoothstep(s.tick-e.riseAt,0,23):!e.awake?1:0
  let drop=e.fell===undefined?0:T.MathUtils.smoothstep(s.tick-e.fell,0,[24,18,22,31,27,20,34,19][kind])
+ const land=drop?landing(e,s.room):{turn:0,incline:0}
  if(drop>.24)o.shade.visible=false
  if(drop>.24){
   const mark=prints.find(p=>!p.visible)
   if(mark){
    mark.visible=true
-   mark.rotation.set(-pi*.5,-e.face,0,'YXZ')
+   mark.rotation.set(-pi*.5+land.incline,-e.face-land.turn,0,'YXZ')
    mark.scale.set(.358,1.09,.29)
    mark.material.opacity=.32*drop*(1-T.MathUtils.smoothstep(s.tick-e.fell,80,116))
-   mark.position.set(e.x+.81*Math.sin(e.face)+(s.room?517:0),e.y+.043,e.z-.81*Math.cos(e.face)-(s.room?95:0))
+   mark.position.set(e.x+.81*Math.sin(e.face+land.turn)+(s.room?517:0),e.y+.043+.81*Math.sin(land.incline),e.z-.81*Math.cos(e.face+land.turn)-(s.room?95:0))
   }
  }
  let sink=e.fell===undefined?0:T.MathUtils.smoothstep(s.tick-e.fell,88,116)*.85
- o.rig.position.set(e.x+(s.room?517:0),e.y+.013-(kind===3?waking*.81:0)+.21*drop-sink,e.z-(s.room?95:0))
- o.rig.rotation.set(-1.52*drop,-e.face+drop*.12*(kind%3-1),drop*(kind%2?-.16:.09),'YXZ')
+ const push=e.pushed?1-T.MathUtils.smoothstep(s.tick-e.pushedAt,0,9):0
+
+ const roll=T.MathUtils.smoothstep(drop,.1,1)
+ o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll-sink,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
+ o.rig.rotation.set((-1.55+land.incline)*roll,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
  let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?Math.min(1,.39+e.reach*3):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
- o.pose(t+(e.id||'AD').charCodeAt(1)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{action:behaviour(e,s.tick),drop,seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
+ o.pose(t+(e.id||'AD').charCodeAt(1)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{action:behaviour(e,s.tick),drop,braced:e.braced?Math.sin(push*pi):0,reach:clamp(e.reach/(s.room?16:.8),0,1)||0,seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  }
  }
  cam.fov=fov+(cam.aspect<1?12:0)
@@ -207,9 +226,9 @@ export async function init(canvas,high,onLoad){
  lantern.position.set(search.x,search.y+1.86,search.z-.89)
  lantern.intensity=7+.58*Math.sin(t*4.1)
  }
- let brightness=(s.room?.96:title?1.21:s.weather==='storm'?1.05:1.29)+night*.32
- soft.intensity=3.53-night*1.43
- rim.intensity=4.6+night*1.17
+ let brightness=(s.room?.96:title?1.21:s.weather==='storm'?1.05:1.29)+night*.46
+ soft.intensity=3.53-night*.49
+ rim.intensity=4.6+night*2.73
  lantern.intensity*=lightCycle.power.value
  spot.intensity=s.room?21:32+night*15
  flashLamp.intensity=0
@@ -222,8 +241,12 @@ export async function init(canvas,high,onLoad){
  let lightX=28+20*clamp(Math.round((posX-28)/20),0,2)
  spill.position.set(lightX,4.68,-5.29)
  spill.intensity=walk?31*night*lightCycle.power.value:0
+ if(!s.room&&s.area==='D'&&s.exitPath!=='dark'){
+  spill.position.set(113.66,2.5,-3.93)
+  spill.intensity=(9+23*night)*lightCycle.power.value
+ }
  renderer.toneMappingExposure=dam(renderer.toneMappingExposure,brightness,2)
- sky(cam,t,s,title,s.room?.trip<0,ui.reduced);chunks(s,cam,high,t,title,talk)
+ sky(cam,t,s,title,s.room?.trip<0,ui.reduced,stressed);chunks(s,cam,high,t,title,talk)
  document.body.classList.toggle('raining',!s.room&&(s.weather==='rain'||s.weather==='storm'))
  present(night,focusRange,ui.lens!==false)
  }

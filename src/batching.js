@@ -76,9 +76,15 @@ export function makeSurfaces(t,high){
  m.onBeforeCompile(shader)
  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
  #include <roughnessmap_fragment>
- if(tile==6.||tile==7.)roughnessFactor-=rain*.19;
+ if(tile==6.||tile==7.){
+ vec2 bead=fract(vMapUv*vec2(75.,58.))-.5;
+ vec2 block=floor(vMapUv*vec2(75.,58.));
+ float droplet=(1.-smoothstep(.045,.136,length(bead*vec2(1.26,.77))))*step(.86,fract(sin(dot(block,vec2(12.89,45.33)))*4512.42));
+ roughnessFactor=max(.12,roughnessFactor-rain*(.14+droplet*.424));
+ diffuseColor.rgb+=vec3(.21,.245,.26)*droplet*rain;
+ }
  if(tile>=14.){
-  roughnessFactor=.67-.18*rain;
+  roughnessFactor=.59-.156*rain;
   vec2 pore=floor(vMapUv*512.);
   float grain=fract(sin(dot(pore,vec2(34.117,76.71)))*43576.1);
   vec2 err=vMapUv*67.;
@@ -112,6 +118,10 @@ export function makeSurfaces(t,high){
  diffuseColor.rgb*=dye;`.replace('smoothstep(.035,.008,','1.-smoothstep(.008,.035,'))
  .replace('n.xy*=tile==6.?.34:.58;',`
  n.xy*=tile==6.?.51:.64;
+ if(tile>=14.){
+  vec2 pore=vMapUv*590.;
+  n.xy+=vec2(sin(pore.x*3.2+sin(pore.y)),cos(pore.y*2.21+pore.x))*.026;
+ }
  if(tile==6.){
  float u=vMapUv.x*6.283185,v=vMapUv.y;
  float f=38.*v+1.9*sin(3.*u+v*6.)+sin(7.*u-11.*v);
@@ -186,7 +196,8 @@ export function bindActor(root,jaw){
  indices[4*i+1]=bones.indexOf(joint.target);weights[4*i+1]=w;weights[4*i]=255-w
  }
  if((m.map===textures.face||m.map===textures.male)&&p.getZ(i)<-.04){
- let f=1-T.MathUtils.smoothstep(p.getY(i),1.474,1.497)
+ const chin=m.map===textures.face?.071:.054
+ let f=1-T.MathUtils.smoothstep(p.getY(i),1.422+chin-.009,1.422+chin+.003)
  let w=Math.round(f*255);indices[4*i+1]=0;weights[4*i+1]=w;weights[4*i]=255-w
  }
  }

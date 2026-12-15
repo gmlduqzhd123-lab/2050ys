@@ -1,0 +1,196 @@
+import {MathUtils as M,Vector3,Quaternion} from 'three'
+import {surface,sight,clamp} from './rules.js'
+import {solveLeg,supportArm} from './gait.js'
+
+const step=M.smoothstep,mix=M.lerp
+const up=new Vector3(0,1,0)
+export function transfer(time){
+ const offer=step(time,.27,1.75),take=step(time,2.05,3.62)
+ return {x:-.31*(1-offer)+.32*take,y:1.138+.064*offer-.15*take,z:.17,
+  hero:step(time,.12,.6)*(1-step(time,2.05,2.69)),
+  friend:step(time,1.03,1.89)*(1-step(time,3.64,4.31))}
+}
+// Solve the wrist from the two edges of one print in the common dialogue frame.
+export function passPrint(puppet,root,time){
+ const {hero,parts,body,head,waist}=puppet
+ const card=transfer(time),w=hero?card.hero:card.friend,sign=hero?1:-1
+ if(w===0)return
+ const {arm,elbow,wrist,d}=parts.find(p=>p.d===sign)
+ const end=new Vector3(card.x-sign*.059,card.y,card.z)
+ end.x+=sign*.59
+ end.applyAxisAngle(up,-root.rotation.y).divide(root.scale)
+ end.sub(waist.position).applyQuaternion(waist.quaternion.clone().invert())
+ end.sub(body.position).applyQuaternion(body.quaternion.clone().invert()).sub(arm.position)
+ const r=Math.hypot(end.z,end.x),yaw=Math.atan2(-end.x,-end.z)
+ // Aim the palm along the card, then solve back from its finger contact.
+ const handPitch=1.41
+ const forward=r-.111*Math.sin(handPitch),drop=-end.y-.111*Math.cos(handPitch)
+ const joint=supportArm(forward,drop)
+ const goal=new Quaternion().setFromAxisAngle(up,yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1,0,0),joint.shoulder))
+ arm.quaternion.slerp(goal,w)
+ // Compensate for the narrower sleeve mesh without distorting the forearm length.
+ const width=arm.scale.z,elbowBend=Math.atan2(Math.sin(joint.elbow)/width,Math.cos(joint.elbow))
+ elbow.rotation.set(mix(elbow.rotation.x,elbowBend,w),0,elbow.rotation.z*(1-w))
+ elbow.scale.y=mix(1,Math.hypot(Math.sin(joint.elbow)/width,Math.cos(joint.elbow)),w)
+ wrist.rotation.set(mix(wrist.rotation.x,handPitch-joint.shoulder-elbowBend,w),-d*.08*w,d*.06*w)
+ wrist.userData.bend.target.rotation.z=-d*.29*w
+ head.rotation.y=mix(head.rotation.y,hero?.17:-.17,w*.3)
+}
+export function expression(p,state,t,dt,run){
+ const {hero,dead,faceData,head,jaw,blend,style}=p
+ const {features,lids,brows}=faceData
+ const talking=state.talk!=null
+ const down=state.down||0
+ const stress=clamp((state.injury||0)*.65+(state.winded||0)*.42+run*.31,0,1)
+ const tension=dead?state.action==='reach'?.93:.5:stress
+ const speaking=talking&&!hero?step(state.talk,.05,.44)*(1-step(state.talk,2.75,3.82)):0
+ const opening=speaking*(.42+.32*Math.sin(16*t)+.24*Math.sin(26*t))
+ const follow=M.damp(blend.notice||0,down,13,dt)
+ blend.notice=follow
+ if(talking){
+  head.rotation.x=mix(head.rotation.x,-.4*follow+.045+.023*Math.sin(5*t),.88)
+  jaw.position.y=-.001-.009*opening
+  jaw.rotation.x=-.061*opening
+ }
+ if(state.camera)head.rotation.x-=.17
+ if(!dead)head.rotation.z+=.018*Math.sin(1.13*t)+.053*stress*Math.cos(3*t)
+ for(let i=0;i<2;i++){
+  let sign=i?1:-1,eye=features[i],brow=brows[i],lid=lids[i]
+  const shift=talking?-.0027*down+.001*speaking:0
+  eye.position.y+=shift
+  eye.position.x+=sign*.00067*down+.0015*Math.tanh(6*Math.sin(t*2.3))*speaking
+  lid.rotation.x+=shift*24-.058*tension
+  brow.position.y=-.0027*tension+.0019*speaking+.0013*opening+.0006*Math.sin(t*1.45+sign)
+  brow.rotation.z=sign*(.095*tension-.046*speaking)
+  brow.position.x=brow.rotation.z*.142
+ }
+ if(dead){
+  const d=style%2?1:-1,warning=state.reach||0
+  jaw.position.y-=warning*.007
+  head.rotation.x-=.145*warning
+  head.rotation.y+=.066*d*warning
+ }
+}
+// Both wrists track the same camera. A shared elevation keeps the viewfinder
+// at eye level regardless of the phase of the gait.
+export function frameCamera(p,state){
+ const lift=step(state.aimAge||0,0,.29)
+ const y=.342+.23*lift,z=-.34+.085*lift
+ const pitch=state.pitch||0
+ for(const {d,arm,elbow,wrist} of p.parts){
+  const dz=z+.045,dx=.068*d-arm.position.x,dy=y-.019-arm.position.y
+  const forward=Math.hypot(dx,dz)
+  const joint=supportArm(forward-.024,-dy+.092)
+  const yaw=Math.atan2(-dx,-dz)
+  arm.quaternion.setFromAxisAngle(up,yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1,0,0),joint.shoulder))
+  const a=Math.sin(joint.elbow)/arm.scale.z,b=Math.cos(joint.elbow)
+  elbow.rotation.set(Math.atan2(a,b),0,0);elbow.scale.y=Math.hypot(a,b)
+  wrist.rotation.set(2.85-joint.shoulder-elbow.rotation.x,0,.06*d)
+  wrist.userData.bend.target.rotation.z=-d*.69
+ }
+ p.head.rotation.x+=.31*pitch
+ return {y,z,tilt:pitch*.6-p.body.rotation.x}
+}
+// Retain a world-space heel through a stop or pivot. Release the old foot
+// when the next step takes weight, after a vault, or on changing floors.
+export function footwork(p,root,state,m,run,low,phase,dt){
+ const {parts,waist,blend,bag}=p
+ const y=root.position.y
+ const turn=state.twist||0
+ const effort=Math.abs(turn)
+ const lag=M.damp(blend.lag||0,turn,6,dt)
+ blend.lag=lag
+ if(bag){
+  bag.rotation.z+=(lag-turn)*.15
+  bag.rotation.y+=.092*lag
+  bag.position.x=.017*lag
+ }
+ if(!state.world||state.slide||state.shove||low>.2){
+  for(let leg of parts)leg.lock=null
+  return
+ }
+ for(const leg of parts){
+  const {hip,knee,d,ankle}=leg
+  const plant=m<.23&&(effort<.15||turn*d>0)
+  const local=new Vector3(hip.position.x,0,0).applyQuaternion(waist.quaternion).add(waist.position)
+  const home=new Vector3(d*.103,0,0).applyQuaternion(root.quaternion).add(root.position)
+  if(plant){
+   if(!leg.lock||leg.lock.distanceTo(home)>.192)leg.lock=home.clone()
+   const contact=leg.lock.clone().sub(root.position).applyQuaternion(root.quaternion.clone().invert()).sub(local)
+   const f=-contact.z,side=contact.x
+   const goal=solveLeg(f,Math.min(.827,local.y-.095))
+   hip.rotation.x=goal.hip;hip.rotation.z=Math.atan2(side,local.y-.095)-waist.rotation.z
+   knee.rotation.x=goal.knee;ankle.rotation.x=-goal.hip-goal.knee
+   ankle.rotation.z=-hip.rotation.z-waist.rotation.z
+  }else{
+   leg.lock=null
+   if(effort>.25&&m<.5){
+    const lift=.31*effort*(1-m)
+    knee.rotation.x-=lift*2;hip.rotation.x+=lift
+    ankle.rotation.x+=lift*.86
+   }
+  }
+  const f=.435*Math.sin(hip.rotation.x)+.394*Math.sin(hip.rotation.x+knee.rotation.x)
+  const probe=new Vector3(d*.103,0,-f).applyQuaternion(root.quaternion).add(root.position)
+  const terrain=surface(probe.x,probe.z)
+  const dh=terrain?terrain.y-y+.014:0
+  if(Math.abs(dh)>.056&&Math.abs(dh)<.47){
+   const target=solveLeg(f,local.y-.095-dh)
+   const lift=Math.max(0,Math.sin(phase)*d)*.135*m
+   hip.rotation.x=target.hip+lift;knee.rotation.x=target.knee-2*lift
+   ankle.rotation.x=-hip.rotation.x-knee.rotation.x
+  }
+ }
+}
+export function landing(e,room){
+ const test=a=>{
+  let tip={x:e.x+Math.sin(a)*1.64,z:e.z-Math.cos(a)*1.64,y:e.y}
+  if(room)return Math.abs(tip.x)<10.6&&tip.z>-2.25&&tip.z<11.7&&!(Math.abs(tip.x)>6.6&&tip.z>1&&tip.z<3.7)?0:null
+  const ground=surface(tip.x,tip.z)
+  if(!ground||Math.abs(ground.y-e.y)>.52||!sight(e,tip,.4,.3,.21))return null
+  return Math.atan2(ground.y-e.y,1.64)
+ }
+ for(const turn of [0,.58,-.58,1.44,-1.44,Math.PI]){
+  const incline=test(e.face+turn)
+  if(incline!=null)return {turn,incline}
+ }
+ return {turn:0,incline:0}
+}
+export function infectedWeight(p,state,low,t){
+ const {parts,waist,body,head,style}=p
+ const trip=state.drop||0,grab=state.reach||0
+ const side=style%2?-1:1
+ const knee=Math.sin(trip*Math.PI),heavy=style===6
+ if(state.braced){
+  body.rotation.x+=.39*state.braced;head.rotation.z-=side*.34*state.braced
+ }
+ if(low>0&&(style===3||style===4)){
+  const crawl=style===3
+  body.rotation.x=mix(body.rotation.x,crawl?-1.21:-.51,low)
+  waist.position.y=mix(waist.position.y,crawl?.405:.565,low)
+  head.rotation.x+=low*(crawl?.27:-.14)
+ }
+ waist.position.y-=.102*knee+.052*grab
+ body.rotation.x-=.32*knee+.13*grab
+ head.rotation.x+=.24*knee
+ body.rotation.z+=side*(heavy?.14:.31)*knee
+ for(const {d,arm,elbow,knee:shin,hip,wrist} of parts){
+  const leading=d===side
+  if(low>0){
+   const crawl=style===3
+   arm.rotation.x=mix(arm.rotation.x,crawl?1.34+(leading?.18:-.15):.51,low)
+   elbow.rotation.x=mix(elbow.rotation.x,crawl?.32:.95,low)
+   shin.rotation.x=mix(shin.rotation.x,-2.12,low)
+   hip.rotation.x=mix(hip.rotation.x,(leading?1.61:.41)+(crawl?-.29:0),low)
+  }
+  arm.rotation.x+=grab*(leading?.27:-.19)
+  wrist.rotation.z+=d*(.14*grab+.17*knee)
+  if(trip>0){
+   const catchFall=step(trip,.1,.46)*(1-step(trip,.58,.97))
+   arm.rotation.x=mix(arm.rotation.x,leading?1.97:1.45,catchFall)
+   elbow.rotation.x=mix(elbow.rotation.x,.29+.95*step(trip,.47,.75),catchFall)
+   shin.rotation.x-=knee*(leading?.57:.29)
+   wrist.rotation.x-=.78*catchFall
+  }
+ }
+}

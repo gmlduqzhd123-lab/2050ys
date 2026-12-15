@@ -1,3 +1,4 @@
+import {goalPost,ready} from './errands.js'
 import {center,angle,dist,clamp,delta} from './rules.js'
 import {venues,furnishings} from './story.js'
 import {places} from './journey.js'
@@ -51,11 +52,11 @@ export const required=(s,c)=>[1,2].filter(i=>!s.visits.includes(c+i))
 export function objective(s){
  const c=s.room.field,need=required(s,c)
  if(s.stamps.includes(c))return {x:0,z:11,name:'귀환 표지'}
- if(!need.length)return {x:0,z:0,name:'중앙 신호등'}
- return {...fieldDoors[need[0]-1],name:interiors[c+need[0]][0]}
+ if(!need.length||ready(s,c))return {x:0,z:0,name:'중앙 신호등'}
+ return goalPost(s,c)
 }
 export function transmit(s,c){
- if(!trips[c]||s.room?.field!==c||required(s,c).length||s.stamps.includes(c))return false
+ if(!trips[c]||s.room?.field!==c||(required(s,c).length&&!ready(s,c))||s.stamps.includes(c))return false
  s.stamps.push(c);earn(s,50)
  if(c==='P')s.early=true
  if(c==='L')s.beacon=true

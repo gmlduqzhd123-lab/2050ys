@@ -10,7 +10,7 @@ function geometry(name){
  g.setIndex(i);g.computeVertexNormals();return g
 }
 export function hairstyle(root,name,infected,textures){
- let g=geometry(name),m=new T.MeshStandardMaterial({color:{short:0x54463f,bob:0x724f43,bun:0xc3aca4,braid:0xbbbfbf}[name],map:textures[name],roughness:infected?.8:.715,side:T.DoubleSide,alphaTest:.32})
+ let g=geometry(name),m=new T.MeshStandardMaterial({color:{short:0x54463f,bob:0x724f43,bun:0xc3aca4,braid:0xbbbfbf}[name],map:textures[name],roughness:infected?.85:.79,side:T.DoubleSide,alphaTest:.32})
  let hair=mesh(root,g,m),p=g.attributes.position
  hair.userData.keep=true;hair.castShadow=hair.receiveShadow=true
  let src=p.array.slice(),s=name==='bun'?1.09:name==='bob'?1.045:1
@@ -21,6 +21,7 @@ export function hairstyle(root,name,infected,textures){
   if(w>0&&z>.026)points.push([j,w*(name==='bob'?.16:name==='bun'?.06:1)])
  }
  return (t,step,strength,turn)=>{
+ m.roughness=(infected?.85:.79)-.12*(textures.hairWet||0)
  if(!points.length)return
  for(let [j,w] of points){
  let ang=step-1.6*w,x=src[j*3],y=src[j*3+1],z=src[j*3+2]
@@ -84,9 +85,18 @@ export function complexion(geo,eye,infected,style){
  for(let n=0;n<3;n++)tint[n]*=Math.max(.04,1-stain*(n===0?.97:1.24))
  p.setXYZ(j,x*(1+(width-1)*jaw-.13*cheek*front),y-.005*jaw,z+front*(.008*cheek+.004*eyeMask-.002*jaw))
  }else{
- const nose=spot(.009,.084,.016,.017),crease=spot(.012,.069,.008,.008)
+ const male=ey<.127,mouth=male?.054:.071
+ const nose=spot(.009,mouth+.018,.016,.017),crease=spot(.012,mouth+.01,.008,.008)
+ const vermilion=spot(.006,mouth,.014,.006)
+ const fold=spot(.022,mouth+.005,.006,.011)
+ const brow=spot(.031,ey+.011,.026,.011),socket=spot(.029,ey-.009,.024,.013)
+ const clay=spot(.006,mouth-.009,.017,.004)
+ const temple=spot(.065,ey+.015,.023,.046)
+ const freckles=front*cheek*Math.pow(.5+.5*Math.sin(656*x+Math.sin(y*271)*6)*Math.cos(735*y),8)
+ const stain=.19*fold+.22*socket+.22*brow+.26*temple+.26*clay+.38*freckles
+ tint=tint.map((q,i)=>q*(1-stain*front)*(1-vermilion*front*[.025,.46,.29][i]))
  const wind=front*(.85*cheek+.62*nose+lip)
- const shade=(1-.39*eyeMask-.21*crease-.15*cheek-.18*lip)*(.74+.07*Math.cos(123*y+1.6*Math.sin(96*x)))
+ const shade=(1-.39*eyeMask-.21*crease-.15*cheek-.18*lip)*(.69+.024*Math.cos(123*y+1.6*Math.sin(96*x)))
  tint=tint.map((q,i)=>q*shade*(1-wind*[.025,.195,.15][i]))
  }
  c.push(...tint)

@@ -1,3 +1,4 @@
+import {boardSeconds} from './crossing.js'
 import {equipment,goods,skills,activeBuff,maxLife} from './satchel.js'
 import {dodgeActive} from './exposure.js'
 import {onboard} from './story.js'
@@ -27,7 +28,7 @@ export const distanceText=d=>Math.round(d)+' m'
 export const safeField=(k)=>({...center(k),x:sites[k][0]+(k==='F'?9:11),z:sites[k][1]+7})
 export const findBox=k=>({...center(k),x:sites[k][0]-7,z:sites[k][1]+8})
 export const doorAt=entryPoint
-export const journalSpot=i=>{let k='ADBECFDCB'[i];return {...center(k),k,x:sites[k][0]+(i>5?-10:5),z:sites[k][1]+(i>5?1:10)}}
+export const journalSpot=i=>{let k='ADBECFDCB'[i];return {...center(k),k,x:sites[k][0]+(i>5?-10:5),z:sites[k][1]+(i>5?1:k==='F'?7:10)}}
 export function setup(mode='normal',seed=0,chapter='A',weather='auto'){
  const s=equipment(fresh()),hard=['last','hard'].includes(mode)
  const duration=modes[mode][1],start=duration?18000-duration*30:0
@@ -57,6 +58,7 @@ export function setup(mode='normal',seed=0,chapter='A',weather='auto'){
 export function restore(old){
  const base=setup(old.mode||'normal',old.seed||0,old.chapter||'A')
  Object.assign(base,old,{hop:0,contact:0,hide:false})
+ if(!base.room&&base.area==='F'&&!surface(base.x,base.z))Object.assign(base,targets.F)
  if(base.room?.trip<0)base.room.unit||=base.area
  if(base.area?.length===1&&sites[base.area]&&blocked(base.x,base.z)){
   const door=entryPoint(base.area)
@@ -69,7 +71,7 @@ export function restore(old){
 export function routeInfo(s,dest){
  let path=routeTo(s,dest),d=0,p=s
  for(let id of path){let q=id===dest?targets[id]:center(id);d+=dist(p,q);p=q}
- return {path,d,eta:Math.ceil(d/2.25),safe:remaining(s)>=d/2.25+(dest==='F'?(s.gear?.includes('ticket')?6:8):0)}
+ return {path,d,eta:Math.ceil(d/2.25),safe:remaining(s)>=d/2.25+(dest==='F'?boardSeconds(s):0)}
 }
 // Optimistic travel floor prevents replacing a viable checkpoint with a doomed one.
 export function viable(s){
@@ -77,7 +79,7 @@ export function viable(s){
  if(unlimited(s))return true
  const want=Math.max(0,(s.mode==='saga'?3:2)-s.team.length)
  function cost(p,ks,n){
- if(!n)return Math.max(0,dist(p,targets.F)-2.25)/4.3+8
+ if(!n)return Math.max(0,dist(p,targets.F)-2.25)/4.3+boardSeconds(s)
  return Math.min(...ks.map(k=>Math.max(0,dist(p,targets[k])-2.25)/4.3+8+cost(targets[k],ks.filter(x=>x!==k),n-1)))
  }
  return remaining(s)>=(s.mode==='saga'?(6-s.stamps.length)*13:0)+cost(s,[...'BDE'].filter(k=>!s.team.includes(k)),want)+3
@@ -89,10 +91,12 @@ export function rotate(s,list){
 }
 export function hydrate(v){
  if(!v||v.version!==3||!Number.isInteger(v.tick)||v.tick<(v.mode==='saga'?-54000:0)||(!unlimited(v)&&v.tick>=18000)||v.finish||v.contact)return null
- if(!Array.isArray(v.enemies)||!Array.isArray(v.team)||!Array.isArray(v.history)||!Array.isArray(v.echoes)||!Array.isArray(v.seen)||!Array.isArray(v.trail)||!Array.isArray(v.spoken)||!Array.isArray(v.doors)||v.team.some(x=>!names[x])||v.enemies.some(e=>!roads.some(r=>r.id===e?.id))||!surface(v.x,v.z)||v.mode&&!modes[v.mode])return null
+ if(!Array.isArray(v.enemies)||!Array.isArray(v.team)||!Array.isArray(v.history)||!Array.isArray(v.echoes)||!Array.isArray(v.seen)||!Array.isArray(v.trail)||!Array.isArray(v.spoken)||!Array.isArray(v.doors)||v.team.some(x=>!names[x])||v.enemies.some(e=>!roads.some(r=>r.id===e?.id))||!surface(v.x,v.z)&&!(v.area==='F'&&dist(v,center('F'))<=15.41)||v.mode&&!modes[v.mode])return null
  // v3 did not carry an inventory or annex ids. Reject invalid new fields before opening the bag.
  for(const k of ['gear','folio','discovered'])if(v[k]!==undefined&&(!Array.isArray(v[k])||v[k].some(id=>!Object.hasOwn(goods,id))))return null
  for(const [k,dict] of [['bag',goods],['skills',skills]])if(v[k]!==undefined&&(!v[k]||typeof v[k]!=='object'||Object.entries(v[k]).some(([key,n])=>!Object.hasOwn(dict,key)||!Number.isSafeInteger(n)||n<1)))return null
+ if(v.errands&&Object.entries(v.errands).some(([k,n])=>!/^([GHJPLK])$/.test(k)||!Number.isInteger(n)||n<0||n>3))return null
+ if(v.party&&Object.entries(v.party).some(([k,p])=>!names[k]||![p?.x,p?.y,p?.z,p?.travel,p?.face,p?.pace].every(Number.isFinite)))return null
  if(v.quick&&!Object.hasOwn(goods,v.quick))return null
  if(v.room?.field&&!/^[GHJPLK]$/.test(v.room.field))return null
  if(v.room?.unit&&!/^([A-F][012]?|M|[GHJPLK][12])$/.test(v.room.unit))return null

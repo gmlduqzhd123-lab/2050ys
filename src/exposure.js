@@ -24,7 +24,7 @@ export function clearFrame(s,e){
   if(!sight(p,e,s.crouch?.98:1.5,e.awake===false?.68:1.19,.08))return false
   for(const k of 'BDE'){
    const t=targets[k],a=s.team.slice().reverse().indexOf(k)
-   const ally=a<0?{x:t.x+1.27,z:t.z+.1}:s.trail[(a+1)*10-1]
+   const ally=a<0?{x:t.x+1.27,z:t.z+.1}:s.party?.[k]||s.trail[(a+1)*10-1]
    if(ally&&between(ally,.31))return false
   }
  }
@@ -77,11 +77,18 @@ export function evasion(s,shove){
   if(!enemies.length)return '가까이 다가온 감염자가 없습니다.'
   for(const e of enemies){
    const a=angle(e.x-p.x,e.z-p.z)
+   const start={x:e.x,z:e.z}
    e.reach=0;e.stun=s.tick+(e.kind===6?22:46);e.pace=0;e.awake=true
    for(let i=0;i<(e.kind===6?5:12);i++){
     const x=.114*Math.sin(a),z=-.114*Math.cos(a)
-    if(s.room){e.x=clamp(e.x+x,-11,11);e.z=clamp(e.z+z,-2,11)}else move(e,x,z,s.tick/30,true)
+    if(s.room){
+     let nx=clamp(e.x+x,-10.45,10.45),nz=clamp(e.z+z,-2.24,11.7)
+     if(Math.abs(nx)>6.61&&nz>1.04&&nz<3.67)break
+     e.x=nx;e.z=nz
+    }else move(e,x,z,s.tick/30,true)
    }
+   e.pushedAt=s.tick;e.pushed={x:start.x-e.x,z:start.z-e.z}
+   e.braced=dist(e,start)<(e.kind===6?.49:1.21)
   }
   s.shoveAt=s.tick
  }else{
@@ -96,7 +103,8 @@ export function combatTick(s,emit){
  if(s.tick-(s.dodgeAt??-Infinity)<9&&!s.hide&&!s.hop){
   const a=s.dodgeYaw,x=.188*Math.sin(a),z=-.188*Math.cos(a)
   if(s.room?.field){
-   s.room.x=clamp(s.room.x+x,-11,11);s.room.z=clamp(s.room.z+z,-2,11)
+   const nx=clamp(s.room.x+x,-10.45,10.45),nz=clamp(s.room.z+z,-2.24,11.7)
+   if(Math.abs(nx)<=6.61||nz<=1.04||nz>=3.67){s.room.x=nx;s.room.z=nz}
   }else if(!s.room)move(s,x,z,s.tick/30)
  }
  if(s.faint.length)s.faint=s.faint.filter(e=>s.tick-e.fell<116)

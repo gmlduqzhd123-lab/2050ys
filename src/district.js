@@ -1,3 +1,4 @@
+import {beacons} from './beacons.js'
 import {outlying,roof,enrich} from './renewal.js'
 import {detailRoom,swingDoor,facade} from './interiors.js'
 import {station} from './port.js'
@@ -129,7 +130,7 @@ export function makeAnnex(scene){
  let lamp=new T.PointLight(0xffc888,0,9,1.55)
  scene.add(lamp)
  let active=null,enter=0
- return (r,t)=>{
+ return (r,t,s)=>{
  for(let g of rooms.values())g.visible=false
  lamp.visible=!!r
  if(!r){active=null;return}
@@ -139,8 +140,9 @@ export function makeAnnex(scene){
  let g=group(scene,517,0,-95);if(top)roof(g,id);else if(r.trip<0)room(g,id);else{island(g,r.trip);if(r.field)outlying(g,r.field)}
  batch(g);packScenery(g);prune(g);rooms.set(id,g)
  if(r.trip<0&&!top)g.door=swingDoor(g)
+ if(r.field)g.signal=beacons(g,r.field)
  }
- const g=rooms.get(id);g.visible=true
+ const g=rooms.get(id);g.visible=true;g.signal?.(s)
  if(g.door)g.door.rotation.y=-1.12*(1-T.MathUtils.smoothstep(t-enter,0,.72))
  lamp.position.set(516.3,1.44,-94.7);lamp.color.set(id==='C0'?0xff4c32:0xffc888);lamp.intensity=r.trip<0&&!top?19:4
  lamp.position.y=r.trip<0?2.66:1.44

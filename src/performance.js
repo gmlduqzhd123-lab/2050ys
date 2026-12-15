@@ -41,24 +41,29 @@ export function workwear(head,body,kind,style){
   cyl(head,0x313434,0,.162,0,.118,.122,.023,24)
  }
 }
-export function photoObject(parent){
+export function photoObject(parent,loose=false,body){
  let plate=group(parent,.023,-.092,-.053)
  box(plate,0xddd8c6,0,0,0,.147,.105,.002)
  box(plate,0x48433c,0,0,.0017,.131,.077,.001)
  const g=new T.PlaneGeometry(.134,.08)
  let im=mesh(plate,g,new T.MeshBasicMaterial({side:T.DoubleSide}),0,.004,.003)
  plate.visible=false
- const camera=group(parent,.005,-.074,-.052)
+ const camera=group(body||parent,.005,-.074,-.052)
  box(camera,0x272b2d,0,0,0,.137,.082,.057)
  box(camera,0x767873,0,.036,0,.138,.01,.061)
  cyl(camera,0x1c2122,-.024,0,-.061,.034,.032,.071,16).rotation.x=pi/2
  cyl(camera,0x234a56,-.024,0,-.098,.026,.026,.006,16).rotation.x=pi/2
  camera.rotation.x=-.63;camera.visible=false
- return (img,aim)=>{
+ return (img,aim,target)=>{
+  if(target){
+   camera.position.set(0,target.y,target.z)
+   camera.rotation.x=target.tilt
+  }
   camera.visible=!!aim
-  plate.visible=!!img
+  plate.visible=!!img||loose
+  if(loose){plate.position.set(0,0,0);plate.rotation.set(-.63,0,-.03)}
   if(!img)return
-  plate.rotation.set(-.77,-.22,.13)
+  if(!loose)plate.rotation.set(-.77,-.22,.13)
   if(im.material.map?.image!==img){
    im.material.map?.dispose()
    im.material.map=new T.Texture(img)

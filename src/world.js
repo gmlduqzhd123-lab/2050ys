@@ -1,3 +1,4 @@
+import {shapePort,poweredWindow,descent} from './waterfront.js'
 import {passageOpen} from './rules.js'
 import {steps,harbourEdge,hills,shopName,promenadeLife} from './port.js'
 import {soleL,soleR} from './contact.js'
@@ -60,6 +61,11 @@ function wet(k){
  'vec2 dl=vec2(mod(q.x-18.,20.)-10.,q.y+5.79);float street=exp(-.107*dot(dl,dl));',
  'float led=exp(-1.6*pow(abs(mod(q.x-20.6+.18*normal.x,8.8)-4.4),2.)-.52*pow(abs(q.y-5.39),2.));',
  'outgoingLight+=grid*(.035+night)*(.35+mask)*(.19*street*vec3(1.,.57,.21)+.097*led*vec3(.78,.41,1.));}',
+ 'if(grid>.01&&night>.1&&wpos.x>88.&&wpos.x<128.){',
+ 'vec2 d=q-vec2(102.,-1.); float a=exp(-.145*d.x*d.x-.044*d.y*d.y);',
+ 'outgoingLight+=grid*night*(.13+.76*mask)*vec3(.19,.41,.54)*a;}',
+ 'if(wpos.x>219.&&wpos.x<250.){float line=pow(max(0.,1.-abs(q.x-238.+normal.x*.34)*.19),4.);',
+ 'outgoingLight+=line*mask*vec3(.37,.052,.021)*(.14+night)*exp(-.052*abs(q.y+2.));}',
  'if(rain>.6&&distance(cameraPosition,wpos)<17.){',
  'vec2 p=q*2.7;vec2 cell=floor(p);vec2 d=fract(p)-.5;',
  'float phase=fract(dot(fract(cell*vec2(.116,.317)),cell.yx+13.43));',
@@ -159,6 +165,7 @@ function street(p,r){
  let road=group(g),slope=(r.B.y-r.A.y)/L,W=r.w
  road.rotation.z=Math.atan(slope);let l=L*Math.sqrt(1+slope*slope),wharf=r.id==='DF'||r.id==='EF',alley=['BC','CE','AC','AB'].includes(r.id),coast=['AD','DF','EF'].includes(r.id)
  box(road,wet(r.id==='AD'?'quay':wharf?'rock:b0a690':alley?'stone:aea798':'road:b8b5ad'),l/2,-.314,0,l+.43,.6,W*2+.2,0,wharf?3:r.id==='AD'?3.5:5)
+ if(r.id==='AC')descent(road,l,W)
  if(r.id==='AD'){promenade(road,l,W);promenadeLife(road,l,W)}
  for(let d of [-1,1]){
  box(road,grey,l/2,-.1,d*(W-.18),l,.26,.42,0,1.55)
@@ -353,7 +360,10 @@ function pad(g,k){
  let R=sites[k][3],h=sites[k][2]
  let ground=new T.CylinderGeometry(R,R,2+h,56)
  let {position:a,uv}=ground.attributes
- for(let j=0;j<a.count;j++)uv.setXY(j,a.getX(j)/4.87,a.getZ(j)/4.87)
+ for(let j=0;j<a.count;j++){
+ if(k==='F')a.setZ(j,Math.min(a.getZ(j),9.28))
+ uv.setXY(j,a.getX(j)/4.87,a.getZ(j)/4.87)
+ }
  mesh(g,ground,wet(k==='F'?'rock:baa790':k==='B'?'dirt:c5bdb0':'stone:c1b9b0'),0,-1-h*.5,0)
  let open=a=>roads.some(r=>{
  if(!r.id.includes(k))return false
@@ -362,7 +372,7 @@ function pad(g,k){
  })
  for(let j=0;j<24;j++){
  let a=j/24*pi*2
- if(open(a))continue
+ if(open(a)||k==='F'&&Math.cos(a)>.55)continue
  let m=group(g,(R-.42)*Math.sin(a),0,(R-.42)*Math.cos(a));m.rotation.y=a
  if(k!=='F'&&k!=='D'&&Math.cos(a)<.2&&j%2===0&&k!=='B'){
  store(m,0,1.7,R*.486,frontNames[j%frontNames.length],pi)
@@ -374,6 +384,7 @@ function pad(g,k){
  for(let i=0;i<190;i++){
  let a=rand()*pi*2,r=Math.sqrt(rand())*(R-.2)
  let x=Math.cos(a)*r,z=Math.sin(a)*r
+ if(k==='F'&&z>9)continue
  box(g,i%6?0x604f36:0xa19982,x,.012,z,.045+rand()*.135,.014,rand()*.13+.05).rotation.y=rand()*pi
  }
  if('DEF'.includes(k))passage(g,k)
@@ -384,6 +395,7 @@ function pad(g,k){
  if(k==='D'){shell(g);for(let i=0;i<5;i++)palm(g,10,-13+i*6.5,4.83+i*.35)}
  if(k==='E')exhibition(g)
  if(k==='F')tower(g)
+ shapePort(g,k,tree)
  if(k==='A'||k==='D'||k==='F'){
  let x=k==='F'?1:0,z=targets[k].z-sites[k][1]-1.41
  let p=group(g,x,0,z)
@@ -396,6 +408,7 @@ function pad(g,k){
 }
 export function world(scene){
  let fleet=fishBoats(scene),beamSweep=lighthouseBeam(scene)
+ const power=poweredWindow(scene)
  let annex=makeAnnex(scene),chunks=[],gates=[],ripple=group(scene,106,.039,1.45)
  let strips=[]
  for(let i=0;i<26;i++){
@@ -498,7 +511,7 @@ export function world(scene){
  }
  let departing=0
  return (s,cam,high,t,title,talk)=>{
- wind.value=t;annex(s.room,t);fleet(t,cam,s.room);beamSweep(t,cam,s.room,s.beacon,s.rewind)
+ power(s);wind.value=t;annex(s.room,t,s);fleet(t,cam,s.room);beamSweep(t,cam,s.room,s.beacon,s.rewind)
  if(!s.room&&pending.length){
  // Stream independent districts from the bundled geometry definitions.
  pending=pending.filter(part=>{

@@ -371,6 +371,9 @@ a{text-underline-offset:4px}
 #combat{position:absolute;bottom:calc(4% + 51px);right:var(--safe);display:flex;gap:6px;align-items:center}
 #combat button{touch-action:none;user-select:none;-webkit-touch-callout:none;color:#f5f0e7;min-height:42px;padding:6px 10px;background:#0d1a1ce0;border:1px solid #dce7dd45;font-size:13px}
 #combat button:disabled{opacity:.54}
+#tools #squad[aria-pressed=true]{background:#fbd798;color:#1c2425}
+.home nav [data-action=trial]{color:#fcd08b;font-weight:700}
+@media (max-width:560px){.home nav{flex-wrap:wrap;row-gap:0}.home nav + nav{max-width:90vw;gap:0 13px}.home nav button{white-space:nowrap}}
 #combat.locked #develop,#combat #develop:active{background:#ffe6b5;color:#151e20}
 #hotX{color:white}
 #focusTarget{position:absolute;background:#08191ee6;padding:5px 9px;transform:translate(-50%,-100%);font-size:12px;white-space:nowrap;border:1px solid #e8e5d08a;color:#ffedc8}

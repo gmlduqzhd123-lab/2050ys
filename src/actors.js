@@ -1,3 +1,4 @@
+import {frameCamera,footwork,expression,infectedWeight,passPrint} from './animation.js'
 import {applyActing} from './acting.js'
 import {workwear,photoObject} from './performance.js'
 import {support,solveLeg,supportArm} from './gait.js'
@@ -91,7 +92,7 @@ function face(p,infected,k,style=0){
  mesh(groupHead,base,m)
  garment(p,skin,[[-.09,.074,.071,.011],[-.038,.061,.063,.009],[.024,.05,.057,.011],[.05,.06,.058,.008],[.078,.067,.071,.009]],.001,23)
  let [ex,ey,ez]=heads[sex+'Eye']
- let features=[],lids=[]
+ let features=[],lids=[],brows=[]
  for(let d of [-1,1]){
  let fx=ex*d
  lids.push(eyelid(groupHead,infected,fx,ey,ez))
@@ -102,11 +103,19 @@ function face(p,infected,k,style=0){
  ball(eye,infected?'lit:c79157':0x362319,0,-.00035,0,.0055,.00565,.00155)
  ball(eye,0x111416,0,-.00035,-.00135,.0026,.0026,.00071)
  ball(eye,infected?0xe0a766:0xece4c9,.00174,.00104,-.00204,.00071,.00061,.00033)
- for(let i=0;i<5;i++){
- let h=i*.00047
- curve(groupHead,i%2?0x533b2c:0x473226,[[d*.011+i*.0007,ey+.012+h,ez-.021],[d*.031,ey+.017+h,ez-.019],[d*.043,ey+.017+h,ez-.014],[d*.049+i*.0009,ey+.013+h*.65,ez-.009]],.00042)
+ const brow=group(groupHead)
+ brows.push(brow)
+ for(let i=0;i<7;i++){
+ let h=i*.00046
+ curve(brow,i%2?0x533b2c:0x473226,[[d*(.011+i*.00031),ey+.011+h*.73,ez-(sex==='male'?.026:.022)],[d*.029,ey+.014+h,ez-(sex==='male'?.025:.019)],[d*.042,ey+.015+h*.87,ez-(sex==='male'?.022:.016)],[d*(.05+i*.00029),ey+.011+h*.18,ez-(sex==='male'?.018:.011)]],.00042)
  }
 
+ }
+ // Fine flyaways on the silhouette and a shadowed hair line at the temple.
+ for(let d of [-1,1])for(let j=0;j<(infected?12:20);j++){
+  const u=.5+.5*Math.sin(j*3.97),x=d*(.062+.013*u)
+  const trail=infected?.062:.089
+  curve(groupHead,j%4?hair:0x51372b,[[x*.76,.182,-.041],[x,.147,-.048+.008*u],[x*1.06,.11,-.039+.016*u],[x*(.97+.1*u),.105-trail*u,-.022+.028*u]],.00033+.00012*u)
  }
  // Narrow scalp cap under the individual strands.
  let cap=base.clone(),cp=cap.attributes.position,idx=[]
@@ -120,10 +129,10 @@ function face(p,infected,k,style=0){
  let d=j%2?-1:1,u=(Math.sin(j*3.07)+1)/2
  curve(groupHead,j%3?hair:0x412c1f,[[d*.03,.213,-.039],[d*.066,.182,-.049],[d*(.073+.014*u),.129,-.048+.018*u],[d*(.064+.027*u),.076,-.042+.022*u],[d*(.063+.021*u),.021+.046*u,-.038+.032*u]],.00051)
  }
- for(let e of [...features,...lids]){batch(e);e.removeFromParent()}
- batch(p);for(let e of [...features,...lids])groupHead.add(e)
+ for(let e of [...features,...lids,...brows]){batch(e);e.removeFromParent()}
+ batch(p);for(let e of [...features,...lids,...brows])groupHead.add(e)
  let sway=hairstyle(groupHead,cut,infected,textures)
- return {features,lids,sway}
+ return {features,lids,sway,brows}
 }
 
 export function actor(kind,high=true,style=0){
@@ -184,6 +193,17 @@ export function actor(kind,high=true,style=0){
    }
    for(let i=0;i<8;i++)curve(body,0x779285,[[.19,.324,-.087],[.116,.24,-.168],[.07+.021*i,.102,-.181],[.063+i*.013,-.055+.05*Math.sin(i),-.165]],.003)
   }
+ }
+ if(style===6){
+  for(let d of [-1,1]){
+   curve(body,0x49483f,[[d*.136,.445,.07],[d*.159,.407,-.079],[d*.12,.241,-.161],[d*.166,.04,-.132]],.023)
+   box(body,'leather:534735',d*.103,.108,-.162,.143,.17,.059,.02)
+   box(body,0x716346,d*.103,.148,-.196,.14,.055,.009)
+  }
+ }
+ if(style===7){
+  garment(body,'cloth:615e52',[[.29,.184,.141],[.348,.227,.16],[.382,.248,.159],[.41,.228,.155],[.448,.194,.141],[.47,.168,.134]],.011)
+  for(let d of [-1,1])curve(body,'cloth:71665b',[[d*.086,.434,-.108],[d*.079,.29,-.179],[d*.048,.221,-.173],[d*.082,.11,-.149]],.009)
  }
  if(style===5){
  curve(body,strap,[[-.19,.354,-.096],[-.062,.257,-.171],[.083,.103,-.15],[.192,.032,-.089]],.016)
@@ -255,6 +275,15 @@ export function actor(kind,high=true,style=0){
  hip.userData.bend={target:knee,y:.49}
  if(patterns.sleeve)mesh(arm,patterns.sleeve,coat)
  else garment(arm,coat,[...sleeve.slice(0,8).map(([y,w,h])=>[y-.302,w,h]),[-.317,.082,.08],[-.304,.088,.081],[-.263,.082,.093],[-.242,.086,.091],[-.209,.082,.094],[-.139,.086,.101],[-.052,.1,.111],[.002,.091,.104],[.043,.073,.095],[.068,.041,.053],[.077,.001,.001]],.004,18)
+ if(dead){
+  const loose=style%2?1:-1
+  if(d===loose){
+   for(let i=0;i<7;i++){
+    const v=i/6,fall=.008+.036*(1+Math.sin(57*i+style))
+    curve(arm,i%3?trim:0x524034,[[d*.072,-.198,-.046+.088*v],[d*.094,-.211,-.045+.084*v],[d*(.094+fall*.24),-.214-fall,-.044+.082*v]],.0017)
+   }
+  }
+ }
  if(dead&&[2,3,5].includes(style)){
  for(let y of [-.156,-.215])cyl(arm,style===3?'cloth:dd9e4c':'cloth:c6bf91',0,y,0,.097,.095,.026,16)
  }
@@ -287,7 +316,7 @@ export function actor(kind,high=true,style=0){
  let far=!hero&&d>(high?23:12)
  cheap.visible=simpleSkin.visible=far;waist.visible=skin.visible=!far;shade.visible=!far
  }
- const photo=hero?photoObject(parts[1].wrist):null
+ const photo=hero?photoObject(parts[1].wrist,false,body):null
  const puppet={body,head,waist,parts,dead,hero,style,jaw,faceData,bag,blend:{}}
  let previous=null,motion=0,pace=0,extend=0,turn=0
  function pose(t,step,speed,low,look,reach=0,vault=0,state={}){
@@ -362,6 +391,7 @@ export function actor(kind,high=true,style=0){
  hip.rotation.x=b+m*(.17+capture(at)+run*.13)*(.99-.42*b)*limp+vault*(d>0?1.52:1.13)
  knee.rotation.x=-1.71*b-.044+m*(capture(at+1)+.12)*(1-.66*b)*limp-vault*(d>0?1.94:2.06)
  ankle.rotation.x=-(hip.rotation.x+knee.rotation.x)*.81+m*capture(at+2)*.19
+ hip.rotation.z=ankle.rotation.z=0;elbow.scale.y=1
  let angle=hip.rotation.x+knee.rotation.x,toe=angle+ankle.rotation.x
  let sole=.435*Math.cos(hip.rotation.x)+.394*Math.cos(angle)+.095*Math.cos(toe)+Math.max(.09*Math.sin(toe),-.19*Math.sin(toe))
  floor=Math.max(floor,sole-d*.102*waist.rotation.z)
@@ -423,6 +453,11 @@ export function actor(kind,high=true,style=0){
  ankle.rotation.x=T.MathUtils.lerp(ankle.rotation.x,-leg.hip-leg.knee+slope,blend)
  }
  applyActing(puppet,state,t,phase,run,low,m,dt)
+ expression(puppet,state,t,dt,run)
+ if(hero&&state.camera)photo(null,true,frameCamera(puppet,state))
+ if(dead)infectedWeight(puppet,state,low,t)
+ else if(state.talk!=null)passPrint(puppet,rig,state.talk)
+ else if(hero)footwork(puppet,rig,state,m,run,low,phase,dt)
  }
  return {rig,pose,shade,lod,skin,photo}
 }
