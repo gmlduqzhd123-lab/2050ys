@@ -1,0 +1,57 @@
+{
+  "photos": [
+    [
+      "A",
+      "0383",
+      "이순신광장",
+      "https://www.yeosu.go.kr/tour/operation_guide/photo_download?idx=6293&list_num=3506&mode=view"
+    ],
+    [
+      "B",
+      "0637",
+      "진남관 전경",
+      "https://www.yeosu.go.kr/tour/operation_guide/photo_download?idx=2201&list_num=131&page=35&mode=view"
+    ],
+    [
+      "C",
+      "0691",
+      "고소동 천사벽화골목",
+      "https://www.yeosu.go.kr/tour/operation_guide/photo_download?idx=2547&list_num=477&page=31&mode=view"
+    ],
+    [
+      "D",
+      "0516",
+      "종포해양공원",
+      "https://www.yeosu.go.kr/tour/operation_guide/photo_download?idx=6286&list_num=3499&mode=view"
+    ],
+    [
+      "E",
+      "0887",
+      "하멜전시관",
+      "https://www.yeosu.go.kr/tour/operation_guide/photo_download?idx=6327&list_num=3517&mode=view"
+    ],
+    [
+      "F",
+      "0319",
+      "하멜등대",
+      "https://www.yeosu.go.kr/tour/operation_guide/photo_download?idx=6151&list_num=3365&page=3&mode=view"
+    ]
+  ],
+  "materials": [
+    "kloppenheim_06_puresky",
+    "road_damaged_2",
+    "chipped_concrete",
+    "concrete_pavers_02",
+    "worn_cracked_plaster",
+    "brick_wall_10",
+    "rusty_painted_metal",
+    "dark_wooden_planks",
+    "denim_fabric_03",
+    "brown_leather",
+    "grey_roof_tiles",
+    "overgrown_concrete_pavers",
+    "rusted_shutter",
+    "bark_willow",
+    "concrete_debris"
+  ]
+}

@@ -1,0 +1,215 @@
+// World metres. The route graph is shared by the renderer, navigation, AI and chart.
+export const sites={
+ A:[0,0,0,21,'이순신광장','거북선 앞, 물에 비치지 않는 등불','거북선 옆의 등불을 살핀다.'],
+ B:[-31,-98,8,18,'진남관','그림자가 없는 세 번째 기둥','기둥 아래에서 사진의 주인을 만났다.','해진','기록원','기둥을 세어 봐요. 그림자가 하나 모자라요.','우리 사진관이 저 모퉁이에 있었어요.'],
+ C:[33,-84,9,16,'고소동 벽화골목','거꾸로 날아가는 나비','낡은 계단 너머 샛길을 기억했다.'],
+ D:[106,0,0,20,'종포해양공원','물결을 거슬러 빛나는 흰 조명','낯익은 목소리가 스피커 뒤에서 들린다.','은호','공연 기사','이 소리, 어제 제가 남긴 거예요.','발소리가 한 박자씩 늦게 돌아와요.'],
+ E:[183,-64,2,18,'하멜전시관','등대가 비친 작은 창','어두운 창 뒤에서 누군가 손을 흔든다.','소라','전시관 안내원','배에 자리가 있어요. 이름만 적으면 돼요.','다 왔어요. 저 빨간 불이 보이죠?'],
+ F:[238,0,0,16,'하멜등대','끊긴 난간 옆 승선대','배가 기다린다. 함께 탈 사람의 이름을 불러 보자.']
+}
+export const routes=['AB','AC','AD','BC','CD','CE','DE','DF','EF']
+export const rescue='BDE',echo={B:'D',D:'E',E:'F'},ids=Object.keys(sites),clamp=(v,l,h)=>Math.min(h,Math.max(l,v))
+export const len=(x,z)=>Math.hypot(x,z),dist=(a,b)=>len(a.x-b.x,a.z-b.z),angle=(x,z)=>Math.atan2(x,-z)
+export const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
+export const center=k=>({x:sites[k][0],z:sites[k][1],y:sites[k][2]})
+export const targets=Object.fromEntries(ids.map((k,i)=>[k,{...center(k),x:sites[k][0]+[0,0,0,0,0,1][i],z:sites[k][1]+[1,-3,-3,0,-3,4][i]}]))
+export const roads=routes.map((id,i)=>{
+ let [a,b]=id,A=center(a),B=center(b),dx=B.x-A.x,dz=B.z-A.z,L=len(dx,dz),w=[5,4,6,4,4.6,4.5,5,3.4,4][i]
+ let ux=dx/L,uz=dz/L,ra=sites[a][3]-2,rb=sites[b][3]-2
+ function point(t,v=0){return{x:A.x+ux*t-uz*v,z:A.z+uz*t+ux*v,y:A.y+(B.y-A.y)*clamp((t-ra)/(L-ra-rb),0,1)}}
+ function project(x,z){return {t:(x-A.x)*ux+(z-A.z)*uz,v:(z-A.z)*ux-(x-A.x)*uz}}
+ return {a,b,id,A,B,L,w,ux,uz,ra,rb,point,project}
+})
+export const blocks=[]
+export function box(x,z,rx,rz,h=3,y=0){blocks.push({x,z,rx,rz,h,y})}
+for(const k of ids){let {x,z,y}=center(k)
+ if(k==='A')box(x,z-6,8.35,3.83,6,y)
+ if(k==='B'){box(x,z-9,12.2,3.6,8,y);for(let i=-2;i<=2;i++)box(x+i*4,z-4.6,.36,.36,5,y)}
+ if(k==='C')box(x,z-5,8,.65,4,y)
+ if(k==='D'){box(x-4,z-5,5.4,2,2.4,y);box(x,z-1.65,.5,.48,3,y)}
+ if(k==='E')box(x,z-9,10,4.6,8,y)
+ if(k==='F')box(x,z-4,2.55,2.55,12,y)
+}
+export const obstructions=[]
+for(const r of roads){
+ for(let j=0;j<(r.L>90?3:2);j++){
+  const t=r.ra+(r.L-r.ra-r.rb)*(.22+j*(r.L>90?.28:.54)),v=(j%2?1:-1)*(r.w-1.5)
+  let p=r.point(t,v);obstructions.push({...p,kind:j,road:r.id})
+  let car=j===0&&!['DF','EF','BC'].includes(r.id)
+  box(p.x,p.z,car?1.07+Math.abs(r.ux): .93,car?1.07+Math.abs(r.uz):1.04,car?2:1.2,p.y)
+ }
+}
+export const blocked=(x,z,rad=.32)=>blocks.some(b=>Math.abs(x-b.x)<b.rx+rad&&Math.abs(z-b.z)<b.rz+rad)
+export function sight(a,b,eye=1.5,end=1.38,rad=0){
+ let dx=b.x-a.x,dz=b.z-a.z
+ for(let o of blocks){
+  let x=o.x-a.x,z=o.z-a.z,rx=o.rx+rad,rz=o.rz+rad
+  let ax=(x-rx)/(dx||1e-8),bx=(x+rx)/(dx||1e-8),az=(z-rz)/(dz||1e-8),bz=(z+rz)/(dz||1e-8)
+  let t=Math.max(0,Math.min(ax,bx),Math.min(az,bz))
+  if(t>=Math.min(1,Math.max(ax,bx),Math.max(az,bz)))continue
+  let y=a.y+eye+(b.y+end-a.y-eye)*t
+  if(y<o.y+o.h+rad&&y>o.y-.3)return false
+ }return true
+}
+export const pierOpen=t=>t>=240&&t<480
+export function surface(x,z){
+ for(let k of ids){let s=sites[k];if((x-s[0])**2+(z-s[1])**2<=(s[3]-.6)**2)return {area:k,y:s[2]}}
+ let found=null,best=-1
+ for(let r of roads){
+  let {t,v}=r.project(x,z),span=r.w-Math.abs(v)
+  if(t<0||t>r.L||span<.53||span<=best)continue
+  best=span;found={area:r.id,y:r.point(t).y}
+ }return found
+}
+export function move(p,dx,dz,t,skip=false){
+ let gate=false
+ for(let [i,j] of [[dx,dz],[dx,0],[0,dz]]){
+  if(!i&&!j)continue
+  let x=p.x+i,z=p.z+j,b=surface(x,z)
+  if(!b||blocked(x,z)||Math.abs(p.y-b.y)>.85)continue
+  if(b.area==='DF'&&p.area!=='DF'&&!pierOpen(t)&&!skip){gate=true;continue}
+  Object.assign(p,b,{x,z});return gate
+ }return gate
+}
+export function goal(s){
+ if(!s.started)return 'A'
+ if(s.pin)return s.pin
+ if(s.team.length>=2)return 'F'
+ const options=[...rescue].filter(k=>!s.team.includes(k))
+ if(s.area.length===1&&options.includes(s.area))return s.area
+ return options.sort((a,b)=>dist(s,targets[a])-dist(s,targets[b]))[0]
+}
+export function approach(s,k){
+ const d=dist(s,targets[k]),o=targets[k]
+ return {d,visible:d<=3.1&&sight(s,o,1.4,1.3),aim:Math.abs(delta(s.yaw,angle(o.x-s.x,o.z-s.z)))<.37||d<.72}
+}
+export function routeTo(s,dest){
+ const score={},prev={},pool=new Set(ids)
+ for(let k of ids)score[k]=s.area.includes(k)?dist(s,center(k)):Infinity
+ while(pool.size){
+  let k=[...pool].sort((a,b)=>score[a]-score[b])[0];pool.delete(k)
+  for(let r of roads){
+   if(!r.id.includes(k)||(r.id==='DF'&&!pierOpen(s.tick/30)&&s.area!=='DF'))continue
+   let m=r.a===k?r.b:r.a
+   if(score[k]+r.L<score[m]){score[m]=score[k]+r.L;prev[m]=k}
+  }
+ }
+ let path=[dest];while(prev[path[0]])path.unshift(prev[path[0]])
+ return path
+}
+export const has=(s,k)=>s.team.includes(k)
+export function fresh(){
+ let enemies=roads.map((r,i)=>({...r.point(r.L*.53,1),area:r.id,id:r.id,ai:'walk',dir:i%2?1:-1,face:0,last:0,suspicion:0,reach:0,local:0}))
+ return {version:3,x:0,y:0,z:11,yaw:0,facing:0,pitch:-.105,area:'A',started:false,tick:0,team:[],seen:[],shortcut:false,doors:[],enemies,echoes:[],pin:null,crouch:false,lamp:false,trail:[],spoken:[],history:[],contact:0,finish:null}
+}
+export function arrival(s,k,radio){
+ if(has(s,k))return
+ s.team.push(k);if(s.pin===k)s.pin=null
+ if(radio)s.echoes.push({room:echo[k],start:s.tick+1350,end:s.tick+1950,warn:false,born:false})
+}
+export function echoTick(s,event){
+ for(let e of s.echoes){
+  if(s.tick>=e.start-150&&!e.warn){e.warn=true;event('warn',e.room)}
+  if(s.tick>=e.start&&!e.born){
+   e.born=true;event('echo',e.room)
+   let r=roads.find(r=>r.b===e.room&&r.id!=='DF')
+   for(let j=0;j<3;j++){
+    let p=r.point(r.L-r.rb-6-j*2,(j-1)*1.6)
+    if(dist(p,s)<6)p=r.point(r.L-r.rb-17-j*2,(j-1)*1.6)
+    s.enemies.push({...p,area:r.id,id:r.id,ai:'walk',dir:1,face:0,last:0,suspicion:0,reach:0,local:0,room:e.room,until:e.end,index:j})
+   }
+  }
+ }
+ s.echoes=s.echoes.filter(e=>s.tick<e.end)
+}
+export function ai(s,pace,event){
+ let t=s.tick/30,alert=0,near=99,which=null,dt=1/30
+ for (let e of s.enemies){
+  let r=roads.find(r=>r.id===e.id),d=dist(e,s),pos=r.project(e.x,e.z)
+  if(d<near){near=d;which=e}
+  let dest,sp=.61,head=angle(s.x-e.x,s.z-e.z)
+  let seen=d<9&&Math.abs(delta(head,e.face))<1.08&&(!s.crouch||d<5.8)
+  let heard=pace>0&&d<(s.crouch?2:pace>3?10:5)
+  let aware=(seen||heard||d<1.7)&&sight(e,s,1.43,s.crouch?.88:1.46)
+  if(aware){
+   e.suspicion+=dt;e.last=t;e.tx=s.x;e.tz=s.z
+   if(e.ai!=='chase'&&e.suspicion>=.8){e.ai='chase';e.since=t;event('chase',e)}
+  }else e.suspicion=Math.max(0,e.suspicion-dt*.85)
+  if(e.ai==='chase'){
+   if(t-e.last>=3)e.ai='search'
+   else {dest={x:e.tx,z:e.tz};sp=t-e.since>4.2?1.72:3.13;alert++}
+  }
+  if(e.ai==='search'){
+   dest={x:e.tx,z:e.tz};sp=1
+   if(t-e.last>=8){e.ai='walk';e.suspicion=0}
+  }
+  if(e.ai==='walk'){
+   if(e.room){
+    let c=center(e.room)
+    dest={x:c.x+(e.index-1)*3.1,z:c.z+2+Math.sin(e.index*2+t*.75)*2.5};sp=1.95
+   }else{
+    if(pos.t>r.L*.7)e.dir=-1
+    if(pos.t<r.L*.32)e.dir=1
+    let aim=clamp(pos.t+r.L*.15*e.dir,r.L*.32,r.L*.7)
+    dest=r.point(aim,Math.sin(t*.49+r.L)*1.16)
+   }
+  }
+  if(e.suspicion>0&&e.ai!=='chase'){e.face=head;sp=0}
+  if(sp>0&&dest&&dist(dest,e)>.2){
+   let yaw=angle(dest.x-e.x,dest.z-e.z)
+   e.face+=clamp(delta(yaw,e.face),-.13,.13)
+   sp*=Math.max(.05,Math.cos(delta(yaw,e.face)))
+   if(e.reach>0)sp*=.28
+   let ox=e.x,oz=e.z
+   move(e,Math.sin(yaw)*sp*dt,-Math.cos(yaw)*sp*dt,t,true)
+   if(ox===e.x&&oz===e.z)move(e,Math.cos(yaw)*sp*dt,Math.sin(yaw)*sp*dt,t,true)
+   e.local+=sp*dt*3
+  }
+  if(e.ai==='chase'&&d<1.18&&aware){e.reach+=dt;if(e.reach===dt)event('reach',e);if(e.reach>=.8)s.contact=1}
+  else e.reach=0
+ }
+ s.enemies=s.enemies.filter(e=>!e.room||s.tick<e.until||e.ai!=='walk')
+ return {alert,near,which}
+}
+export const actionTicks=type=>({board:240,radio:240,quiet:720}[type])
+export function resolve(s,done){
+ if(done==='board'&&s.team.length>=2&&s.tick<=18000)return 'escape'
+ if(s.tick>=18000)return 'late'
+ if(s.contact)return 'caught'
+ return null
+}
+export function clock(t){let v=1200*60+40*60+Math.floor(t/30);return [Math.floor(v/3600),Math.floor(v%3600/60),v%60].map(x=>('0'+x).slice(-2)).join(':')}
+
+
+
+// Visibility graph around nearby buildings. Cache static corners but re-evaluate
+// the first leg from the player's current side of the obstacle.
+const cornerCache={}
+export function around(p,end){
+ if(p.area.length>1)return end
+ const k=p.area,c=center(k),radius=sites[k][3]+.5
+ const clear=(a,b)=>sight(a,b,.61,.61,.34)
+ if(clear(p,end))return end
+ if(!cornerCache[k]){
+ let nodes=[]
+ for(let b of blocks){
+ if(dist(b,c)>radius)continue
+ for(let dx of [-1,1])for(let dz of [-1,1]){
+ let q={x:b.x+dx*(b.rx+.81),z:b.z+dz*(b.rz+.81),y:c.y}
+ if(dist(q,c)<radius-.9&&!blocked(q.x,q.z,.45))nodes.push(q)
+ }}
+ cornerCache[k]=nodes
+ }
+ let all=[p,...cornerCache[k],end],cost=all.map(()=>Infinity),prev=[],open=new Set(all.keys())
+ cost[0]=0
+ while(open.size){
+ let i=-1;for(let j of open)if(i===-1||cost[j]<cost[i])i=j
+ if(!isFinite(cost[i])||i===all.length-1)break
+ open.delete(i)
+ for(let j of open){
+ let v=cost[i]+dist(all[i],all[j])
+ if(v<cost[j]&&clear(all[i],all[j])){cost[j]=v;prev[j]=i}
+ }}
+ let i=all.length-1;while(prev[i]>0)i=prev[i]
+ return all[i]
+}

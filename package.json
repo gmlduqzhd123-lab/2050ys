@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "esbuild": "^0.25.10",
+    "three": "^0.180.0"
+  },
+  "name": "yeosu-2050",
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test test/*.test.js"
+  }
+}
