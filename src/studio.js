@@ -33,6 +33,22 @@ export function positionCamera(q,s,cam,hero,focus){
  cam.fov=(scene?clamp(15.4*zoom,22,81):portrait?37:46)+(cam.aspect<1?11:0)
  return portrait||enemy?reach:0
 }
+// Some touch browsers suppress the next synthetic click after an orbit drag.
+// Turn a stationary tap into exactly one activation and leave keyboard clicks intact.
+export function bindTap(el){
+ let start=null
+ el.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true})
+ el.addEventListener('touchcancel',()=>{start=null})
+ el.addEventListener('touchend',e=>{
+  const p=e.changedTouches[0],down=start
+  start=null
+  if(!down||e.touches.length||p.identifier!==down.identifier||!e.cancelable)return
+  e.preventDefault()
+  const r=el.getBoundingClientRect()
+  if(p.clientX<r.left||p.clientX>r.right||p.clientY<r.top||p.clientY>r.bottom)return
+  if(Math.hypot(p.clientX-down.clientX,p.clientY-down.clientY)<14)el.click()
+ },{passive:false})
+}
 export function studioControls(layer,s,q,close,capture){
  const modes=[['scene','풍경'],['wide','전신'],['portrait','인물'],['enemy','감염자']]
  layer.innerHTML='<div id="grid4" hidden></div><div id="cameraTop"><strong>여수 사진관</strong><span>시간 정지</span><button id="exit4">돌아가기</button></div>'+
@@ -42,6 +58,7 @@ export function studioControls(layer,s,q,close,capture){
  '<div class="camRow"><label>확대<input type="range" min="0.78" max="6" step="0.01" id="zoom4"></label><label>높이<input type="range" min="0.46" max="2.48" step="0.01" id="height4"></label><button id="shoot4">사진 저장</button></div>'+
  '<div id="camMessage" role="status">드래그 또는 방향키로 시점 회전 · 휠로 확대</div></div>'
  const $=id=>layer.querySelector('#'+id),pad=$('cameraPad')
+ for(const button of layer.querySelectorAll('button'))bindTap(button)
  let drag=null,previousURL
  q.dispose=()=>{if(previousURL){let old=previousURL;previousURL=null;setTimeout(()=>URL.revokeObjectURL(old),30000)}}
  function sync(){
@@ -60,7 +77,7 @@ export function studioControls(layer,s,q,close,capture){
   a.download=shot.name;a.href=previousURL=URL.createObjectURL(shot.blob)
   image.src=a.href;image.alt='촬영 사진';a.append(image,'PNG 다시 저장')
   $('camMessage').replaceChildren(a)
-  a.click()
+  bindTap(a);a.click()
  }
  catch{if($('camMessage'))$('camMessage').textContent='사진 저장에 실패했습니다. 다시 시도하세요.'}
  finally{button.disabled=false}

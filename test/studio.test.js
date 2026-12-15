@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3} from 'three'
 import {setup} from '../src/journey.js'
-import {cameraSetup,cameraPreset,positionCamera,saveFrame} from '../src/studio.js'
+import {cameraSetup,cameraPreset,positionCamera,saveFrame,bindTap} from '../src/studio.js'
 
 const start=()=>Object.assign(setup(),{x:0,z:5,y:0,area:'A',started:true,yaw:0,pitch:0,facing:0,enemies:[]})
 function shot(q,s,aspect=16/9){
@@ -55,4 +55,19 @@ test('파일 생성 실패 시 원래 렌더링 해상도를 복원한다',async
  await assert.rejects(()=>saveFrame(view,start(),ui,0),/PNG/)
  assert.equal(ratio,.8);assert.equal(ui.studio.dirty,true)
  }finally{[globalThis.innerWidth,globalThis.innerHeight]=old}
+})
+test('촬영 메뉴에서 짧은 탭만 한 번 작동하고 손가락 이동, 취소와 여러 손가락 입력은 무시한다',()=>{
+ let events={},fired=0,cancelled=0
+ bindTap({addEventListener:(k,cb)=>{events[k]=cb},click:()=>fired++,getBoundingClientRect:()=>({left:0,right:96,top:0,bottom:48})})
+ const point={identifier:2,clientX:15,clientY:20}
+ function start(n=1){events.touchstart({touches:Array(n).fill(point)})}
+ function end(x,cancelable=true){events.touchend({touches:[],changedTouches:[{...point,clientX:x}],cancelable,preventDefault:()=>cancelled++})}
+ start();end(16);end(16)
+ assert.equal(fired,1);assert.equal(cancelled,1)
+ start();end(60)
+ start();end(-1)
+ start(2);end(15)
+ start();events.touchcancel();end(15)
+ start();end(15,false)
+ assert.equal(fired,1)
 })
