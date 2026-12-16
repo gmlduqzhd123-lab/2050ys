@@ -79,6 +79,7 @@ export function buildingHint(s){
  if(u.length>1)return u==='D0'?'탁자 조사 · 뒤쪽 비상문':interiors[u][1]+'　·　탁자 조사 후 출구'
  return s.evidence.includes(u)?(u==='M'?'탁자 물품 · 뒷문으로 복귀':'왼쪽 계단 · 탁자 물품 · 뒤쪽 표지판'):interiors[u][1]+'　·　탁자 조사'
 }
+export const boxContents=k=>k==='A'?['kit','cell','water','map']:choices(k)
 export const choices=(u)=>{
  if(detours[u])return detours[u].kit
  let k=u[0],shop=trips[k],site=shop?shop[0]:k
@@ -90,6 +91,8 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
  function loot(key,items,note){
   if(s.gathered.includes(key)){say(note||'이곳의 물품을 이미 챙겼습니다.');save();return}
   const ids=[...new Set(items)]
+  s.surveyed15??=[]
+  if(!s.surveyed15.includes(key))s.surveyed15.push(key)
   if(s.foundAt&&sites[s.area])for(let id of ids)s.foundAt[id]=s.area
   menu('supply',pane('남은 공간 '+(limit(s)-Object.keys(s.bag).length)+'칸　 /　 필름 '+s.films+'장','한 가지 챙기기','<p>'+(note||'사용하지 않은 물품은 나중에 돌아와서 고를 수 있습니다.')+'</p>'+ids.map(id=>btn('take:'+key+':'+id,info(id),goods[id][2])).join('')+btn('close','나중에')))
  }
@@ -126,7 +129,7 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
     const ok=code==='craft'?craft(s,+id):code==='skill'?learn(s,id):code==='drop'?consume(s,id):!!(s.quick=id)
     if(ok){refresh();sound(480);save()}else{menu('play');say('재료와 배낭의 빈칸, 필름 한도를 확인하세요.')}break}
    case 'useItem':menu('play');say(useItem(s,id));save();break
-   case 'box':loot('box'+id,id==='A'?['kit','cell','water','map']:choices(id));break
+   case 'box':loot('box'+id,boxContents(id));break
    case 'loot':loot('desk'+u,choices(u));break
    case 'develop':{
     if(s.exitPath!=='dark'||s.area!=='D'||r||s.hiddenWalk||!passageOpen(s)||s.closed==='DF'||!consume(s,'paper'))return

@@ -1,5 +1,5 @@
 // Visual time is mapped to the departure clock. Indoor and title lighting are stable.
-export const lightCycle={district:{value:0},dusk:{value:0},power:{value:1},wet:{value:0},sim:{value:0},time:{value:0}}
+export const lightCycle={reflections:{value:1},district:{value:0},dusk:{value:0},power:{value:1},wet:{value:0},sim:{value:0},time:{value:0}}
 const unit=x=>Math.max(0,Math.min(1,x))
 export function evening(state,title=false,override='auto'){
  if(state.room?.trip<0)return 0

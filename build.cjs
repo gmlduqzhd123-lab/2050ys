@@ -4,9 +4,11 @@ let code=es.buildSync({entryPoints:['src/game.js'],format:'iife',bundle:true,min
 fs.writeFileSync('game.js',code)
 const policy=read('src/cache-worker.txt')
 const assets=['./','index.html','game.js','style.css','manifest.webmanifest','ys-install.js','ys-qr.js','qr.svg',...fs.readdirSync('assets').map(f=>'assets/'+f)]
+const stable=file=>require('crypto').createHash('sha256').update(read(file).replace(/\r\n/g,'\n')).digest('hex')
+const expected=Object.fromEntries(['index.html','style.css','game.js'].map(f=>[f,stable(f)]))
 const hash=require('crypto').createHash('sha256').update(policy)
 for(const f of assets.slice(1))hash.update(fs.readFileSync(f))
-fs.writeFileSync('sw.js',policy.replace('__HASH__',hash.digest('hex').slice(0,14)).replace('__FILES__',JSON.stringify(assets)))
+fs.writeFileSync('sw.js',policy.replace('__HASH__',hash.digest('hex').slice(0,14)).replace('__FILES__',JSON.stringify(assets)).replace('__EXPECTED__',JSON.stringify(expected)))
 if(process.argv.includes('--offline')){
 let files={cast:'data:model/gltf-binary;base64,'+fs.readFileSync('assets/cast.glb').toString('base64')}
 for(let f of fs.readdirSync('assets').filter(x=>x.endsWith('.webp')))files[f.split('.')[0]]='data:image/webp;base64,'+fs.readFileSync('assets/'+f).toString('base64')

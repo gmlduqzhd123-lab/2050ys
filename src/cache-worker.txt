@@ -6,7 +6,25 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  let c=await caches.open(VERSION)
  // Bound connection concurrency. A partial cache never replaces the current release.
  for(let i=0;i<files.length;i+=6)await c.addAll(files.slice(i,i+6).map(path=>new Request(new URL(path,base),{cache:'reload'})))
+ // Pages can finish propagating the worker before the JS or shell. Stay on the
+ // previous release until the three files come from this same build.
+ const expected=__EXPECTED__
+ for(const [file,hash] of Object.entries(expected)){
+  const source=await (await c.match(new URL(file,base).href)).text()
+  const bytes=new TextEncoder().encode(source.replace(/\r\n/g,'\n'))
+  const digest=await crypto.subtle.digest('SHA-256',bytes)
+  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==hash){
+   await caches.delete(VERSION)
+   throw new Error('Inconsistent release: '+file)
+  }
+ }
+ const shell=await c.match(new URL('index.html',base).href)
+ await c.put(base,shell)
+ await self.skipWaiting()
 })()))
+self.addEventListener('message',e=>{
+ if(e.data==='version')e.source?.postMessage({release:'15.6',cache:VERSION})
+})
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(let key of await caches.keys())if(key.startsWith('ys2050-')&&key!==VERSION)await caches.delete(key)
  await self.clients.claim()

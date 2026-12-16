@@ -8,7 +8,11 @@ export const stations=[
  {x:163,y:0,z:1.97,name:'잔교 수신함',zone:'DF',detail:'실종자 좌표'},
  {x:229,y:0,z:-1.8,name:'등대 송신기',zone:'F',detail:'구조 요청'}
 ]
+export const backup15={x:183,y:2,z:-58,name:'전시관 앞 수신기',zone:'E',detail:'예비 구조 좌표'}
+export const alternative=s=>!!s.detour15||expiredSignal(s)||s.closed==='DF'
+const relay=s=>s.rescueStep===1&&alternative(s)?backup15:stations[s.rescueStep||0]
 export function pierStatus(s){
+ if(s.closed==='DF'&&s.area!=='DF')return '잔교 통제 · 전시관 경유'
  if(s.area==='DF'||passageOpen(s)||['story','free'].includes(s.mode))return ''
  if(s.tick>=14400)return '잔교 통행 종료 · 전시관 경유'
  const open=(s.early||s.mode==='saga')?Math.min(s.begin+3600,7200):7200
@@ -17,24 +21,25 @@ export function pierStatus(s){
 export function expiredSignal(s){
  return (s.rescueStep||0)<2&&s.tick>=14400&&!!pierStatus(s)
 }
-export const signalAt=s=>s?.mayday&&s.started&&!s.room&&!s.hide&&s.mode!=='free'?stations[s.rescueStep||0]:null
+export const signalAt=s=>s?.mayday&&s.started&&!s.room&&!s.hide&&s.mode!=='free'?relay(s):null
 export function collectSignal(s){
  const p=signalAt(s)
- if(!p||dist(s,p)>2||!sight(s,p,1.3,1,.08)||segmentLimit(null,{...s,y:s.y+1.32},{...p,y:.95})!==1)return ''
+ if(!p||dist(s,p)>2||!sight(s,p,1.3,1,.08)||segmentLimit(null,{...s,y:s.y+1.32},{...p,y:p.y+.95})!==1)return ''
+ if(p===backup15)s.backupRelay=true
  s.rescueStep=(s.rescueStep||0)+1
  earn(s,15)
  if(s.rescueStep===3){s.mayday=false;s.kits++;earn(s,45);return '어선이 응답했습니다 · 표류자 구조 · 구급팩 +1'}
  const item=s.rescueStep===1?'sole':'film'
  const extra=acquire(s,item)?(item==='sole'?'방수 덧신':'필름'):'전지'
  if(extra==='전지')s.cells++
- return p.detail+' 확보 · '+extra+' +1 · 다음은 '+stations[s.rescueStep].name
+ return p.detail+' 확보 · '+extra+' +1 · 다음은 '+relay(s).name
 }
 export function dispatchPanel(s){
  if(!s.started||s.mode==='free'||s.drill||s.room)return ''
- if(expiredSignal(s))return '<p class="trail14">표류자 신호 수신 종료 · 전시관을 지나 등대 승선대로 이동하세요.</p>'
  if(s.rescueStep===3)return '<p class="trail14">✓ 표류자 구조 완료　·　어선과 교신 성공</p>'
- const stage=s.rescueStep||0,t=stations[stage]
- return '<button data-action="mayday" class="dispatch14">'+(s.mayday?'안내 해제':'구조 요청 추적')+'　·　표류자 '+stage+'/3<em>'+t.name+'　'+Math.ceil(dist(s,t))+' m 직선거리　·　종포 → 잔교 → 등대</em></button>'
+ const stage=s.rescueStep||0,t=relay(s),via=stage===2?s.backupRelay:alternative(s)
+ const toggle=stage>=2?'':expiredSignal(s)||s.closed==='DF'?'<p class="trail14">잔교 폐쇄 · 전시관 앞 수신기로 자동 전환</p>':'<button class="dispatch14" data-action="backupRoute">'+(via?'잔교 경유로 변경':'전시관 경유로 변경')+'<em>'+(via?'잔교 개방 시간 확인':'상시 이용 · 입장과 열쇠 불필요')+'</em></button>'
+ return '<button data-action="mayday" class="dispatch14">'+(s.mayday?'안내 해제':'구조 요청 추적')+'　·　표류자 '+stage+'/3<em>'+t.name+'　'+Math.ceil(dist(s,t))+' m 직선거리　·　종포 → '+(via?'전시관':'잔교')+' → 등대</em></button>'+toggle
 }
 export function recordLeg(s){
  if(!s.started||s.mode==='free')return
@@ -60,7 +65,7 @@ export function routeDiagram(s){
   const k=sites[p.k]?p.k:'road'
   elapsed[k]=(elapsed[k]||0)+((list[i+1]?.t??s.tick)-p.t)/30
  }
- return '<details class="summary14"><summary>이동 경로 · 구역별 시간</summary><svg viewBox="0 0 640 276">'+g+'</svg><p>'+Object.entries(elapsed).map(([k,t])=>(sites[k]?.[4]||'이동·탐색')+' '+Math.round(t)+'초').join(' · ')+'</p><p>복원 '+(s.imprints||0)+'건　·　'+(s.rescueStep===3?'표류자 구조 성공':'표류자 연락 '+(s.rescueStep||0)+'/3')+(s.wardenRun?s.wardenCleared?' · 파수꾼 정화':' · 파수꾼 잔류':'')+'</p></details>'
+ return '<details class="summary14"><summary>이동 경로 · 구역별 시간</summary><svg viewBox="0 0 640 276">'+g+'</svg><p>'+Object.entries(elapsed).map(([k,t])=>(sites[k]?.[4]||'이동·탐색')+' '+Math.round(t)+'초').join(' · ')+'</p><p>복원 '+(s.imprints||0)+'건　·　'+(s.rescueStep===3?'표류자 구조 성공 · '+(s.backupRelay?'전시관':'잔교')+' 경유':'표류자 연락 '+(s.rescueStep||0)+'/3')+(s.wardenRun?s.wardenCleared?' · 파수꾼 정화':' · 파수꾼 잔류':'')+'</p><p>보급처 이용 '+(s.gathered?.length||0)+'곳 · 미개방 샛길 '+(['D','E','F'].filter(k=>!s.doors.includes(k)).map(k=>sites[k][4]).join(' · ')||'없음')+'</p></details>'
 }
 export function navDetail(s){
  const tag=k=>sites[k]?.[4]||'잔교'

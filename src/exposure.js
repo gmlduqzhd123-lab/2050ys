@@ -86,15 +86,28 @@ export function shutter(s,emit){
   s.counters=(s.counters||0)+1;s.counterAt=s.tick
   s.energy=Math.min(100,s.energy+12)
  }
- damageEcho(s,e,1,emit)
+ damageEcho(s,e,1,emit,'print')
 }
-export function damageEcho(s,e,power,emit){
+export function damageEcho(s,e,power,emit,method='wave'){
+ e.lastEffect=method
  const list=population(s)
  if(!list.includes(e)||e.life<=0)return
  e.impact=s.tick;e.hitSide=Math.sin(angle(e.x-walker(s).x,e.z-walker(s).z)-e.face)<0?-1:1
  e.life=Math.max(0,e.life-power)
  if(e.life>0){
-  e.awake=true;e.stun=s.tick+(e.elite?16:63);e.reach=0;emit('stagger',e);return
+  e.awake=true;e.reach=0
+  if(e.elite){
+   const repeated=s.tick<(e.poiseUntil||0)
+   e.poiseUntil=s.tick+54
+   e.stun=s.tick+(repeated?2:8)
+   if(!repeated){
+    e.dodgeAt=e.stun+4
+    e.dodgeSide=e.z<0?1:-1
+    e.windup=e.dodgeAt
+   }
+   e.ai='chase';e.last=e.since=s.tick/30;e.tx=s.x;e.tz=s.z
+  }else e.stun=Math.max(e.stun||0,s.tick+63)
+  emit('stagger',e);return
  }
  list.splice(list.indexOf(e),1)
  if(s.loadout){
@@ -106,6 +119,22 @@ export function damageEcho(s,e,power,emit){
  s.faint=s.faint.filter(f=>s.tick-f.fell<110).slice(-5)
  s.faint.push({...e,pace:0,awake:true,reach:0,ai:'fallen',fell:s.tick,place:actionPlace(s)})
  emit('exposed',e)
+}
+// Resolve displacement in short, checked steps against the same floor and shutters.
+export function waveSpace(s,e){
+ if(e.elite||e.life<=0)return
+ const p=walker(s),a=angle(e.x-p.x,e.z-p.z)
+ const dx=Math.sin(a)*.092,dz=-Math.cos(a)*.092,start={x:e.x,z:e.z}
+ for(let j=0;j<(e.kind===6?7:13);j++){
+  const to={x:e.x+dx,z:e.z+dz}
+  if(population(s).some(o=>o!==e&&dist(o,to)<.64))break
+  if(s.room){
+   if(!allowed(s.room.field,to.x,to.z)||separated(s.room,e,to))break
+   Object.assign(e,to)
+  }else move(e,dx,dz,s.tick/30,true)
+ }
+ e.pushed={x:start.x-e.x,z:start.z-e.z};e.pushedAt=s.tick
+ e.openUntil=s.tick+39
 }
 export function evasion(s,shove){
  if(!s.started||s.room&&!s.room.field||s.hide||s.hop||s.finish)return ''

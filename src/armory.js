@@ -1,6 +1,6 @@
 import {targetPoint} from './target14.js'
 import {angle,dist,delta,sites} from './rules.js'
-import {population,walker,prepare,clearFrame,damageEcho,actionPlace} from './exposure.js'
+import {population,walker,prepare,clearFrame,damageEcho,actionPlace,waveSpace} from './exposure.js'
 import {segmentLimit} from './clearance.js'
 
 const chargeTicks=(w,perk)=>perk==='fast'?Math.round(w.delay*.8):w.delay
@@ -8,7 +8,7 @@ export const chargeText=(w,perk)=>Math.round(chargeTicks(w,perk)*100/30)/100
 export const weapons=[
  {name:'파동 장갑',tint:'#7df2d6',shape:'M3 12h4l3-9 4 18 3-9h4',range:9,delay:15,power:1,max:1,arc:.84,detail:'가까운 감염자 하나를 빠르게 타격합니다.'},
  {name:'번개 구슬',tint:'#ffcf77',shape:'M14 2 4 14h7l-1 8L20 9h-7Z',range:15,delay:30,power:2,max:1,arc:.68,detail:'먼 거리의 감염자에게 피해 2를 주고 7초 동안 장비 위치를 밝힙니다.'},
- {name:'해일의 고리',tint:'#c6a6ff',shape:'M2 14q4-12 10 0t10 0M2 19q4-12 10 0t10 0M4 7q8-9 16 0',range:6,delay:39,power:1,max:4,arc:1.58,detail:'전방의 감염자를 최대 네 명까지 공격하고 잠시 멈춰 세웁니다.'}
+ {name:'해일의 고리',tint:'#c6a6ff',shape:'M2 14q4-12 10 0t10 0M2 19q4-12 10 0t10 0M4 7q8-9 16 0',range:6,delay:39,power:1,max:4,arc:1.58,detail:'전방 최대 4명을 멈추고 남은 감염자를 밀어냅니다. 파수꾼은 버팁니다.'}
 ]
 export const emblem=w=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+w.shape+'"/></svg>'
 export function arm(s){
@@ -33,12 +33,17 @@ export function pickups(s){
  return spots.map(([x,z],i)=>({id:i+1,x:x+a,z:z+b,y})).filter(p=>!s.loadout.owned.includes(p.id))
 }
 export function nearby(s){
- return pickups(s).filter(p=>dist(p,s)<=2.12&&segmentLimit(null,{...s,y:s.y+1.3},{...p,y:p.y+.85})===1).sort((a,b)=>dist(a,s)-dist(b,s))
+ const list=pickups(s).filter(p=>dist(p,s)<=2.12&&segmentLimit(null,{...s,y:s.y+1.3},{...p,y:p.y+.85})===1)
+ const score=p=>dist(p,s)-.82*Math.cos(delta(angle(p.x-s.x,p.z-s.z),s.yaw))-(s.aimedDrop===p.id?.12:0)
+ return list.sort((a,b)=>score(a)-score(b))
 }
 export function collectWeapon(s,id){
- if(!nearby(s).some(p=>p.id===id))return false
+ const p=nearby(s).find(p=>p.id===id)
+ if(!p)return false
  s.loadout.owned.push(id)
- equip(s,id);s.handPose.loot=true;return true
+ equip(s,id)
+ Object.assign(s.handPose,{loot:true,id,x:p.x,y:p.y+.91,z:p.z,turn:delta(angle(p.x-s.x,p.z-s.z),s.facing),distance:dist(s,p)})
+ s.aimedDrop=null;return true
 }
 export function canAttack(s){
  return !!s.loadout&&!s.finish&&!s.hide&&!s.hop&&s.mode!=='free'&&!s.room?.ride&&(!s.room||!!s.room.field)
@@ -57,6 +62,7 @@ export function lockList(s){
 }
 export function weaponTick(s){
  if(!s.loadout)return
+ s.aimedDrop=nearby(s)[0]?.id??null
  if(s.handPose&&++s.handPose.age>=18)delete s.handPose
  if(!s.started&&s.comboUntil!=null)s.comboUntil--
  if(s.loadout.cooldown>0)s.loadout.cooldown--
@@ -90,7 +96,7 @@ export function attack(s,emit){
  s.pulse={age:0,points,id,hit:!!target,place:actionPlace(s)}
  if(s.started)s.noise=12
  if(target&&s.attunement[id]==='heart')s.energy=Math.min(100,s.energy+5)
- if(target&&id===1)s.revealUntil=s.tick+210
+ if(id===1)s.revealUntil=Math.max(s.revealUntil||0,s.tick+210)
  s.pulse.counter=!!counter
  for(let {e} of targets){
   if(id===2){e.stun=Math.max(e.stun||0,s.tick+31);e.reach=0}
@@ -98,6 +104,7 @@ export function attack(s,emit){
    e.shellSpent=true;e.life=2
   }
   damageEcho(s,e,w.power+(counter&&e===target?1:0),emit)
+  if(id===2)waveSpace(s,e)
  }
  return {count:targets.length,kills:s.killLog.length-before}
 }

@@ -45,6 +45,14 @@ export function makeSurfaces(t,high){
  if(tile==3.)dye=mix(dye,dye.bgr,.09)*1.35;
  if(tile==8.)dye*=1.52;
  diffuseColor.rgb*=dye*(tile==6.?1.34:1.0); }
+ `).replace('#include <roughnessmap_fragment>',`
+ #include <roughnessmap_fragment>
+ #ifndef USE_SKINNING
+ if(texId>-.5){
+  float wetWidth=tile==10.?.46:tile==6.?.12:tile==1.?.27:tile==5.?.19:.07;
+  roughnessFactor=clamp(roughnessFactor-wetWidth*rain-(tile==10.?.15:0.),.17,.91);
+ }
+ #endif
  `).replace('#include <normal_fragment_maps>',`
  if(texId>-.5){ vec3 n=textureGrad(normalMap,sheetUV,du,dv).rgb*2.-1.;
  n.xy*=tile==6.?.34:.58;
@@ -77,7 +85,7 @@ export function makeSurfaces(t,high){
   float hull=step(abs(anchor.x),8.64)*step(abs(anchor.z+6.),4.17)*step(anchor.y,5.3);
   float stage=step(abs(anchor.x-102.),6.)*step(abs(anchor.z+5.),3.1)*step(.12,anchor.y);
   float gallery=step(abs(anchor.x-183.),11.1)*step(abs(anchor.z+73.),5.38)*step(2.32,anchor.y);
-  float wash=hall*(.13+.42*exp(-.23*abs(anchor.y-11.)))+hull*(.31+.69*exp(-abs(anchor.y-1.9)))+.12*gallery;
+  float wash=hall*(.13+.42*exp(-.23*abs(anchor.y-11.)))+hull*(.38+1.48*exp(-abs(anchor.y-1.26)))+.12*gallery;
   outgoingLight+=grid*night*(diffuseColor.rgb+.056)*(vec3(2.47,1.146,.302)*wash+stage*vec3(.24,.397,.425));
  }
  #endif
@@ -99,7 +107,7 @@ export function makeSurfaces(t,high){
  vec2 block=floor(vMapUv*vec2(75.,58.));
  float droplet=(1.-smoothstep(.045,.136,length(bead*vec2(1.26,.77))))*step(.86,fract(sin(dot(block,vec2(12.89,45.33)))*4512.42));
  float shoulder=smoothstep(1.17,1.32,anchor.y)*(1.-smoothstep(1.38,1.47,anchor.y));
- float slick=rain*(.07+.22*shoulder+.09*step(6.5,tile));
+ float slick=rain*(.07+.295*shoulder+.16*step(6.5,tile));
  roughnessFactor=max(.13,roughnessFactor-slick-rain*droplet*.424);
  diffuseColor.rgb*=1.-rain*shoulder*.19;
  diffuseColor.rgb+=vec3(.21,.245,.26)*droplet*rain;

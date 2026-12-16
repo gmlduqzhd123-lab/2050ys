@@ -26,6 +26,7 @@ function wet(k){
  m.customProgramCacheKey=()=>walk?'quay':'asphalt'
  m.userData.wet=true;m.roughness=.48;m.normalScale.setScalar(.59)
  m.onBeforeCompile=s=>{
+ s.uniforms.reflections=lightCycle.reflections
  s.uniforms.skyWet={value:textures.sky}
  s.uniforms.seconds=lightCycle.sim;s.uniforms.leftSole=soleL;s.uniforms.rightSole=soleR
  s.uniforms.night=lightCycle.dusk;s.uniforms.grid=lightCycle.power;s.uniforms.rain=lightCycle.wet
@@ -41,7 +42,7 @@ function wet(k){
  `)
  s.vertexShader='varying vec3 wpos;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nwpos=(modelMatrix*vec4(transformed,1.)).xyz;')
  s.fragmentShader=`
- varying vec3 wpos;uniform sampler2D skyWet;uniform float night,grid,rain,seconds;
+ varying vec3 wpos;uniform sampler2D skyWet;uniform float night,grid,rain,seconds,reflections;
  uniform vec4 leftSole,rightSole;
  float footprint(vec4 foot,vec2 uv,float mask){
   float age=seconds-foot.z;
@@ -56,6 +57,7 @@ function wet(k){
   return mask*.32*ripple-.19*tread;
  }
  `+s.fragmentShader.replace('#include <opaque_fragment>',[
+ 'if(reflections>.5){',
  'vec2 q=wpos.xz;float pools=sin(q.x*1.43+sin(q.y*1.76))+sin(q.y*1.07+sin(q.x*1.24))+sin(q.y*3.71+q.x*2.64)*.36;',
  'float mask=smoothstep(1.49-.89*rain,1.78-.84*rain,pools+normal.r*.24);vec3 dir=normalize(wpos-cameraPosition);vec3 rv=reflect(dir,normalize(vec3(normal.x*.052,1.,normal.y*.056)));',
  'vec3 sky=texture2D(skyWet,vec2(atan(rv.z,rv.x)*.159155+.554,.5+asin(clamp(rv.y,-1.,1.))*.3183)).rgb;',
@@ -83,7 +85,7 @@ function wet(k){
  'float wave=cos(gap*133.)*exp(-abs(gap)*23.)*(1.-age);',
  'float k=footprint(leftSole,q,mask)+footprint(rightSole,q,mask);',
  'outgoingLight*=1.+min(0.,k);outgoingLight+=vec3(.51,.66,.75)*(.12*mask*wave+max(0.,k))*(1.-night*.61)*(1.-smoothstep(6.,17.,distance(cameraPosition,wpos)));}',
- '#include <opaque_fragment>'].join('\n'))
+ '}', '#include <opaque_fragment>'].join('\n'))
  }
  wetMaterials[k]=m;return m
 }
@@ -456,10 +458,11 @@ export function world(scene){
  chunk(r.A.x,r.A.y,r.A.z,r.L*.5+16,g=>{
  street(g,r)
  for(let a of [1,-1]){
-  let start=a===1?r.ra:r.L-r.rb,P=r.point(start,a*(r.w-.79)),q=group(g,P.x-r.A.x,P.y-r.A.y,P.z-r.A.z)
+  const shore=['C','D','F'].includes(a===1?r.a:r.b)
+  let start=(a===1?r.ra:r.L-r.rb)+(shore?a*5.3:0),P=r.point(start,a*(r.w-.79)),q=group(g,P.x-r.A.x,P.y-r.A.y,P.z-r.A.z)
   q.rotation.y=Math.atan2(-r.ux*a,-r.uz*a)
   cyl(q,steel,0,1.38,0,.047,.068,2.76)
-  label(q,sites[a===1?r.b:r.a][4]+' ↑',0,2.44,0,2.7,.62,'#1a4642')
+  label(q,sites[a===1?r.b:r.a][4]+' ↑',0,2.44,0,shore?2.21:2.7,shore?.49:.62,'#1a4642')
  }
  },c)
  if(r.id==='DF')for(let t of [r.ra+1.56,r.L-r.rb-1.56]){

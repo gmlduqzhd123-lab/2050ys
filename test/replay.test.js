@@ -53,6 +53,37 @@ function replay(){
    steps(3);opts.toggle=false
    return [dx,dz,stopped,p.x-x===dx&&p.z-z===dz,s.started]
   },
+  viaMuseum(late){
+   level='normal';start(null,'D')
+   s.enemies=[];s.closed=null;s.team=['B','D'];s.films=0;s.gear=[]
+   s.tick=late?14401:6350
+   cmd('map');cmd(late?'mayday':'backupRoute')
+   const visits=[]
+   for(let i=0;i<3;i++){
+    const relay=signalAt(s)
+    if(!relay)break
+    walk(waypoint,()=>dist(s,relay)<=1.54)
+    if(extraAction()?.[0]!=='maydayRelay')return [s.area,s.x,s.z,s.tick,s.finish]
+    visits.push(s.area);cmd('interact')
+    if(i===0)start({current:snap(),points:[],training:true})
+   }
+   return [visits.join(''),s.backupRelay,s.rescueStep,s.kits]
+  },
+  hunt(){
+   level='normal';start(null,'D');s.enemies=[]
+   cmd('bag');cmd('kit:3');cmd('watch:1');cmd('supplyRoute:wire')
+   const marks=[]
+   for(let i=0;i<2;i++){
+    const box=tracked(s)
+    marks.push(box.key)
+    walk(waypoint,()=>dist(s,box.at)<1.68)
+    if(i===0){
+     cmd('interact');cmd('take:boxD:parts')
+     steps(1);start({current:snap(),points:[],training:true})
+    }else marks.push(extraAction()?.[0])
+   }
+   return [s.bag.parts,...marks]
+  },
   joinAtHarbor(){
    cmd('trial')
    cmd('order')
@@ -205,3 +236,10 @@ for(const [classic,at,force,need] of [[false,89,false,240],[false,90,true,150],[
   assert.deepEqual([...game.interrupt(classic,at,force)],[need,'escape'])
  })
 }
+
+test('15.5 수동 우회 및 잔교 폐쇄 후 전시관 수신기로 걸어서 구조를 마친다',()=>{
+ for(const late of [false,true])assert.deepEqual([...replay().viaMuseum(late)],['DEF',true,3,2])
+})
+test('15.5 재료 길 안내로 보급함을 쓰고 다른 품목을 챙기면 다음 건물까지 안내한다',()=>{
+ assert.deepEqual([...replay().hunt()],[1,'boxD','deskD','enter'])
+})

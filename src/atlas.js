@@ -1,5 +1,5 @@
 import {signalAt} from './harbor14.js'
-import {trailItem} from './kit14.js'
+import {trailItem,tracked} from './kit14.js'
 import {pickups,weapons} from './armory.js'
 import {partyDots} from './followRoom.js'
 import {detours} from './sideways.js'
@@ -26,8 +26,9 @@ function floorPlan(s,r){
  if(detours[id])plot+=point(180,46,'연결 통로',ink)
  if(id==='C2')plot+=point(X(2.5),Z(-2.76),'골목집',ink)
  if(r.secret)plot+=point(180,40,'비상문 · 잔교',gold)
- if(r.parent||id.length===1)plot+=point(180,118,'조사대',gold)
- if(!r.parent&&id!=='M')plot+=point(111,118,'계단')
+ const hunt=tracked(s)
+ if(r.parent||id.length===1)plot+=point(180,118,hunt?.unit===id?hunt.item:s.gathered.includes('desk'+id)?'소진':'조사대',gold)
+ if(!r.parent&&id!=='M')plot+=point(111,118,hunt?.unit?.startsWith(id)&&hunt.unit!==id?hunt.floor:'계단')
  plot+=point(180,202,r.parent?.field?'거리':id==='C3'?'옥상':r.parent?'1층':'출입문')
  plot+=arrow(X(r.x),Z(r.z),s.yaw)
  const prefix=id[0],base=prefix==='M'||r.parent?.field?[]:[prefix,prefix+'0',prefix+'1',prefix+'2']
@@ -65,6 +66,8 @@ export function localPlan(s){
   if(k==='D')mark({x:113.7,z:-3.5},s.hiddenWalk?'통과':s.exitPath==='dark'?'비밀 통로':'소등',gold)
  }
  for(const p of pickups(s))if(dist(s,p)<14||s.revealUntil>s.tick)mark(p,weapons[p.id].name,weapons[p.id].tint)
+ const hunt=tracked(s)
+ if(hunt)mark(hunt.at,hunt.item+' · '+hunt.floor,'#f6b2e3')
  const signal=signalAt(s)
  if(signal)mark(signal,signal.name,'#ff9c72')
  if(call)mark(call,'무전',ink)
@@ -86,6 +89,8 @@ export function contextLine(s){
 export function overlay(s){
  const X=x=>106+x*1.92,Z=z=>238+z*1.75,c=channel(s)
  let svg=arrow(X(s.x),Z(s.z),s.yaw)
+ const hunt=tracked(s)
+ if(hunt)svg+='<circle cx="'+X(hunt.at.x)+'" cy="'+Z(hunt.at.z)+'" r="12" fill="none" stroke="#f6b2e3" stroke-width="4"/>'
  const post=signalAt(s)
  if(post)svg+='<circle cx="'+X(post.x)+'" cy="'+Z(post.z)+'" r="10" fill="none" stroke="#ff965c" stroke-width="4"/>'
  if(canLight(s))svg+='<circle cx="'+X(panelBox.x)+'" cy="'+Z(panelBox.z)+'" r="6" fill="#edb055"/>'

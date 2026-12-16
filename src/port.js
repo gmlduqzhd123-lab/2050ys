@@ -1,4 +1,4 @@
-import {T,group,box,cyl,ball,mesh,label,shadow,beam,pi,canvas} from './art.js'
+import {textures,T,group,box,cyl,ball,mesh,label,shadow,beam,pi,canvas} from './art.js'
 import {glaze} from './streets.js'
 const steel=0x697274,ash=0x343a3b,bone='wall:e6dfce',wood='wood:90704d',red='metal:b94831',light='lit:ffc479'
 const names={
@@ -118,6 +118,26 @@ export function promenadeLife(g,L,W){
  }
 }
 export function steps(g){
+ // Follow the stair pitch on the whitewashed wall. Keep the sea-facing half open.
+ const paint=canvas(1536,512,(c,w,h)=>{
+  c.fillStyle='#e2ddc9';c.fillRect(0,0,w,h)
+  for(let j=0;j<6;j++){
+   c.save();c.translate(149+j*250,245+62*Math.sin(j*2));c.rotate(.58*Math.cos(j*2.4))
+   for(const d of [1,-1]){
+    c.save();c.scale(d,1)
+    for(let i=0;i<2;i++){
+     c.fillStyle=['#a64436','#345981','#c89b3e','#388682','#8d4a72','#315e9f'][j]
+     c.strokeStyle='#263233';c.lineWidth=9;c.beginPath();c.ellipse(46,i?36:-34,i?46:68,i?32:39,i?.74:-.73,0,pi*2);c.fill();c.stroke()
+     c.fillStyle='#fff2bc';c.beginPath();c.arc(i?55:66,i?42:-54,11,0,pi*2);c.fill()
+    }
+    c.restore()
+   }
+   c.fillStyle='#242d2b';c.fillRect(-6,-44,12,102);c.restore()
+  }
+  for(let j=0;j<6500;j++){c.fillStyle='#57494020';c.fillRect(j*117.2%w,j*53.7%h,1,3)}
+ })
+ const side=group(g,9.887,2.17,-3.58);side.rotation.y=-pi/2
+ mesh(side,new T.PlaneGeometry(6.03,1.48),new T.MeshStandardMaterial({map:paint,normalMap:textures.wallN,roughness:.91}),0,0,0).rotation.z=-.44
  // Hand-painted seahorse and shoal on the side wall, after municipal photos 0693–0696.
  const sign=canvas(1024,512,c=>{
   let fade=c.createLinearGradient(0,0,0,512);fade.addColorStop(0,'#e0ede6');fade.addColorStop(1,'#17788e');c.fillStyle=fade;c.fillRect(0,0,1024,512)

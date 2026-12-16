@@ -1,4 +1,7 @@
-import {goods,recipes,lootPools} from './satchel.js'
+import {boxContents,choices} from './travel.js'
+import {interiors,terminal,trips} from './city.js'
+import {doorAt,findBox} from './journey.js'
+import {goods,recipes} from './satchel.js'
 import {sites} from './rules.js'
 import {weapons,chargeText} from './armory.js'
 export function restoreKit(s){
@@ -11,6 +14,9 @@ export function restoreKit(s){
  s.mayday=s.mayday===true&&s.rescueStep<3
  s.known14=Array.isArray(s.known14)?s.known14.filter(k=>Object.hasOwn(sites,k)):[]
  s.steps14=Array.isArray(s.steps14)?s.steps14.filter(v=>v&&typeof v.k==='string'&&Number.isFinite(v.t+v.x+v.z)).slice(-60):[]
+ s.detour15=s.detour15===true
+ s.surveyed15=Array.isArray(s.surveyed15)?s.surveyed15.slice(0,96).filter(v=>typeof v==='string'&&/^(box|desk)[A-FGHJKLMP][0123]?$/.test(v)):[]
+ if(!recipes[s.tracking]?.slice(0,2).includes(s.hunt15))s.hunt15=null
  s.foundAt=found;s.bagTab=0;s.inspectSlot=s.loadout?.selected||0
  if(!Number.isSafeInteger(s.imprints)||s.imprints<0)s.imprints=0
 }
@@ -24,17 +30,59 @@ export function kitTabs(s){
  return '<nav class="kitTabs" aria-label="아이템 종류">'+tabs.map((t,i)=>'<button data-action="kit:'+i+'" aria-pressed="'+((s.bagTab||0)===i)+'">'+t+'</button>').join('')+'</nav>'
 }
 const btn=(c,n,flags='')=>'<button data-action="'+c+'" '+flags+'>'+n+'</button>'
+// Derive candidates from the same item tables used by the interaction menu.
+let supplyIndex
+function supplyList(){
+ if(supplyIndex)return supplyIndex
+ const list=[]
+ function push(k,unit,floor,box=false,field=false){
+  const key=box?'box'+k:'desk'+unit
+  const at=box?findBox(k):field?terminal(k):doorAt(k)
+  const location=sites[k][4]+' '+floor+(box||floor==='옥상'?'':' '+interiors[unit][0])
+  for(const id of new Set(box?boxContents(k):choices(unit)))
+   list.push({key,id,k,unit,floor,at,box,field,item:goods[id][0],location})
+ }
+ for(const k of Object.keys(sites)){
+  push(k,'','보급함',true)
+  push(k,k,'1층')
+  for(let i=0;i<3;i++)push(k,k+i,['별실','2층','옥상'][i])
+ }
+ for(const [field,[k]] of Object.entries(trips)){
+  push(k,field+1,'외곽 왼쪽',false,true)
+  push(k,field+2,'외곽 오른쪽',false,true)
+ }
+ return supplyIndex=list
+}
+export function materialSource(s,id){
+ if(!id||s.bag[id])return null
+ let best=null,min=Infinity
+ for(const q of supplyList()){
+  if(q.id!==id||s.gathered.includes(q.key)||q.box&&s.loot.includes(q.k)||q.unit==='B2'&&!s.gear.includes('key'))continue
+  const known=s.surveyed15?.includes(q.key)
+  const cost=(known?-38:0)+(s.room?.unit===q.unit?-75:0)+(q.field?44:q.box?0:8)+Math.hypot(q.at.x-s.x,q.at.z-s.z)
+  if(cost<min){best={...q,known};min=cost}
+ }
+ return best
+}
+export function tracked(s){
+ const parts=recipes[s.tracking]?.slice(0,2)
+ if(!parts)return null
+ return s.hunt15?materialSource(s,s.hunt15):materialSource(s,parts[0])||materialSource(s,parts[1])
+}
 export function recent(s,id){
- const k=s.foundAt?.[id]
  if(s.bag[id])return '보유 '+s.bag[id]
- if(k&&sites[k])return '마지막 확인 · '+sites[k][4]
- const a=Object.keys(lootPools).find(k=>sites[k]&&lootPools[k].includes(id))
- return a?'수색 후보 · '+sites[a][4]:'수색 후보 · 어판장'
+ const q=materialSource(s,id),k=s.foundAt?.[id]
+ const past=k&&sites[k]?'마지막 확인 · '+sites[k][4]+' / ':''
+ return q?(q.known?'확인 · ':past+'수색 후보 · ')+q.location:'수색처 소진 · 보관함 확인'
 }
 export function trailItem(s){
  if(s.tracking==null||!recipes[s.tracking])return ''
  const [a,b,c]=recipes[s.tracking]
- return '<p class="trail14"><b>'+goods[c][0]+' 재료 추적</b>　'+[a,b].map(id=>goods[id][0]+' ('+recent(s,id)+')').join(' · ')+'</p>'
+ return '<div class="trail14"><b>'+goods[c][0]+' 재료 추적</b>'+[a,b].map(id=>{
+  const q=materialSource(s,id)
+  const entry=goods[id][0]+' · '+recent(s,id)
+  return q&&s.started?'<button class="dispatch14" data-action="supplyRoute:'+id+'">'+entry+'<em>'+(s.hunt15===id?'길 안내 해제':'길 안내 · 직선 '+Math.ceil(Math.hypot(q.at.x-s.x,q.at.z-s.z))+' m')+'</em></button>':'<p>'+entry+'</p>'
+ }).join('')+'</div>'
 }
 export function gearLab(s){
  if(s.mode==='free')return '<p>자유 탐방에서는 소지품과 수집 기록을 확인할 수 있습니다.</p>'

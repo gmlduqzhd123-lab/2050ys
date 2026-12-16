@@ -10,13 +10,16 @@ export function travelPose(s,a,velocity,oldSpeed){
  // A held direction isn't a second reversal while the body is still turning.
  const turn=delta(yaw,s.facing),change=Math.abs(delta(a,s.moveYaw??s.facing))
  s.moveYaw=a
- if(!backing&&oldSpeed>2.7&&change>2.13&&!s.pivot)s.pivot=8
+ if(!backing&&oldSpeed>2.7&&change>.52&&!s.pivot){
+  s.pivot=8;s.pivotWeight=smooth(change,.52,2.97)
+ }
  const phase=s.pivot||0
- s.facing+=clamp(turn,-(phase?.415:.29),phase?.415:.29)
+ const w=phase?(s.pivotWeight??1):0,limit=.29+.125*w
+ s.facing+=clamp(turn,-limit,limit)
  s.backstep=!!backing&&Math.cos(delta(a,s.yaw))<-.28
- s.plant=phase?beat(9-phase,0,3,9):0
+ s.plant=w*beat(9-phase,0,3,9)
  if(phase)s.pivot--
- return phase?velocity*(.075+.925*smooth(9-phase,2,9)):velocity
+ return velocity*(1-.925*w*(1-smooth(9-phase,2,9)))
 }
 
 export function express(p,state,t,phase,m,dt){
@@ -36,6 +39,14 @@ export function express(p,state,t,phase,m,dt){
   }
   r.arm.rotation.x+=draw*(grip?.loot?.23:.67);r.elbow.rotation.x+=.77*draw
   r.arm.rotation.z-=.32*draw;l.arm.rotation.x+=.71*draw;l.elbow.rotation.x+=.67*draw;l.arm.rotation.z+=.44*draw
+  const side=clamp(grip?.turn||0,-1.38,1.38)
+  const span=clamp((grip?.distance||0)-.54,0,1)
+  body.rotation.y-=side*reach*.6
+  head.rotation.y-=side*reach*.35
+  r.arm.rotation.z+=side*reach*.48
+  r.arm.rotation.x+=reach*(.22+.46*span)
+  r.elbow.rotation.x-=reach*.58*span
+  r.wrist.rotation.x-=reach*.31
   const a=state.flash
   if(a){
    const push=beat(a.age,-2,3,13),palm=beat(a.age,0,2,9)
@@ -46,6 +57,10 @@ export function express(p,state,t,phase,m,dt){
   if(bag){
    const j=.018*Math.cos(phase*2)*m+.029*(state.twist||0)
    b.sway=MathUtils.damp(b.sway||0,j,6,dt)
+   for(const flap of bag.userData.loops||[]){
+    const sign=flap.userData.sign
+    flap.rotation.set(-.16+.12*reach+.082*m*Math.sin(phase*2+sign),0,sign*.08+(j-b.sway)*2.9)
+   }
    bag.rotation.z+=clamp(j-b.sway,-.023,.023)
   }
   head.rotation.y+=clamp((state.twist||0)*.13,-.16,.16)
@@ -70,8 +85,15 @@ export function express(p,state,t,phase,m,dt){
  case 6:waist.position.y-=.035*Math.abs(swing);body.rotation.y+=.168*swing;body.scale.x=state.elite?1.13:1;break
  case 7:head.rotation.z+=.32*gasp;body.rotation.x-=.29*Math.max(0,twitch)*m;break
  }
+ const shift=state.evade||0
+ if(shift){
+  head.rotation.z-=shift*.28;body.rotation.z-=shift*.21
+  waist.position.x+=shift*.044
+  parts[shift>0?1:0].arm.rotation.x+=Math.abs(shift)*.74
+ }
  const age=state.hitAge??99,side=state.side||sign
- const flinch=beat(age,-1,3,14)*alive,step=beat(age,2,10,25)*alive
+ const rhythm=[1,1.32,.93,.83,.89,1.14,.76,1.48][style],weight=state.elite?.36:1
+ const flinch=beat(age*rhythm,-1,3,14)*alive*weight,step=beat(age*rhythm,2,10,25)*alive*weight
  const recoil=beat(age,-1,2,9)*alive
  const fold=beat(action,0,.45,.97)
  const buckle=step*.56+fold*.87

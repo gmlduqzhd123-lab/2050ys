@@ -161,7 +161,12 @@ export function exhibition(g){
  }
  for(let x of [5.17,6.91,8.65]){
  box(p,0x606668,x,5.68,4.58,.754,.706,.09)
- box(p,0x32454b,x,5.68,4.634,.606,.543,.035)
+ box(p,0x22383c,x,5.68,4.634,.606,.543,.035)
+ for(let d of [-1,1]){
+  box(p,d<0?0x898782:0xbdb9a9,x+d*.359,5.68,4.757,.072,.804,.321)
+  box(p,d<0?0xcac7c1:0x948e81,x,5.68+d*.372,4.757,.797,.062,.321)
+ }
+ box(p,x>8?'lit:af813f':'metal:424e54',x,5.74,4.662,.53,.372,.021)
  }
  // Gilded lettering mounted directly on the stone panels.
  let text=canvas(1024,278,c=>{

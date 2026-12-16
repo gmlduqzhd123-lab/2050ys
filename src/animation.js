@@ -69,20 +69,27 @@ export function expression(p,state,t,dt,run){
   jaw.position.y=-.001-.009*opening
   jaw.rotation.x=-.061*opening
  }
+ // Gaze shifts from the partner's eyes to the print. The collar follows last.
+ const target=talking?(hero?1:-1)*(.12*Math.sin(time*2.45)+.26*regard):dead?(state.corner||0)*.44:0
+ const lead=blend.regard=M.damp(blend.regard||0,target,16,dt)
+ blend.neck=M.damp(blend.neck||0,lead,7,dt)
+ blend.upper=M.damp(blend.upper||0,blend.neck,3.6,dt)
+ if(!dead){head.rotation.y-=blend.neck*.61;p.body.rotation.y-=blend.upper*.27}
  if(state.camera)head.rotation.x-=.17
  if(!dead)head.rotation.z+=.018*Math.sin(1.13*t)+.053*stress*Math.cos(3*t)
  for(let i=0;i<2;i++){
   let sign=i?1:-1,eye=features[i],brow=brows[i],lid=lids[i]
   const shift=talking?-.0035*regard+.0004*speaking:dead?-.0007:.0003*stress
   eye.position.y+=shift
-  eye.position.x+=sign*.00067*down+.0015*Math.tanh(6*Math.sin(t*2.3))*speaking
+  eye.position.x+=clamp((lead-blend.neck*.55)*.009,-.003,.003)+sign*.00067*down+.0015*Math.tanh(6*Math.sin(t*2.3))*speaking
   lid.rotation.x+=shift*24-.058*tension
   brow.position.y=-.0027*tension+.0019*speaking+.0013*opening+.0006*Math.sin(t*1.45+sign)
   brow.rotation.z=sign*(.095*tension-.046*speaking)
   brow.position.x=brow.rotation.z*.142
   const startle=dead?state.reach||0:state.listen?1:0
   brow.position.y+=.0024*startle+.0015*regard*sign-.0013*relief
-  lid.rotation.x+=.066*startle-.08*relief
+  lid.rotation.x+=.066*startle-.08*relief-.057*Math.abs(lead)
+   jaw.userData.lips[i].position.y+=.0018*relief+.00094*sign*lead-.0014*startle
   const cheek=jaw.userData.cheeks[i],forehead=jaw.userData.forehead[i]
   cheek.position.set(sign*.0009*opening,.0037*relief+.0013*speaking-.0025*startle,-.0018*relief+.0011*tension)
   forehead.position.set(-sign*.0018*tension,brow.position.y*.94,-.0011*startle)

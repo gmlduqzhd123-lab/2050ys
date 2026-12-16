@@ -1,5 +1,5 @@
 import {T,group,box,mesh,ball,cyl} from './art.js'
-import {weapons,pickups} from './armory.js'
+import {weapons,pickups,nearby} from './armory.js'
 import {signalAt} from './harbor14.js'
 import {journalSpot,findBox} from './journey.js'
 import {actionPlace} from './exposure.js'
@@ -59,7 +59,7 @@ export function resonance(scene,cam,hand){
   const point=on&&signalAt(s)
   beacon.visible=!!point
   if(point){
-   beacon.position.set(point.x,.024,point.z)
+   beacon.position.set(point.x,point.y+.024,point.z)
    beacon.rotation.y=Math.atan2(s.x-point.x,s.z-point.z)
    halo.position.y=1.38+(reduced?0:.091*Math.sin(3*t))
   }
@@ -78,17 +78,25 @@ export function resonance(scene,cam,hand){
   const selected=s.loadout.selected
   sphere.visible=selected===1;crest.visible=rim.visible=selected===2;charge.visible=selected===0
   socket.rotation.z=reduced?0:t*.81
-  const sites=pickups(s)
+  const sites=pickups(s),pick=nearby(s)[0]?.id
   for(let p of sites){
    const {plinth,core,b}=relics[p.id]
    let near=Math.hypot(p.x-s.x,p.z-s.z)
-   const scale=near<2.3?.77:s.started?.5:.74
+   const scale=p.id===pick?.87:near<2.3?.46:s.revealUntil>s.tick?.76:s.started?.5:.74
    core.scale.setScalar(scale);plinth.visible=true;plinth.position.set(p.x,p.y,p.z)
    core.position.y=.91+(reduced?0:Math.sin(t*2.68)*.053)
    core.rotation.set(.18,reduced?0:t*1.35,.25)
    if(p.id===1)b.rotation.x=t
   }
-  const a=s.pulse
+   const grip=s.handPose
+   if(grip?.loot&&grip.age<9&&!s.room){
+    const {core,plinth}=relics[grip.id],u=T.MathUtils.smoothstep(grip.age,0,8)
+    if(first)emitter.set(.19,-.2,-.44).applyMatrix4(cam.matrixWorld)
+    else hand.getWorldPosition(emitter)
+    plinth.visible=true;plinth.position.set(grip.x,grip.y,grip.z).lerp(emitter,u)
+    core.position.y=.106*Math.sin(u*Math.PI);core.scale.setScalar(.85-.68*u)
+   }
+   const a=s.pulse
   if(!a||a.place!==actionPlace(s))return
   if(first)emitter.set(.16,-.136,-.52).applyMatrix4(cam.matrixWorld)
   else hand.getWorldPosition(emitter)

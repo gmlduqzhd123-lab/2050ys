@@ -103,6 +103,7 @@ export function goal(s){
  if(s.mayday&&s.rescueStep<3){
   if(!s.rescueStep)return 'D'
   if(s.rescueStep===2)return 'F'
+  if(s.detour15||s.closed==='DF'||s.tick>=14400&&s.area!=='DF'&&!passageOpen(s)&&!['story','free'].includes(s.mode))return 'E'
   if(s.area==='F'||s.area==='DF'&&s.x>163)return 'D'
   if(s.area==='D'&&!['story','free'].includes(s.mode)&&!passageOpen(s))return 'D'
   return s.area==='D'||s.area==='DF'?'F':'D'
@@ -247,9 +248,25 @@ export function ai(s,pace,event){
   if(e.ai==='walk')sp*=.84+.24*Math.cos(e.local*.38+e.kind)
   if(e.kind===7&&e.ai==='chase')sp*=.81+.37*Math.sin(e.local*.61)
   e.pace=0
+  if(e.ai==='chase'&&!e.elite){
+   const launch=[.79,1.14,.82,.71,.53,1,.6,1.28][e.kind]
+   sp*=1+(launch-1)*clamp(1-(t-(e.since??t))/.84,0,1)
+  }
   if(e.elite){
    if(e.ai==='walk'){dest={x:189+3*Math.sin(t*.4),z:-.4};sp=.61}
-   if(e.ai==='chase'){sp=e.life<=2?3.87:2.38;e.windup=Math.min(e.windup||s.tick,s.tick+8)}
+   if(e.ai==='chase'){
+    sp=e.life<=2?3.87:2.38
+    const phase=s.tick-e.dodgeAt
+    if(phase<0)sp=0
+    else if(phase<13&&d>1.4){
+     // Signal first. Choose a clear shoulder along the pier, then close.
+     const side=e.dodgeSide,span=side*clamp(1.74-side*e.z,0,1.68)
+     const to={x:e.x+Math.sign(s.x-e.x)*.94,z:e.z+span,y:e.y}
+     if(surface(to.x,to.z)&&!blocked(to.x,to.z)&&sight(e,to)){
+      dest=to;sp=4.58;e.dodged=true
+     }
+    }
+   }
   }
   if(sp>0&&dest&&dist(dest,e)>.2){
    // A pack approaches from different sides only in sight, then closes in.
@@ -270,8 +287,9 @@ export function ai(s,pace,event){
    }
    let yaw=angle(vx,vz)
    const swivel=e.kind===1&&e.ai==='chase'?.098:e.kind===6?.085:.13
-   e.face+=clamp(delta(yaw,e.face),-swivel,swivel)
-   sp*=Math.max(.05,Math.cos(delta(yaw,e.face)))
+   const evade=e.elite&&e.dodgeAt<=s.tick&&s.tick-e.dodgeAt<13
+   e.face+=clamp(delta(evade?head:yaw,e.face),-swivel,swivel)
+   if(!evade)sp*=Math.max(.05,Math.cos(delta(yaw,e.face)))
    if(e.reach>0)sp*=.28
    if(clear&&e.ai==='chase')sp=Math.min(sp,Math.max(0,d-.78)/dt)
    if(e.riseAt!==undefined)sp*=clamp((s.tick-e.riseAt)/18,0,1)
@@ -280,6 +298,9 @@ export function ai(s,pace,event){
    if(ox===e.x&&oz===e.z){
     let sign=(e.pack||e.dir||1)
     move(e,Math.cos(yaw)*sp*dt*sign,Math.sin(yaw)*sp*dt*sign,t,true)
+   }
+   if(s.enemies.some(o=>o!==e&&Math.abs(e.x-o.x)<.84&&Math.abs(e.z-o.z)<.84&&dist(o,e)<Math.min(o.kind===6||e.kind===6?.81:.64,Math.hypot(ox-o.x,oz-o.z)))){
+    e.x=ox;e.z=oz;e.y=surface(ox,oz)?.y??e.y
    }
    e.pace=Math.hypot(e.x-ox,e.z-oz)/dt
    e.local+=e.pace*dt*3

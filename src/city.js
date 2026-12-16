@@ -70,6 +70,21 @@ export function transmit(s,c){
  if(c==='L')s.beacon=true
  return true
 }
+// Keep queue order at a narrow door. Opposing actors prefer their own right.
+export function separateCrowd(r,list,e,x,z){
+ const radius=o=>e.kind===6||o.kind===6?.79:.65
+ const free=(a,b)=>list.every(o=>o===e||Math.hypot(a-o.x,b-o.z)+1e-7>=Math.min(radius(o),Math.hypot(x-o.x,z-o.z)))
+ if(free(e.x,e.z)){e.yielding=0;return}
+ e.yielding=(e.yielding||0)+1
+ const dx=e.x-x,dz=e.z-z
+ for(const side of [1,-1]){
+  const a=x-dz*side,b=z+dx*side
+  if(free(a,b)&&allowed(r.field,a,b)&&!separated(r,{z},{z:b})){
+   e.x=a;e.z=b;return
+  }
+ }
+ e.x=x;e.z=z
+}
 export function fieldAI(s,pace,emit){
  let r=s.room,alert=0,pursuer=Infinity,near=99,which=null,audible=[]
  for(const e of s.fields[r.field]){
@@ -104,6 +119,7 @@ export function fieldAI(s,pace,emit){
    else if(allowed(r.field,e.x,oldZ))e.z=oldZ
    else {e.x=oldX;e.z=oldZ}
   }
+  separateCrowd(r,s.fields[r.field],e,oldX,oldZ)
   e.pace=30*Math.hypot(e.x-oldX,e.z-oldZ);e.local+=e.pace*3/30
   if(d<1.38&&!separated(r,r,e)&&chasing&&!s.hurt&&clearAcross(r.field,r,e,false,true)){
    if(!e.reach)emit('reach')

@@ -129,7 +129,7 @@ export function prune(p){
 export function skySea(scene,high){
  scene.background=new T.Color('#9c938b'); scene.fog=new T.FogExp2(0x989994,.0102)
  let sun=new T.DirectionalLight(0xffce98,3.25);sun.position.set(39,22,15)
- sun.castShadow=high;sun.shadow.mapSize.set(2048,2048)
+ sun.castShadow=high;sun.shadow.mapSize.set(1536,1536)
  Object.assign(sun.shadow.camera,{left:-29,right:29,bottom:-29,top:29,near:.5,far:115})
  sun.shadow.normalBias=.028;sun.shadow.bias=-.00032;scene.add(sun,sun.target)
  let skyL=new T.HemisphereLight(0xd2e5ff,0xad9b8f,1.75);scene.add(skyL)

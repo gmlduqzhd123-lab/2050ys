@@ -1,3 +1,4 @@
+import {tracked} from './kit14.js'
 import {partyDots} from './followRoom.js'
 import {detours} from './sideways.js'
 import {traces} from './atlas.js'
@@ -26,7 +27,11 @@ export function districtChart(s){
  if(charted&&door)plot+='<path d="M'+X(r.x)+' '+Z(r.z)+' L'+X(door.x)+' '+Z(door.z)+'" fill="none" stroke="#83ead7" stroke-width="2" stroke-dasharray="4 5"/>'
  if(door)plot+=point(door,(opened?'✓ ':'')+door.sign,'#71e3d3')
  if(c==='G')plot+=point({x:0,z:-3.16},r.lock?'닫힘':'셔터','#f5bd7c')
- for(const [i,p] of fieldDoors.entries())plot+=point(p,i?'별관':'본관','#96c5cc')
+ const hunt=tracked(s)
+ for(const [i,p] of fieldDoors.entries()){
+  const unit=c+(i+1),on=hunt?.unit===unit
+  plot+=point(p,on?hunt.item:s.gathered.includes('desk'+unit)?'소진':i?'별관':'본관',on?'#f6b2e3':'#96c5cc')
+ }
  for(const [i,p] of posts(c).entries())plot+=point(p,jobs[c][i+1],hint&&i===goalPost(s,c).i?'#88ffb8':'#ffcf82')
  if(c==='P')for(let d of [-1,1])plot+=rect([d*5.26,7.57,3,7.49])
  plot+=traces(s,c,X,Z)

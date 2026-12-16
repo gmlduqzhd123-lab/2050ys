@@ -1,3 +1,4 @@
+import {glaze} from './streets.js'
 import {group,box,ball,cyl,beam,label,pi} from './art.js'
 const coal=0x242a2a,steel='metal:7a8580',light='metal:e3e4d8',wood='wood:89563b'
 function wire(p,x,y,z,l,sag,dy=0){
@@ -45,6 +46,7 @@ function glass(p,x,y,z,w,i){
  for(let d of [-1,1]){
   box(q,(i+d)%3?'metal:344549':'lit:775232',w*d*.239,0,.052,w*.446,1.16,.055)
   box(q,steel,d*(w/2-.028),0,.114,.066,1.43,.218)
+  if((i+d)%3)glaze(q,w*d*.239,0,.087,w*.439,1.135,.011)
   if((i+d)%2)for(let j=0;j<6;j++)box(q,0x697775,w*d*.239,.52-j*.119,.092,w*.44,.028,.025)
  }
  box(q,steel,-w*.043,0,.125,.045,1.3,.116)
@@ -63,6 +65,20 @@ export function district14(g,k){
    box(g,'stone:a99e8a',i*1.1,.027,-1.764,1.088,.023,.45,0,.8)
    for(let j=0;j<3;j++)box(g,coal,i*1.1,.046,-1.91+j*.053,.913,.009,.027)
   }
+  // Follow the rising timbers at the bow and stern, fastening each strake.
+  for(let j=-9;j<=9;j++){
+   const q=j*.82
+   const y=.83+.37*Math.pow(j/9,4)
+   beam(g,'wood:613a26',[q*.88,y,-3.34],[q,2.96,-2.561],.063,7)
+   for(let n=0;n<5;n++){
+    const u=n/5
+    ball(g,steel,q*(.88+.12*u),y+(2.96-y)*u,-3.27+u*.78,.031,.034,.034,6)
+   }
+  }
+  for(let d of [-1,1]){
+   const post=group(g,8.04*d,0,-5.8)
+   for(let j=0;j<6;j++)box(post,j%2?'wood:bc8843':'wood:925c2e',d*.051*j,1.43+.285*j,0,.17,.253,4.51+.226*j)
+  }
   carrier(g,-10.74,-4.47,-.18)
   for(let i=-2;i<=2;i++)wire(g,-14,7.2+.14*i,-10.06,26,.68,.47)
  }
@@ -71,6 +87,12 @@ export function district14(g,k){
    let x=i*2
    box(g,'stone:ab9f88',x,.144,-3.36,1.967,.28,.628,0,1.28)
    for(let j=0;j<4;j++)box(g,wood,x+(j-1.5)*.39,4.86,-3.32,.124,.141,1.14).rotation.x=.17
+  }
+  for(const side of [-1,1])for(let j=0;j<4;j++){
+   const z=-5.32-j*2.67
+   cyl(g,'wood:984639',side*11.25,2.67,z,.248,.32,4.55,16)
+   cyl(g,'stone:b2a594',side*11.25,.55,z,.449,.508,.42,8)
+   for(let n=0;n<4;n++)box(g,n%2?'wood:27554a':'wood:aa5540',side*(11.21+n*.154),4.22+.166*n,z,.76+n*.22,.152,.271)
   }
   for(let i=-2;i<=2;i++){
    const p=group(g,i*4,0,-4.58)
@@ -96,6 +118,18 @@ export function district14(g,k){
    const x=-12.72+i*4.44
    glass(g,x,5.51,-6.72,3.47,i)
    const p=group(g,x,0,-6.15)
+   // Recessed lit transoms, scalloped canvas and folding shop fronts.
+   for(let k=-2;k<=2;k++){
+    const c=(i+k)%2?'cloth:83503a':'cloth:d0b682'
+    box(p,c,k*.681,3.08,.074,.677,.078,1.17).rotation.x=.24
+    box(p,c,k*.681,2.824,.637,.677,.209,.055,.015)
+    box(p,'lit:e4a668',k*.68,2.729,.496,.591,.033,.06)
+    box(p,'metal:3c4845',k*.685,1.56,-.338,.047,2.12,.18)
+   }
+   for(let v of [-1,1]){
+    beam(p,steel,[v*1.65,2.34,-.416],[v*1.65,2.9,.634],.021)
+    glaze(p,v*.76,2.36,-.327,1.43,.36,.045)
+   }
    for(let j=0;j<2;j++){
     box(p,wood,1.69,3.8+j*.41,.23,.111,.087,.77)
     box(p,0x7f8175,-1.95,4.8+j*.74,.03,.072,.61,.112)
@@ -121,12 +155,22 @@ export function district14(g,k){
   for(let i=0;i<22;i++)box(g,'stone:b7b4a7',1+i*.318,.025,-4.36,.297,.037,.573)
  }
  if(k==='F'){
+  for(let i=0;i<8;i++){
+   const p=group(g,0,0,-4);p.rotation.y=i*pi/4
+   box(p,'metal:a92a1b',0,1.17,2.14,1.51,.13,.19)
+   for(let y of [2.7,4.28,7.79,9.69])box(p,'metal:90251f',0,y,2.19-.09*y,1.78-.063*y,.042,.063)
+   for(let j=0;j<6;j++)box(p,'metal:d64a29',.702,1.82+j*1.37,2.03-.127*j,.048,.046,.052)
+  }
   for(let d of [-1,1]){
    for(let j=0;j<=11;j++){
     let z=.14+j*.78
     box(g,light,2.72*d,.455,z,.055,.921,.046)
     box(g,'stone:aca69b',2.72*d,.076,z,.42,.15,.758)
-    if(j<11)for(let q of [1,2,3])beam(g,light,[2.72*d,.148+q*.13,z],[2.72*d,.148+q*.13,z+.78],.012,4)
+    if(j%3===0){
+      cyl(g,steel,2.72*d,.93,z,.069,.044,.09,10)
+      box(g,'lit:ddb376',2.72*d,.756,z,.061,.08,.06)
+     }
+     if(j<11)for(let q of [1,2,3,4,5])beam(g,light,[2.72*d,.148+q*.13,z],[2.72*d,.148+q*.13,z+.78],.012,4)
    }
    beam(g,light,[2.72*d,.95,.1],[2.72*d,.95,8.76],.042)
    for(let z of [2.89,6.53]){

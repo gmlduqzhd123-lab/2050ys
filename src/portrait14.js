@@ -21,7 +21,9 @@ export function sculpt(g,eye,ill,i){
   if(!c)continue
   const flush=(.5+.5*Math.sin(186*x+Math.sin(y*321)*1.4)*Math.cos(y*169+x*62))
   const patch=ill?fall(x-sign*.041,.028)*fall(v+.031,.041)*(.48+.52*flush):0
-  const shadow=1-f*(orbit*.24+crease*.22+hollow*.13+patch*.29)
+  const pores=.034*Math.cos(1921*x+573*y)*Math.sin(y*1637+z*618)
+  const fold=fall(v+.009+.082*dx,.00145)*fall(dx,.017)
+  const shadow=1-f*(pores+fold*.145+orbit*.24+crease*.22+hollow*.13+patch*.29)
   c.setXYZ(n,c.getX(n)*shadow*(1+f*(.08*bone+.045*flush-.11*patch)),c.getY(n)*shadow*(1-.07*patch),c.getZ(n)*shadow*(1+.09*orbit+.14*patch))
  }
 }
@@ -47,6 +49,15 @@ export function costume(body,head,parts,kind,i,bag,curve){
  box(tab,alloy,0,0,-.005,.031,.014,.012,.003)
  if(hero){
   // Rolled blue-grey poncho strapped below the rescue bag.
+  bag.userData.loops=[]
+  for(let sign of [-1,1]){
+   const strap=group(bag,sign*.131,-.041,.232)
+   strap.userData.sign=sign;bag.userData.loops.push(strap)
+   box(strap,'leather:332d27',0,-.077,0,.025,.16,.009,.002)
+   box(strap,alloy,0,-.026,.007,.036,.02,.012,.002)
+   for(let i=0;i<4;i++)box(strap,0xa18e74,0,-.133-i*.004,.005,.023,.001,.001)
+   curve(body,'cloth:9e622e',[[sign*.157,.442,-.039],[sign*.162,.454,.06],[sign*.174,.408,.133],[sign*.172,.272,.194]],.017)
+  }
   const p=group(bag,0,-.197,.126);p.rotation.z=-.045
   cyl(p,'cloth:364c50',0,0,0,.053,.057,.342,22).rotation.z=Math.PI/2
   for(const s of [-1,1]){
@@ -62,6 +73,29 @@ export function costume(body,head,parts,kind,i,bag,curve){
  if(ill){
   const left=parts[i%2],arm=left.arm
   const band=['cloth:837758','cloth:b4522d','cloth:b09c60','cloth:39575b','cloth:565749','cloth:886648','cloth:f2a540','cloth:756578'][i]
+  // Profiles read at street distance, even in unlit alleys.
+  if(i===0){
+   ball(head,'cloth:625c46',0,.196,0,.102,.065,.109,18)
+   ball(head,'cloth:443e30',0,.184,-.101,.087,.009,.073,16).rotation.x=-.13
+   for(const s of [-1,1])box(body,'cloth:817550',s*.129,.23,-.137,.042,.405,.027,.008).rotation.z=-s*.12
+  }else if(i===1){
+   for(let n=0;n<6;n++)ball(head,n%2?0x312522:0x211c19,0,.197-n*.017,.072+n*.025,.037-n*.003,.045,.059)
+   ball(body,'cloth:822e21',0,.43,0,.165,.062,.152)
+   for(let j=0;j<3;j++)curve(body,'cloth:a1412b',[[.06,.43,.12],[.155,.393,.192],[.23+j*.018,.324,.245],[.3,.31-j*.041,.29]],.012)
+  }else if(i===6){
+   cyl(head,'metal:bf7121',0,.178,0,.115,.144,.028,18)
+   ball(head,'metal:b76f23',0,.184,0,.116,.088,.122,16)
+   for(const s of [-1,1]){
+    ball(body,'cloth:524934',s*.153,.346,.026,.149,.131,.178)
+    box(body,'cloth:a6682d',s*.134,.204,-.144,.126,.394,.091,.036)
+    for(let j of [.12,.295])box(body,'cloth:dbc788',s*.134,j,-.193,.114,.032,.008)
+   }
+  }else if(i===2){
+   for(const s of [-1,1])ball(head,band,s*.096,.105,0,.032,.058,.05)
+  }else if(i===3)ball(body,band,.065,.35,.118,.213,.144,.099)
+  else if(i===4)ball(head,band,0,.141,.048,.119,.157,.104)
+  else if(i===5)box(body,band,-.115,.087,.167,.231,.215,.152,.03)
+  else for(let j=0;j<5;j++)curve(body,band,[[.11,.413,.024],[.197,.339,.063],[.268,.294-j*.034,.091]],.009)
   cyl(arm,band,0,-.159,0,.091,.09,.055,18)
   if(i===6||i===2||i===5){
    // Weathered harbour shoulder yoke.

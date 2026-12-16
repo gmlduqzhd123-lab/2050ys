@@ -656,3 +656,5 @@ body.wearable #hud:before{content:"";position:absolute;inset:0;box-shadow:inset 
 .summary14 svg{display:block;width:100%;height:auto}
 #layer .dispatch14{border-color:#ce9754;color:#ffe0a4}
 #layer .trail14 small{font-size:13px;color:#d7dbcf}
+[hidden]#upgrade15{display:none!important}
+#upgrade15{position:fixed;z-index:999;inset:auto 50% max(14px,env(safe-area-inset-bottom)) auto;transform:translateX(50%);background:#123b3b;color:#f4ffe9;border:1px solid #a2e6c8;border-radius:14px;font-size:14px;padding:12px 20px;width:max-content;max-width:90vw}

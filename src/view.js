@@ -26,9 +26,12 @@ import {actor} from './actors.js'
 import {world} from './world.js'
 import {blocked,surface,approach,sites,targets,center,dist,clamp,delta,angle,sight} from './rules.js'
 export async function init(canvas,high,onLoad,quality='auto'){
+ const omit=new Set(new URLSearchParams(window.location.search).getAll('omit'))
+ lightCycle.reflections.value=+!omit.has('reflection')
+ let shadowFrame=0,wasTitle=true
  const balanced=quality==='balanced'
  const renderer=new T.WebGLRenderer({canvas,antialias:high,powerPreference:'high-performance',preserveDrawingBuffer:false})
- renderer.shadowMap.enabled=high;renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.shadowMap.enabled=high&&!omit.has('shadow');renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18
  await loadTextures(high,onLoad)
  resetGeometry()
@@ -54,7 +57,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let o=actor('dead',high,style)
  o.style=style;o.rig.visible=false;foes.push(o);scene.add(o.rig);return o
  }
- for(let i=0;i<6;i++)spawn(i)
+ for(let i=0;i<8;i++)spawn(i)
  let spot=new T.SpotLight(0xffeacd,38,17,.46,.7,1.35)
  scene.add(spot,spot.target)
  let soft=new T.PointLight(0xffd2aa,5.5,7,1.75),rim=new T.PointLight(0x8dbbcc,4.4,4,1.85);scene.add(soft,rim)
@@ -79,7 +82,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let studio=ui.mode==='studio'?ui.studio:null
  textures.hairWet=+(s.weather==='rain'||s.weather==='storm')
  const wearable=!!(s.bodyCam&&!s.room?.ride&&!s.hide&&!title&&!ending&&!studio&&!talk)
- let night=lightState(s,title?titleTime:tick,title,studio&&studio.time!=='auto'?studio.time:ui.time)
+ let night=lightState(s,title?titleTime:tick,title,s.rehearsal&&!studio?'night':studio&&studio.time!=='auto'?studio.time:ui.time)
  let freeze=!!studio||['pause','help','credits','settings','mapPause','ask'].includes(ui.mode)
  const stressed=detail<=minimum+.05||balanced||quality==='low'
  if(ui.reduced)lightCycle.sim.value=0
@@ -87,6 +90,9 @@ export async function init(canvas,high,onLoad,quality='auto'){
  beacon96(s,title,ui.reduced)
  effects.update(s,title,ui.reduced)
  if(studio)dt=0
+ // At night the directional key is weak. Share its map across frames.
+ renderer.shadowMap.needsUpdate=wasTitle!==title||owner!==s||talk||!!studio||(++shadowFrame%(night>.62||wearable?3:stressed?2:1)===0)
+ wasTitle=title
  let t=title?titleTime:freeze?poseTime:tick
  if(!freeze){poseTime=t;tick+=dt;titleTime+=dt}
  if(!freeze&&!title&&dt>0){
@@ -221,9 +227,10 @@ export async function init(canvas,high,onLoad,quality='auto'){
  hero.rig.position.set(x-.59,s.y,z);a.rig.position.set(x+.59,s.y,z)
  a.rig.rotation.y=1.79
  hero.rig.rotation.y=-1.83
- cam.position.set(x+.08+(ui.reduced?0:.065*Math.sin(exchangeTime*.69)),s.y+1.54,z+Math.max(1.62,1.44/cam.aspect))
- cam.lookAt(x,s.y+1.39-.081*lookDown,z)
- fov=42-(ui.reduced?0:3.1*lookDown)
+ const reaction=ui.reduced?0:T.MathUtils.smoothstep(exchangeTime,2.72,3.91)
+ cam.position.set(x+.08+(ui.reduced?0:.065*Math.sin(exchangeTime*.69))-.18*reaction,s.y+1.54,z+Math.max(1.62,1.44/cam.aspect))
+ cam.lookAt(x+.093*reaction,s.y+1.39-.081*lookDown+.042*reaction,z)
+ fov=42-(ui.reduced?0:3.1*lookDown+4*reaction)
  }else if(!freeze){
  const snap=dist(a.rig.position,person)>6
  a.rig.position.set(person.x,person.y+.014,person.z)
@@ -258,11 +265,14 @@ export async function init(canvas,high,onLoad,quality='auto'){
  echoes=echoes.filter(e=>e.place===actionPlace(s)&&(s.tick-e.fell<116||dist(e,viewer)<16&&Math.abs(delta(s.yaw,angle(e.x-viewer.x,e.z-viewer.z)))<1.55)).slice(-8)
  let visible=population(s).concat(echoes).filter(e=>dist(e,viewer)<(high?68:46)).sort((a,b)=>dist(a,viewer)-dist(b,viewer)).filter((e,i)=>i<(high?30:12)||dist(viewer,e)<13)
  let nearby=visible.filter((e,i)=>i<(stressed?2:high?5:3)||dist(e,viewer)<(stressed?6:high?12:8)||e.fell!==undefined||e.uid===s.exposure?.uid)
+ // Keep nearby threats animated even at the camera edge.
+ nearby=nearby.filter((e,i)=>i<2||dist(e,viewer)<8||Math.abs(delta(s.yaw,angle(e.x-viewer.x,e.z-viewer.z)))<1.49)
+ if(omit.has('crowd'))nearby=[]
  for(let e of nearby){
  let kind=Number.isInteger(e.kind)&&e.kind>=0&&e.kind<8?e.kind:0,scale=[1,.958,1.066,.982,1.03,.937,1.086,1.031][kind]
  let o=foes.find(a=>a.owner===e&&a.style===kind)||foes.find(a=>!a.rig.visible&&a.style===kind&&!nearby.includes(a.owner))||spawn(kind)
  o.owner=e;o.rig.visible=true
- o.lod(dist(viewer,e),high);o.rig.scale.set(e.elite?1.46:[1,.87,1.14,.98,.94,.96,1.24,.89][kind],e.elite?1.24:scale,scale)
+ o.lod(dist(viewer,e),high&&(!stressed||nearby.indexOf(e)<2));o.rig.scale.set(e.elite?1.46:[1,.87,1.14,.98,.94,.96,1.24,.89][kind],e.elite?1.24:scale,scale)
  let waking=e.riseAt!==undefined?1-T.MathUtils.smoothstep(s.tick-e.riseAt,0,23):!e.awake?1:0
  let drop=e.fell===undefined?0:T.MathUtils.smoothstep(s.tick-e.fell,0,[24,18,22,31,27,20,34,19][kind])
  const land=drop?landing(e,s.room):{turn:0,incline:0}
@@ -283,7 +293,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
  o.rig.rotation.set((-1.55+land.incline)*roll,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
  let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?.36+.64*warning(e,s.room):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
- o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
+ o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{evade:e.elite&&e.dodgeAt?e.dodgeSide*clamp(1-Math.abs(s.tick-e.dodgeAt-1)/13,0,1):0,hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  }
  }
  if(wearable){
@@ -350,6 +360,13 @@ export async function init(canvas,high,onLoad,quality='auto'){
   spill.color.setHex(pub?0xffad6a:0xd2effd)
   brightness+=.13
  }else spill.color.setHex(0xffb76d)
+ if(!s.room&&s.area==='E'&&!title){
+  spill.position.set(181.4,4.22,-68.6);spill.intensity=night*12*lightCycle.power.value
+ }
+ if(!s.room&&s.area==='F'&&!title){
+  spill.position.set(238,4.14,-.29);spill.intensity=(3+11*night)*lightCycle.power.value
+ }
+ if(omit.has('light'))for(const l of [soft,spot,rim,spill,lantern,flashLamp])l.visible=false
  renderer.toneMappingExposure=dam(renderer.toneMappingExposure,brightness,s.room?.trip<0?1.29:2)
  sky(cam,t,s,title,s.room?.trip<0,ui.reduced,stressed);chunks(s,cam,high&&!stressed,t,title,talk)
  weaponsFX(s,t,!title&&!talk&&!studio&&!ending&&!ui.photo&&!s.hide,wearable,ui.reduced)
