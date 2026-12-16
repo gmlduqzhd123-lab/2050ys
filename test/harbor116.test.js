@@ -1,3 +1,6 @@
+import {followRoom,indoorAlly} from '../src/followRoom.js'
+import {layouts} from '../src/city.js'
+import {canWalkIn} from '../src/story.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {setup,hydrate} from '../src/journey.js'
@@ -135,4 +138,51 @@ test('11.5 · 방수 배낭, 식량, 사진 복원, 조합과 숨은 구조 신�
  assert.equal(t.energy,s.energy)
  assert.ok(!t.bag.ration)
  assert.ok(activeBuff(t,'stamina'))
+})
+
+test('11.3 · 실내와 옥상마다 두 동료가 가구를 피해 앞뒤 출입구 사이를 왕복한다',()=>{
+ assert.equal(Object.keys(layouts).length,44)
+ for(const unit of Object.keys(layouts)){
+  const s=setup('normal',8,'D')
+  s.team=['B','E'];s.waiting=false
+  s.room={unit,trip:-1,x:0,z:3.3}
+  const path=[[0,3.3],[0,1.13],[1.54,1.13],[1.54,-1.13],[0,-1.13],[0,-3.3],[0,-1.13],[1.54,-1.13],[1.54,1.13],[0,1.13],[0,3.3]]
+  let count=[0,0]
+  for(let j=1;j<path.length;j++){
+   let [x,z]=path[j-1],[a,b]=path[j]
+   let n=Math.ceil(Math.hypot(a-x,b-z)/.083)
+   for(let i=0;i<=n;i++){
+    s.room.x=x+(a-x)*i/n;s.room.z=z+(b-z)*i/n
+    assert.ok(canWalkIn(unit,s.room.x,s.room.z,layouts),unit+' '+s.room.x+' '+s.room.z)
+    followRoom(s)
+    for(let k of [0,1]){
+     let v=indoorAlly(s,k)
+     if(!v)continue
+     count[k]++
+     assert.ok(canWalkIn(unit,v.x,v.z,layouts),unit+' '+v.x+' '+v.z)
+     assert.ok(Number.isFinite(v.phase)&&Number.isFinite(v.face)&&v.pace<3)
+    }
+   }
+  }
+  assert.ok(count.every(n=>n>190),unit+' '+count)
+  s.room={unit,trip:-1,x:0,z:3.3}
+  assert.equal(indoorAlly(s,0),null)
+ }
+})
+
+test('11.3 · 동료가 대기하거나 셔터가 닫히면 추종 정지, 재개 시 실내 촬영 가림 처리',()=>{
+ const s=setup('normal',1,'A')
+ s.started=true;explore(s,'G')
+ s.team=['B','E'];s.waiting=false
+ s.room.z=-1.78
+ for(let i=0;i<28;i++){s.room.z-=.08;followRoom(s)}
+ const p=indoorAlly(s,0)
+ assert.ok(p)
+ s.waiting=true;s.room.z-=.06;followRoom(s)
+ assert.equal(indoorAlly(s,0).pace,0)
+ assert.equal(obstruction(s,{x:0,z:-1.9,kind:1}),'동료가 가립니다')
+ s.room.lock=90
+ assert.equal(indoorAlly(s,1),null)
+ s.room.lock=0;s.waiting=false;followRoom(s)
+ assert.ok(indoorAlly(s,1))
 })

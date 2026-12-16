@@ -1,3 +1,4 @@
+import {indoorAlly} from './followRoom.js'
 import {separated} from './shutters.js'
 import {clearAcross} from './fieldSense.js'
 import {allowed} from './errands.js'
@@ -23,6 +24,10 @@ export function obstruction(s,e,request=false){
   return t>.04&&t<.97&&(p.x+dx*t-o.x)**2+(p.z+dz*t-o.z)**2<r*r
  }
  if(s.room){
+  for(let i=0;i<s.team.length;i++){
+   const person=indoorAlly(s,i)
+   if(person&&between(person,.3))return '동료가 가립니다'
+  }
   if(separated(s.room,p,e)||!clearAcross(s.room.field,p,e,s.crouch||e.kind===3))return '지형에 가려졌습니다'
  }else{
   if(!sight(p,e,s.crouch?.98:1.5,e.awake===false?.68:1.19,.08))return '지형에 가려졌습니다'

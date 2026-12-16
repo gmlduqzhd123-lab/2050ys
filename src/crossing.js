@@ -1,3 +1,4 @@
+import {followRoom} from './followRoom.js'
 import {blocked,sight,surface,dist,clamp,angle,targets} from './rules.js'
 import {follow,dispatch} from './escort.js'
 import {signal} from './listening.js'
@@ -25,13 +26,14 @@ export function order(s){
  return s.waiting?'여기서 기다려요. 다시 부르면 따라옵니다.':'같이 가요. 동료가 따라옵니다.'
 }
 export function accompany(s){
+ const leaving=followRoom(s)
  if(!s.team.length||s.room)return
  const group=s.party??={}
  for(let i=0;i<s.team.length;i++){
   const k=s.team[s.team.length-1-i],p=group[k]
   if(p&&s.waiting){p.pace=0;continue}
   const q=escortGoal(s,i)
-  if(!p){group[k]={...q,face:s.facing,pace:0,travel:0,phase:0};continue}
+  if(!p||leaving&&dist(p,s)>4){group[k]={...q,face:s.facing,pace:0,travel:0,phase:0};continue}
   const courier=s.exitPath==='film'&&!s.listReady&&k===(s.runner||s.team.at(-1))
   let lane=null
   if(!courier&&p.yieldUntil>s.tick){

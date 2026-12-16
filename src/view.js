@@ -7,6 +7,7 @@ import {behaviour} from './acting.js'
 import {procession} from './procession.js'
 import {transfer,landing} from './animation.js'
 import {photoObject} from './performance.js'
+import {indoorAlly} from './followRoom.js'
 import {escortGoal,cameraBlocked} from './crossing.js'
 import {grade,motionLead} from './performance.js'
 import {contactEffects} from './contact.js'
@@ -172,6 +173,20 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let anchor=s.team.at(-1)
  for(let k of 'BDE'){
  let a=friends[homeOf(s,k)],o=targets[k],index=s.team.slice().reverse().indexOf(k)
+ if(s.room){
+  const ally=indoorAlly(s,index)
+  a.rig.visible=false
+  if(!ally||title||ending)continue
+  const p=a.rig.position
+  const snap=dist(p,{x:517+ally.x,z:-95+ally.z})>1.45
+  p.set(517+ally.x,.014,-95+ally.z)
+  if(cameraBlocked(cam.position,forward,p))continue
+  a.rig.visible=true
+  a.lod(cam.position.distanceTo(p),high)
+  a.rig.rotation.y=snap?-ally.face:motionLead(a.rig.rotation.y,-ally.face,dt)
+  a.pose(t,ally.phase+index,ally.pace,low,.17*Math.sin(t*.83+index),0,0,{waiting:s.waiting})
+  continue
+ }
  a.lod(index<0?dist(s,o):talk?0:dist(s,s.party?.[k]||s),high);a.rig.visible=!title&&!s.room&&(!ending||s.finish!=='escape')
  if(index<0){
  a.rig.position.set(o.x+1.27,o.y,o.z+.1)
