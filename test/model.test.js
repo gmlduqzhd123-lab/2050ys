@@ -13,7 +13,7 @@ test('주인공, 동료 3명, 감염자 8종의 눈과 입꼬리, 손 관절, �
  const mod={exports:{}}
  new Function('document','module','exports',data.outputFiles[0].text)(mock,mod,mod.exports)
  const {actor,textures,T,makeSurfaces}=mod.exports
- for(let k of 'cloth leather face male bob braid bun short rust'.split(' '))textures[k]=textures[k+'N']=new T.Texture({})
+ for(let k of 'cloth leather face male bob braid bun short rust metal rock wood dirt stone sand wall'.split(' '))textures[k]=textures[k+'N']=new T.Texture({})
  makeSurfaces(textures,true)
  for(let k=0;k<12;k++){
   const a=actor(['hero','B','D','E'][k]||'dead',true,Math.max(k-4,0))
@@ -29,6 +29,7 @@ test('주인공, 동료 3명, 감염자 8종의 눈과 입꼬리, 손 관절, �
   for(let i=0;i<position.count;i++){
    assert.ok(Math.abs(skinWeight.getX(i)+skinWeight.getY(i)+skinWeight.getZ(i)+skinWeight.getW(i)-1)<1e-5)
    if(skinWeight.getY(i)>.5)used.add(bones[skinIndex.getY(i)])
+   if(skinWeight.getZ(i)>.01)used.add(bones[skinIndex.getZ(i)])
   }
   const lips=bones[0].userData.lips
   assert.ok(lips?.length===2)
@@ -36,7 +37,12 @@ test('주인공, 동료 3명, 감염자 8종의 눈과 입꼬리, 손 관절, �
   const mouth=lips[0].position.clone()
   a.pose(.24,0,0,0,0,0,0,{injury:1,action:'rest'})
   assert.ok(mouth.distanceTo(lips[0].position)>.00001)
-  for(let w of wrist)assert.ok(used.has(w.userData.bend.target))
+  for(let w of wrist){
+    const {target,digits}=w.userData.bend
+    assert.ok(used.has(target))
+    assert.equal(digits.length,4)
+    for(const digit of digits)assert.ok(used.has(digit))
+   }
   for(let i=0;i<=96;i++){
    let phase=i/24
    a.pose(phase,phase*8,i<24?0:i<58?2.25:4.3,i>70?1:0,Math.sin(phase),i>=40?.8:0)

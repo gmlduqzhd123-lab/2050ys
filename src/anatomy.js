@@ -29,7 +29,7 @@ export function hairstyle(root,name,infected,textures){
  hair.userData.keep=true;hair.castShadow=hair.receiveShadow=true
  let src=p.array.slice(),s=name==='bun'?1.09:name==='bob'?1.045:1
  hair.scale.set(s,s,s)
- let points=[]
+ let points=[],drag=0,vel=0,prev=-1
  if(name!=='short')for(let j=0;j<p.count;j++){
   let y=p.getY(j),z=p.getZ(j),w=T.MathUtils.smoothstep(.143-y,0,.29)
   if(w>0&&z>.026)points.push([j,w*(name==='bob'?.16:name==='bun'?.06:1)])
@@ -37,11 +37,16 @@ export function hairstyle(root,name,infected,textures){
  return (t,step,strength,turn)=>{
  m.roughness=(infected?.85:.79)-.16*(textures.hairWet||0)
  if(!points.length)return
+ const dt=prev<0?0:T.MathUtils.clamp(t-prev,0,.047)
+ prev=t
+ const wet=textures.hairWet||0
+ vel+=dt*((turn*.09+strength*Math.sin(step)*.032-drag)*148-vel*(15+wet*6))
+ drag=T.MathUtils.clamp(drag+vel*dt,-.056,.056)
  for(let [j,w] of points){
  let ang=step-1.6*w,x=src[j*3],y=src[j*3+1],z=src[j*3+2]
  // Lay the plait over the folded hood and backpack, with a delay towards its tip.
  let flap=Math.sin(ang)*strength*(1-.26*(textures.hairWet||0))
- p.setXYZ(j,x+w*(.057*flap-(name==='braid'?.075:.005)+turn*.095+.008*Math.sin(t*2.2-w)),y+w*(.084+.035*flap*flap),z+w*((name==='braid'?.221:.015)+.033*Math.sin(ang*2)*strength))
+ p.setXYZ(j,x+w*(.057*flap-(name==='braid'?.075:.005)+turn*.042+drag*w+.008*Math.sin(t*2.2-w)),y+w*(.084+.035*flap*flap),z+w*((name==='braid'?.221:.015)+.033*Math.sin(ang*2)*strength))
  }
  p.needsUpdate=true
  }
@@ -55,7 +60,8 @@ export function hand(parent,d,dead,color){
  g.computeVertexNormals()
  mesh(wrist,g,dead?'leather:b0a597':color)
  let fingers=group(wrist,0,-.092,0)
- wrist.userData.bend={target:fingers,soft:.039}
+ const digits=Array.from({length:4},(_,i)=>group(fingers,0,-.031,(i-1.5)*.019))
+ wrist.userData.bend={target:fingers,soft:.039,digits}
  return wrist
 }
 // The hinged upper lid follows the globe. Its arc closes over the iris, with

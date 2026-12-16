@@ -87,18 +87,19 @@ export function witness(s,danger){
  }
 }
 export function routeReport(s){
- const route=s.hiddenWalk?'주방 비밀 통로':({film:'필름 처치',sound:'녹음기 유인',dark:'주방 소등'})[s.exitPath]||'자유 경로'
+ const route=s.hiddenWalk?'주방 비밀 통로':({film:'필름 처치',sound:'녹음기 유인',dark:'주방 소등만'})[s.exitPath]||'자유 경로'
  const passenger=calls[s.callLog]
  return '<div class="watchReport">'+(s.rescueRun?'<h3>'+calls[s.station].title+' · '+(s.callDone?s.finish==='escape'?'송신 후 탈출':'송신 완료 · 탈출 실패':'송신 미완료')+'</h3>':'')+'<b>'+route+'　·　'+((s.tick-s.begin)/30).toFixed(1)+'초</b><p>추격 '+((s.chaseTicks||0)/30).toFixed(1)+'초　·　남은 필름 '+s.films+'장　·　체력 '+s.hp+'</p>'+
+ (s.counters?'<p>빠른 초점 반격 '+s.counters+'회</p>':'')+
  (passenger?'<p>구조정에 전한 이름　'+passenger.name+(s.bonusSeat?'　·　추가 구조 확인':'　·　위치 송신')+'</p>':s.listReady?'<p>승선 명단 확보 · 다음에는 잔교의 청록색 무전기도 확인하세요.</p>':'')+
  (s.hiddenWalk?'<p>비밀 통로 발견 · 주방에서 잔교까지 불빛을 피했다.</p>':'')+'</div>'
 }
-const routes={direct:'직행',film:'필름',sound:'유인',dark:'소등',kitchen:'주방'}
-const labels={trial:'종포 탈출',lastPrint:'마지막 한 장',normal:'생존',saga:'항구 원정',hard:'악몽',last:'마지막 밤',story:'이야기'}
+const routes={direct:'직행',film:'필름',sound:'유인',dark:'소등만',kitchen:'비밀 통로'}
+const labels={night:'바디캠 야간 순찰',trial:'종포 탈출',lastPrint:'마지막 한 장',normal:'생존',saga:'항구 원정',hard:'악몽',last:'마지막 밤',story:'이야기'}
 export function logbook(r,s){
  if(s.finish!=='escape'||(!s.trial&&!s.exitPath))return
  const id=s.hiddenWalk?'kitchen':s.exitPath||'direct'
- const mode=s.rescueRun?'relay'+s.station:s.lastPrint?'lastPrint':s.trial?'trial':s.mode
+ const mode=s.nightRun?'night':s.rescueRun?'relay'+s.station:s.lastPrint?'lastPrint':s.trial?'trial':s.mode
  const key=[mode,id,s.callDone?'sent':'skip'].join('/')
  r.runs??={}
  const run=r.runs[key]??={best:Infinity,count:0,quiet:Infinity,bonus:0}

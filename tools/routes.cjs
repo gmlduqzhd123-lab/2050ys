@@ -17,6 +17,7 @@ const tail=String(function testNow(){
  const n=x=>+x.toFixed(2)
  globalThis.attempt=(choice,delay=0,mode='trial',wait=false,pace='run',interval=1)=>{
   cmd(mode)
+  if(choice==='empty')Object.assign(s,{gear:[],bag:{},quick:null,cells:0,kits:0,films:0,charge:0,lamp:false})
   let state=()=>Object.fromEntries(s.team.map(k=>[k,{...s.party[k]}]))
   const status={mode,choice,delay,pace,interval,wait}
   let min=1e3,near=0,t0=-1,t1=-1,hops=[],chase=0,mis=0,goalD=null,stat={}
@@ -37,13 +38,18 @@ const tail=String(function testNow(){
   if(wait)cmd('order')
   if(choice==='film'){activate();steps(32);release()}
   if(choice==='sound'){cmd('recorder');steps(21)}
-  if(choice==='dark'){
+  if(choice==='dark'||choice==='kitchen'){
    cmd('low')
    let i=0
    while(dist(s,switchBox)>1.73&&i++<485&&!s.finish){
     faceTarget(switchBox);held.KeyW=1;step()
    }
-   held={};cmd('interact');cmd('low')
+   held={};cmd('interact')
+   if(choice==='kitchen'){
+    cmd('interact')
+    held={KeyW:1};steps(55);held={KeyA:1};steps(24);held={KeyW:1};steps(16)
+    clearKeys();cmd('interact')
+   }else cmd('low')
   }
   if(globalThis.nav==='manual')pickPin('F')
 if(globalThis.nav==='call')cmd('navCall')
@@ -57,7 +63,7 @@ status.nav=globalThis.nav;status.guide=String(s.guideCall);status.boot=!!s.buff.
 if(q)min=Math.min(min,dist(s,q))
 if(q&&contactRadio(s)){near++;if(t0===-1)t0=i;t1=i;if(globalThis.nav!=='pier'&&i===t0+globalThis.lag)cmd('interact')}
 if(i%interval===0)faceTarget(waypoint())
-   held.KeyW=(globalThis.brake&&contactRadio(s)&&!s.callDone)?0:1;held.ShiftLeft=pace==='walk'?0:pace==='mix'?+(danger.alert>0):1;step()
+   held.KeyW=(globalThis.brake&&contactRadio(s)&&!s.callDone)?0:1;held.ShiftLeft=pace==='walk'||choice==='kitchen'&&s.x<218?0:pace==='mix'?+(danger.alert>0):1;step()
   }
   clearKeys()
   let at=n((s.tick-s.begin)/30)
@@ -76,11 +82,13 @@ if(i%interval===0)faceTarget(waypoint())
    }
    if(globalThis.trace)console.log(trail.join(' '))
   }
-  return {min:n(min),near,first:t0,last:t1,called:!!s.callDone,bonus:!!s.bonusSeat,log:JSON.stringify(record.calls),...status,at,time:n((s.tick-s.begin)/30),finish:s.finish||ui.mode,hp:s.hp,films:s.films,kill:s.killLog.length,route:s.exitPath||'-',siren:!!s.siren,board:boardTime(),chase:n(chase/30),minToDoor:goalD,hops}
+  return {min:n(min),near,first:t0,last:t1,called:!!s.callDone,bonus:!!s.bonusSeat,log:JSON.stringify(record.calls),...status,at,time:n((s.tick-s.begin)/30),finish:s.finish||ui.mode,hp:s.hp,films:s.films,kill:s.killLog.length,route:s.hiddenWalk?'kitchen':s.exitPath||'-',siren:!!s.siren,board:boardTime(),chase:n(chase/30),minToDoor:goalD,hops}
  }
 }).split('function testNow(){')[1].trim().slice(0,-1)
 const js=es.buildSync({stdin:{contents:head+src+'\n'+tail,resolveDir:path.resolve('src')},write:false,bundle:true,platform:'node',target:'node20'}).outputFiles[0].text
 new Function(js)()
+module.exports=globalThis.attempt
+if(require.main!==module)return
 let rows=[]
 Object.assign(globalThis,{focus:0,brake:false,boot:false,track:false})
 function batch(nav,schedule,delay,lag,steps){

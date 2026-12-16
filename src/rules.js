@@ -33,6 +33,8 @@ for(const k of ids){let {x,z,y}=center(k)
  if(k==='B'){box(x,z-9,12.2,3.6,8,y);for(let i=-2;i<=2;i++)box(x+i*4,z-4.6,.36,.36,5,y)}
  if(k==='C'){
   for(let j=1;j<7;j++)box(x-7.99-j*.63,z-4.995+j*.299+.08*j*j,.47,.61,3.58-j*.315,y)
+  box(x+7.94,z-3.75,.104,2.88,4.77,y)
+  box(x+9.34,z-9.56,2.585,2.56,7.99,y)
   box(x-.12,z-5,7.86,.65,4,y);box(x+10.07,z-3.9,.124,3.21,4.75,y);box(x+4.1,z-8.6,3.78,2,6,y)}
  if(k==='D'){box(x+7.6,z-6.36,2.32,1.58,5.4,y);box(x-4,z-5,5.4,2,2.4,y);box(x,z-1.65,.5,.48,3,y)}
  if(k==='E')box(x,z-9,10,4.6,8,y)
@@ -237,6 +239,12 @@ export function ai(s,pace,event){
   if(e.kind===7&&e.ai==='chase')sp*=.81+.37*Math.sin(e.local*.61)
   e.pace=0
   if(sp>0&&dest&&dist(dest,e)>.2){
+   // A pack approaches from different sides only in sight, then closes in.
+   if(e.kind===5&&e.ai==='chase'&&aware&&d>2.8&&e.pack){
+    const off=clamp((d-2.8)*.48,0,1.48)*Math.sign(e.pack)
+    const x=dest.x+Math.cos(head)*off,z=dest.z+Math.sin(head)*off
+    if(surface(x,z)&&!blocked(x,z)&&sight(e,{x,z,y:s.y}))dest={x,z}
+   }
    if(e.kind===5&&e.ai==='walk')dest=r.point(clamp(pos.t+10*e.dir,r.L*.32,r.L*.7),(e.pack||0)*1.55)
    let way=pursuitWaypoint(e,dest)
    let vx=way.x-e.x,vz=way.z-e.z,n=Math.max(.05,Math.hypot(vx,vz));vx/=n;vz/=n

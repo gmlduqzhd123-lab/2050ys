@@ -9,6 +9,7 @@ export function toggleGate(s){
  const r=s.room
  if(!gateControl(r))return ''
  if(closed(r)){r.lock=0;return '수산시장 셔터를 올렸습니다.'}
+ if(r.formation?.people?.some(p=>p&&Math.abs(p.z-railZ)<.34&&Math.abs(p.x)<2.14))return '동료가 셔터 아래에 있습니다. 조금 더 이동해 주세요.'
  if([r,...(s.fields.G||[])].some(q=>Math.abs(q.z-railZ)<.33&&Math.abs(q.x)<2.14))return '셔터에서 조금 더 떨어져 주세요.'
  r.lock=s.gear.includes('grip')?330:240
  s.noise=12;s.exposure=null

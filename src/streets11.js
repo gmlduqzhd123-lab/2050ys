@@ -1,3 +1,4 @@
+import {roofWorks,blockDetail,fieldDetail} from './blocks12.js'
 import {group,box,cyl,beam,mesh,ball,T,pi,label} from './art.js'
 import {detours} from './sideways.js'
 import {lightCycle} from './evening.js'
@@ -89,6 +90,7 @@ function market(g){
  gate(g,0,-11.57,'하역장　↗')
 }
 export function districtLife(g,c){
+ fieldDetail(g,c)
  const p=detours[c+'3'];if(!p)return
  if(c==='G'){market(g);return}
  gate(g,p.x,p.z-.67,p.sign,c==='P')
@@ -193,13 +195,15 @@ function townhouse(g,x,y,z,hue,i){
    box(p,panel,d*.94,y-.69,2.32,1.53,.086,.31)
   }
  }
- if(i%2===0){
+ roofWorks(p,width,i)
+ if(i%2===0&&i%3!==0){
   box(p,panel,.75,3.98,0,1.95,1.35,2.31)
   box(p,steel,.75,4.69,0,2.17,.088,2.53)
   cyl(p,i%3?0x486973:0x413c34,-.94,3.83,1,.48,.48,.88,10)
  }
 }
 export function streetLife(g,k){
+ blockDetail(g,k)
  if(k==='F'){
   for(let row=0;row<2;row++)for(let j=0;j<11;j++){
    const x=12+j*4.11,y=1.33+row*5.42+Math.sin(j*.33)*4.27+j*.21,z=-21-row*23-j%3*1.35
@@ -230,11 +234,7 @@ export function streetLife(g,k){
   }
  }
  if(k==='C'){
-  for(let j=0;j<7;j++){
-   const x=5.43+j*.82
-   box(g,'stone:93887d',x,1.25,-.01,.808,2.58,.22,0,1.4)
-   box(g,'roof:646566',x,2.58,-.01,.813,.087,.32)
-  }
+  // Keep the mural beside the staircase and its entrance open.
   for(let i=0;i<5;i++)townhouse(g,-9+i*4.47,.49+i*.43,12+i%2,'wall:ac9982',i)
  }
 }

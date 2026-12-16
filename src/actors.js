@@ -1,3 +1,4 @@
+import {wardrobe,wisps,articulation} from './acting12.js'
 import {weightShift} from './motion11.js'
 import {gesture} from './gestures.js'
 import {kitMount,secondary,intent,stitch} from './presence.js'
@@ -136,7 +137,7 @@ function face(p,infected,k,style=0){
   ball(eye,infected?0x655744:j%3?0x38241e:0x80583f,r*Math.cos(q),-.00035+r*Math.sin(q),-.00112,.00094,.00021,.00021,5).rotation.z=q
  }
  ball(eye,0x111416,0,-.00035,-.00135,.0026,.0026,.00071)
- ball(eye,infected?0xe0a766:0xece4c9,.00174,.00104,-.00204,.00071,.00061,.00033)
+ ball(eye,infected?'lit:b58968':'lit:fcf3e1',.00174,.00104,-.00204,.00084,.00074,.00038)
  const brow=group(groupHead)
  brows.push(brow)
  for(let i=0;i<7;i++){
@@ -163,6 +164,7 @@ function face(p,infected,k,style=0){
  let d=j%2?-1:1,u=(Math.sin(j*3.07)+1)/2
  curve(groupHead,j%3?hair:0x412c1f,[[d*.03,.213,-.039],[d*.066,.182,-.049],[d*(.073+.014*u),.129,-.048+.018*u],[d*(.064+.027*u),.076,-.042+.022*u],[d*(.063+.021*u),.021+.046*u,-.038+.032*u]],.00051)
  }
+ if(!infected)wisps(groupHead,cut,curve)
  for(let e of [...features,...lids,...brows]){batch(e);e.removeFromParent()}
  batch(p);for(let e of [...features,...lids,...brows])groupHead.add(e)
  let sway=hairstyle(groupHead,cut,infected,textures)
@@ -359,6 +361,7 @@ export function actor(kind,high=true,style=0){
  jaw.userData.lips=[group(head),group(head)]
  jaw.userData.cheeks=[group(head),group(head)]
  jaw.userData.forehead=[group(head),group(head)]
+ wardrobe(body,head,parts,kind,style,bag,curve)
  let skin=bindActor(rig,jaw)
  let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
  let chest=group(cheap,0,.91,0)
@@ -523,6 +526,7 @@ export function actor(kind,high=true,style=0){
  if(dead)infectedWeight(puppet,state,low,t)
  else if(state.talk!=null)passPrint(puppet,rig,state.talk)
  else if(state.world)footwork(puppet,rig,state,m,run,low,phase,dt)
+ articulation(puppet,state,t,phase,m,run,dt)
  }
  return {rig,pose,shade,lod,skin,photo}
 }

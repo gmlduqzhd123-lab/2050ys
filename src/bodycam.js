@@ -1,0 +1,62 @@
+import {group,box,ball,cyl,beam,T} from './art.js'
+
+// A compact instant camera mounted in the player's hands. Local -Z is forward.
+// The back window and the gloved fingertips rise together when the shutter is held.
+export function fieldCamera(cam){
+ const rig=group(cam),body=group(rig),shell='metal:686862',edge='metal:797b6e',rubber=0x241f1b
+ const brown='cloth:71422b',black='cloth:272624'
+ box(body,shell,0,0,0,.172,.108,.068,.011)
+ box(body,edge,0,.042,0,.175,.027,.069,.006)
+ box(body,0x0d1414,-.01,-.008,.036,.107,.074,.008,.004)
+ box(body,0x304540,-.01,-.008,.041,.095,.064,.003)
+ box(body,'lit:74af9e',-.031,.014,.043,.046,.0014,.001)
+ for(let j=0;j<3;j++)box(body,'lit:a9e5d0',.019+.006*j,.014,.043,.004,.005,.001)
+ for(let j=0;j<2;j++)box(body,edge,-.009,.065,.01,.063-j*.006,.021,.035+j*.009,.004)
+ box(body,0x0c1211,-.009,.065,.034,.051,.015,.005)
+ for(let i=0;i<3;i++)cyl(body,i===1?edge:rubber,0,.004,-.038-i*.016,.048-i*.004,.048-i*.004,.022,22).rotation.x=Math.PI/2
+ cyl(body,rubber,.055,.062,0,.016,.016,.012,20)
+ cyl(body,'metal:b2ae91',-.063,.06,.004,.015,.015,.012,20)
+ for(let j=0;j<12;j++)box(body,0x232627,.055+.015*Math.sin(j*.524),.063,.015*Math.cos(j*.524),.003,.01,.003)
+ for(let j=0;j<3;j++)cyl(body,edge,.058,.009-j*.018,.037,.005,.005,.004,12).rotation.x=Math.PI/2
+ const led=ball(body,'lit:e6b457',.063,.033,.036,.0026,.0026,.002)
+ const fingers=[]
+ for(let side of [-1,1]){
+  const hand=group(rig,.091*side,-.014,.014)
+  hand.rotation.z=side*.15
+  beam(hand,brown,[.092*side,-.17,.19],[.021*side,-.038,.02],.053,14)
+  beam(hand,black,[.043*side,-.066,.067],[.024*side,-.037,.029],.047,16)
+  ball(hand,black,.006*side,-.013,.009,.033,.057,.034,14)
+  for(let j=0;j<4;j++){
+   const joint=group(hand,side*.014,.034-.017*j,-.016)
+   joint.rotation.z=side*(.22-j*.085)
+   ball(joint,black,0,0,-.009,.012,.01,.024,12)
+   ball(joint,rubber,-.012*side,0,-.03,.019,.009,.011,11)
+   if(side===1&&!j)fingers.push(joint)
+  }
+  ball(hand,black,-.012*side,.003,.032,.015,.039,.013,14).rotation.z=side*.87
+  beam(hand,0x826a4e,[.029*side,-.013,.018],[.029*side,.017,-.003],.001,5)
+ }
+ let blend=0
+ rig.visible=false
+ return function update(on,s,ui,dt,step,run){
+  rig.visible=!!on
+  if(!on)return
+  blend=T.MathUtils.damp(blend,s.exposure||ui.photo?1:0,13,dt)
+  const w=ui.reduced?0:1,h=Math.tan(cam.fov*Math.PI/360)*.36
+  const swim=w*(.004+.007*run)*(1-blend*.8)
+  rig.position.set(Math.min(.126,h*cam.aspect*.43)*(1-blend)+swim*Math.sin(step),-h+.034+h*.31*blend+swim*Math.cos(step*2),-.36)
+  rig.rotation.set(-.23+blend*.15,.145*(1-blend),-.092*(1-blend)+swim*2*Math.sin(step))
+  led.visible=!s.exposure||s.tick%9<5
+  fingers[0].position.y=.066-.005*blend
+  fingers[0].position.x=-.016
+ }
+}
+export function bodyPose(cam,first,forward,yaw,pitch,step,run,speed,twist,reduced,time,spring){
+ const m=reduced?0:Math.min(1,speed/2.25),walk=Math.sin(step),bob=Math.cos(2*step)
+ const turn=reduced?0:T.MathUtils.clamp(twist,-1,1)
+ cam.position.copy(first).addScaledVector(forward,.057)
+ cam.position.y-=.12
+ cam.position.y+=m*(.013+.007*run)*bob+(reduced?0:.0025*Math.sin(time*1.64)-spring*.16)
+ cam.position.x+=m*.021*Math.cos(yaw)*walk;cam.position.z+=m*.021*Math.sin(yaw)*walk
+ cam.rotation.set(pitch+(.006+.004*run)*bob*m-(reduced?0:spring*.153),-yaw+.008*walk*m,turn*.033+.012*walk*m,'YXZ')
+}

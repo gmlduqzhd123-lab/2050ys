@@ -69,6 +69,12 @@ export function restore(old){
  for(const [c,crowd] of Object.entries(base.fields||{}))if(Array.isArray(crowd))for(const e of crowd){
   if(!allowed(c,e.x,e.z)){e.x=e.start||0;e.z=-1.5}
  }
+ for(let room=base.room;room;room=room.parent){
+  if(!Number.isInteger(room.scan)||room.scan>45||room.scan<1)delete room.scan
+  const f=room.formation
+  const point=p=>p&&[p.x,p.z,p.t].every(Number.isFinite)&&Math.abs(p.x)<15&&Math.abs(p.z)<15
+  if(f&&(!Array.isArray(f.people)||f.people.length>3||!Array.isArray(f.path)||!f.path.length||f.path.length>1400||!f.path.every(point)||!f.people.every(p=>!p||point(p)&&[p.pace,p.face,p.phase].every(Number.isFinite))))delete room.formation
+ }
  base.exposure=null
  onboard(base)
  if(base.restored)base.grid=true

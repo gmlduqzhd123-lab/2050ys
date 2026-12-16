@@ -65,7 +65,7 @@ export function beginExposure(s){
   let behind=population(s).filter(o=>dist(o,p)<=13&&Math.abs(delta(angle(o.x-p.x,o.z-p.z),p.yaw))<.43).sort((a,b)=>dist(a,p)-dist(b,p))[0]
   return behind&&obstruction(s,behind,true)||'감염자가 화면 가운데 가까이 보일 때 사용하세요.'
  }
- s.facing=s.yaw;s.exposure={uid:e.uid,held:0,need:requiredTime(s,e)}
+ s.facing=s.yaw;s.exposure={uid:e.uid,held:0,need:requiredTime(s,e),rapid:e.openUntil>s.tick}
  return ''
 }
 export function shutter(s,emit){
@@ -80,6 +80,10 @@ export function shutter(s,emit){
  if(a.held===a.need-6)emit('focused',e)
  if(++a.held<a.need)return
  s.films--;s.exposure=null;s.noise=18;s.printAt=s.tick
+ if(a.rapid){
+  s.counters=(s.counters||0)+1;s.counterAt=s.tick
+  s.energy=Math.min(100,s.energy+12)
+ }
  if(--e.life>0){
   e.awake=true;e.stun=s.tick+63;e.reach=0;emit('stagger',e);return
  }

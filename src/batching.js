@@ -87,7 +87,7 @@ export function makeSurfaces(t,high){
  }
  #include <opaque_fragment>`)
  }
- paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors116'
+ paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors126'
  textile.onBeforeCompile=shader=>{
  m.onBeforeCompile(shader)
  // Material coordinates must follow the rest pose, even on a translated actor.
@@ -132,7 +132,10 @@ export function makeSurfaces(t,high){
   diffuseColor.rgb*=.977+.046*grain+.012*micro;
   diffuseColor.rgb+=vec3(.021,.009,.005)*pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),2.);
 
-  diffuseColor.rgb+=vec3(.013,.003,.002)*smoothstep(.93,1.,grain);
+  float aof=1.-smoothstep(.013,.034,abs(anchor.y-1.483));
+   float beard=smoothstep(.008,.04,abs(anchor.x))*aof*step(14.5,tile);
+   diffuseColor.rgb*=1.-beard*grain*.26;
+   diffuseColor.rgb+=vec3(.013,.003,.002)*smoothstep(.93,1.,grain);
  }`)
  // Re-dye the blue fabric and brown leather in linear light, preserving their grain.
  shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb*=dye*(tile==6.?1.34:1.0);',`
@@ -236,11 +239,19 @@ export function bindActor(root,jaw){
  let p=g.attributes.position,joint=bone.userData.bend
  const pivotY=joint?.y??joint?.target.matrixWorld.elements[13]
  if(joint&&!bones.includes(joint.target))bones.push(joint.target)
+ const digits=joint?.digits,inv=digits&&bone.matrixWorld.clone().invert(),local=new T.Vector3()
+ if(digits)bones.push(...digits)
  for(let i=0;i<n;i++){
  indices[4*i]=b;weights[4*i]=255
  if(joint){
  let w=Math.round(255*(1-T.MathUtils.smoothstep(p.getY(i),pivotY-(joint.soft||.076),pivotY+(joint.soft||.076))))
  indices[4*i+1]=bones.indexOf(joint.target);weights[4*i+1]=w;weights[4*i]=255-w
+  if(digits){
+   local.fromBufferAttribute(p,i).applyMatrix4(inv)
+   const d=T.MathUtils.clamp(Math.floor(local.z/.019+2),0,3)
+   const curl=Math.round(w*T.MathUtils.smoothstep(-local.y,.114,.147))
+   indices[4*i+2]=bones.indexOf(digits[d]);weights[4*i+2]=curl;weights[4*i+1]-=curl
+  }
  }
  if((m.map===textures.face||m.map===textures.male)&&p.getZ(i)<-.04){
  const chin=m.map===textures.face?.071:.054

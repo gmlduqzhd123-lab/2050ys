@@ -1,4 +1,4 @@
-import {detours,byDoor,backGate,shortcutOpen,useShortcut} from './sideways.js'
+import {detours,byDoor,backGate,needsSurvey,shortcutOpen,useShortcut} from './sideways.js'
 import {gateControl,closed,toggleGate} from './shutters.js'
 import {encounter,listJobs,messages} from './rooftops.js'
 import {activeEffects,left} from './tide.js'
@@ -42,6 +42,7 @@ export function itinerary(s){
 }
 export function insidePrompt(s){
  const r=s.room,u=r.unit,c=r.field
+ if(r.scan)return ['cancelScan','조사 중 '+(r.scan/30).toFixed(1)+'초 · 취소']
  if(encounter(s))return ['letterbox','동료의 부탁 · 우편함 조사']
  const door=byDoor(r)
  if(!r.ride&&door)return ['visit',detours[door].name+' 들어가기',door]
@@ -60,7 +61,7 @@ export function insidePrompt(s){
  if(r.trip>=0)return null
  if(u.length>1){
   if(u==='D0'&&r.z< -2.38)return ['passage',s.enemies.some(e=>dist(e,{x:99,z:4})<7)?'후문 열기 · 바깥 위험':'후문 열기 · 근처 조용함']
-  if(Math.hypot(r.x,r.z)<2.46)return ['search',interiors[u][1]+' 조사']
+  if(Math.hypot(r.x,r.z)<2.46)return ['search',interiors[u][1]+(needsSurvey(s)?' 조사 · 1.5초':' 조사')]
   return ['up',r.parent.field?'거리로 나가기':u==='C3'?'옥상으로 돌아가기':'1층으로 이동']
  }
  if(u!=='M'&&r.x< -3&&Math.abs(r.z)<1.02)return ['stairs','층 이동']
@@ -70,7 +71,7 @@ export function insidePrompt(s){
 export function buildingHint(s){
  const r=s.room,u=r.unit
  if(r.ride)return '객차 이동 중 · '+Math.ceil((150-s.tick+r.ride.start)/30)+'초 뒤 도착'
- if(detours[u])return s.visits.includes(u)?'안쪽 문 · '+interiors[detours[u].exit][0]+' 또는 입구로 복귀':'가운데 탁자의 가방을 조사해 연결 통로 열기'
+ if(detours[u])return shortcutOpen(s,r)?'안쪽 문 · '+interiors[detours[u].exit][0]+' 또는 입구로 복귀':'가방 조사 1.5초 · 움직이면 취소'
  if(r.secret)return '횟집 주방 · 탁자 오른쪽을 지나 뒷문으로'
  if(r.field){let p=objective(s);if(required(s,r.field).length&&!s.stamps.includes(r.field)&&!ready(s,r.field))return taskHint(s,r.field);return p.name+' '+Math.ceil(dist(p,r))+'m　·　신호 '+s.stamps.length+'/6'}
  if(!u)return ''
@@ -139,7 +140,7 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
     clear();sound(290);say('그늘진 잔교 · 조명을 끄고 걸으세요. 끝의 등불부터 달리세요.',6);save();break
    case 'shortcut':{
     if(useShortcut(s)){clear();sound(345);say('통로 통과 · '+interiors[s.room.unit][0],3.5);save()}
-    else say('가운데 가방을 먼저 조사하세요. 열쇠나 지도 조각으로 바로 열 수도 있습니다.',4)
+    else say('가운데 가방을 먼저 조사하세요. 항구 열쇠가 있으면 즉시 열립니다.',4)
     break}
    case 'shutter':{
     const msg=toggleGate(s);if(msg){say(msg,3);sound(113,.41,.16);save()}
@@ -184,8 +185,8 @@ function preview(s,id){
  return (id==='sole'?'방수 '+(left(s,'dry')+n)+'초 · ':'')+left(s,key)+'초 → '+(left(s,key)+n)+'초'
 }
 function ledger(s){
- const show=s.gear.includes('piece')||s.gear.includes('dockkey')
- return '<details class="links"><summary>연결 통로　'+(s.links?.length||0)+' / 7</summary><p>외곽의 청록색 표지 또는 고소동 카페 옥상에서 문을 찾으세요. 안에서 가방을 살피면 다른 건물로 이어집니다.</p>'+Object.entries(detours).map(([id,p])=>{
+ const show=s.gear.includes('piece')
+ return '<details class="links"><summary>연결 통로　'+(s.links?.length||0)+' / 7</summary><p>외곽의 청록색 표지 또는 고소동 카페 옥상에서 문을 찾으세요. 가방 조사 1.5초 또는 항구 열쇠로 즉시 개방 · 지도 조각으로 출구 확인</p>'+Object.entries(detours).map(([id,p])=>{
  const yes=s.links?.includes(id),seen=show||yes||s.visits.includes(id)
  return '<p>'+(yes?'✓ ':'○ ')+(id==='C3'?'고소동 옥상':town(id[0]))+' · '+p.sign+(seen?' → '+interiors[p.exit][0]:'')+'</p>'}).join('')+'</details>'
 }

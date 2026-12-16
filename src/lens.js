@@ -12,15 +12,15 @@ export function makeLens(renderer,high,scene,cam){
  type:T.HalfFloatType,depthTexture:new T.DepthTexture(size.x,size.y,T.UnsignedIntType),
  minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true
  })
- uniforms={haze:lightCycle.wet,solar:{value:new T.Vector3()},rgb:{value:target.texture},depths:{value:target.depthTexture},pixel:{value:new T.Vector2()},rangeZ:{value:new T.Vector2(cam.near,cam.far)},tint:{value:0},focusAt:{value:0}}
+ uniforms={scope:{value:0},moment:{value:0},haze:lightCycle.wet,solar:{value:new T.Vector3()},rgb:{value:target.texture},depths:{value:target.depthTexture},pixel:{value:new T.Vector2()},rangeZ:{value:new T.Vector2(cam.near,cam.far)},tint:{value:0},focusAt:{value:0}}
  let geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
  let material=new T.ShaderMaterial({
  uniforms,depthTest:false,depthWrite:false,
- vertexShader:`varying vec2 st;
- void main(){st=.5*position.xy+.5;gl_Position=vec4(position.xy,0.,1.);}`,
+ vertexShader:`varying vec2 sourceUV;
+ void main(){sourceUV=.5*position.xy+.5;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`
- varying vec2 st;uniform float haze;uniform vec3 solar;uniform sampler2D rgb,depths;uniform vec2 pixel,rangeZ;uniform float tint,focusAt;
+ varying vec2 sourceUV;uniform float scope,moment;uniform float haze;uniform vec3 solar;uniform sampler2D rgb,depths;uniform vec2 pixel,rangeZ;uniform float tint,focusAt;
  float depth(vec2 tc){
  float z=texture2D(depths,tc).r;
  return (rangeZ.x*rangeZ.y)/(rangeZ.y-z*(rangeZ.y-rangeZ.x));
@@ -33,6 +33,9 @@ export function makeLens(renderer,high,scene,cam){
  float luma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
  vec3 tap(vec2 p){return texture2D(rgb,p).rgb;}
  void main(){
+ vec2 lens=sourceUV-.5;
+ float radius=dot(lens,lens);
+ vec2 st=.5+lens*(1.+scope*(radius*.30-.095));
  vec3 c=tap(st);
  float z=depth(st);
  vec3 a=tap(st+pixel*vec2(1.,0.)),b=tap(st-pixel*vec2(1.,0.));
@@ -83,13 +86,22 @@ export function makeLens(renderer,high,scene,cam){
  c=mix(vec3(luma(c)),c,1.07);
  c*=mix(vec3(.933,1.009,1.072),vec3(1.068,1.,.936),smoothstep(.018,.385,luma(c)));
  c+=vec3(.001,.002,.0034)*(1.+tint);
+ if(scope>0.){
+  vec2 fringe=pixel*lens*radius*5.;
+  c.r=mix(c.r,tap(st+fringe).r,.29*scope);
+  c.b=mix(c.b,tap(st-fringe).b,.27*scope);
+  float grain=fract(52.982*fract(dot(gl_FragCoord.xy+floor(moment*24.),vec2(.06711,.005837))))-.5;
+  c*=1.-scope*(.20*smoothstep(.05,.28,radius)+.66*smoothstep(.32,.48,radius));
+  c+=grain*scope*(.002+.026*min(.4,luma(c)));
+ }
  gl_FragColor=vec4(max(c,vec3(0.)),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`})
  let plane=new T.Mesh(geometry,material);plane.frustumCulled=false;pass.add(plane)
  }
- return (level,focus=0,enabled=true)=>{
+ return (level,focus=0,enabled=true,scope=0,moment=0)=>{
+ cam.userData.warp=available&&!off&&enabled?scope:0
  if(!available||off||!enabled){renderer.render(scene,cam);return}
  renderer.getDrawingBufferSize(size)
  if(!target)create()
@@ -99,6 +111,7 @@ export function makeLens(renderer,high,scene,cam){
  const visible=cam.getWorldDirection(new T.Vector3()).dot(sun)
  sun.multiplyScalar(80).add(cam.position).project(cam)
  sun.set(.5+sun.x*.5,.5+sun.y*.5,visible>.44?(1-level)*Math.min(1,(visible-.44)*4):0)
+ uniforms.scope.value=scope;uniforms.moment.value=moment
  uniforms.tint.value=level;uniforms.focusAt.value=focus
  const check=!target.userDataOK
  renderer.setRenderTarget(target)

@@ -16,7 +16,22 @@ export function byDoor(r){
 export const deepMarket=(x,z)=>z< -2.24&&z>=-10.96&&Math.abs(x)<1.87
 export const backGate=r=>!!detours[r?.unit]&&r.z<-2.45&&Math.abs(r.x)<1.87
 export function shortcutOpen(s,room){
- return !!(s.gear.includes('dockkey')||s.gear.includes('piece')||s.stamps.includes(room.unit[0])||s.visits.includes(room.unit)||s.mode==='free')
+ return !!(s.gear.includes('dockkey')||s.visits.includes(room.unit)||s.mode==='free')
+}
+export function needsSurvey(s){
+ const r=s.room
+ return !!(r&&detours[r.unit]&&!shortcutOpen(s,r))
+}
+export function survey(s,moving){
+ const r=s.room
+ if(!r?.scan)return ''
+ if(moving||Math.hypot(r.x,r.z)>=2.46||!needsSurvey(s)){
+  delete r.scan
+  return 'cancel'
+ }
+ if(--r.scan>0)return 'busy'
+ delete r.scan
+ return 'open'
 }
 export function useShortcut(s){
  const room=s.room

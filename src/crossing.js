@@ -21,7 +21,7 @@ export function escortGoal(s,index){
  return foot||{x:s.x,y:s.y,z:s.z}
 }
 export function order(s){
- if(!s.team.length||s.room||s.hide||s.finish)return ''
+ if(!s.team.length||s.room?.ride||s.hide||s.finish)return ''
  s.waiting=!s.waiting
  return s.waiting?'여기서 기다려요. 다시 부르면 따라옵니다.':'같이 가요. 동료가 따라옵니다.'
 }

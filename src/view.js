@@ -1,3 +1,4 @@
+import {fieldCamera,bodyPose} from './bodycam.js'
 import {nearbyWall} from './motion11.js'
 import {warning} from './gestures.js'
 import {receiver} from './receiver.js'
@@ -30,6 +31,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let echoes=[],lastWorld=null
  const beacon96=receiver(scene)
  const effects=contactEffects(scene),crowd=procession(scene)
+ scene.add(cam)
+ const handsView=fieldCamera(cam)
  const present=makeLens(renderer,high,scene,cam)
  const flashLamp=new T.PointLight(0xbce5fd,0,11,1.8)
  scene.add(flashLamp)
@@ -69,6 +72,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let title=ui.mode==='home',ending=ui.mode==='end',talk=ui.mode==='talk'
  let studio=ui.mode==='studio'?ui.studio:null
  textures.hairWet=+(s.weather==='rain'||s.weather==='storm')
+ const wearable=!!(s.bodyCam&&!s.room?.ride&&!s.hide&&!title&&!ending&&!studio&&!talk)
  let night=lightState(s,title?titleTime:tick,title,studio&&studio.time!=='auto'?studio.time:ui.time)
  let freeze=!!studio||['pause','help','credits','settings','mapPause','ask'].includes(ui.mode)
  const stressed=detail<=minimum+.05||balanced||quality==='low'
@@ -107,7 +111,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  dialogue.visible=talk&&exchangeTime<4.09
  hero.photo(!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
  hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
  const fy=s.room?0:s.y
  if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
@@ -268,7 +272,12 @@ export async function init(canvas,high,onLoad,quality='auto'){
  o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  }
  }
- cam.fov=fov+(cam.aspect<1?12:0)
+ if(wearable){
+  hero.rig.visible=false
+  bodyPose(cam,first,forward,yaw,pitch,step,run,speed,twist,ui.reduced,t,spring)
+ }
+ cam.fov=(wearable?74+run*4-inspection*12:fov)+(cam.aspect<1?12:0)
+ handsView(wearable,s,ui,dt,step,run)
  let focusRange=studio?positionCamera(studio,s,cam,hero,new V()):talk?2.34:0
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  spot.visible=!title&&s.lamp;spot.position.copy(first);spot.target.position.copy(first).addScaledVector(forward,8)
@@ -286,6 +295,16 @@ export async function init(canvas,high,onLoad,quality='auto'){
  lantern.intensity*=lightCycle.power.value
  spot.angle=s.gear?.includes('diffuser')?.76:.46
  spot.intensity=s.room?21:32+night*15
+ if(wearable){
+  const wide=s.gear?.includes('diffuser')
+  spot.angle=wide?.64:.365;spot.penumbra=.47
+  spot.position.copy(cam.position).addScaledVector(right,.06).addScaledVector(forward,.22)
+  spot.target.position.copy(spot.position).addScaledVector(forward,7)
+  spot.target.position.y+=ui.reduced?0:.086*Math.sin(step*2)*Math.min(1,speed/2.4)
+  spot.intensity=s.room?.field?47:s.room?24:64
+  soft.intensity=1.74
+  brightness*=s.lamp?.85:.99
+ }else spot.penumbra=.65
  flashLamp.intensity=0
  if(!title&&!ui.reduced&&s.tick-s.printAt<5){
   spot.visible=true;spot.intensity=100*(1-(s.tick-s.printAt)/5)
@@ -310,10 +329,18 @@ export async function init(canvas,high,onLoad,quality='auto'){
  renderer.toneMappingExposure=dam(renderer.toneMappingExposure,brightness,s.room?.trip<0?1.29:2)
  sky(cam,t,s,title,s.room?.trip<0,ui.reduced,stressed);chunks(s,cam,high&&!stressed,t,title,talk)
  document.body.classList.toggle('raining',!s.room&&(s.weather==='rain'||s.weather==='storm'))
- present(night,focusRange,ui.lens!==false)
+ present(night,focusRange,ui.lens!==false,wearable?(ui.reduced?.28:1):0,ui.reduced?0:t)
  }
  function project(x,y,z){
  let p=new V(x,y,z).project(cam)
+ // Undo the radial UV mapping so the focus cue stays over the actor.
+ const amount=cam.userData.warp
+ if(amount&&Math.max(Math.abs(p.x),Math.abs(p.y))<1.2){
+  const radius=.25*(p.x*p.x+p.y*p.y)
+  let gain=1
+  for(let i=0;i<4;i++)gain=1/(1+amount*(radius*gain*gain*.30-.095))
+  p.x*=gain;p.y*=gain
+ }
  return {left:(p.x+1)*50,top:(1-p.y)*50,inside:p.z<1&&p.z>0&&Math.abs(p.x)<.95&&Math.abs(p.y)<.9}
  }
  return {foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}

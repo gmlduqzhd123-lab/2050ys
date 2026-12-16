@@ -1,3 +1,4 @@
+import {partyDots} from './followRoom.js'
 import {detours} from './sideways.js'
 import {available,crewJobs,messages} from './rooftops.js'
 import {canLight,panelBox} from './tide.js'
@@ -18,6 +19,7 @@ function floorPlan(s,r){
  plot+='<path d="M168 211h24M274 85v61" stroke="#90dece" stroke-width="5"/>'
  for(const [,x,z] of layouts[id]||[])plot+='<rect x="'+(X(x)-11)+'" y="'+(Z(z)-9)+'" width="22" height="18" fill="#476064"/>'
  if(crewJobs(s).some(k=>messages[k].roof===id&&available(s,k)))plot+=point(X(-2.53),Z(-3.54),'우편함',ink)
+ if(r.formation)plot+=partyDots(s,X,Z)
  if(detours[id])plot+=point(180,46,'연결 통로',ink)
  if(id==='C2')plot+=point(X(2.5),Z(-2.76),'골목집',ink)
  if(r.secret)plot+=point(180,40,'비상문 · 잔교',gold)

@@ -1,3 +1,4 @@
+import {counter} from './blocks12.js'
 import {detours} from './sideways.js'
 import {storeroom,roofLink} from './streets11.js'
 import {fieldLanes,furnishings} from './lanes.js'
@@ -78,6 +79,7 @@ function room(g,u){
   for(let j=-2;j<=2;j++)box(g,j%2?'quay:ffffff':'dolsan:ffffff',j*.594,1.92,-2.97,.53,.348,.023).rotation.z=j*.104
   beam(g,metal,[-2,2.13,-2.97],[2,2.13,-2.97],.011)
  }
+ if(counter(g,u))return
  for(let d of [-1,1])for(let z of [-1,1])box(g,metal,d*1.09,.42,z*.4,.093,.84,.093)
  box(g,wood,0,.86,0,2.45,.13,1.12,0,1.9)
  for(let i=0;i<18;i++)box(g,0xb1a788,(rand()-.5)*1.59,.932+i*.003,(rand()-.5)*.4,.392,.003,.25).rotation.y=rand()
