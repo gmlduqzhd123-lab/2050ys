@@ -18,10 +18,10 @@ export function displayKeys(settings,c){return (settings.keys[c]||c).replace(/^K
 const picture=(k)=>window.files?.[k]||'assets/'+k+'.webp'
 export function menu(load,mode='normal'){
  let old=load?.current
- return '<main><div class="brand">YEOSU &nbsp; / &nbsp; 2050. 08. 12</div><h1><b>2050</b>뒤틀린 여수</h1><p class="story">세 사람의 목소리가 구항에 남아 있다.<br>마지막 배가 떠나기 전, 누구를 데려갈까.</p>'+
+ return '<div class="ys-top"><button type="button" data-ys-install>📲 <span class="ys-wide">앱 </span>설치</button><button type="button" data-qr aria-label="QR 코드로 접속">📱 QR</button></div><main><div class="brand">YEOSU &nbsp; / &nbsp; 2050. 08. 12</div><h1><b>2050</b>뒤틀린 여수</h1><p class="story">세 사람의 목소리가 구항에 남아 있다.<br>마지막 배가 떠나기 전, 누구를 데려갈까.</p>'+
  (old?button('continue','<img src="'+picture(old.area[0])+'" alt=""> 이어하기',sites[old.area[0]][4]+' · '+duration(remaining(old)),'play resume'):'')+
  button(load?'newAsk':'new','<i></i>새 게임',modes[mode][0]+'  '+duration(modes[mode][1]||Infinity),'play')+
- '<nav>'+button('modes','난이도')+button('chapters','챕터 선택')+button('record','생존 기록')+button('album','여수의 기억')+'</nav><nav>'+button('trial','종포 탈출 90초')+button('rescueMenu','구조 무전')+button('drill','처치 연습')+button('help','플레이 방법')+button('settings','환경 설정')+button('credits','제작진과 출처')+'</nav></main><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 10.6</footer>'
+ '<nav>'+button('modes','난이도')+button('chapters','챕터 선택')+button('record','생존 기록')+button('album','여수의 기억')+'</nav><nav>'+button('trial','종포 탈출 90초')+button('rescueMenu','구조 무전')+button('drill','처치 연습')+button('help','플레이 방법')+button('settings','환경 설정')+button('credits','제작진과 출처')+'</nav></main><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 10.6<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
 }
 export function levels(selected){
  return pane('새 게임에 적용','난이도 선택',Object.entries(modes).map(([k,[n,time,d]])=>button('mode:'+k,(k===selected?'✓ ':'')+n,duration(time||Infinity))+'<p>'+d+'</p>').join('')+ret)
