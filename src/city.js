@@ -1,3 +1,4 @@
+import {senseField,steer,clearAcross} from './fieldSense.js'
 import {goalPost,ready,allowed} from './errands.js'
 import {center,angle,dist,clamp,delta} from './rules.js'
 import {venues,furnishings} from './story.js'
@@ -69,20 +70,24 @@ export function fieldAI(s,pace,emit){
   const d=dist(r,e)
   if(e.stun>s.tick||r.ride){e.pace=0;continue}
   if(d<near){near=d;which=e}
-  if(d<9)audible.push({enemy:e,d,distance:d,pan:Math.sin(angle(e.x-r.x,e.z-r.z)-s.yaw),strength:1-d/11})
   const quiet=s.crouch||s.skills.quiet||activeBuff(s,'hush')
-  const sense=d<(quiet?3.5:6.4)+(e.kind===2&&pace?1.45:0)||s.noise>0&&d<9
-  if(sense)e.follow=s.tick+42
-  let chasing=e.follow>s.tick
+  const {sees:chasing,ray,search}=senseField(s,e,r,d,pace,quiet)
+  if(d<9)audible.push({enemy:e,d,distance:d,muffled:!ray,bearing:delta(angle(e.x-r.x,e.z-r.z),s.yaw),priority:chasing?3:search?2:1,pan:Math.sin(angle(e.x-r.x,e.z-r.z)-s.yaw),strength:(1-d/11)*(ray?1:.36)})
   if(chasing&&e.ai!=='chase')emit('chase',e.kind)
   if(chasing){alert++;pursuer=Math.min(pursuer,d)}
-  e.ai=chasing?'chase':'walk'
-  const x=chasing?r.x:e.start+1.7*Math.sin(e.patrol*.64),z=chasing?r.z:-.3+1.33*Math.cos(e.patrol*.71)
-  const flank=(e.z<1.4&&z>3.35||e.z>3.35&&z<1.4)&&Math.abs(x)>7&&Math.abs(e.x)>6.6
-  let a=flank?angle(6.48*Math.sign(x)-e.x,(e.z<1.4?.72:3.99)-e.z):angle(x-e.x,z-e.z)
+  e.ai=chasing?'chase':search?'search':'walk'
+  let target=chasing?r:search?{x:e.tx,z:e.tz}:{x:e.start+1.7*Math.sin(e.patrol*.64),z:-.3+1.33*Math.cos(e.patrol*.71)}
+  const {x,z}=chasing||search?steer(r.field,e,{x:target.x,z:target.z},s.tick):target
+  let a=angle(x-e.x,z-e.z)
+  for(const other of s.fields[r.field]){
+   if(other===e)continue
+   const gap=dist(e,other)
+   if(gap<.79)a+=Math.sign(delta(a,angle(other.x-e.x,other.z-e.z))||1)*(.79-gap)*1.8
+  }
+  if(e.kind===1&&chasing&&Math.abs(delta(a,e.face))>.9)a=e.face+Math.sign(delta(a,e.face))*.42
   e.face+=clamp(delta(a,e.face),-.19,.19)
-  const speed=chasing?(e.kind===7?2.4:e.kind===6?1:1.66):.51
-  e.pace=Math.hypot(x-e.x,z-e.z)<(chasing?.92:.11)?0:speed*e.tempo*(s.mode==='story'||activeBuff(s,'slow')?.55:1)
+  const speed=chasing?(e.kind===7?2.4+.44*Math.sin(e.local*.65):e.kind===1?2.61:e.kind===6?1:1.66):search?1.17:.51
+  e.pace=(e.windup>s.tick||dist(target,e)<(chasing?.92:.11))?0:speed*e.tempo*(s.mode==='story'||activeBuff(s,'slow')?.55:1)
   const oldX=e.x,oldZ=e.z
   e.x+=Math.sin(a)*e.pace/30;e.z-=Math.cos(a)*e.pace/30
   if(e.z>1.04&&e.z<3.67)e.x=clamp(e.x,-6.66,6.66)
@@ -92,10 +97,10 @@ export function fieldAI(s,pace,emit){
    else {e.x=oldX;e.z=oldZ}
   }
   e.pace=30*Math.hypot(e.x-oldX,e.z-oldZ);e.local+=e.pace*3/30
-  if(d<1.38&&chasing&&!s.hurt){
+  if(d<1.38&&chasing&&!s.hurt&&clearAcross(r.field,r,e,false,true)){
    if(!e.reach)emit('reach')
    if(++e.reach>16){s.contact=1;e.reach=0}
   }else e.reach=0
  }
- return {alert,pursuer,near,which,audible}
+ return {alert,pursuer,near,which,audible:audible.sort((a,b)=>b.priority-a.priority||a.distance-b.distance)}
 }

@@ -5,6 +5,7 @@ import {soleL,soleR} from './contact.js'
 import {fishBoats,lighthouseBeam} from './harbor.js'
 import {lightCycle} from './evening.js'
 import {frontage,glaze,alley} from './streets.js'
+import {coastalLanes} from './lanes.js'
 import {plaza,hall,shell,exhibition} from './landmarks.js'
 import {coastDetail,tideMarks} from './quayside.js'
 import {shoreRail,promenade,palm} from './coast.js'
@@ -397,7 +398,7 @@ function pad(g,k){
  if(k==='D'){shell(g);for(let i=0;i<5;i++)palm(g,10,-13+i*6.5,4.83+i*.35)}
  if(k==='E')exhibition(g)
  if(k==='F')tower(g)
- shapePort(g,k,tree);coastDetail(g,k)
+ shapePort(g,k,tree);coastDetail(g,k);coastalLanes(g,k)
  if(k==='A'||k==='D'||k==='F'){
  let x=k==='F'?1:0,z=targets[k].z-sites[k][1]-1.41
  let p=group(g,x,0,z)

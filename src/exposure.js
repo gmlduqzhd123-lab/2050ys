@@ -1,3 +1,4 @@
+import {clearAcross} from './fieldSense.js'
 import {allowed} from './errands.js'
 import {angle,clamp,delta,dist,sight,targets,move} from './rules.js'
 import {activeBuff,earn} from './satchel.js'
@@ -20,7 +21,7 @@ export function clearFrame(s,e){
   return t>.04&&t<.97&&(p.x+dx*t-o.x)**2+(p.z+dz*t-o.z)**2<r*r
  }
  if(s.room){
-  for(let sign of [-1,1])if(between({x:sign*9,z:2.3},1.74))return false
+  if(!clearAcross(s.room.field,p,e,s.crouch||e.kind===3))return false
  }else{
   if(!sight(p,e,s.crouch?.98:1.5,e.awake===false?.68:1.19,.08))return false
   for(const k of 'BDE'){
@@ -56,7 +57,12 @@ export function shutter(s,emit){
  const a=s.exposure
  if(!a)return
  const e=subject(s,a.uid)
- if(!e||!s.films){s.exposure=null;emit('lost');return}
+ if(!e||!s.films){
+  const target=population(s).find(o=>o.uid===a.uid)
+  const why=!target?'대상이 사라졌습니다':dist(walker(s),target)>13?'거리 초과':!clearFrame(s,target)?'시야가 가려졌습니다':'화면 중심 이탈'
+  s.exposure=null;emit('lost',why);return
+ }
+ if(a.held===a.need-6)emit('focused',e)
  if(++a.held<a.need)return
  s.films--;s.exposure=null;s.noise=18;s.printAt=s.tick
  if(--e.life>0){
@@ -74,7 +80,7 @@ export function evasion(s,shove){
  if(s.energy<18||(s.readyAt??-Infinity)>s.tick)return '잠시 숨을 고르세요.'
  const p=walker(s)
  if(shove){
-  const enemies=population(s).filter(e=>dist(p,e)<2.46&&Math.abs(delta(angle(e.x-p.x,e.z-p.z),p.yaw))<1.22&&(s.room||sight(p,e)))
+  const enemies=population(s).filter(e=>dist(p,e)<2.46&&Math.abs(delta(angle(e.x-p.x,e.z-p.z),p.yaw))<1.22&&(s.room?clearAcross(s.room.field,p,e,false,true):sight(p,e)))
   if(!enemies.length)return '가까이 다가온 감염자가 없습니다.'
   for(const e of enemies){
    const a=angle(e.x-p.x,e.z-p.z)
@@ -84,7 +90,7 @@ export function evasion(s,shove){
     const x=.114*Math.sin(a),z=-.114*Math.cos(a)
     if(s.room){
      let nx=clamp(e.x+x,-10.45,10.45),nz=clamp(e.z+z,-2.24,11.7)
-     if(Math.abs(nx)>6.61&&nz>1.04&&nz<3.67)break
+     if(!allowed(s.room.field,nx,nz))break
      e.x=nx;e.z=nz
     }else move(e,x,z,s.tick/30,true)
    }

@@ -1,3 +1,4 @@
+import {aidLabel} from './rescue.js'
 import {localPrompt,jobs,solve,ready,taskHint} from './errands.js'
 import {trips,districts,interiors,terminal,town,fieldDoors,objective,transmit,required,explore} from './city.js'
 import {earn,skills,acquire,consume,craft,learn,pointsLeft,tiers,goods,recipes,offers,limit,filmLimit,useItem} from './satchel.js'
@@ -6,10 +7,15 @@ import {routeInfo} from './journey.js'
 const btn=(c,t,n='')=>'<button data-action="'+c+'">'+t+(n?'<em>'+n+'</em>':'')+'</button>'
 const info=id=>'<span class="t'+goods[id][1]+'">'+tiers[goods[id][1]]+'</span> · '+goods[id][0]
 export function inventory(s){
+ const sector=s.room?.field||s.area
+ const enabled=s.started&&!s.room?.ride&&sector.length===1
+ const stock=Object.entries(s.lockers?.[sector]||{}).filter(([k])=>Object.hasOwn(goods,k))
+ const store=enabled?'<details class="stores" '+(stock.length?'open':'')+'><summary>'+(trips[sector]?town(sector):sites[sector][4])+' 보관함 · '+stock.length+'종</summary><small>이 구역에서 다시 꺼낼 수 있습니다.</small>'+stock.map(([id,n])=>btn('retrieve:'+id,goods[id][0]+' × '+n,'1개 꺼내기')).join('')+'</details>':''
+ const team=s.started&&s.team.length&&!s.supportUsed&&!s.room&&!s.hide?btn('helpTeam',aidLabel(s),'동료 지원 · 이번 여정 1회'):''
  let items=Object.keys(s.bag).filter(id=>Object.hasOwn(goods,id))
  return '<section class="carry"><h3>잔상 필름 '+s.films+' / '+filmLimit(s)+'　·　처치 '+s.killLog.length+'　·　신호 '+s.stamps.length+' / 6</h3><p>소지품 '+items.length+' / '+limit(s)+'칸　·　발견 '+s.discovered.length+' / '+Object.keys(goods).length+'</p>'+
- (items.map(id=>'<div class="pair"><b>'+info(id)+' × '+s.bag[id]+'</b><small>'+goods[id][2]+'</small>'+(!['part','power'].includes(goods[id][3])?btn('useItem:'+id,'사용')+btn('quick:'+id,s.quick===id?'✓ 빠른 사용':'빠른 사용'):'')+btn('drop:'+id,'1개 버리기')+'</div>').join('')||'<p>길가의 보급함이나 실내 탁자를 살펴보세요. 같은 종류는 한 칸에 보관됩니다.</p>')+
- '<details open><summary>조합</summary>'+recipes.map(([a,b,c],i)=>'<button '+(!(s.bag[a]&&s.bag[b])?'disabled':'')+' data-action="craft:'+i+'">'+goods[c][0]+'<em>'+[a,b].map(id=>(s.bag[id]?'✓ ':'')+goods[id][0]).join(' + ')+'</em></button>').join('')+'</details>'+
+ team+store+(items.map(id=>'<div class="pair"><b>'+info(id)+' × '+s.bag[id]+'</b><small>'+goods[id][2]+(id==='paper'?' · 종포 소등 후 비밀 통로에 1장 필요':'')+'</small>'+(!['part','power'].includes(goods[id][3])?btn('useItem:'+id,'사용')+btn('quick:'+id,s.quick===id?'✓ 빠른 사용':'빠른 사용'):'')+(enabled?btn('storeItem:'+id,'보관'):'')+btn('drop:'+id,'1개 버리기')+'</div>').join('')||'<p>길가의 보급함이나 실내 탁자를 살펴보세요. 같은 종류는 한 칸에 보관됩니다.</p>')+
+ '<details open><summary>조합</summary>'+recipes.map(([a,b,c],i)=>'<button '+(!(s.bag[a]&&s.bag[b])?'disabled':'')+' data-action="craft:'+i+'">'+goods[c][0]+'<em>'+[a,b].map(id=>goods[id][0]+' '+(s.bag[id]||0)+'→'+Math.max(0,(s.bag[id]||0)-1)).join(' + ')+'　·　'+(c==='film'?(s.films>=filmLimit(s)?'필름 가득 참':'필름 '+s.films+'→'+(s.films+1)+(s.bag.paper===1?' · 마지막 인화지 사용':'')):goods[c][2])+'</em></button>').join('')+'</details>'+
  '<details open><summary>성장　'+s.xp+' XP　·　남은 포인트 '+pointsLeft(s)+'</summary><p>경험치 50마다 한 가지 능력을 배울 수 있습니다.</p>'+Object.entries(skills).map(([id,[name,desc]])=>'<button '+(s.skills[id]||!pointsLeft(s)?'disabled':'')+' data-action="skill:'+id+'">'+(s.skills[id]?'✓ ':'')+name+'<em>'+desc+'</em></button>').join('')+'</details>'+
  '<h3>장비와 수집 기록</h3>'+[...s.gear,...s.folio].filter(id=>Object.hasOwn(goods,id)).map(id=>'<p>'+info(id)+'　'+goods[id][2]+'</p>').join('')+'</section>'
 }

@@ -1,6 +1,7 @@
+import {clearAcross} from './fieldSense.js'
 import {MathUtils as M,Vector3,Quaternion} from 'three'
 import {surface,sight,clamp} from './rules.js'
-import {solveLeg,supportArm} from './gait.js'
+import {solveLeg,supportArm,support} from './gait.js'
 
 const step=M.smoothstep,mix=M.lerp
 const up=new Vector3(0,1,0)
@@ -33,7 +34,7 @@ export function passPrint(puppet,root,time){
  elbow.rotation.set(mix(elbow.rotation.x,elbowBend,w),0,elbow.rotation.z*(1-w))
  elbow.scale.y=mix(1,Math.hypot(Math.sin(joint.elbow)/width,Math.cos(joint.elbow)),w)
  wrist.rotation.set(mix(wrist.rotation.x,handPitch-joint.shoulder-elbowBend,w),-d*.08*w,d*.06*w)
- const grasp=hero?1-step(time,1.87,2.17):step(time,1.63,1.9)
+ const grasp=hero?1-step(time,1.97,2.2):step(time,1.53,1.85)
  wrist.userData.bend.target.rotation.z=-d*(.06+.32*grasp)*w
  head.rotation.y=mix(head.rotation.y,hero?.17:-.17,w*.3)
 }
@@ -113,11 +114,22 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   bag.position.x=.017*lag
  }
  if(!state.world||state.slide||state.shove||state.waiting){
-  for(let leg of parts)leg.lock=null
+  for(let leg of parts){leg.lock=null;leg.stance=null}
   return
  }
  for(const leg of parts){
   const {hip,knee,d,ankle}=leg
+  const stepNow=support(phase,d,run,low)
+  // Hold the stance ankle in world space. Swing resumes from the captured
+  // cycle when the weight shifts. Two feet never share a target.
+  if(m>.48&&stepNow.weight>.26&&effort<.82){
+   const anchor=new Vector3(d*.103,0,-stepNow.forward).applyQuaternion(root.quaternion).add(root.position)
+   if(!leg.stance||Math.hypot(leg.stance.x-anchor.x,leg.stance.z-anchor.z)>.17){
+    leg.stance=anchor
+    const sample=surface(anchor.x,anchor.z)
+    if(sample&&Math.abs(sample.y-root.position.y)<.47)leg.stance.y=sample.y+.014
+   }
+  }else leg.stance=null
   const plant=m<.23&&low<.15&&(effort<.15||turn*d>0)
   const local=new Vector3(hip.position.x,0,0).applyQuaternion(waist.quaternion).add(waist.position)
   const home=new Vector3(d*.103,0,0).applyQuaternion(root.quaternion).add(root.position)
@@ -146,16 +158,35 @@ export function footwork(p,root,state,m,run,low,phase,dt){
    const liftHip=Math.min(0,Math.hypot(.827,0)+.095+dh-local.y)
    if(liftHip<0)waist.position.y+=Math.max(-.095,liftHip)*.68
    const target=solveLeg(f,local.y-.095-dh+Math.max(-.095,liftHip)*.68)
-   const lift=Math.max(0,Math.sin(phase)*d)*.135*m
+   const lead=surface(probe.x-.14*Math.sin(root.rotation.y),probe.z-.14*Math.cos(root.rotation.y))
+   const stepUp=clamp((lead?.y??terrain?.y??y)-(terrain?.y??y),0,.23)
+   const lift=Math.max(0,Math.sin(phase)*d)*(.135+stepUp*.52)*m
    hip.rotation.x=target.hip+lift;knee.rotation.x=target.knee-2*lift
    ankle.rotation.x=-hip.rotation.x-knee.rotation.x
   }
+ }
+ // Correct both legs after the stair probe has settled the pelvis.
+ for(const leg of parts){
+  if(!leg.stance)continue
+  const {hip,knee,ankle,d}=leg
+  const w=support(phase,d,run,low).weight*step(m,.48,.84)
+  const reach=leg.stance.clone().sub(root.position).applyQuaternion(root.quaternion.clone().invert())
+  reach.y+=.095
+  const delta=reach.sub(waist.position).applyQuaternion(waist.quaternion.clone().invert()).sub(hip.position)
+  const f=-delta.z
+  const length=Math.sqrt(Math.max(.01,.827*.827-f*f))
+  const legPose=solveLeg(f,Math.min(length,Math.hypot(delta.x,delta.y)))
+  hip.rotation.x=mix(hip.rotation.x,legPose.hip,w)
+  hip.rotation.z=mix(hip.rotation.z,Math.atan2(delta.x,Math.max(.25,-delta.y)),w)
+  knee.rotation.x=mix(knee.rotation.x,legPose.knee,w)
+  ankle.rotation.x=mix(ankle.rotation.x,-legPose.hip-legPose.knee,w)
+  ankle.rotation.z=mix(ankle.rotation.z,-hip.rotation.z-waist.rotation.z,w)
  }
 }
 export function landing(e,room){
  const test=a=>{
   let tip={x:e.x+Math.sin(a)*1.64,z:e.z-Math.cos(a)*1.64,y:e.y}
-  if(room)return Math.abs(tip.x)<10.6&&tip.z>-2.25&&tip.z<11.7&&!(Math.abs(tip.x)>6.6&&tip.z>1&&tip.z<3.7)?0:null
+  if(room)return room.field&&clearAcross(room.field,e,tip,false,true)&&Math.abs(tip.x)<10.6&&tip.z>-2.25&&tip.z<11.7&&!(Math.abs(tip.x)>6.6&&tip.z>1&&tip.z<3.7)?0:null
   const ground=surface(tip.x,tip.z)
   if(!ground||Math.abs(ground.y-e.y)>.52||!sight(e,tip,.4,.3,.21))return null
   return Math.atan2(ground.y-e.y,1.64)

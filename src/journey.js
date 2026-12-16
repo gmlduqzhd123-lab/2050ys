@@ -1,3 +1,4 @@
+import {allowed} from './errands.js'
 import {boardSeconds} from './crossing.js'
 import {equipment,goods,skills,activeBuff,maxLife} from './satchel.js'
 import {dodgeActive} from './exposure.js'
@@ -64,6 +65,10 @@ export function restore(old){
   const door=entryPoint(base.area)
   if(dist(door,base)<4)Object.assign(base,door,{z:door.z+.94})
  }
+ if(base.room?.field&&!allowed(base.room.field,base.room.x,base.room.z))Object.assign(base.room,{x:0,z:8})
+ for(const [c,crowd] of Object.entries(base.fields||{}))if(Array.isArray(crowd))for(const e of crowd){
+  if(!allowed(c,e.x,e.z)){e.x=e.start||0;e.z=-1.5}
+ }
  base.exposure=null
  onboard(base)
  return base
@@ -97,6 +102,8 @@ export function hydrate(v){
  for(const [k,dict] of [['bag',goods],['skills',skills]])if(v[k]!==undefined&&(!v[k]||typeof v[k]!=='object'||Object.entries(v[k]).some(([key,n])=>!Object.hasOwn(dict,key)||!Number.isSafeInteger(n)||n<1)))return null
  if(v.errands&&Object.entries(v.errands).some(([k,n])=>!/^([GHJPLK])$/.test(k)||!Number.isInteger(n)||n<0||n>3))return null
  if(v.party&&Object.entries(v.party).some(([k,p])=>!names[k]||![p?.x,p?.y,p?.z,p?.travel,p?.face,p?.pace].every(Number.isFinite)))return null
+ if(v.station!==undefined&&(!Number.isInteger(v.station)||v.station<0||v.station>2))return null
+ if(v.lockers&&Object.entries(v.lockers).some(([k,box])=>!/^([A-FGHJPLK])$/.test(k)||!box||Object.entries(box).some(([id,n])=>!Object.hasOwn(goods,id)||!Number.isSafeInteger(n)||n<1)))return null
  if(v.quick&&!Object.hasOwn(goods,v.quick))return null
  if(v.room?.field&&!/^[GHJPLK]$/.test(v.room.field))return null
  if(v.room?.unit&&!/^([A-F][012]?|M|[GHJPLK][12])$/.test(v.room.unit))return null

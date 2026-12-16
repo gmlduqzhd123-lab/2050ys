@@ -1,3 +1,4 @@
+import {fieldLanes,furnishings} from './lanes.js'
 import {fieldScenery} from './quayside.js'
 import {beacons} from './beacons.js'
 import {outlying,roof,enrich} from './renewal.js'
@@ -151,7 +152,7 @@ export function makeAnnex(scene,tree){
  let id=r.field||(r.trip<0?r.unit||'A':r.trip),top=r.trip<0&&id?.endsWith('2')&&'ABCDEF'.includes(id[0])
  if(active!==r){active=r;enter=t}
  if(!rooms.has(id)){
- let g=group(scene,517,0,-95);if(top)roof(g,id);else if(r.trip<0)room(g,id);else{island(g,r.trip,tree);if(r.field){outlying(g,r.field);fieldScenery(g,r.field,tree)}}
+ let g=group(scene,517,0,-95);if(top)roof(g,id);else if(r.trip<0){room(g,id);furnishings(g,id)}else{island(g,r.trip,tree);if(r.field){outlying(g,r.field);fieldScenery(g,r.field,tree);fieldLanes(g,r.field,tree)}}
  batch(g);packScenery(g);prune(g);rooms.set(id,g)
  if(r.trip<0&&!top)g.door=swingDoor(g)
  if(r.field)g.signal=beacons(g,r.field)

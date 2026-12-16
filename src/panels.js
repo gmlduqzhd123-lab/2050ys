@@ -1,3 +1,5 @@
+import {overlay,contextLine} from './atlas.js'
+import {boardLog,routeReport} from './rescue.js'
 import {itinerary,inventory,connections} from './travel.js'
 import {passageOpen} from './rules.js'
 import {fieldNotes,conclusion,endings,venues} from './story.js'
@@ -18,7 +20,7 @@ export function menu(load,mode='normal'){
  return '<main><div class="brand">YEOSU &nbsp; / &nbsp; 2050. 08. 12</div><h1><b>2050</b>뒤틀린 여수</h1><p class="story">세 사람의 목소리가 구항에 남아 있다.<br>마지막 배가 떠나기 전, 누구를 데려갈까.</p>'+
  (old?button('continue','<img src="'+picture(old.area[0])+'" alt=""> 이어하기',sites[old.area[0]][4]+' · '+duration(remaining(old)),'play resume'):'')+
  button(load?'newAsk':'new','<i></i>새 게임',modes[mode][0]+'  '+duration(modes[mode][1]||Infinity),'play')+
- '<nav>'+button('modes','난이도')+button('chapters','챕터 선택')+button('record','생존 기록')+button('album','여수의 기억')+'</nav><nav>'+button('trial','종포 탈출 90초')+button('drill','처치 연습')+button('help','플레이 방법')+button('settings','환경 설정')+button('credits','제작진과 출처')+'</nav></main><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 8.6</footer>'
+ '<nav>'+button('modes','난이도')+button('chapters','챕터 선택')+button('record','생존 기록')+button('album','여수의 기억')+'</nav><nav>'+button('trial','종포 탈출 90초')+button('rescueMenu','구조 무전')+button('drill','처치 연습')+button('help','플레이 방법')+button('settings','환경 설정')+button('credits','제작진과 출처')+'</nav></main><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 9.6</footer>'
 }
 export function levels(selected){
  return pane('새 게임에 적용','난이도 선택',Object.entries(modes).map(([k,[n,time,d]])=>button('mode:'+k,(k===selected?'✓ ':'')+n,duration(time||Infinity))+'<p>'+d+'</p>').join('')+ret)
@@ -27,7 +29,7 @@ export function chapters(){
  return pane('챕터 선택','구항의 여섯 밤',button('trial','종포 탈출　·　90초','필름 · 유인음 · 잠입 / 동행 2명')+button('lastPrint','마지막 한 장　·　90초','종포 탈출 / 시작 필름 1장')+'<p>각 구역에서 곧장 시작합니다. 마지막 장은 두 사람과 함께 출발합니다. 챕터 연습은 본편 기록과 별도로 진행됩니다.</p><div class="gallery">'+ids.map((k,i)=>button('chapter:'+k,'<img src="'+picture(k)+'" alt=""><b>0'+(i+1)+'　'+sites[k][4]+'</b>')).join('')+'</div><p>바다 건너 아홉 장소는 ‘여수의 기억’에서 걷고 기록할 수 있습니다.</p>'+ret,'wide')
 }
 export function results(r){
- return pane('생존 기록','항구를 떠난 사람들','<p>탈출 '+r.wins+'회　·　최다 구조 '+r.max+'명　·　기억 '+(r.album||[]).length+' / 15　·　탈출 시 누적 처치 '+(r.kills||0)+'</p>'+['normal','hard','last','saga'].map(m=>'<div class="line"><span>'+modes[m][0]+'　최단 탈출</span><b>'+(r.times?.[m]?duration(r.times[m]):'―')+'</b></div>').join('')+'<p>발견한 결말 '+(r.outcomes||[]).length+' / 6</p>'+endings.map(([name,,hint],i)=>'<div class="line"><span>'+(r.outcomes?.includes(i)?name:'미발견 '+(i+1))+'</span><span>'+hint+'</span></div>').join('')+'<p>구조 조합 '+(r.ends||[]).length+' / 4</p>'+['BDE','BD','BE','DE'].map((k,i)=>'<div class="line"><span>'+(['마지막 방송','이름 없는 표','멈춘 녹음기','빈 사진첩'][i])+'</span><span>'+(r.ends?.includes(k)?[...k].map(j=>people[j]).join(' · '):'미발견')+'</span></div>').join('')+ret)
+ return pane('생존 기록','항구를 떠난 사람들',boardLog(r)+'<p>탈출 '+r.wins+'회　·　최다 구조 '+r.max+'명　·　기억 '+(r.album||[]).length+' / 15　·　탈출 시 누적 처치 '+(r.kills||0)+'</p>'+['normal','hard','last','saga'].map(m=>'<div class="line"><span>'+modes[m][0]+'　최단 탈출</span><b>'+(r.times?.[m]?duration(r.times[m]):'―')+'</b></div>').join('')+'<p>발견한 결말 '+(r.outcomes||[]).length+' / 6</p>'+endings.map(([name,,hint],i)=>'<div class="line"><span>'+(r.outcomes?.includes(i)?name:'미발견 '+(i+1))+'</span><span>'+hint+'</span></div>').join('')+'<p>구조 조합 '+(r.ends||[]).length+' / 4</p>'+['BDE','BD','BE','DE'].map((k,i)=>'<div class="line"><span>'+(['마지막 방송','이름 없는 표','멈춘 녹음기','빈 사진첩'][i])+'</span><span>'+(r.ends?.includes(k)?[...k].map(j=>people[j]).join(' · '):'미발견')+'</span></div>').join('')+ret)
 }
 export function album(r,index){
  const cards=ids.concat(places.map((_,i)=>'memory'+i)),owned=r.album||[]
@@ -67,10 +69,10 @@ export function mapPanel(s){
  }).join('')
  let nodes=ids.map(k=>{
  let [x,y]=pts(k),c=s.team.includes(k)?'#a1e5cc':pin===k?'#ffc38a':'#d9ded4'
- let risk=s.echoes.some(e=>e.room===k)||s.enemies.some(e=>e.area===k)
+ let risk=s.echoes.some(e=>e.room===k)||s.intel[k]?.danger&&s.tick-s.intel[k].at<900
  return (risk?'<circle cx="'+x+'" cy="'+y+'" r="26" fill="#e363413d" stroke="#ff7651" stroke-width="3"/>':'')+'<g data-pin="'+k+'" transform="translate('+x+' '+y+')" fill="'+c+'"><circle r="19" fill="#132428" stroke="'+c+'" stroke-width="2"/><text y="6">'+(s.team.includes(k)?'✓':k)+'</text><text y="41" stroke="#0d181a" stroke-width="5" paint-order="stroke">'+sites[k][4]+'</text></g>'
  }).join('')
- return '<div class="pane wide"><header><b id="mapClock">여수 구항　·　'+stamp(s)+'</b>'+button('close','닫기　×','','plain')+'</header><div id="chart"><svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg"><path d="M0 263 Q85 314 167 266 T371 258 L528 91 L640 240 V300 H0" fill="#173337"/>'+links+'<g text-anchor="middle" font-size="18" font-weight="bold">'+nodes+'</g>'+connections(s,pts)+'<circle id="here" r="7" fill="#ef6b43" stroke="white" stroke-width="2" cx="'+(106+s.x*1.92)+'" cy="'+(238+s.z*1.75)+'"/></svg></div>'+button('chart','지도 확대 · 축소')+'<p>● 현재 위치　 /　 목적지를 선택하면 방향을 안내합니다. '+(s.started?'시간 진행 중 · 붉은 원은 위험 구역':'출발 후 경로를 선택하세요.')+'</p><div id="routes">'+ids.map(k=>button('pin:'+k,k+' '+sites[k][4],(people[k]?(s.team.includes(k)?'합류':who(s,k)):k==='C'?'샛길':k==='F'?'탑승':'시작')+' · '+routeInfo(s,k).eta+'초'+(s.archivist?' · '+(s.evidence.includes(k)?'✓ ':'')+venues[k][0]:''))).join('')+'</div><p id="tide"></p><p id="estimate"></p>'+itinerary(s)+button('auto','가까운 목표 자동 안내','목적지 해제')+'</div>'
+ return '<div class="pane wide"><header><b id="mapClock">여수 구항　·　'+stamp(s)+'</b>'+button('close','닫기　×','','plain')+'</header><div id="chart"><svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg"><path d="M0 263 Q85 314 167 266 T371 258 L528 91 L640 240 V300 H0" fill="#173337"/>'+links+'<g text-anchor="middle" font-size="18" font-weight="bold">'+nodes+'</g>'+connections(s,pts)+overlay(s)+'<circle id="here" r="7" fill="#ef6b43" stroke="white" stroke-width="2" cx="'+(106+s.x*1.92)+'" cy="'+(238+s.z*1.75)+'"/></svg></div>'+'<div class="mapModes">'+button('neighbourhood','주변 골목')+button('chart','지도 확대 · 축소')+'</div>'+contextLine(s)+'<p>● 현재 위치　 /　 목적지를 선택하면 방향을 안내합니다. '+(s.started?'시간 진행 중 · 붉은 원은 최근 위험':'출발 후 경로를 선택하세요.')+'</p><div id="routes">'+ids.map(k=>button('pin:'+k,k+' '+sites[k][4],(people[k]?(s.team.includes(k)?'합류':who(s,k)):k==='C'?'샛길':k==='F'?'탑승':'시작')+' · '+routeInfo(s,k).eta+'초'+(s.archivist?' · '+(s.evidence.includes(k)?'✓ ':'')+venues[k][0]:''))).join('')+'</div><p id="tide"></p><p id="estimate"></p>'+itinerary(s)+button('auto','가까운 목표 자동 안내','목적지 해제')+'</div>'
 }
 export function endPane(s,training=false){
  let late=s.finish==='late',win=s.finish==='escape'
@@ -80,6 +82,6 @@ export function endPane(s,training=false){
  let line=s.drill?'연습에서 처치한 감염자 '+s.killLog.length+'명. 초점을 유지하거나 거리를 벌려 보세요.':win?endings[conclusion(s)][1]:late?'20시 50분. 난간 너머로 마지막 배가 사라졌다. 승선 시간을 남겨 두자.':'발소리가 너무 가까웠다. 다음에는 미리 몸을 낮추거나 달려서 거리를 벌려 보자.'
  if(win&&missing)line+=' 항구에 남은 사람은 '+missing+'.'
  if(win)line+=' '+s.team.map(k=>finales[homeOf(s,k)]).join(' ')
- return pane('여수 구항　 /　 '+stamp(s)+'　 /　 '+(win?'탈출 성공':'구조 중단'),title,'<p id="finaltext">'+line+'</p><p>처치 '+s.killLog.length+'　·　신호 '+s.stamps.length+' / 6　·　발견 '+s.discovered.length+'종　·　'+s.xp+' XP</p><p>동행　'+(s.team.map(k=>who(s,k)).join(' · ')||'없음')+'　 /　'+s.team.length+'명</p>'+(!win?button('retry','안전 지점에서 재시도','','primary')+button('backups','이전 구역 선택'):'')+(training?button('repeat',s.trial?'같은 도전 다시 하기':'이 챕터 다시 하기','본편 보존',win?'primary':''):button('newAsk','새 본편 시작','',win?'primary':''))+button('home','제목 화면으로'))
+ return pane('여수 구항　 /　 '+stamp(s)+'　 /　 '+(win?'탈출 성공':'구조 중단'),title,'<p id="finaltext">'+line+'</p>'+routeReport(s)+'<p>처치 '+s.killLog.length+'　·　신호 '+s.stamps.length+' / 6　·　발견 '+s.discovered.length+'종　·　'+s.xp+' XP</p><p>동행　'+(s.team.map(k=>who(s,k)).join(' · ')||'없음')+'　 /　'+s.team.length+'명</p>'+(!win?button('retry','안전 지점에서 재시도','','primary')+button('backups','이전 구역 선택'):'')+(s.rescueRun?button('rescueMenu','다른 구조 신호 선택'):'')+(training?button('repeat',s.trial?'같은 도전 다시 하기':'이 챕터 다시 하기','본편 보존',win?'primary':''):button('newAsk','새 본편 시작','',win?'primary':''))+button('home','제목 화면으로'))
 }
 

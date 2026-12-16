@@ -30,10 +30,10 @@ export function makeSurfaces(t,high){
  }
  let m=new T.MeshStandardMaterial({map:diffuse,normalMap:normal,vertexColors:true,roughness:.78})
  m.onBeforeCompile=shader=>{
- shader.uniforms.night=lightCycle.dusk;shader.uniforms.grid=lightCycle.power;shader.uniforms.rain=lightCycle.wet
+ shader.uniforms.district=lightCycle.district;shader.uniforms.night=lightCycle.dusk;shader.uniforms.grid=lightCycle.power;shader.uniforms.rain=lightCycle.wet
  shader.vertexShader='attribute float atlasIndex;varying float texId;varying vec3 anchor;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntexId=atlasIndex;anchor=(modelMatrix*vec4(position,1.)).xyz;')
  let sample='textureGrad(map,sheetUV,du,dv)'
- shader.fragmentShader='uniform float night,grid,rain;varying float texId;varying vec3 anchor;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader='uniform float night,grid,rain,district;varying float texId;varying vec3 anchor;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
  float tile=max(0.,floor(texId+.5));
  vec2 sheetUV=(vec2(mod(tile,4.),3.-floor(tile/4.))+.009+.982*fract(vMapUv))*.25;
  vec2 du=dFdx(vMapUv)*.245; vec2 dv=dFdy(vMapUv)*.245;
@@ -56,6 +56,22 @@ export function makeSurfaces(t,high){
  outgoingLight*=.83+min(.34,salt*1.73);
  }
  #ifndef USE_SKINNING
+ if(district>0.5 && anchor.x>490. && texId> -1.5){
+  vec3 lane=anchor-vec3(517.,0.,-95.);
+  float x=abs(lane.x);
+  float awning=1.-smoothstep(.5,3.5,abs(x-4.3));
+  float spill=pow(max(0.,cos(2.04*(lane.z-6.52))),2.);
+  float bar=1.-smoothstep(.28,1.45,abs(lane.y));
+  float gloss=pow(max(0.,cos(lane.x*5.1+.41*sin(lane.z*21.))),5.);
+  if(district<1.5){
+   float band=smoothstep(1.4,4.,lane.z)*(1.-smoothstep(10.7,13.,lane.z));
+   outgoingLight+=vec3(1.,.53,.21)*band*awning*(.21+spill*.33)*(.45+night)*(.6*diffuseColor.rgb+bar*(.095+.13*gloss));
+   outgoingLight+=vec3(.063,.028,.012)*diffuseColor.rgb*band;
+  }else if(district<2.5){
+   outgoingLight+=vec3(.17,.25,.22)*(.18+.52*bar)*diffuseColor.rgb;
+   outgoingLight+=vec3(.021,.034,.041)*gloss*bar*rain;
+  }
+ }
  if(texId> -1.5 && night>.001){
   float hall=step(abs(anchor.x+31.),13.51)*step(abs(anchor.z+106.83),7.12)*step(8.12,anchor.y);
   float hull=step(abs(anchor.x),8.64)*step(abs(anchor.z+6.),4.17)*step(anchor.y,5.3);
@@ -71,7 +87,7 @@ export function makeSurfaces(t,high){
  }
  #include <opaque_fragment>`)
  }
- paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors3'
+ paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors96'
  textile.onBeforeCompile=shader=>{
  m.onBeforeCompile(shader)
  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
@@ -88,7 +104,13 @@ export function makeSurfaces(t,high){
  }
  if(tile>=14.){
   float zone=1.-smoothstep(.008,.053,abs(anchor.x));
-  roughnessFactor=.69-.137*zone-.138*rain;
+  float lip=1.-smoothstep(.002,.009,abs(anchor.y-1.422-(tile<14.5?.071:.054)));
+  float cheek=1.-smoothstep(.008,.033,abs(anchor.y-1.52));
+  float eyel=1.-smoothstep(.002,.01,abs(anchor.y-1.545));
+  roughnessFactor=.68-.13*zone-.12*rain-.18*lip*zone-.1*eyel;
+  diffuseColor.rgb*=vec3(1.+.16*cheek,1.+.055*cheek,1.+.033*cheek);
+  diffuseColor.rgb+=vec3(.035,.014,.008)*cheek*(1.-zone);
+  diffuseColor.rgb*=1.-.12*smoothstep(1.556,1.613,anchor.y);
   vec2 pore=floor(vMapUv*512.);
   float grain=fract(sin(dot(pore,vec2(34.117,76.71)))*43576.1);
   vec2 err=vMapUv*67.;
@@ -112,7 +134,11 @@ export function makeSurfaces(t,high){
  float soak=rain*clamp(.35+.65*wear.r*3.1,0.,1.);
  float salt=1.-smoothstep(.16,.93,anchor.y);
  dye=mix(dye,dye*vec3(.53,.45,.39)+vec3(.12,.085,.046),salt*clamp(dirt*.67+rain*.23,0.,1.));
- dye*=.94+.06*seam;
+ float shoulderFold=abs(abs(anchor.x)-.142+.011*sin(anchor.y*27.));
+ float strapShadow=(1.-smoothstep(.006,.034,shoulderFold))*smoothstep(1.,1.22,anchor.y);
+ dye*=.96+.04*seam-.26*strapShadow;
+ float cuff=sin(anchor.y*102.+sin(st.x*11.)*2.+anchor.z*17.);
+ dye*=1.+.078*cuff*grain*3.;
  dye*=vec3(1.)-soak*vec3(.29,.24,.19);
  float thread=abs(fract(st.x*2.+.5)-.5);
  float tuck=(1.-smoothstep(.002,.011,thread))*step(.41,fract(st.y*54.));

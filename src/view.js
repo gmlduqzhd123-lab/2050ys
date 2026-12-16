@@ -1,3 +1,4 @@
+import {receiver} from './receiver.js'
 import {ridePoint} from './errands.js'
 import {actionPlace,population,walker,actionMotion} from './exposure.js'
 import {behaviour} from './acting.js'
@@ -22,6 +23,8 @@ export async function init(canvas,high,onLoad){
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18
  await loadTextures(high,onLoad)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(52,1,.045,570),sky=skySea(scene,high),chunks=world(scene)
+ let echoes=[],lastWorld=null
+ const beacon96=receiver(scene)
  const effects=contactEffects(scene),crowd=procession(scene)
  const present=makeLens(renderer,high,scene,cam)
  const flashLamp=new T.PointLight(0xbce5fd,0,11,1.8)
@@ -66,6 +69,7 @@ export async function init(canvas,high,onLoad){
  const stressed=detail<=minimum+.05
  if(ui.reduced)lightCycle.sim.value=0
  else if(freeze)lightCycle.sim.value=poseTime
+ beacon96(s,title,ui.reduced)
  effects.update(s,title,ui.reduced)
  if(studio)dt=0
  let t=title?titleTime:freeze?poseTime:tick
@@ -98,7 +102,7 @@ export async function init(canvas,high,onLoad){
  dialogue.visible=talk&&exchangeTime<4.09
  hero.photo(!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
  hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,wet:night,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
  const fy=s.room?0:s.y
  if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
@@ -142,6 +146,11 @@ export async function init(canvas,high,onLoad){
   hero.rig.visible=false
   cam.position.set(517+c.x-2.82*Math.sign(s.room.ride.to),c.y+1.19,-95+c.z+3.42)
   cam.lookAt(517+c.x,c.y-.21,-95+c.z-.55)
+  const elapsed=s.tick-s.room.ride.start
+  if(!ui.reduced&&elapsed>45&&elapsed<121){
+   cam.position.set(517+c.x,c.y+.16,-95+c.z+.42)
+   cam.lookAt(517+c.x+Math.sign(s.room.ride.to)*1.24,c.y-.51,-95+c.z-3)
+  }
   fov=57
  }
  if(ending&&s.finish==='escape'){
@@ -198,7 +207,10 @@ export async function init(canvas,high,onLoad){
  }
  }else if(!talk&&(!s.room||s.room.field)&&!(ending&&s.finish==='escape')){
  let viewer=walker(s)
- let visible=population(s).concat((s.faint||[]).filter(e=>e.place===actionPlace(s))).filter(e=>dist(e,viewer)<(high?68:46)).sort((a,b)=>dist(a,viewer)-dist(b,viewer)).filter((e,i)=>i<(high?30:12)||dist(viewer,e)<13)
+ if(lastWorld!==s){echoes=[];lastWorld=s}
+ for(const e of s.faint||[])if(!echoes.includes(e))echoes.push(e)
+ echoes=echoes.filter(e=>e.place===actionPlace(s)&&(s.tick-e.fell<116||dist(e,viewer)<16&&Math.abs(delta(s.yaw,angle(e.x-viewer.x,e.z-viewer.z)))<1.55)).slice(-8)
+ let visible=population(s).concat(echoes).filter(e=>dist(e,viewer)<(high?68:46)).sort((a,b)=>dist(a,viewer)-dist(b,viewer)).filter((e,i)=>i<(high?30:12)||dist(viewer,e)<13)
  let nearby=visible.filter((e,i)=>i<(stressed?2:high?5:3)||dist(e,viewer)<(stressed?6:high?12:8)||e.fell!==undefined||e.uid===s.exposure?.uid)
  for(let e of nearby){
  let kind=Number.isInteger(e.kind)&&e.kind>=0&&e.kind<8?e.kind:0,scale=[1,.958,1.066,.982,1.03,.937,1.086,1.031][kind]
@@ -215,18 +227,17 @@ export async function init(canvas,high,onLoad){
    mark.visible=true
    mark.rotation.set(-pi*.5+land.incline,-e.face-land.turn,0,'YXZ')
    mark.scale.set(.358,1.09,.29)
-   mark.material.opacity=.32*drop*(1-T.MathUtils.smoothstep(s.tick-e.fell,80,116))
+   mark.material.opacity=.32*drop
    mark.position.set(e.x+.81*Math.sin(e.face+land.turn)+(s.room?517:0),e.y+.043+.81*Math.sin(land.incline),e.z-.81*Math.cos(e.face+land.turn)-(s.room?95:0))
   }
  }
- let sink=e.fell===undefined?0:T.MathUtils.smoothstep(s.tick-e.fell,88,116)*.85
  const push=e.pushed?1-T.MathUtils.smoothstep(s.tick-e.pushedAt,0,9):0
 
  const roll=T.MathUtils.smoothstep(drop,.1,1)
- o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll-sink,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
+ o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
  o.rig.rotation.set((-1.55+land.incline)*roll,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
  let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?Math.min(1,.39+e.reach*3):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
- o.pose(t+(e.id||'AD').charCodeAt(1)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{action:behaviour(e,s.tick),drop,braced:e.braced?Math.sin(push*pi):0,reach:clamp(e.reach/(s.room?16:.8),0,1)||0,seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
+ o.pose(t+(e.id||'AD').charCodeAt(1)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{action:behaviour(e,s.tick),cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:clamp(e.reach/(s.room?16:.8),0,1)||0,seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  }
  }
  cam.fov=fov+(cam.aspect<1?12:0)
@@ -260,7 +271,14 @@ export async function init(canvas,high,onLoad){
   spill.position.set(113.66,2.5,-3.93)
   spill.intensity=(9+23*night)*lightCycle.power.value
  }
- renderer.toneMappingExposure=dam(renderer.toneMappingExposure,brightness,2)
+ if(s.room?.field==='P'||s.room?.field==='G'){
+  const pub=s.room.field==='P'
+  spill.position.set(517+clamp(Math.round((posX-517)/4.4),-1,1)*4.4,2.19,-95+clamp(posZ-2,0,9))
+  spill.intensity=pub?10.8:8.2
+  spill.color.setHex(pub?0xffad6a:0xd2effd)
+  brightness+=.13
+ }else spill.color.setHex(0xffb76d)
+ renderer.toneMappingExposure=dam(renderer.toneMappingExposure,brightness,s.room?.trip<0?1.29:2)
  sky(cam,t,s,title,s.room?.trip<0,ui.reduced,stressed);chunks(s,cam,high,t,title,talk)
  document.body.classList.toggle('raining',!s.room&&(s.weather==='rain'||s.weather==='storm'))
  present(night,focusRange,ui.lens!==false)

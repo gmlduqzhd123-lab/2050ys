@@ -86,10 +86,11 @@ export function ambience(s,near,speed,left,audible=[]){
  }
  if(t>stepsAt&&audible.length){
  let a=audible[0]
- stepsAt=t+(a.enemy.ai==='chase'?.283:.641)
+ stepsAt=t+(a.enemy.ai==='chase'?[.35,.211,.31,.42,.39,.28,.49,.243][a.enemy.kind]||.283:.641)
  for(let [i,q] of audible.slice(0,2).entries()){
   let volume=q.strength*(i?.14:.255),metal=s.area==='DF'||s.area==='EF'
-  let freq=q.muffled?238:metal?1098:590
+  let freq=q.muffled?238:q.enemy.kind===3?1830:q.enemy.kind===6?301:metal?1098:590
+  if(!q.muffled&&q.enemy.kind===3)note(0,.39,volume*.33,.107,2350,q.pan)
   note(0,.21,volume,.12*i,freq,q.pan)
   note(metal?164:91,.13,volume*.27,.12*i,57,q.pan)
  }
@@ -101,7 +102,8 @@ export function ambience(s,near,speed,left,audible=[]){
   nextChord=t+1.75
  }
  if(t>rainAt&&(s.weather==='storm'||s.weather==='rain')){
- rainAt=t+.38;note(0,.81,s.room?.052:.14,0,1970,Math.sin(t)*.8)
+ const tarp=s.room?.field==='P'&&Math.abs(s.room.x)>2.8
+ rainAt=t+.38;note(0,.81,tarp?.078:s.room?.052:.14,0,tarp?629:1970,Math.sin(t)*.8)
  if(s.weather==='storm'&&t%19.7<.4)note(36,2.38,.33,.48,22)
  }
 }

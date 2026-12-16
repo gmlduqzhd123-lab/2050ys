@@ -1,3 +1,4 @@
+import {traces} from './atlas.js'
 import {jobs,posts,correct,taskStage,taskHint,furniture,goalPost} from './errands.js'
 import {fieldDoors,trips} from './city.js'
 export function fieldBrief(s){
@@ -19,10 +20,11 @@ export function districtChart(s){
  let plot=furniture[c].map(rect).join('')
  for(const [i,p] of fieldDoors.entries())plot+=point(p,i?'별관':'본관','#96c5cc')
  for(const [i,p] of posts(c).entries())plot+=point(p,jobs[c][i+1],hint&&i===goalPost(s,c).i?'#88ffb8':'#ffcf82')
- for(const e of s.fields[c])plot+='<circle fill="#f87963" cx="'+X(e.x)+'" cy="'+Z(e.z)+'" r="3"/>'
+ if(c==='P')for(let d of [-1,1])plot+=rect([d*5.26,7.57,3,7.49])
+ plot+=traces(s,c,X,Z)
  plot+=point({x:0,z:0},'신호등')+point({x:0,z:11},'귀환')
  plot+='<path fill="#fff" stroke="#062323" d="M0 -11 L7 7 L0 4 L-7 7Z" transform="translate('+X(r.x)+' '+Z(r.z)+') rotate('+rAngle(s.yaw)+')"/>'
  const info=done?'신호를 전송했습니다. 아래쪽 귀환 표지로 이동하세요.':hint?taskHint(s,c):fieldBrief(s)
- return '<svg class="fieldChart" viewBox="0 0 360 235" role="img" aria-label="현장 지도"><rect x="24" y="17" width="312" height="215" fill="#10272c" stroke="#507375"/>'+plot+'</svg><p>'+info+'</p><small>흰 화살표　현재 위치　 /　붉은 점　감염자<br>본관　'+trips[c][2]+'　·　별관　'+trips[c][3]+'</small>'
+ return '<svg class="fieldChart" viewBox="0 0 360 235" role="img" aria-label="현장 지도"><rect x="24" y="17" width="312" height="215" fill="#10272c" stroke="#507375"/>'+plot+'</svg><p>'+info+'</p><small>흰 화살표　현재 위치　 /　붉은 화살표　목격　 /　점선　기척<br>본관　'+trips[c][2]+'　·　별관　'+trips[c][3]+'</small>'
 }
 const rAngle=a=>a*180/Math.PI

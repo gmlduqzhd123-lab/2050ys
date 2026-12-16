@@ -21,12 +21,12 @@ export function hairstyle(root,name,infected,textures){
   if(w>0&&z>.026)points.push([j,w*(name==='bob'?.16:name==='bun'?.06:1)])
  }
  return (t,step,strength,turn)=>{
- m.roughness=(infected?.85:.79)-.12*(textures.hairWet||0)
+ m.roughness=(infected?.85:.79)-.29*(textures.hairWet||0)
  if(!points.length)return
  for(let [j,w] of points){
  let ang=step-1.6*w,x=src[j*3],y=src[j*3+1],z=src[j*3+2]
  // Lay the plait over the folded hood and backpack, with a delay towards its tip.
- let flap=Math.sin(ang)*strength
+ let flap=Math.sin(ang)*strength*(1-.26*(textures.hairWet||0))
  p.setXYZ(j,x+w*(.057*flap-(name==='braid'?.075:.005)+turn*.095+.008*Math.sin(t*2.2-w)),y+w*(.084+.035*flap*flap),z+w*((name==='braid'?.221:.015)+.033*Math.sin(ang*2)*strength))
  }
  p.needsUpdate=true
@@ -51,7 +51,7 @@ export function eyelid(parent,infected,x,y,z){
  for(let i=0;i<=12;i++){
   const a=(i/12-.5)*2.26
   for(let k=0;k<=4;k++){
-   const v=.339+k*.228,r=.01432*Math.cos(a)
+   const v=(infected?.288:.26)+k*.242,r=.01432*Math.cos(a)
    const pt=[.01432*Math.sin(a),r*Math.sin(v),-r*Math.cos(v)]
    vertices.push(...pt);uv.push(i/12,k/4)
    if(!k)edge.push(new T.Vector3(...pt))
@@ -93,10 +93,10 @@ export function complexion(geo,eye,infected,style,identity=0){
  const clay=spot(.006,mouth-.009,.017,.004)
  const temple=spot(.065,ey+.015,.023,.046)
  const freckles=front*cheek*Math.pow(.5+.5*Math.sin(656*x+Math.sin(y*271)*6)*Math.cos(735*y),8)
- const stain=.19*fold+.22*socket+.22*brow+.26*temple+.26*clay+.38*freckles
- tint=tint.map((q,i)=>q*(1-stain*front)*(1-vermilion*front*[.025,.46,.29][i]))
+ const stain=.19*fold+.13*socket+.16*brow+.26*temple+.26*clay+.38*freckles
+ tint=tint.map((q,i)=>q*(1-stain*front)*(1-vermilion*front*[.039,.33,.24][i]))
  const wind=front*(.85*cheek+.62*nose+lip)
- const shade=(1-.39*eyeMask-.21*crease-.15*cheek-.18*lip)*(.69+.024*Math.cos(123*y+1.6*Math.sin(96*x)))
+ const shade=(1-.19*eyeMask-.15*crease-.08*cheek-.12*lip)*(.78+.017*Math.cos(123*y+1.6*Math.sin(96*x)))
  tint=tint.map((q,i)=>q*shade*(1-wind*[.025,.195,.15][i]))
  }
  // Per-vertex albedo survives atlas batching and remains attached during speech.
@@ -106,7 +106,10 @@ export function complexion(geo,eye,infected,style,identity=0){
  const crease=Math.exp(-(((y-foldY)/.0027)**2))*spot(.034,ey-.012,.017,.011)
  const marks=cheek*Math.max(0,Math.sin(411*x+id*31+Math.cos(y*408))*Math.cos(367*y+id*9))**6
  const patch=front*Math.max(0,Math.cos(114*x+Math.sin(74*y+id)*2+id*21)*Math.sin(95*y+side*id))**2
- const pallor=infected?.28:.07
+ const pallor=infected?[.24,.31,.28,.4,.32,.18,.32,.47][style]:.07
+ const fleck=front*Math.max(0,Math.sin(89*y+id+Math.sin(262*x))*Math.cos(151*x+Math.cos(185*y)))**4
+ const bruise=infected?front*spot(.036,.086,.052,.065)*(.5+.5*Math.sin(x*81+id)):0
+ tint=tint.map((v,i)=>v*(1-fleck*(infected?.48:.066)-bruise*[.35,.24,.14][i]))
  const tintMask=1-front*(crease*(id===2?.42:.22)+marks*(id===1?.47:.24))-patch*pallor
  const blush=.06*cheek*front*(identity===1?1.7:1)
  tint=tint.map((v,k)=>v*wash*tintMask*(k===0?1+blush-(infected?.22*patch:0):k===2?1-.04*identity+.07*patch:1))

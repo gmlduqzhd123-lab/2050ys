@@ -1,3 +1,4 @@
+import {kitMount,secondary,intent,stitch} from './presence.js'
 import {frameCamera,footwork,expression,infectedWeight,passPrint} from './animation.js'
 import {applyActing} from './acting.js'
 import {workwear,photoObject} from './performance.js'
@@ -95,12 +96,24 @@ function face(p,infected,k,style=0){
  let features=[],lids=[],brows=[]
  for(let d of [-1,1]){
  let fx=ex*d
+ for(let i=0;i<2;i++){
+  const pts=[]
+  for(let j=-4;j<=4;j++){
+   const u=j/4
+   pts.push([fx+u*.012,ey-.0048+.0039*u*u-.0013*i,ez-.0129+.0064*u*u+.00055*i])
+  }
+  curve(groupHead,i?infected?0x493832:0x95645b:infected?0xa19372:0xe1baa7,pts,i?.00066:.00032)
+ }
  lids.push(eyelid(groupHead,infected,fx,ey,ez))
- ball(groupHead,infected?0xa99675:0xa19589,fx,ey,ez,.0136,.0136,.0136)
+ for(let i=-6;i<=6;i++){
+  const a=i/6,y=ey+.0042*(1-a*a),z=ez-.0133+.0054*a*a
+  beam(groupHead,infected?0x31251b:0x211718,[fx+a*.011,y,z],[fx+a*.012,y+.0017+.00091*Math.cos(i*1.17),z-.00165],.0002,3)
+ }
+ ball(groupHead,infected?0xa99675:0xaa9d91,fx,ey,ez,.0134,.0123,.0134)
  let eye=group(groupHead,fx,ey,ez-.0125)
  eye.userData.origin=eye.position.clone()
  features.push(eye)
- ball(eye,infected?'lit:c79157':0x362319,0,-.00035,0,.0055,.00565,.00155)
+ ball(eye,infected?'lit:c79157':0x553d2f,0,-.00035,0,.0059,.0052,.00149)
  ball(eye,0x111416,0,-.00035,-.00135,.0026,.0026,.00071)
  ball(eye,infected?0xe0a766:0xece4c9,.00174,.00104,-.00204,.00071,.00061,.00033)
  const brow=group(groupHead)
@@ -239,9 +252,11 @@ export function actor(kind,high=true,style=0){
  if(kind==='B')curve(body,0x573c30,[[.158,.437,-.049],[.098,.311,-.166],[-.113,.066,-.142],[-.18,-.082,-.084]],.014)
  }
  workwear(head,body,kind,style)
+ stitch(body,head,dead,style,curve)
  head.removeFromParent()
  batch(body);body.add(head)
  let bag=hero?backpack(body):null
+ const kit=bag?kitMount(bag):null
  let tag=group(bag||body,.078,.068,.24)
  if(bag){
   box(tag,0x8c6f50,0,-.031,0,.018,.06,.007,.002)
@@ -319,7 +334,7 @@ export function actor(kind,high=true,style=0){
  cheap.visible=simpleSkin.visible=far;waist.visible=skin.visible=!far;shade.visible=!far
  }
  const photo=hero?photoObject(parts[1].wrist,false,body):null
- const puppet={body,head,waist,parts,dead,hero,style,jaw,faceData,bag,blend:{}}
+ const puppet={body,head,waist,parts,dead,hero,style,jaw,faceData,bag,kit,blend:{}}
  let previous=null,motion=0,pace=0,extend=0,turn=0
  function pose(t,step,speed,low,look,reach=0,vault=0,state={}){
  const dt=previous!==null&&t>=previous?clamp(t-previous,0,.12):.14;previous=t
@@ -456,6 +471,8 @@ export function actor(kind,high=true,style=0){
  }
  applyActing(puppet,state,t,phase,run,low,m,dt)
  expression(puppet,state,t,dt,run)
+ if(!dead)secondary(puppet,state,t,phase,m,run,turn,dt)
+ else intent(puppet,state,t,m,phase)
  if(hero&&state.camera)photo(null,true,frameCamera(puppet,state))
  if(dead)infectedWeight(puppet,state,low,t)
  else if(state.talk!=null)passPrint(puppet,rig,state.talk)

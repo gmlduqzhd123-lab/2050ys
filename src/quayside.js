@@ -1,4 +1,5 @@
 import {group,box,cyl,beam,ball,shadow,label,pi} from './art.js'
+import {shrub} from './foliage.js'
 import {furniture,posts} from './errands.js'
 
 const iron='metal:607378',trim='metal:bfc5bc',warm='lit:ffcc82',blue='lit:9ee2df',mortar='wall:c6c0a9'
@@ -72,7 +73,7 @@ export function fieldScenery(g,c,tree){
    for(let j=0;j<11;j++){
     const a=j*2.398,b=Math.cos(a),v=Math.sin(a)
     for(let m=0;m<3;m++)ball(p,m===1?0xa33b37:0xb8453b,b*.67+.081*m,.799+.057*Math.sin(j*m),v*.61,.044,.043,.042,6)
-    ball(p,j%2?0x3d552b:0x50633a,b*.64,.52,v*.56,.42,.32,.42,6)
+    shrub(p,b*.64,.47,v*.56,.433,j)
    }
   }
   if(c==='K'){

@@ -413,6 +413,51 @@ a{text-underline-offset:4px}
 .fieldChart text{paint-order:stroke;stroke:#112026;stroke-width:3px;stroke-linejoin:round}
 .field .pane>small{display:block;color:#a2c1c3;line-height:1.6;margin-bottom:12px}
 #combat.urgent #dodge:enabled,#combat.urgent #push:enabled{border-color:#ffb16c;background:#402619ed;color:#ffe2ba;box-shadow:inset 0 -2px #ffd096}
+/* Night watch, field journal and lens feedback */
+.home nav [data-action=rescueMenu]{color:#9fecda;font-weight:700;white-space:nowrap}
+.home nav{flex-wrap:wrap;row-gap:0}
+.home nav+nav{column-gap:clamp(12px,1.5vw,25px)}
+#confirmShot{position:absolute;top:56%;left:50%;transform:translate(-50%,-50%);font-size:14px;letter-spacing:.11em;background:#071b20d9;border-top:2px solid #98ecce;color:#bcffe5;padding:6px 14px;font-weight:700;white-space:nowrap}
+#focusTarget.nearReady{color:#95ffdc;box-shadow:0 0 0 2px #9cf5cf92}
+#focusTarget.nearReady progress{accent-color:#8cffd6}
+.watchReport{border-left:2px solid #91dbcb;background:#142e30a8;padding:10px 15px;margin:10px 0;font-size:14px;line-height:1.57}
+.watchReport b,.watchReport span,.stores summary,.chartSummary,.floorList .current{color:#99e9d2}
+.watchReport p,.end .watchReport p{margin:3px 0;font-size:14px}
+.watchReport span{margin-right:10px;display:inline-block}
+.pane .stores,.floorList span{padding:5px 8px;border:1px solid #86b2ab45;border-radius:3px}
+.floorList span{display:inline-block;margin-bottom:4px;font-size:13px}
+.mapView header{position:sticky;top:0;background:#102125;z-index:2;padding:0 9px}
+.mapModes{display:flex;gap:14px}
+.mapModes button{justify-content:center;min-height:38px}
+.mapModes [data-action=neighbourhood]{color:#9fead6}
+#layer.mapView #chart:not(.magnified) svg{width:100%;min-width:0;max-height:42dvh;height:auto;margin:0}
+#layer .chartSummary{font-size:13px;line-height:1.48;padding:3px}
+#layer .chartSummary:empty{display:none}
+#layer.localMap .pane{max-width:min(96vw,645px)}
+#layer.localMap svg{display:block;width:100%;max-height:56dvh;font-size:10px;font-weight:700}
+#layer.bag .pair{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#layer.bag .pair small{flex:1 0 45%;min-width:min(190px,100%);line-height:1.5}
+#layer.bag .pair button{width:auto;flex-shrink:0;padding:7px}
+#layer.bag .carry [data-action=helpTeam]{color:#a9f1da;border-left:2px solid #76b699;padding-left:10px}
+#layer.bag .carry summary{cursor:pointer}
+#layer.end .pane{overflow-y:auto;max-height:92dvh}
+@media(max-height:490px){
+ #layer.mapView #chart:not(.magnified) svg{max-height:43dvh}
+ #layer.localMap .pane{padding:9px 16px}
+ #layer.localMap .pane h2{font-size:17px;margin:2px 0}
+ #layer.localMap .pane svg{width:53%;float:left;margin-right:16px;max-height:65dvh}
+ #layer.localMap .pane button{max-width:39%;min-height:34px}
+ .home nav+nav{gap:0 12px}
+ #layer .mapModes button{min-height:28px;font-size:13px;padding:2px 0}
+ .mapView .pane header button{min-height:34px}
+}
+@media(max-width:560px){
+ #layer.mapView .pane{padding:10px}
+ #layer.mapView #routes{grid-template-columns:repeat(2,1fr)}
+ .mapModes{gap:6px}
+ .mapModes button{font-size:13px}
+ .home nav+nav{gap:0 12px}
+}
 .touch #stick[data-gait]::after{content:attr(data-gait);position:absolute;top:-26px;left:50%;transform:translateX(-50%);padding:3px 10px;white-space:nowrap;font-size:12px;font-weight:800;border-radius:14px;background:#071b22de;color:#caeee9}
 .touch #stick[data-gait="달리기"]{border-color:#ffd393;box-shadow:0 -2px 6px #e5ba7438}
 .touch #stick[data-gait="달리기"]::after{color:#ffdc97}

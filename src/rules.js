@@ -36,7 +36,12 @@ for(const k of ids){let {x,z,y}=center(k)
   box(x-.12,z-5,7.86,.65,4,y);box(x+10.07,z-3.9,.124,3.21,4.75,y);box(x+4.1,z-8.6,3.78,2,6,y)}
  if(k==='D'){box(x+7.6,z-6.36,2.32,1.58,5.4,y);box(x-4,z-5,5.4,2,2.4,y);box(x,z-1.65,.5,.48,3,y)}
  if(k==='E')box(x,z-9,10,4.6,8,y)
- if(k==='F')box(x,z-4,2.55,2.55,12,y)
+ if(k==='D')box(x-9.6,z+11.19,3.88,1.02,.92,y)
+ if(k==='F'){
+  box(x,z-4,2.55,2.55,12,y)
+  box(x+2.84,z+5.415,.055,2.925,1.08,y)
+  box(x-2.84,z+7.17,.055,1.17,1.08,y)
+ }
 }
 export const obstructions=[]
 for(const r of roads){
@@ -196,7 +201,7 @@ export function ai(s,pace,event){
   }
   if(aware){
    e.suspicion=Math.min(1,e.suspicion+dt*(s.quietUntil>s.tick&&d>4&&!e.room?.61:1));e.last=t;e.tx=s.x;e.tz=s.z
-   if(e.ai!=='chase'&&e.suspicion>=.8){e.ai='chase';e.since=t;event('chase',e)
+   if(e.ai!=='chase'&&e.suspicion>=.8){e.ai='chase';e.since=t;e.windup=s.tick+(e.kind===1||e.kind===6?12:6);event('chase',e)
     for(let o of s.enemies)if(o.ai==='walk'&&o!==e&&dist(o,e)<5.3&&sight(e,o)&&(o.awake||![3,4].includes(o.kind)))Object.assign(o,{ai:'search',tx:e.x,tz:e.z,last:t-4})}
   }else e.suspicion=Math.max(0,e.suspicion-dt*.85)
   if(e.ai==='chase'){
@@ -242,7 +247,8 @@ export function ai(s,pace,event){
     vx+=(e.x-other.x)*w;vz+=(e.z-other.z)*w
    }
    let yaw=angle(vx,vz)
-   e.face+=clamp(delta(yaw,e.face),-.13,.13)
+   const swivel=e.kind===1&&e.ai==='chase'?.098:e.kind===6?.085:.13
+   e.face+=clamp(delta(yaw,e.face),-swivel,swivel)
    sp*=Math.max(.05,Math.cos(delta(yaw,e.face)))
    if(e.reach>0)sp*=.28
    if(clear&&e.ai==='chase')sp=Math.min(sp,Math.max(0,d-.78)/dt)
