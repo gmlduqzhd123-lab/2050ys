@@ -41,7 +41,7 @@ if(touch)document.body.classList.add('touch')
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(prefix+k))??d}catch{return d}}
 let storage=true
 function save(k,v){try{localStorage.setItem(prefix+k,JSON.stringify(v))}catch{if(storage)say('저장 공간을 사용할 수 없어 이번 판만 기억합니다.',6);storage=false}}
-let lockTime=0,points=[],chapterRun=false,sceneTime=0,mapSignature='',insight='',suggestion=null,holdLook=0,level=get('level','normal'),s=setup(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,stick={x:0,z:0},binding='',runLock=false
+let lockTime=0,points=[],chapterRun=false,sceneTime=0,mapSignature='',insight='',suggestion=null,holdLook=0,level=get('level','normal'),s=setup(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,stick={x:0,z:0},binding='',walkLock=false
 if(!modes[level])level="normal"
 let opts=Object.assign({radioStop:true,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,sens:1,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record=get('best',{wins:0,max:0})
 opts.keys=mergeBindings(keyLabels,opts.keys)
@@ -58,7 +58,7 @@ function say(line,seconds=3.9,read=false){
  if(read)audio.voiceover(line)
 }
 let strikeHeld=false,queuedStrike=0,runHeld=false,pressAt=null
-function clearKeys(){strikeHeld=runHeld=false;queuedStrike=0;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick={x:0,z:0};drag=null;runLock=false;$('stick').firstElementChild.style.transform=''}
+function clearKeys(){strikeHeld=runHeld=false;queuedStrike=0;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick={x:0,z:0};drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
 function walking(){return ui.mode==='play'}
 function timed(){return ['play','act','map','inspect','choose','pass'].includes(ui.mode)&&!(opts.read&&ui.zoom)}
 function previous(){
@@ -166,7 +166,7 @@ function start(slot=null,chapter=null,trip=null){
  sceneTime=0;insight='';holdLook=0;suggestion=null
  speed=0;footTime=0;action=null;hint=0;danger={near:99,alert:0};flash=0;lastSave=s.tick;nextMoan=0;checkpointCountdown=0
  active=s.area.length===1?s.area:goal(s)
- menuOpen('play');say(s.mode==='free'?'자유 탐방 · 방향키나 스틱으로 이동하고 화면을 끌어 시점을 바꾸세요.':s.started?'기록을 불러왔습니다. '+sites[goal(s)][4]+' 쪽으로 가세요.':(touch?'공격을 누르세요 · 스틱을 끝까지 밀면 달립니다.':displayKeys(opts,'KeyJ')+' 또는 클릭으로 공격 · 방향키 이동 · Shift 달리기'),6,true)
+ menuOpen('play');say(s.mode==='free'?'자유 탐방 · 방향키나 스틱 끝으로 달리고 화면을 끌어 시점을 바꾸세요.':s.started?'기록을 불러왔습니다. '+sites[goal(s)][4]+' 쪽으로 가세요.':(touch?'공격을 누르세요 · 스틱을 끝까지 밀면 달립니다.':displayKeys(opts,'KeyJ')+' 또는 클릭으로 공격 · 방향키로 달리기 · Shift 걷기'),6,true)
  text('clock',s.started?duration(remaining(s)):duration(modes[s.mode][1]||Infinity))
  if(!slot)audio.horn()
  if(!storage)say('브라우저 저장을 사용할 수 없습니다. 이 탭을 열어 두세요.',6)
@@ -413,7 +413,7 @@ function cmd(c){
   }else if(r.state!=='ready')say(r.state==='cool'?'재사용까지 '+r.seconds+'초':'이미 녹음기를 놓았습니다.',1.3)
   else say('출발 후 실외에서 사용할 수 있습니다.',1.8)
  }
- if(c==='low'){s.crouch=!s.crouch;runLock=runHeld=false}
+ if(c==='low'){s.crouch=!s.crouch;walkLock=runHeld=false}
  if(c==='light'){if(s.charge>0)s.lamp=!s.lamp;else say('전지가 비었습니다. 배낭에서 교체하세요.')}
  if(c==='align')align()
 }
@@ -449,13 +449,16 @@ function gameEvent(type,x){
  if(type==='event'){say(['정전　·　한동안 가로등이 꺼집니다.','해무 경보　·　짙은 안개가 밀려옵니다.','구항 방송　“생존자는… 하멜… 응답 바랍…”'][x],5,true);audio.horn();if(x===2&&s.mode!=='free')s.echoes.push({room:'D',start:s.tick+300,end:s.tick+900,warn:false,born:false})}
  if(type==='warn'){say(sites[x][4]+'에 5초 뒤 목소리가 울립니다.');audio.danger()}
  if(type==='echo'){say('메아리　·　'+sites[x][4]+'에 좀비가 모입니다.');audio.horn()}
- if(type==='chase'){say(touch?'이동 스틱을 끝까지 밀어 달리세요.':opts.toggle?'Shift로 달리기를 켜고 거리를 벌리세요.':'Shift를 누른 채 달려 거리를 벌리세요.',2.4);audio.danger()}
+ if(type==='chase'){say(touch?'이동 스틱을 끝까지 밀어 달리세요.':'방향키로 달려 거리를 벌리세요.',2.4);audio.danger()}
  if(type==='reach'){flash=.8;audio.danger()}
 }
 function tick(){
  if(!timed())return
- let lateral=(key('KeyD')||key('ArrowRight'))-(key('KeyA')||key('ArrowLeft'))+stick.x,fw=(key('KeyW')||key('ArrowUp'))-(key('KeyS')||key('ArrowDown'))-stick.z
- let size=Math.hypot(lateral,fw),shift=runHeld||(opts.toggle?runLock:(key('ShiftLeft')||key('ShiftRight')))
+ const horizontal=key('ArrowRight')-key('ArrowLeft'),forward=key('ArrowUp')-key('ArrowDown')
+ const lateral=horizontal+stick.x,fw=forward-stick.z
+ let size=Math.hypot(lateral,fw)
+ const walk=opts.toggle?walkLock:key('ShiftLeft')||key('ShiftRight')
+ const run=!s.tired&&((horizontal||forward)?!walk:runHeld||Math.hypot(stick.x,stick.z)>.84)
  if(walking()){
   if(ui.photo&&!ui.zoom&&s.area.length===1&&s.area!=='F'&&!s.seen.includes(s.area)&&alignClue(s,s.area))lockTime=Math.min(1,lockTime+1/27)
   else lockTime=0
@@ -465,9 +468,9 @@ function tick(){
   s.yaw+=(key('BracketRight')-key('BracketLeft'))*opts.sens*.061
   s.pitch=clamp(s.pitch+(key('PageUp')-key('PageDown'))*.042*(opts.invert?-1:1),-.61,.61)
   if(pauseAtRadio(s,opts.radioStop,lateral,fw))size=0
-  if(s.room){walkRoom(lateral,fw,size,!s.tired&&(shift||Math.hypot(stick.x,stick.z)>.84));if(s.room.trip>=0&&!s.room.field)return}
+  if(s.room){walkRoom(lateral,fw,size,run);if(s.room.trip>=0&&!s.room.field)return}
   else if(size>.11&&!s.hide){
-   let run=!s.tired&&(shift||Math.hypot(stick.x,stick.z)>.84),v=(s.crouch?1.05:run?4.3:2.25)*Math.min(1,size*1.35)*(s.exposure?.44:1)*(s.gear.includes('boots')&&s.area.length===2&&'BCE'.split('').some(k=>s.area.includes(k))?1.12:1)
+   let v=(s.crouch?1.05:run?4.3:2.25)*Math.min(1,size*1.35)*(s.exposure?.44:1)*(s.gear.includes('boots')&&s.area.length===2&&'BCE'.split('').some(k=>s.area.includes(k))?1.12:1)
    if(inFlood(s)&&!(s.buff.dry>s.tick)){v*=s.gear.includes('drybag')?.87:.64;if(run)s.noise=6}
    let a=s.yaw+Math.atan2(lateral,fw),x=s.x,z=s.z,old=s.area
    v=travelPose(s,a,v,speed)
@@ -654,7 +657,7 @@ function hudUpdate(){
  else if(!s.seen.includes(k))label=ui.photo&&!alignClue(s,k)?'구도 맞추기':'현장 조사'
  else if(s.mode!=='free'&&rescue.includes(k)&&!s.team.includes(k))label=who(s,k)+' 합류'
  }else if(close&&close.d<2.6&&!close.aim&&(needed||!s.started||k==='F'||rescue.includes(k)&&!s.team.includes(k))){label='대상 바라보기';code='look';hk='KeyE'}
- else if(!s.started&&!ui.photo){label=s.mode!=='free'&&s.loadout?.owned.length<3?'앞으로 이동 · 빛나는 무기 줍기':'등불까지 앞으로 이동';code='walkGuide';hk='KeyW'}
+ else if(!s.started&&!ui.photo){label=s.mode!=='free'&&s.loadout?.owned.length<3?'앞으로 이동 · 빛나는 무기 줍기':'등불까지 앞으로 이동';code='walkGuide'}
  suggestion=code
  let use=$('use');use.hidden=!label||code==='walkGuide'
  use.classList.toggle('ready',!!label);use.textContent=code==='photo'?'사진':code==='look'?'시선':ex?.[0]==='collectWeapon'?'줍기':ex?ex[1].split(' ')[0]:k==='F'?'탑승':'조사'
@@ -669,7 +672,7 @@ function hudUpdate(){
  let cue=$('cue')
  let tag=label+code+ui.photo
  if(tag!==prompt){
- prompt=tag;cue.innerHTML=label?button(code,(touch?'':'<kbd>'+(code==='walkGuide'?'↑ / ':'')+displayKeys(opts,hk)+'</kbd>　')+label):''
+ prompt=tag;cue.innerHTML=label?button(code,(touch?'':'<kbd>'+(code==='walkGuide'?'↑':displayKeys(opts,hk))+'</kbd>　')+label):''
  }
  text('caption',captionTime>0?caption:'')
  let threat='',first=danger.audible?.[0],ear=$('listen'),device=$('recorder')
@@ -699,7 +702,7 @@ function hudUpdate(){
  }
  if(!$('threat').classList.contains('imminent'))text('threat',threat);$('edge').hidden=!threat
  text('posture',(s.crouch?'웅크리기':speed>3?'달리는 중':touch&&speed>.1?'걷기':'')+(s.lamp?'　조명 켬':'')+(s.shortcut?'　샛길 1회':''))
- text('keys','방향키 / WASD 이동　Shift 달리기　'+displayKeys(opts,'KeyJ')+' 공격　I 아이템　드래그 시점')
+ text('keys','↑ ↓ ← → 달리기　Shift 걷기　'+displayKeys(opts,'KeyJ')+' 공격　I 아이템　드래그 시점')
  $('lens').style.boxShadow=flash>0?'inset 0 0 14vw #8e2019d9':''
 }
 function collect(k){
@@ -1080,10 +1083,11 @@ function roomAction(){
 function walkRoom(dx,fw,n,running=false){
  if(s.room.ride){speed=0;return}
  let r=s.room,trip=r.trip>=0,b=trip?13:4.25,a=s.yaw+Math.atan2(dx,fw)
+ const previousSpeed=speed
  speed=crossingWater(s,n>.11?(s.crouch?1.1:running?4.3:2.55):0)
  if(!speed)return
  const ox=r.x,oz=r.z
- speed=travelPose(s,a,speed,speed)
+ speed=travelPose(s,a,speed,previousSpeed)
  let x=clamp(r.x+Math.sin(a)*speed/30,-b,b),z=clamp(r.z-Math.cos(a)*speed/30,r.field==='G'?-10.96:trip?-4:-3.8,trip?13:4)
  if(r.field){
  if(r.field==='L'&&!s.stamps.includes('L')&&!ready(s,'L')&&s.tick%47===0){
@@ -1155,7 +1159,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.pin){pickPin(b.dataset.pin);return}
  let c=b.dataset.action
  if(c==='look'){faceTarget(targets[s.area]);return}
- if(c==='walkGuide'){align();say(touch?'왼쪽 원을 위로 밀어 등불에 다가가세요.':'앞으로 이동하려면 ↑ 또는 '+displayKeys(opts,'KeyW')+' 키를 누르세요.');return}
+ if(c==='walkGuide'){align();say(touch?'왼쪽 원을 위로 밀어 등불에 다가가세요.':'↑ 방향키를 누르면 앞으로 달립니다.');return}
  cmd(c)
 })
 document.addEventListener('input',e=>{
@@ -1193,7 +1197,7 @@ addEventListener('keydown',e=>{
   e.preventDefault();return
  }
  if(ui.mode==='inspect'&&/^Digit[123]$/.test(c)){cmd('guess:'+(Number(c.slice(-1))-1));return}
- if(ui.mode==='act'&&(c.startsWith('Arrow')||['KeyA','KeyW','KeyS','KeyD'].includes(c))){cmd('cancelAct');return}
+ if(ui.mode==='act'&&c.startsWith('Arrow')){e.preventDefault();cmd('cancelAct');return}
  if(!walking())return
  if(c==='Space')return
  if(c==='KeyN'){say(useItem(s,s.pocket),2);suspend();return}
@@ -1204,7 +1208,7 @@ addEventListener('keydown',e=>{
  if(c==='KeyX'){activate();return}
  if(['KeyZ','KeyR','KeyV'].includes(c)){cmd(({KeyZ:'dodge',KeyR:'shove',KeyV:'quickUse'})[c]);return}
  held[c]=1
- if(c==='ShiftLeft'||c==='ShiftRight'){if(opts.toggle)runLock=!runLock;s.crouch=false}
+ if(opts.toggle&&(c==='ShiftLeft'||c==='ShiftRight'))walkLock=!walkLock
  if(['KeyE','KeyC','KeyQ','KeyL','KeyG','KeyF','Equal','Minus'].includes(c)){
  e.preventDefault()
  cmd(({KeyE:'interact',KeyC:'low',KeyQ:'photo',KeyG:'recorder',KeyF:'align',KeyL:'light',Equal:ui.zoom?'':'zoom',Minus:ui.zoom?'zoom':''})[c])
@@ -1238,7 +1242,7 @@ let joy=$('stick')
 function stickInput(e){
  let r=joy.getBoundingClientRect(),xx=e.clientX-r.x-r.width/2,zz=e.clientY-r.y-r.height/2,l=Math.max(1,Math.hypot(xx,zz)/(r.width*.41))
  let x=xx/l,z=zz/l;stick={x:(opts.left?-x:x)/(r.width*.41),z:z/(r.width*.41)}
- joy.dataset.gait=s.crouch?'낮은 자세':s.tired?'숨 고르기':Math.hypot(stick.x,stick.z)>.84?'달리기':'걷기'
+ joy.dataset.gait=s.crouch?'낮은 자세':s.tired?'숨 고르기':runHeld||Math.hypot(stick.x,stick.z)>.84?'달리기':'걷기'
  joy.firstElementChild.style.transform='translate('+x+'px,'+z+'px)'
 }
 joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);stickInput(e)}

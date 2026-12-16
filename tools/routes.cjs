@@ -42,12 +42,12 @@ const tail=String(function testNow(){
    cmd('low')
    let i=0
    while(dist(s,switchBox)>1.73&&i++<485&&!s.finish){
-    faceTarget(switchBox);held.KeyW=1;step()
+    faceTarget(switchBox);held.ArrowUp=1;step()
    }
    held={};cmd('interact')
    if(choice==='kitchen'){
     cmd('interact')
-    held={KeyW:1};steps(55);held={KeyA:1};steps(24);held={KeyW:1};steps(16)
+    held={ArrowUp:1,ShiftLeft:1};steps(55);held={ArrowLeft:1,ShiftLeft:1};steps(24);held={ArrowUp:1,ShiftLeft:1};steps(16)
     clearKeys();cmd('interact')
    }else cmd('low')
   }
@@ -63,7 +63,7 @@ status.nav=globalThis.nav;status.guide=String(s.guideCall);status.boot=!!s.buff.
 if(q)min=Math.min(min,dist(s,q))
 if(q&&contactRadio(s)){near++;if(t0===-1)t0=i;t1=i;if(globalThis.nav!=='pier'&&i===t0+globalThis.lag)cmd('interact')}
 if(i%interval===0)faceTarget(waypoint())
-   held.KeyW=(globalThis.brake&&contactRadio(s)&&!s.callDone)?0:1;held.ShiftLeft=pace==='walk'||choice==='kitchen'&&s.x<218?0:pace==='mix'?+(danger.alert>0):1;step()
+   held.ArrowUp=(globalThis.brake&&contactRadio(s)&&!s.callDone)?0:1;held.ShiftLeft=pace==='walk'||choice==='kitchen'&&s.x<218?1:pace==='mix'?+(danger.alert<=0):0;step()
   }
   clearKeys()
   let at=n((s.tick-s.begin)/30)
@@ -76,7 +76,7 @@ if(i%interval===0)faceTarget(waypoint())
     if(walking()&&s.regroupUntil>s.tick){status.retry=true;
       held={};faceTarget(waypoint())
       if(s.z>15.6){if(j%15===0)cmd('interact')}
-      else held={KeyW:1,ShiftLeft:1}
+      else held={ArrowUp:1}
     }else if(walking()&&j%10===0)cmd('interact')
     step()
    }

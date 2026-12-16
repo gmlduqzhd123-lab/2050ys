@@ -7,8 +7,10 @@ const beat=(t,a,b,c)=>smooth(t,a,b)*(1-smooth(t,b,c))
 export function travelPose(s,a,velocity,oldSpeed){
  const backing=!!s.exposure||s.pulse?.age<10
  const yaw=backing?s.yaw:a
- const turn=delta(yaw,s.facing),amount=Math.abs(turn)
- if(!backing&&oldSpeed>2.7&&amount>2.13&&!s.pivot)s.pivot=8
+ // A held direction isn't a second reversal while the body is still turning.
+ const turn=delta(yaw,s.facing),change=Math.abs(delta(a,s.moveYaw??s.facing))
+ s.moveYaw=a
+ if(!backing&&oldSpeed>2.7&&change>2.13&&!s.pivot)s.pivot=8
  const phase=s.pivot||0
  s.facing+=clamp(turn,-(phase?.415:.29),phase?.415:.29)
  s.backstep=!!backing&&Math.cos(delta(a,s.yaw))<-.28

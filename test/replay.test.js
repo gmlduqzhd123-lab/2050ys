@@ -10,7 +10,9 @@ import {fileURLToPath} from 'node:url'
 // The harness is bundled in memory and never inserted in the shipped game.
 const folder=fileURLToPath(new URL('../src/',import.meta.url))
 function replay(){
- const main=fs.readFileSync(path.join(folder,'game.js'),'utf8').split("document.addEventListener('click'")[0]
+ const source=fs.readFileSync(path.join(folder,'game.js'),'utf8')
+ const keyboard=source.slice(source.indexOf('function remapped('),source.indexOf("$('strike').addEventListener"))
+ const main=source.split("document.addEventListener('click'")[0]
   .replace("import {init} from './view.js'","")
   .replace("import {cameraSetup,studioControls,saveFrame} from './studio.js'","")
   .replace("import * as audio from './sound.js'","const audio=nullNode")
@@ -20,19 +22,37 @@ function replay(){
  globalThis.document=nullNode
  globalThis.window={}
  const Image=class{},navigator={maxTouchPoints:0},matchMedia=()=>({matches:false})
+ const listeners={},addEventListener=(type,callback)=>{listeners[type]=callback}
  const store=new Map(),localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)}
  `
  const drive=`
  loading=false;view=nullNode;opts.mute=true
  function steps(n){for(let i=0;i<n;i++)tick()}
  function walk(goalAt,done){
-  held={KeyW:1,ShiftLeft:1}
+  held={ArrowUp:1}
   for(let i=0;i<1800&&!s.finish&&!done();i++){
    faceTarget(goalAt());tick()
   }
   clearKeys()
  }
  module.exports={
+  startMotion(keys,{toggle=false,axis=0,indoor=false}={}){
+   level='normal';start();opts.toggle=toggle
+   if(indoor)s.room={trip:0,x:0,z:8,origin:0}
+   const p=s.room||s,x=p.x,z=p.z
+   stick.z=axis
+   let stopped=false
+   for(const code of keys){
+    listeners.keydown({code,preventDefault(){stopped=true}})
+    if(toggle&&code.startsWith('Shift'))listeners.keyup({code})
+   }
+   steps(15)
+   for(const code of keys)listeners.keyup({code})
+   stick.z=0
+   const dx=p.x-x,dz=p.z-z
+   steps(3);opts.toggle=false
+   return [dx,dz,stopped,p.x-x===dx&&p.z-z===dz,s.started]
+  },
   joinAtHarbor(){
    cmd('trial')
    cmd('order')
@@ -56,7 +76,7 @@ function replay(){
    cmd('trial');Object.assign(s,switchBox,{crouch:true})
    cmd('interact');cmd('interact')
    const secret=s.room?.secret
-   held={KeyW:1};steps(55);held={KeyA:1};steps(24);held={KeyW:1};steps(16)
+   held={ArrowUp:1,ShiftLeft:1};steps(55);held={ArrowLeft:1,ShiftLeft:1};steps(24);held={ArrowUp:1,ShiftLeft:1};steps(16)
    clearKeys();cmd('interact')
    const outside=s.area==='DF'&&!s.room&&s.hiddenWalk&&!s.bag.paper
    return [secret,outside,s.x,s.z]
@@ -127,10 +147,36 @@ function replay(){
   }
  }
  `
- const code=buildSync({stdin:{contents:prelude+main+drive,resolveDir:folder},bundle:true,platform:'node',write:false,format:'cjs'}).outputFiles[0].text
+ const code=buildSync({stdin:{contents:prelude+main+keyboard+drive,resolveDir:folder},bundle:true,platform:'node',write:false,format:'cjs'}).outputFiles[0].text
  const context={};runInNewContext(code,{module:context});return context.exports
 }
 const game=replay()
+test('14.6.1 새 게임 첫 0.5초에 방향키만으로 달리고 키를 떼면 멈춘다',()=>{
+ for(const [key,x,z] of [['ArrowUp',0,-2.15],['ArrowDown',0,2.15],['ArrowLeft',-2.15,0],['ArrowRight',2.15,0]]){
+  const [dx,dz,prevented,stopped,started]=game.startMotion([key])
+  assert.ok(Math.hypot(dx-x,dz-z)<1e-6,key)
+  assert.ok(prevented&&stopped&&!started)
+ }
+ const [x,z]=game.startMotion(['ArrowUp','ArrowRight'])
+ assert.ok(Math.abs(Math.hypot(x,z)-2.15)<1e-6)
+})
+test('14.6.1 WASD는 이동하지 않고 양쪽 Shift와 걷기 전환 설정을 지원한다',()=>{
+ for(const code of ['KeyW','KeyA','KeyS','KeyD'])assert.deepEqual([...game.startMotion([code])],[0,0,false,true,false])
+ for(const shift of ['ShiftLeft','ShiftRight'])for(const toggle of [false,true]){
+  const [,z]=game.startMotion([shift,'ArrowUp'],{toggle})
+  assert.ok(Math.abs(z+1.125)<1e-6)
+ }
+ assert.ok(Math.abs(game.startMotion(['ArrowUp'],{toggle:true})[1]+2.15)<1e-6)
+})
+test('14.6.1 실내와 터치 스틱에서도 달리기 및 느린 이동을 구분한다',()=>{
+ const distance=(keys,options)=>-game.startMotion(keys,options)[1]
+ assert.ok(Math.abs(distance(['ArrowUp'],{indoor:true})-2.15)<1e-6)
+ assert.ok(Math.abs(distance(['ArrowDown'],{indoor:true})+2.15)<1e-6)
+ assert.ok(distance(['ShiftLeft','ArrowUp'],{indoor:true})<1.3)
+ assert.ok(Math.abs(distance([],{axis:-1})-2.15)<1e-6)
+ assert.ok(distance([],{axis:-.65})<1.125)
+ assert.ok(Math.abs(distance(['KeyC','ArrowUp'])-.525)<1e-6)
+})
 test('종포→등대 대기·호출·중간 저장 후 두 동료가 뛰어와야 승선',()=>{
  const [early,max,far,result]=game.joinAtHarbor()
  assert.equal(early,true);assert(max<=.196);assert(far<=6);assert.equal(result,'escape')
