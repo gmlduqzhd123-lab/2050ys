@@ -32,7 +32,18 @@ export function accompany(s){
   const q=escortGoal(s,i)
   if(!p){group[k]={...q,face:s.facing,pace:0,travel:0,phase:0};continue}
   const courier=s.exitPath==='film'&&!s.listReady&&k===(s.runner||s.team.at(-1))
-  follow(p,courier?dispatch:q,s,i)
+  let lane=null
+  if(!courier&&p.yieldUntil>s.tick){
+   const side=(p.x-s.x)*Math.cos(s.yaw)+(p.z-s.z)*Math.sin(s.yaw)>=0?1:-1
+   for(const n of [side,-side]){
+    const x=p.x+n*Math.cos(s.yaw)*.87,z=p.z+n*Math.sin(s.yaw)*.87,h=surface(x,z)
+    if(h&&!blocked(x,z,.34)&&Math.abs(h.y-p.y)<.35&&sight(p,{x,z,y:h.y},.8,.8,.26)){
+     lane={x,z,y:h.y};break
+    }
+   }
+   if(Math.abs((p.x-s.x)*Math.cos(s.yaw)+(p.z-s.z)*Math.sin(s.yaw))>.78){p.yieldUntil=0;lane=null}
+  }
+  follow(p,courier?dispatch:lane||q,s,i)
  }
 }
 export function cameraBlocked(cam,dir,ally){
@@ -95,7 +106,7 @@ export function confirmBoarding(s,act,classic=false){
  if(act.type!=='board'||act.elapsed!==(s.siren?180:90)||checked(s,classic)||classic)return false
  s.checkedIn=true;return true
 }
-export const retreatText=(s,classic=false)=>(checked(s,classic)?'명단 확인 완료 · ':'')+'추격 중입니다. 난간을 돌아 거리를 벌린 뒤 승선대로 오세요.'
+export const retreatText=(s,classic=false)=>(checked(s,classic)?'명단 확인 완료 · ':'')+'추격 중입니다. 난간 끝으로 빠져 거리를 벌린 뒤 다시 승선하세요.'
 export function pathHint(s){
  const until=Math.max(1,Math.ceil((s.pathAt+120-s.tick)/30),Math.ceil(dist(s.party?.[s.runner||s.team.at(-1)]||s,dispatch)/5.5))
  return s.waiting?'동료 대기 중 · 다시 불러 주세요':s.exitPath==='film'?s.listReady?'명단 확보 · 바로 승선 가능':'후문을 여는 중 · '+until+'초':

@@ -71,6 +71,8 @@ export function restore(old){
  }
  base.exposure=null
  onboard(base)
+ if(base.restored)base.grid=true
+ if(!['B','D','E'].includes(base.deliveryPin))base.deliveryPin=null
  return base
 }
 export function routeInfo(s,dest){

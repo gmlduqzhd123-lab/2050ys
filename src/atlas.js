@@ -1,3 +1,5 @@
+import {available,crewJobs,messages} from './rooftops.js'
+import {canLight,panelBox} from './tide.js'
 import {sites,ids,roads,targets,dist,goal,blocks,passageOpen,clamp} from './rules.js'
 import {channel} from './rescue.js'
 import {findBox,doorAt,safeField,who} from './journey.js'
@@ -14,6 +16,7 @@ function floorPlan(s,r){
  let plot='<rect x="87" y="25" width="186" height="186" fill="#213b40" stroke="#acb9af" stroke-width="2"/>'
  plot+='<path d="M168 211h24M274 85v61" stroke="#90dece" stroke-width="5"/>'
  for(const [,x,z] of layouts[id]||[])plot+='<rect x="'+(X(x)-11)+'" y="'+(Z(z)-9)+'" width="22" height="18" fill="#476064"/>'
+ if(crewJobs(s).some(k=>messages[k].roof===id&&available(s,k)))plot+=point(X(-2.53),Z(-3.54),'우편함',ink)
  if(r.secret)plot+=point(180,40,'비상문 · 잔교',gold)
  if(r.parent||id.length===1)plot+=point(180,118,'조사대',gold)
  if(!r.parent&&id!=='M')plot+=point(111,118,'계단')
@@ -50,6 +53,7 @@ export function localPlan(s){
   if(k==='D')mark({x:113.7,z:-3.5},s.hiddenWalk?'통과':s.exitPath==='dark'?'비밀 통로':'소등',gold)
  }
  if(call)mark(call,'무전',ink)
+ if(canLight(s))mark(panelBox,'전원함',gold)
  for(const k of s.team)if(s.party?.[k]&&dist(s.party[k],s)>4)mark(s.party[k],who(s,k),'#cdd8ff')
  if(s.recorder)mark(s.recorder,'유인음',gold)
  if(dest)mark(dest,'목표',gold)
@@ -59,7 +63,7 @@ export function localPlan(s){
 }
 export function contextLine(s){
  const c=channel(s),data=s.intel?.[s.area]
- return '<div class="chartSummary">'+(c?'청록색 무전 · '+c.name+' '+Math.round(dist(c,s))+'m　':'')+
+ return (c?'<div class="navPick"><button data-action="navCall">'+(s.guideCall!==false?'✓ ':'')+'무전기 먼저</button><button data-action="navPier">'+(s.guideCall===false?'✓ ':'')+'등대 직행</button></div>':'')+'<div class="chartSummary">'+(c?'청록색 무전 · '+c.name+' '+Math.round(dist(c,s))+'m　':'')+
  (s.waiting?'동료 대기 중　':'')+(s.bag.power?'예비 전원 · '+(s.early?'조기 개방 완료':'종포 방송')+' / 횟집 후문 / '+(s.drained?'시장 배수 완료':'시장 냉각기')+'　':'')+
  (s.bag.paper?'인화지 · '+(s.exitPath==='dark'&&passageOpen(s)&&s.closed!=='DF'?'횟집 비밀 통로 가능':'종포 소등 후 뒷문')+' / 잔상 필름　':'')+
  (data?'주변 확인 '+Math.max(0,Math.floor((s.tick-data.at)/30))+'초 전':'')+'</div>'
@@ -67,6 +71,11 @@ export function contextLine(s){
 export function overlay(s){
  const X=x=>106+x*1.92,Z=z=>238+z*1.75,c=channel(s)
  let svg=''
+ if(canLight(s))svg+='<circle cx="'+X(panelBox.x)+'" cy="'+Z(panelBox.z)+'" r="6" fill="#edb055"/>'
+ if(s.deliveryPin&&available(s,s.deliveryPin)){
+  const site=sites[messages[s.deliveryPin].roof[0]]
+  svg+='<circle cx="'+X(site[0])+'" cy="'+Z(site[1])+'" r="26" stroke="#9af0cf" fill="none" stroke-width="3"/>'
+ }
  if(c)svg+='<path d="M-9 0L0 -10L9 0L0 10Z" fill="#6eefd9" transform="translate('+X(c.x)+' '+Z(c.z)+')"/>'
  if(s.rescueRun&&s.station===1)svg+='<path stroke="#79abeb" stroke-width="4" stroke-dasharray="3 3" d="M400 245h54"/>'
  if(s.waiting)for(const k of s.team)if(s.party?.[k])svg+='<circle cx="'+X(s.party[k].x)+'" cy="'+Z(s.party[k].z)+'" r="6" stroke="white" fill="#79abeb"/>'

@@ -1,3 +1,5 @@
+import {encounter,listJobs,messages} from './rooftops.js'
+import {activeEffects,left} from './tide.js'
 import {aidLabel} from './rescue.js'
 import {localPrompt,jobs,solve,ready,taskHint} from './errands.js'
 import {trips,districts,interiors,terminal,town,fieldDoors,objective,transmit,required,explore} from './city.js'
@@ -14,8 +16,8 @@ export function inventory(s){
  const team=s.started&&s.team.length&&!s.supportUsed&&!s.room&&!s.hide?btn('helpTeam',aidLabel(s),'동료 지원 · 이번 여정 1회'):''
  let items=Object.keys(s.bag).filter(id=>Object.hasOwn(goods,id))
  return '<section class="carry"><h3>잔상 필름 '+s.films+' / '+filmLimit(s)+'　·　처치 '+s.killLog.length+'　·　신호 '+s.stamps.length+' / 6</h3><p>소지품 '+items.length+' / '+limit(s)+'칸　·　발견 '+s.discovered.length+' / '+Object.keys(goods).length+'</p>'+
- team+store+(items.map(id=>'<div class="pair"><b>'+info(id)+' × '+s.bag[id]+'</b><small>'+goods[id][2]+(id==='paper'?' · 종포 소등 후 비밀 통로에 1장 필요':'')+'</small>'+(!['part','power'].includes(goods[id][3])?btn('useItem:'+id,'사용')+btn('quick:'+id,s.quick===id?'✓ 빠른 사용':'빠른 사용'):'')+(enabled?btn('storeItem:'+id,'보관'):'')+btn('drop:'+id,'1개 버리기')+'</div>').join('')||'<p>길가의 보급함이나 실내 탁자를 살펴보세요. 같은 종류는 한 칸에 보관됩니다.</p>')+
- '<details open><summary>조합</summary>'+recipes.map(([a,b,c],i)=>'<button '+(!(s.bag[a]&&s.bag[b])?'disabled':'')+' data-action="craft:'+i+'">'+goods[c][0]+'<em>'+[a,b].map(id=>goods[id][0]+' '+(s.bag[id]||0)+'→'+Math.max(0,(s.bag[id]||0)-1)).join(' + ')+'　·　'+(c==='film'?(s.films>=filmLimit(s)?'필름 가득 참':'필름 '+s.films+'→'+(s.films+1)+(s.bag.paper===1?' · 마지막 인화지 사용':'')):goods[c][2])+'</em></button>').join('')+'</details>'+
+ (activeEffects(s)?'<p class="timers">'+activeEffects(s)+'</p>':'')+team+store+listJobs(s,btn)+(items.map(id=>'<div class="pair"><b>'+info(id)+' × '+s.bag[id]+'</b><small>'+goods[id][2]+(id==='paper'?' · 종포 소등 후 비밀 통로에 1장 필요':'')+'</small>'+(!['part','power'].includes(goods[id][3])?btn('useItem:'+id,'사용',preview(s,id))+btn('quick:'+id,s.quick===id?'✓ 빠른 사용':'빠른 사용'):'')+(enabled?btn('storeItem:'+id,'보관'):'')+btn('drop:'+id,'1개 버리기')+'</div>').join('')||'<p>길가의 보급함이나 실내 탁자를 살펴보세요. 같은 종류는 한 칸에 보관됩니다.</p>')+
+ '<details open><summary>조합</summary>'+recipes.map(([a,b,c],i)=>'<button '+(!(s.bag[a]&&s.bag[b])?'disabled':'')+' data-action="craft:'+i+'">'+goods[c][0]+'<em>'+[a,b].map(id=>goods[id][0]+' '+(s.bag[id]||0)+'→'+Math.max(0,(s.bag[id]||0)-1)).join(' + ')+'　·　'+(c==='film'?(s.films>=filmLimit(s)?'필름 가득 참':'필름 '+s.films+'→'+(s.films+1)+(s.bag.paper===1?' · 마지막 인화지 사용 · 주방 비상문을 열려면 1장 더 필요':'')):goods[c][2])+'</em></button>').join('')+'</details>'+
  '<details open><summary>성장　'+s.xp+' XP　·　남은 포인트 '+pointsLeft(s)+'</summary><p>경험치 50마다 한 가지 능력을 배울 수 있습니다.</p>'+Object.entries(skills).map(([id,[name,desc]])=>'<button '+(s.skills[id]||!pointsLeft(s)?'disabled':'')+' data-action="skill:'+id+'">'+(s.skills[id]?'✓ ':'')+name+'<em>'+desc+'</em></button>').join('')+'</details>'+
  '<h3>장비와 수집 기록</h3>'+[...s.gear,...s.folio].filter(id=>Object.hasOwn(goods,id)).map(id=>'<p>'+info(id)+'　'+goods[id][2]+'</p>').join('')+'</section>'
 }
@@ -38,6 +40,7 @@ export function itinerary(s){
 }
 export function insidePrompt(s){
  const r=s.room,u=r.unit,c=r.field
+ if(encounter(s))return ['letterbox','동료의 부탁 · 우편함 조사']
  if(r.ride)return ['riding','해상객차 이동 중']
  if(r.secret)return r.z<-2.27?['walkExit','비상문 · 잔교로 나가기']:['guide','탁자 오른쪽으로 돌아 비상문 찾기']
  if(c){
@@ -64,6 +67,7 @@ export function buildingHint(s){
  if(r.secret)return '횟집 주방 · 탁자 오른쪽을 지나 뒷문으로'
  if(r.field){let p=objective(s);if(required(s,r.field).length&&!s.stamps.includes(r.field)&&!ready(s,r.field))return taskHint(s,r.field);return p.name+' '+Math.ceil(dist(p,r))+'m　·　신호 '+s.stamps.length+'/6'}
  if(!u)return ''
+ if(s.deliveryPin&&messages[s.deliveryPin]?.roof===u)return '안쪽 왼편 청록색 우편함 조사'
  if(u.length>1)return u==='D0'?'탁자 조사 · 뒤쪽 비상문':interiors[u][1]+'　·　탁자 조사 후 출구'
  return s.evidence.includes(u)?(u==='M'?'탁자 물품 · 뒷문으로 복귀':'왼쪽 계단 · 탁자 물품 · 뒤쪽 표지판'):interiors[u][1]+'　·　탁자 조사'
 }
@@ -123,7 +127,7 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
    case 'walkExit':
     if(!r?.secret||r.z>=-2.27)return
     s.room=null;Object.assign(s,{x:126.4,z:1.64,y:0,area:'DF',hiddenWalk:true,trail:[],lamp:false,noise:0})
-    s.yaw=s.facing=Math.PI/2;s.pitch=-.1;s.buff.hush=s.tick+1450
+    s.yaw=s.facing=Math.PI/2;s.pitch=-.1;s.buff.hush=Math.max(s.buff.hush||0,s.tick+1450)
     clear();sound(290);say('그늘진 잔교 · 조명을 끄고 걸으세요. 끝의 등불부터 달리세요.',6);save();break
    case 'terminal':
     if(!explore(s,id))return
@@ -157,4 +161,10 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
     if(consume(s,'power')){s.early=true;success();say('조기 개방 방송　·　출발 2분 뒤부터 잔교에 진입할 수 있습니다.');save()}break
   }
  }
+}
+function preview(s,id){
+ const [,,,key,n]=goods[id]
+ if(!n)return ''
+ if(['hp','energy'].includes(key))return '+'+Math.min((key==='hp'&&s.skills.life?115:100)-s[key],Math.ceil(n*(s.skills.care?1.3:1)))
+ return (id==='sole'?'방수 '+(left(s,'dry')+n)+'초 · ':'')+left(s,key)+'초 → '+(left(s,key)+n)+'초'
 }

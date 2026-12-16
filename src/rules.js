@@ -190,11 +190,12 @@ export function ai(s,pace,event){
   let seen=d<range.seen*(shadow?.44:1)&&Math.abs(delta(head,e.face))<1.08
   let heard=(pace>0&&d<range.heard*(e.kind===2?1.65:1))||(s.noise>0&&d<13)
   let clear=d<17&&!s.room&&!s.hide&&sight(e,s,1.43,s.crouch?.88:1.46)
-  let drawn=(beacon&&d>1.6)||drawnByRadio(s,e,d,seen&&clear)
+  let horn=s.hornUntil>s.tick&&e.area==='F'&&d>3.2
+  let drawn=horn||(beacon&&d>1.6)||drawnByRadio(s,e,d,seen&&clear)
   let aware=!drawn&&clear&&(screened?d<1.05:seen||heard||d<1.7)
   if(screened&&d>1.1&&e.ai==='chase'){e.ai='search';e.last=t-4;e.suspicion=0}
   if(drawn){
-   e.ai='listen';e.tx=s.recorder.x;e.tz=s.recorder.z;e.last=t;e.suspicion=0;e.reach=0
+   e.ai='listen';e.tx=horn?233:s.recorder.x;e.tz=horn?.6:s.recorder.z;e.last=t;e.suspicion=0;e.reach=0
   }else if(e.ai==='listen'){e.ai='search';e.last=t-3}
   if(!screened&&!aware&&heard&&!clear&&!drawn&&!s.hide&&!s.room&&e.ai==='walk'){
    e.ai='search';e.tx=s.x;e.tz=s.z;e.last=t-3

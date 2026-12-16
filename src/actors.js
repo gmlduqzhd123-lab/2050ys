@@ -1,3 +1,4 @@
+import {gesture} from './gestures.js'
 import {kitMount,secondary,intent,stitch} from './presence.js'
 import {frameCamera,footwork,expression,infectedWeight,passPrint} from './animation.js'
 import {applyActing} from './acting.js'
@@ -11,6 +12,16 @@ import {patterns,T,V,pi,box,ball,group,mesh,beam,cyl,batch,shadow,label,mat,prun
 import {clamp} from './rules.js'
 // Tailored rings with non-circular cross sections and compressed fabric along seams.
 function garment(parent,m,rows,fold=.004,count=22,order=2){
+ if(rows.length>=8&&fold>=.003){
+  // Interpolate along the cut of the garment without inflating the hem.
+  const src=rows;rows=[]
+  for(let j=0;j<src.length;j++){
+   const row=src[j],next=src[j+1];rows.push(row)
+   if(!next||next[0]-row[0]<.031)continue
+   const t=(row[0]+next[0])*.5,wrinkle=.61*fold*Math.sin(92*t+row[1]*16)
+   rows.push([t,(row[1]+next[1])*.5+wrinkle,(row[2]+next[2])*.5-wrinkle*.68,((row[3]||0)+(next[3]||0))*.5,((row[4]||0)+(next[4]||0))*.5])
+  }
+ }
  let v=[],uv=[],idx=[],power=2/order,s=function(x){return Math.sign(x)*Math.pow(Math.abs(x),power)}
  for(let j=0;j<rows.length;j++){
  let [y,w,d,z=0,x=0]=rows[j]
@@ -109,11 +120,15 @@ function face(p,infected,k,style=0){
   const a=i/6,y=ey+.0042*(1-a*a),z=ez-.0133+.0054*a*a
   beam(groupHead,infected?0x31251b:0x211718,[fx+a*.011,y,z],[fx+a*.012,y+.0017+.00091*Math.cos(i*1.17),z-.00165],.0002,3)
  }
- ball(groupHead,infected?0xa99675:0xaa9d91,fx,ey,ez,.0134,.0123,.0134)
+ ball(groupHead,infected?0xa99675:0xb4a89c,fx,ey,ez,.0134,.0123,.0134)
+ // Shadow along the upper lid, lower waterline and iris border.
+ curve(groupHead,infected?0x4c3b2d:0x644137,[[fx-.012,ey,ez-.005],[fx-.007,ey+.0045,ez-.011],[fx,ey+.005,ez-.0137],[fx+.008,ey+.004,ez-.011],[fx+.012,ey,ez-.004]],.00079)
+ curve(groupHead,infected?0x685748:0xb77d68,[[fx-.011,ey-.001,ez-.005],[fx-.006,ey-.005,ez-.0107],[fx,ey-.0056,ez-.0121],[fx+.008,ey-.004,ez-.009]],.00062)
  let eye=group(groupHead,fx,ey,ez-.0125)
+ ball(eye,0x2a211e,0,-.00035,.00035,.00653,.00584,.0011)
  eye.userData.origin=eye.position.clone()
  features.push(eye)
- ball(eye,infected?'lit:c79157':0x553d2f,0,-.00035,0,.0059,.0052,.00149)
+ ball(eye,infected?[0x9d7045,0xbb7534,0x896847,0x9aa787,0x8b7b5c,'lit:70401a',0xc29257,'lit:946535'][style]:0x5e3f2e,0,-.00035,0,.0059,.0052,.00149)
  ball(eye,0x111416,0,-.00035,-.00135,.0026,.0026,.00071)
  ball(eye,infected?0xe0a766:0xece4c9,.00174,.00104,-.00204,.00071,.00061,.00033)
  const brow=group(groupHead)
@@ -153,7 +168,7 @@ export function actor(kind,high=true,style=0){
  let coat=hero?'cloth:da9c5a':dead?['cloth:b9a68a','leather:ac654f','cloth:e2b36e','cloth:779b91','cloth:c8b7ab','leather:687369','cloth:807467','cloth:464941'][style]:kind==='B'?'cloth:ffc6ac':kind==='D'?'cloth:8cb3b6':'cloth:cad4a9'
  let trim=hero?'cloth:ca8c50':coat,pants=dead?style%2?'cloth:68645d':'cloth:455453':'cloth:3a464a',glove=dead?0x70665a:0x312d27
  let faceData;let shade=shadow(rig,0,.033,.05,1.2,1.36)
- if(patterns.shell){const g=mesh(body,patterns.shell,coat);if(dead)g.scale.set(.91,1,.87)}
+ if(patterns.shell){const g=mesh(body,drape(patterns.shell,dead?style+3:hero?0:kind==='D'?2:1,false),coat);if(dead)g.scale.set(.91,1,.87)}
  else garment(body,coat,[[-.117,.218,.151],[-.104,.221,.155],[-.067,.211,.147],[-.03,.191,.127],[.006,.185,.139],[.039,.187,.13],[.082,.176,.115],[.148,.172,.118],[.234,.178,.141],[.31,.212,.151],[.365,.225,.133],[.416,.219,.117],[.45,.147,.104],[.48,.093,.093],[.491,.071,.079]],.005)
  if(!dead)for(let j=0;j<3;j++){
  let y=-.078+j*.044,r=.14-j*.005
@@ -240,6 +255,13 @@ export function actor(kind,high=true,style=0){
  }
  }
  if(!dead&&!hero){
+ const band=kind==='B'?'cloth:7e493d':kind==='D'?'cloth:303f47':'cloth:405353'
+ garment(body,band,[[.394,.11,.105],[.428,.12,.117],[.461,.104,.109],[.507,.086,.093],[.518,.075,.081]],.003,26)
+ for(const d of [-1,1]){
+  curve(body,band,[[d*.08,.44,.02],[d*.13,.421,-.075],[d*.071,.37,-.159],[d*.021,.273,-.187]],.009)
+  curve(body,band,[[d*.19,.072,-.091],[d*.141,.055,-.127],[d*.079,.004,-.143]],.007)
+  curve(body,coat,[[d*.107,.456,.047],[d*.176,.419,.049],[d*.204,.364,.052],[d*.211,.287,.054]],.005)
+ }
  let id=kind==='B'?'기 록 팀':kind==='D'?'무 대 팀':'안 내 팀'
  curve(body,kind==='B'?0x663f37:0x354b54,[[-.075,.467,-.065],[-.056,.37,-.141],[0,.283,-.18],[.054,.375,-.148],[.064,.466,-.074]],.006)
  box(body,0x585e54,0,.233,-.178,.094,.115,.012,.005)
@@ -265,7 +287,7 @@ export function actor(kind,high=true,style=0){
  if(!dead&&!hero)rig.scale.setScalar(kind==='D'?1.053:kind==='B'?.967:1.012)
  for(let d of [-1,1]){
  let hip=group(waist,d*.103,0,0),knee=group(hip,0,-.435,0),ankle=group(knee,0,-.394,0)
- let arm=group(body,d*.202,.382,0),elbow=group(arm,0,-.302,0)
+ let arm=group(body,d*(hero?.199:dead?.194:.19),.382,0),elbow=group(arm,0,-.302,0)
  garment(ankle,'leather:312d2b',[[-.09,.07,.14,-.049],[-.056,.076,.143,-.052],[-.02,.072,.132,-.045],[.018,.061,.08,.01],[.076,.067,.064,.01]],.002,10)
  box(ankle,0x191c1b,0,-.076,-.04,.146,.04,.289,.015)
  for(let i=0;i<4;i++)beam(ankle,0x75634d,[-.041,-.017+i*.014,-.115+i*.017],[.041,-.004+i*.014,-.107+i*.017],.003,4)
@@ -288,7 +310,7 @@ export function actor(kind,high=true,style=0){
  let wrist=hand(elbow,d,dead,'leather:564939')
  arm.userData.bend={target:elbow,y:1.001}
  hip.userData.bend={target:knee,y:.49}
- if(patterns.sleeve)mesh(arm,patterns.sleeve,coat)
+ if(patterns.sleeve)mesh(arm,drape(patterns.sleeve,dead?style+3:hero?0:1,true),coat)
  else garment(arm,coat,[...sleeve.slice(0,8).map(([y,w,h])=>[y-.302,w,h]),[-.317,.082,.08],[-.304,.088,.081],[-.263,.082,.093],[-.242,.086,.091],[-.209,.082,.094],[-.139,.086,.101],[-.052,.1,.111],[.002,.091,.104],[.043,.073,.095],[.068,.041,.053],[.077,.001,.001]],.004,18)
  if(dead){
   const loose=style%2?1:-1
@@ -303,8 +325,8 @@ export function actor(kind,high=true,style=0){
  for(let y of [-.156,-.215])cyl(arm,style===3?'cloth:dd9e4c':'cloth:c6bf91',0,y,0,.097,.095,.026,16)
  }
  if(hero){
- cyl(arm,'leather:393b38',0,-.089,0,.102,.095,.063,18)
- cyl(arm,0xc0b59b,0,-.127,0,.095,.096,.021)
+ cyl(arm,'leather:393b38',0,-.089,0,.114,.112,.064,22)
+ cyl(arm,0xc0b59b,0,-.127,0,.111,.11,.014)
  cyl(arm,0xa88e66,0,-.161,0,.093,.093,.01)
  }
  curve(arm,trim,[[d*.027,.071,.021],[d*.099,-.033,.022],[d*.082,-.19,.031],[d*.073,-.27,.03]],.004)
@@ -343,7 +365,7 @@ export function actor(kind,high=true,style=0){
  pace=damp(pace,clamp((speed-2.15)/2,0,1),9)
  extend=damp(extend,reach,reach>extend?13:5);turn=damp(turn,clamp(look,-.79,.79),9)
  let m=motion,run=pace,b=low*.82,phase=dead?step+[.19,.08,.3,.23,.17,.12,.35,.44][style]*Math.sin(step+style):step
- let walk=Math.sin(phase),tilt=dead?[.28,.08,-.183,.22,-.31,.143,.12,-.26][style]:0
+ let walk=Math.sin(phase),tilt=dead?[.24,-.026,-.197,.087,-.25,.132,.024,-.33][style]:0
  let twitch=dead?Math.sin(t*8+style)*Math.max(0,Math.cos(t*3.25+style))**8:0
  let lean=-(dead?[.36,.54,.28,.44,.48,.32,.37,.54][style]:.04)-b*.57-run*.2-m*.077-.31*vault
  if(cheap.visible){
@@ -367,7 +389,7 @@ export function actor(kind,high=true,style=0){
  const gaze=t*(kind==='B'?1.073:kind==='D'?.924:1)+kind.charCodeAt(0)*.79+style
  const glance=.0016*Math.tanh(3*Math.sin(gaze*1.14)+.77*Math.sin(3.19*gaze))
  const blink=dead?0:Math.pow(Math.max(0,Math.cos(1.71*gaze+.56*Math.sin(.89*gaze))),86)
- for(let lid of faceData.lids)lid.rotation.x=dead?.095:-.725*blink-.047*run-.016*breath
+ for(let lid of faceData.lids)lid.rotation.x=dead?-.024:-.067-.792*blink-.047*run-.016*breath
  for(let eye of faceData.features){
   eye.position.x=eye.userData.origin.x+glance-.0022*turn
   eye.position.y=eye.userData.origin.y+.00037*Math.sin(gaze*.81)
@@ -375,7 +397,7 @@ export function actor(kind,high=true,style=0){
  }
  body.rotation.set(lean+.01*breath,-.125*m*Math.cos(phase)+(dead?.146*Math.sin(t*3):turn*.19),dead?tilt*.43+.072*Math.cos(phase):.037*m*walk)
  head.rotation.set(-lean*(dead?.53:.82)+.024*breath+(dead?.147*twitch-.088*extend:.033*extend),turn+(dead?.169*Math.sin(phase*.5)+.22*twitch:.045*breath),tilt+.061*extend*Math.cos(3*t)+.088*twitch)
- if(bag){bag.rotation.x=.041*Math.cos(2*phase+.42)*m;bag.rotation.z=.051*m*walk;bag.position.y=.24+.016*m*Math.cos(2*phase-.76)}
+ if(bag){bag.position.x=bag.rotation.y=0;bag.position.z=.143;bag.rotation.x=.041*Math.cos(2*phase+.42)*m;bag.rotation.z=.051*m*walk;bag.position.y=.24+.016*m*Math.cos(2*phase-.76)}
  if(!dead){
  body.rotation.x+=m*.7*capture(10)
  body.rotation.y+=m*(.82*capture(9)+.087*Math.cos(phase))
@@ -473,6 +495,7 @@ export function actor(kind,high=true,style=0){
  expression(puppet,state,t,dt,run)
  if(!dead)secondary(puppet,state,t,phase,m,run,turn,dt)
  else intent(puppet,state,t,m,phase)
+ gesture(puppet,state,t,m,phase,turn,dt)
  if(hero&&state.camera)photo(null,true,frameCamera(puppet,state))
  if(dead)infectedWeight(puppet,state,low,t)
  else if(state.talk!=null)passPrint(puppet,rig,state.talk)
@@ -480,4 +503,23 @@ export function actor(kind,high=true,style=0){
  }
  return {rig,pose,shade,lod,skin,photo}
 }
-
+// Fold amplitudes remain in model space so creases deform with elbow skin weights.
+const clothCache=new WeakMap()
+function drape(source,id,sleeve){
+ let variants=clothCache.get(source)
+ if(!variants)clothCache.set(source,variants=new Map())
+ if(variants.has(id))return variants.get(id)
+ const g=source.clone(),p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  const a=Math.atan2(x,z)
+  const w=sleeve?Math.exp(-((y+.307)**2)/.0052):Math.exp(-((y-.087)**2)/.0144)
+  const pull=sleeve?0:Math.exp(-((Math.abs(x)-.144)**2)/.0006)*T.MathUtils.smoothstep(y,.09,.39)
+  const f=.0039*w*Math.sin(y*114+a*2+id+.65*Math.sin(5*a+y*27))+.0019*Math.sin(y*56+4*a+id)-.0047*pull
+  const compress=sleeve?1:1-(id===1?.086:.029)*w
+  p.setXYZ(i,(x+Math.sin(a)*f)*compress,y+.0013*w*Math.cos(a*6+id),z+Math.cos(a)*f)
+ }
+ g.computeVertexNormals()
+ variants.set(id,g)
+ return g
+}

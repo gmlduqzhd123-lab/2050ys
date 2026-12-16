@@ -87,9 +87,11 @@ export function makeSurfaces(t,high){
  }
  #include <opaque_fragment>`)
  }
- paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors96'
+ paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors106'
  textile.onBeforeCompile=shader=>{
  m.onBeforeCompile(shader)
+ // Material coordinates must follow the rest pose, even on a translated actor.
+ shader.vertexShader=shader.vertexShader.replace('anchor=(modelMatrix*vec4(position,1.)).xyz;','anchor=position;')
  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
  #include <roughnessmap_fragment>
  if(tile==6.||tile==7.){
@@ -107,7 +109,10 @@ export function makeSurfaces(t,high){
   float lip=1.-smoothstep(.002,.009,abs(anchor.y-1.422-(tile<14.5?.071:.054)));
   float cheek=1.-smoothstep(.008,.033,abs(anchor.y-1.52));
   float eyel=1.-smoothstep(.002,.01,abs(anchor.y-1.545));
-  roughnessFactor=.68-.13*zone-.12*rain-.18*lip*zone-.1*eyel;
+  float socket=smoothstep(.007,.023,abs(anchor.x))*(1.-smoothstep(.041,.061,abs(anchor.x)))*eyel;
+  diffuseColor.rgb*=1.-.16*socket;
+  diffuseColor.rgb+=vec3(.018,.003,.0015)*lip*zone;
+  roughnessFactor=.74-.108*zone-.107*rain-.18*lip*zone-.08*eyel;
   diffuseColor.rgb*=vec3(1.+.16*cheek,1.+.055*cheek,1.+.033*cheek);
   diffuseColor.rgb+=vec3(.035,.014,.008)*cheek*(1.-zone);
   diffuseColor.rgb*=1.-.12*smoothstep(1.556,1.613,anchor.y);
@@ -125,7 +130,7 @@ export function makeSurfaces(t,high){
  shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb*=dye*(tile==6.?1.34:1.0);',`
  if(tile==6.||tile==7.){
  vec2 st=vMapUv;
- float seam=smoothstep(.035,.008,abs(fract(st.y*3.0)-.5));
+ float seam=1.-smoothstep(.008,.035,abs(fract(st.y*3.0)-.5));
  vec3 wear=textureGrad(map,(vec2(1.,1.)+.02+fract(st*1.43)*.96)*.25,du,dv).rgb;
  float grain=dot(dye,vec3(.26,.58,.16));
  float dirt=clamp(dot(wear,vec3(2.55,3.45,1.4)),.23,1.31);
@@ -136,7 +141,10 @@ export function makeSurfaces(t,high){
  dye=mix(dye,dye*vec3(.53,.45,.39)+vec3(.12,.085,.046),salt*clamp(dirt*.67+rain*.23,0.,1.));
  float shoulderFold=abs(abs(anchor.x)-.142+.011*sin(anchor.y*27.));
  float strapShadow=(1.-smoothstep(.006,.034,shoulderFold))*smoothstep(1.,1.22,anchor.y);
- dye*=.96+.04*seam-.26*strapShadow;
+ float seamLift=sin(anchor.y*100.+abs(anchor.x)*13.-anchor.z*32.);
+ float sleeveFold=exp(-36.*abs(anchor.y-1.03))*smoothstep(.16,.27,abs(anchor.x));
+ dye*=.985+.04*seam-.31*strapShadow+seamLift*(.17*strapShadow+.121*sleeveFold);
+ dye+=.029*vec3(.97,.86,.73)*smoothstep(.62,.99,seamLift)*sleeveFold;
  float cuff=sin(anchor.y*102.+sin(st.x*11.)*2.+anchor.z*17.);
  dye*=1.+.078*cuff*grain*3.;
  dye*=vec3(1.)-soak*vec3(.29,.24,.19);

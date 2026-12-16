@@ -1,3 +1,4 @@
+import {warning} from './gestures.js'
 import {receiver} from './receiver.js'
 import {ridePoint} from './errands.js'
 import {actionPlace,population,walker,actionMotion} from './exposure.js'
@@ -17,7 +18,8 @@ import {textures,T,V,skySea,loadTextures,group,pi} from './art.js'
 import {actor} from './actors.js'
 import {world} from './world.js'
 import {blocked,surface,approach,sites,targets,center,dist,clamp,delta,angle,sight} from './rules.js'
-export async function init(canvas,high,onLoad){
+export async function init(canvas,high,onLoad,quality='auto'){
+ const balanced=quality==='balanced'
  const renderer=new T.WebGLRenderer({canvas,antialias:high,powerPreference:'high-performance',preserveDrawingBuffer:false})
  renderer.shadowMap.enabled=high;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18
@@ -49,11 +51,11 @@ export async function init(canvas,high,onLoad){
  spot.penumbra=.65
  let spill=new T.PointLight(0xffb76d,0,10.8,1.55)
  scene.add(spill)
- let detail=high?1:.86
+ let detail=balanced?.85:high?1:.86
  const minimum=high?.62:.57,maximum=detail
  function resize(){
  let w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix()
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,(high?1920:1280)/Math.max(w,h))*detail)
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,(balanced?1536:high?1920:1280)/Math.max(w,h))*detail)
  renderer.setSize(w,h,false)
  }
  resize();window.addEventListener('resize',resize)
@@ -66,7 +68,7 @@ export async function init(canvas,high,onLoad){
  textures.hairWet=+(s.weather==='rain'||s.weather==='storm')
  let night=lightState(s,title?titleTime:tick,title,studio&&studio.time!=='auto'?studio.time:ui.time)
  let freeze=!!studio||['pause','help','credits','settings','mapPause','ask'].includes(ui.mode)
- const stressed=detail<=minimum+.05
+ const stressed=detail<=minimum+.05||balanced||quality==='low'
  if(ui.reduced)lightCycle.sim.value=0
  else if(freeze)lightCycle.sim.value=poseTime
  beacon96(s,title,ui.reduced)
@@ -236,8 +238,8 @@ export async function init(canvas,high,onLoad){
  const roll=T.MathUtils.smoothstep(drop,.1,1)
  o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
  o.rig.rotation.set((-1.55+land.incline)*roll,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
- let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?Math.min(1,.39+e.reach*3):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
- o.pose(t+(e.id||'AD').charCodeAt(1)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{action:behaviour(e,s.tick),cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:clamp(e.reach/(s.room?16:.8),0,1)||0,seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
+ let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?.36+.64*warning(e,s.room):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
+ o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{action:behaviour(e,s.tick),cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  }
  }
  cam.fov=fov+(cam.aspect<1?12:0)
@@ -273,13 +275,13 @@ export async function init(canvas,high,onLoad){
  }
  if(s.room?.field==='P'||s.room?.field==='G'){
   const pub=s.room.field==='P'
-  spill.position.set(517+clamp(Math.round((posX-517)/4.4),-1,1)*4.4,2.19,-95+clamp(posZ-2,0,9))
-  spill.intensity=pub?10.8:8.2
+  spill.position.set(517+clamp(Math.round((posX-517)/4.4),-1,1)*4.4,2.19,-95+clamp(posZ+95-1.9,0,9))
+  spill.intensity=pub?14.3:8.2
   spill.color.setHex(pub?0xffad6a:0xd2effd)
   brightness+=.13
  }else spill.color.setHex(0xffb76d)
  renderer.toneMappingExposure=dam(renderer.toneMappingExposure,brightness,s.room?.trip<0?1.29:2)
- sky(cam,t,s,title,s.room?.trip<0,ui.reduced,stressed);chunks(s,cam,high,t,title,talk)
+ sky(cam,t,s,title,s.room?.trip<0,ui.reduced,stressed);chunks(s,cam,high&&!stressed,t,title,talk)
  document.body.classList.toggle('raining',!s.room&&(s.weather==='rain'||s.weather==='storm'))
  present(night,focusRange,ui.lens!==false)
  }

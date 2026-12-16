@@ -9,7 +9,7 @@ export const goods={
  crystal:['시간 조각',2,'잔상 필름 재료','part'],paper:['인화지',1,'잔상 필름 재료','part'],salt:['천일염',0,'보존식 재료','part'],
  kelp:['건조 미역',0,'보존식 재료','part'],food:['비상 보존식',2,'체력 +60','hp',60],wrap:['회복 붕대',1,'체력 +45','hp',45],
  kit:['구급팩',1,'체력 +50','kit'],cell:['전지',1,'조명 완전 충전','cell'],film:['잔상 필름',3,'감염자 한 명에 초점 · 최대 3장','film'],
- power:['예비 전원',2,'무대 방송 · 횟집 후문 · 시장 냉각기 중 한 곳에 사용','power'],sole:['방수 덧신',2,'45초간 발소리 감소 · 시장의 침수 구간 통과','hush',45],
+ power:['예비 전원',2,'무대 방송 · 횟집 후문 · 시장 냉각기 중 한 곳에 사용','power'],sole:['방수 덧신',2,'45초간 방수와 발소리 감소 · 시장과 잔교 침수 구간 통과','hush',45],
  scent:['동백 향낭',2,'30초간 발소리 감소','hush',30],tonic:['항구 영양제',2,'40초간 기력 소모 방지','stamina',40],
  lens:['편광 필터',2,'60초간 초점 속도 향상','lens',60],clock:['멈춘 회중시계',3,'20초간 감염자 둔화','slow',20],
  pack:['등산 가방',2,'소지품 공간 +2칸','wear'],boots:['등산화',1,'경사로 이동 속도 증가','wear'],coat:['방수 외투',2,'빗속에서 기력 소모 감소','wear'],
@@ -74,12 +74,14 @@ export function useItem(s,id){
  if(!s.bag[id])return '사용할 소지품이 없습니다.'
  const [name,,,action,n]=goods[id]
  if(action==='part')return '배낭 아래에서 재료를 조합하세요.'
- if(action==='power')return '종포 무대나 횟집 주방에서 사용하세요.'
+ if(action==='power')return '종포 무대, 횟집 주방, 시장 냉각기 중 한 곳에서 사용하세요.'
  if(['hp','energy'].includes(action)){
   const cap=action==='hp'?maxLife(s):100
   if(s[action]>=cap)return '이미 가득 찼습니다.'
   s[action]=Math.min(cap,s[action]+Math.ceil(n*(s.skills.care?1.3:1)))
  }else s.buff[action]=Math.max(s.tick,s.buff[action]??s.tick)+n*30
+ if(id==='sole')s.woreSoles=true
+ if(id==='sole')s.buff.dry=Math.max(s.tick,s.buff.dry||0)+n*30
  consume(s,id);return name+' 사용　·　'+goods[id][2]
 }
 export const activeBuff=(s,k)=>(s.buff?.[k]??-Infinity)>s.tick

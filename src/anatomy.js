@@ -10,8 +10,16 @@ function geometry(name){
  g.setIndex(i);g.computeVertexNormals();return g
 }
 export function hairstyle(root,name,infected,textures){
- let g=geometry(name),m=new T.MeshStandardMaterial({color:{short:0x54463f,bob:0x724f43,bun:0xc3aca4,braid:0xbbbfbf}[name],map:textures[name],roughness:infected?.85:.79,side:T.DoubleSide,alphaTest:.32})
+ let g=geometry(name),m=new T.MeshStandardMaterial({color:{short:0x54463f,bob:0x724f43,bun:0xc3aca4,braid:0xbbbfbf}[name],map:textures[name],roughness:infected?.85:.79,side:T.DoubleSide,alphaTest:.265,alphaToCoverage:true})
  let hair=mesh(root,g,m),p=g.attributes.position
+ // Fine, view-dependent highlights along the individual hair cards.
+ m.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    float silk=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.);
+    float line=sin(vMapUv.x*510.+1.7*sin(vMapUv.y*20.));
+    outgoingLight=outgoingLight*vec3(.92,.947,.97)*(.967+.035*line)+vec3(.037,.026,.017)*silk*(.83+.17*line);
+    #include <opaque_fragment>`)
+ }
  hair.userData.keep=true;hair.castShadow=hair.receiveShadow=true
  let src=p.array.slice(),s=name==='bun'?1.09:name==='bob'?1.045:1
  hair.scale.set(s,s,s)
@@ -21,7 +29,7 @@ export function hairstyle(root,name,infected,textures){
   if(w>0&&z>.026)points.push([j,w*(name==='bob'?.16:name==='bun'?.06:1)])
  }
  return (t,step,strength,turn)=>{
- m.roughness=(infected?.85:.79)-.29*(textures.hairWet||0)
+ m.roughness=(infected?.85:.79)-.16*(textures.hairWet||0)
  if(!points.length)return
  for(let [j,w] of points){
  let ang=step-1.6*w,x=src[j*3],y=src[j*3+1],z=src[j*3+2]

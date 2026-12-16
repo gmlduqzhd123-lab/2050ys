@@ -102,7 +102,8 @@ test('틀린 보관함과 객차 시간, 침수 지연과 방수 덧신',()=>{
  s=go('J');Object.assign(s.room,posts('J')[1]);s.tick=62
  assert.ok(cabin(s.tick)>5);solve(s,1);assert.equal(ready(s,'J'),false)
  s=go('G');s.room.z=6;assert.ok(crossingWater(s,2)<2)
- s.buff.hush=s.tick+100;assert.equal(crossingWater(s,2),2)
+ s.buff.hush=s.tick+100;assert.ok(crossingWater(s,2)<2)
+ s.buff.dry=s.tick+100;assert.equal(crossingWater(s,2),2)
 })
 test('가득 찬 배낭이면 시장 획득물을 등불에 맡기고 한 번만 받는다',()=>{
  const s=go('G');s.bag={cloth:1,herb:1,wire:1,salt:1}

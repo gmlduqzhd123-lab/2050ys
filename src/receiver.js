@@ -1,6 +1,15 @@
+import {canLight,panelBox} from './tide.js'
 import {group,box,beam,cyl,batch,T,shadow,label,mesh,pi} from './art.js'
 import {channel} from './rescue.js'
 export function receiver(scene){
+ const panel=group(scene,panelBox.x,.01,panelBox.z)
+ box(panel,0x3b4443,0,.76,0,.61,1.47,.49,.037)
+ box(panel,'lit:f7bc57',0,1.1,.251,.452,.42,.017)
+ for(let d of [-1,1]){
+  label(panel,'간판 전원',d*.312,1.27,0,.47,.152,'#653616','#ffedbf',d*pi/2)
+  box(panel,'lit:ffc665',d*.311,.819,0,.021,.31,.136)
+ }
+ batch(panel)
  const rig=group(scene)
  const iron='metal:435655'
  box(rig,iron,0,.467,0,.41,.93,.32,.03)
@@ -22,6 +31,7 @@ export function receiver(scene){
  for(let i=0;i<46;i++)box(pool,'wood:93745d',i*.61-13.79,.08,-2.83,.58,.066,1.02).rotation.y=.045*Math.sin(i)
  batch(pool)
  return (s,title,reduced)=>{
+  panel.visible=!title&&canLight(s)
   const c=channel(s)
   pool.visible=!!(!title&&!s.room&&s.rescueRun&&s.station===1)
   rig.visible=!!(c&&!title&&!s.room&&Math.abs(s.x-c.x)<54)

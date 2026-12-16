@@ -115,7 +115,7 @@ export function advanceRide(s){
  s.energy=Math.min(100,s.energy+22);s.errands??={};s.errands.J=3
  return true
 }
-export const flooded=s=>s.room?.field==='G'&&!s.drained&&s.room.z>4.9&&s.room.z<7.3&&s.room.x> -3.5&&!activeBuff(s,'hush')
+export const flooded=s=>s.room?.field==='G'&&!s.drained&&s.room.z>4.9&&s.room.z<7.3&&s.room.x> -3.5&&!activeBuff(s,'dry')
 export function crossingWater(s,pace){
  if(!flooded(s)||!pace)return pace
  if(!s.crouch)s.noise=7

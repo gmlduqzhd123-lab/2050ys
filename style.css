@@ -465,3 +465,66 @@ a{text-underline-offset:4px}
 .touch #mission{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.5}
 @media(orientation:portrait){.touch #location{max-width:66vw}.touch #mission{max-width:65vw}.touch #hud #caption{width:83vw;max-width:83vw;bottom:37%}.touch #hud #tools{top:26%}.touch #hud #threat{top:21%}}
 @media(orientation:landscape) and (max-height:490px){.touch #mission{max-width:31vw;font-size:11px}.touch #caption{max-width:45%;bottom:27%}.touch #hud #threat{max-width:49%}}
+
+/* 구항 10.6 */
+#foldBar{display:none}
+.touch #foldBar{display:block;color:#beeadd;order:8}
+.touch.fold #tools :is(#recorder,#photoBtn,#squad){display:none}
+.touch #tools #foldBar[aria-expanded=false]{border-color:#8dd9be;color:#93e5ce;background:#0d3531}
+.touch.swapPad #touch #use{right:84px}
+.touch.swapPad #touch [data-action=low]{right:16px}
+#threat.imminent{background:#632a23f7;border:1px solid #ffb698;box-shadow:0 3px 14px #18050061;padding-bottom:9px}
+#threat.imminent:after{content:"";display:block;position:absolute;bottom:0;left:0;height:4px;width:100%;background:#ffe4a4;transform-origin:left;transform:scaleX(var(--ready))}
+.navPick{display:flex;gap:8px;flex-wrap:wrap;margin:5px 0}
+.navPick button{border:1px solid #559b89;background:#173d38;color:#b6f3de;flex:1;min-height:40px;font-size:14px;justify-content:center}
+.navPick button+button{border-color:#846645;background:#352d24;color:#f6dbb5}
+.carry .timers{color:#b1edda;background:#12352f;padding:8px 12px}
+.home [data-action=rescueMenu]{color:#a3f1dc}
+.watchReport h3{color:#92e5cc}
+@media(orientation:portrait){
+ .touch #hud #tools{top:calc(15% + 10px);gap:3px}
+ .touch #hud #tools button{min-width:44px;min-height:44px;font-size:12px}
+ .touch #hud #combat{right:calc(15px + var(--margin));bottom:154px}
+ .touch.lefty #hud #combat{right:auto;left:calc(15px + var(--margin))}
+ .touch #hud #combat #quickSlot{min-width:94px;max-width:125px;position:absolute;right:115px;bottom:46px;white-space:normal}
+ .touch.lefty #hud #combat #quickSlot{right:auto;left:115px}
+ .touch #hud #caption{bottom:39%;max-width:69vw;left:43%}
+ .touch #hud #cue{bottom:32%;max-width:58%;left:40%}
+ .touch.lefty #hud #cue{left:59%}
+ .touch #hud #direction{top:14%;max-width:59vw}
+ .touch #tools{right:9px}
+ .touch #hud #stick{bottom:72px}
+}
+@media(orientation:landscape) and (max-height:565px){
+ .touch #hud #tools{left:50%;width:max-content;right:auto;transform:translateX(-50%);top:auto;bottom:max(6px,env(safe-area-inset-bottom));flex-direction:row}
+ .touch #hud #tools button{min-width:43px;min-height:43px}
+ .touch #hud #combat{bottom:clamp(147px,46vh,210px);right:calc(12px + var(--margin))}
+ .touch.lefty #hud #combat{right:auto;left:calc(12px + var(--margin))}
+ .touch #hud #watch{top:9px}
+ .touch #hud #cue{bottom:15%;max-width:47vw}
+ .touch #hud #combat #quickSlot{right:0;min-width:83px}
+ .touch.lefty #hud #combat #quickSlot{left:0;right:auto}
+ .touch #hud #caption{max-width:47vw}
+}
+.touch.tight #hud #combat{bottom:143px}
+.touch #hud #combat button{font-size:calc(12px * clamp(.96,var(--size),1.1));border-radius:5px}
+.touch #hud #use.ready{box-shadow:0 0 0 4px #efb76438;background:#a05320}
+@media(orientation:landscape) and (max-width:760px){
+ .touch #hud #tools{gap:1px}
+ .touch #hud #tools button{min-width:39px;padding:2px;font-size:11px}
+ .touch #hud #foot{bottom:1px;left:9px}
+ .touch #hud #combat{width:177px}
+}
+@media(orientation:portrait) and (max-height:730px){
+ .touch #hud #tools{top:16%;max-height:38%;flex-wrap:wrap-reverse;max-width:110px}
+ .touch #hud #tools button{min-height:39px}
+}
+@media(orientation:landscape) and (max-height:360px){
+ .touch #hud #combat #quickSlot{right:172px;bottom:0}
+}
+
+.trophies,.requests{background:#152c2ec2;margin:12px 0 18px;padding:12px 16px;border-left:2px solid #74c9b1}
+.trophies summary{color:#b6ecdb;font-weight:700;cursor:pointer;padding:5px 0}
+.trophies small{max-width:65%;text-align:right;line-height:1.53}
+#layer .medals{color:#ffe6a0;font-weight:700}
+#layer .requests button{color:#aae6d7}

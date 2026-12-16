@@ -13,7 +13,8 @@ export function prepare(s){
   e.tempo??=.88+(Number(e.uid.slice(1))*37%23)*.011
  }
 }
-export function clearFrame(s,e){
+export function clearFrame(s,e){return !obstruction(s,e)}
+export function obstruction(s,e,request=false){
  const p=walker(s)
  let dx=e.x-p.x,dz=e.z-p.z,d2=dx*dx+dz*dz
  function between(o,r){
@@ -21,16 +22,20 @@ export function clearFrame(s,e){
   return t>.04&&t<.97&&(p.x+dx*t-o.x)**2+(p.z+dz*t-o.z)**2<r*r
  }
  if(s.room){
-  if(!clearAcross(s.room.field,p,e,s.crouch||e.kind===3))return false
+  if(!clearAcross(s.room.field,p,e,s.crouch||e.kind===3))return '지형에 가려졌습니다'
  }else{
-  if(!sight(p,e,s.crouch?.98:1.5,e.awake===false?.68:1.19,.08))return false
+  if(!sight(p,e,s.crouch?.98:1.5,e.awake===false?.68:1.19,.08))return '지형에 가려졌습니다'
   for(const k of 'BDE'){
    const t=targets[k],a=s.team.slice().reverse().indexOf(k)
    const ally=a<0?{x:t.x+1.27,z:t.z+.1}:s.party?.[k]||s.trail[(a+1)*10-1]
-   if(ally&&between(ally,.31))return false
+   if(ally&&between(ally,.31)){
+    if(a<0)return '생존자가 앞에 있습니다'
+    if(request&&!s.waiting&&s.party?.[k])s.party[k].yieldUntil=s.tick+22
+    return s.waiting?'대기 중인 동료가 가립니다':'동료가 가립니다'
+   }
   }
  }
- return !population(s).some(o=>o!==e&&between(o,.28))
+ return population(s).some(o=>o!==e&&between(o,.28))?'다른 감염자에 가려졌습니다':''
 }
 export function subject(s,locked=null){
  if(s.room?.ride||!s.started||s.hop||s.hide||s.finish||s.mode==='free'||s.room&&!s.room.field)return null
@@ -49,7 +54,11 @@ export function beginExposure(s){
  prepare(s)
  if(!s.films)return '잔상 필름이 없습니다. 사진관이나 보급품을 확인하세요.'
  let e=subject(s)
- if(!e)return '감염자가 화면 가운데 가까이 보일 때 사용하세요.'
+ if(!e){
+  const p=walker(s)
+  let behind=population(s).filter(o=>dist(o,p)<=13&&Math.abs(delta(angle(o.x-p.x,o.z-p.z),p.yaw))<.43).sort((a,b)=>dist(a,p)-dist(b,p))[0]
+  return behind&&obstruction(s,behind,true)||'감염자가 화면 가운데 가까이 보일 때 사용하세요.'
+ }
  s.facing=s.yaw;s.exposure={uid:e.uid,held:0,need:requiredTime(s,e)}
  return ''
 }
@@ -59,7 +68,7 @@ export function shutter(s,emit){
  const e=subject(s,a.uid)
  if(!e||!s.films){
   const target=population(s).find(o=>o.uid===a.uid)
-  const why=!target?'대상이 사라졌습니다':dist(walker(s),target)>13?'거리 초과':!clearFrame(s,target)?'시야가 가려졌습니다':'화면 중심 이탈'
+  const why=!target?'대상이 사라졌습니다':dist(walker(s),target)>13?'거리 초과':obstruction(s,target,true)||'화면 중심 이탈'
   s.exposure=null;emit('lost',why);return
  }
  if(a.held===a.need-6)emit('focused',e)

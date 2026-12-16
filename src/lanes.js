@@ -1,3 +1,4 @@
+import {harborBlock,nightStalls} from './waterline.js'
 // Geometry studies from the Yeosu archive: 0517, 0693, 0962 and 0319.
 // All distances are local game metres. The shoreline is compressed for play.
 import {shrub} from './foliage.js'
@@ -76,8 +77,8 @@ function counter(g,x,z,dir,i){
   cyl(p,0x42634e,u,1.287,-.61,.018,.018,.079,7)
  }
  for(let j=0;j<3;j++){
-  const a=j*.842-1.18
-  mesh(p,new T.PlaneGeometry(.55,2.03),screenSheet(),a,1.28,1.318)
+  const a=j*.842-1.18+(i%3)*.083
+  mesh(p,new T.PlaneGeometry(.55,2.03),screenSheet(),a,1.28,1.318).rotation.y=Math.sin(i*5+j)*.25
   box(p,cloth,a,2.24,1.345,.52,.126,.038)
  }
  for(let j=0;j<2;j++){
@@ -87,6 +88,7 @@ function counter(g,x,z,dir,i){
  shadow(p,0,.04,0,4.2,3.5)
 }
 export function fieldLanes(g,c,tree){
+ nightStalls(g,c)
  if(c==='G'||c==='P'||c==='H'){
   for(const d of [-1,1])upper(g,d*9,3.58,3.22,4.21,c==='G'?2:2+d)
   for(let i=-2;i<=2;i++)upper(g,i*4.93,3.86,-6.42,4.94,(i+4)%4)
@@ -136,6 +138,7 @@ export function fieldLanes(g,c,tree){
  }
 }
 export function coastalLanes(g,k){
+ harborBlock(g,k)
  if(k==='D'){
   for(const x of [-11.75,-7.48]){
    for(let j=0;j<5;j++)box(g,birch,x,.516,10.81+j*.135,3.64,.091,.12)
