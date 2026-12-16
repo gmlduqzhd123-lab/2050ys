@@ -528,3 +528,15 @@ a{text-underline-offset:4px}
 .trophies small{max-width:65%;text-align:right;line-height:1.53}
 #layer .medals{color:#ffe6a0;font-weight:700}
 #layer .requests button{color:#aae6d7}
+
+/* 엽쌤 앱 공통: 제목 화면 맨 윗줄 오른쪽 📲 앱 설치 · 📱 QR, 아래 © 문구 */
+.ys-top{position:absolute;top:max(env(safe-area-inset-top),14px);right:max(env(safe-area-inset-right),var(--edge));z-index:3;display:flex;gap:8px}
+.ys-top button{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #f2eddc4d;background:#0a1214b8;color:#f2eddc;font-family:inherit;font-weight:700;font-size:13px;line-height:1;letter-spacing:0;white-space:nowrap;backdrop-filter:blur(6px);cursor:pointer}
+.ys-top button:hover{background:#172326e0;border-color:#ffba7799}
+.home footer .ys-copy{display:block;margin-top:6px;letter-spacing:.02em;text-align:right}
+.home footer .ys-copy a{color:inherit;text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+.ys-offline .ys-top{display:none}
+@media(max-width:600px){.ys-top .ys-wide{display:none}.ys-top button{min-height:36px;padding:0 12px}}
+@media(max-height:346px){.ys-top button{min-height:32px}}
+/* 세로 화면: 원래 아랫줄은 숨기고 © 문구만 '가로로 돌리면…' 안내 위에 */
+@media(max-aspect-ratio:1/1){.home footer{display:block;left:var(--edge);right:var(--edge);bottom:calc(3.3% + 24px);font-size:0;text-align:center}.home footer .ys-copy{font-size:11px;text-align:center;margin:0}}
