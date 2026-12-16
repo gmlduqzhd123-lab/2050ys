@@ -109,12 +109,12 @@ export function attack(s,emit){
  return {count:targets.length,kills:s.killLog.length-before}
 }
 
-export function weaponPanel(s){
+export function weaponPanel(s,interact='S'){
  if(!s.loadout||s.mode==='free')return ''
  const close=nearby(s),list=pickups(s),used=s.loadout.selected
  return '<section class="armory"><div class="rackHead"><strong>무기</strong><span>자동 충전 · 필름 소모 없음</span></div><div class="rack">'+(s.slots||[0,1,2]).map((i,n)=>{
    const w=weapons[i],own=s.loadout.owned.includes(i),here=close.some(p=>p.id===i),sel=used===i,p=list.find(p=>p.id===i)
    const label=sel?'장착 중':own?'교체':here?'줍고 장착':p?'바닥 장비 · '+Math.ceil(dist(s,p))+' m':'광장과 거리에서 획득'
    return '<button class="slot" style="--tint:'+w.tint+'" '+(sel?'aria-pressed="true" ':'')+(own||here?'data-action="'+(own?'equip:':'pickup:')+i+'"':'disabled')+'><span class="glyph">'+emblem(w)+'</span><strong><kbd>'+(n+1)+'</kbd> '+w.name+'</strong><small>'+w.range+' m · '+chargeText(w,s.attunement?.[i])+'초</small><em>'+label+'</em></button>'
- }).join('')+'</div><p>'+weapons[used].detail+'　1·2·3으로 교체 · E로 줍기</p></section>'
+ }).join('')+'</div><p>'+weapons[used].detail+'　1·2·3으로 교체 · '+interact+'로 줍기</p></section>'
 }

@@ -19,7 +19,7 @@ export function pauseAtRadio(s,enabled,dx,fw){
  }
  return s.tick<hold.end
 }
-export function guidance(s,danger,touch,interact='E'){
+export function guidance(s,danger,touch,interact='S'){
  if(s.room||s.hide||s.drill||!s.started||s.finish)return ''
  if(s.guideCall&&contactRadio(s))return (touch?'조사':interact+' · 조사')+'로 구조 신호 보내기'
  if(s.hiddenWalk&&s.area==='DF')return s.x>=218?'등대로 달리기':'잔교 끝까지 걷기 · 소등'

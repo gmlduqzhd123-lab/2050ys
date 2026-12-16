@@ -36,6 +36,29 @@ function replay(){
   clearKeys()
  }
  module.exports={
+  actionKeys(){
+   const down=code=>listeners.keydown({code,preventDefault(){}})
+   const up=code=>listeners.keyup({code})
+   const tap=code=>{down(code);up(code)}
+   level='normal';start()
+   tap('KeyJ')
+   const before=s.killLog.length
+   down('KeyA')
+   const hit=s.killLog.length,heldAttack=strikeHeld
+   steps(16)
+   const repeated=s.loadout.cooldown>0
+   up('KeyA');steps(20)
+   const released=!strikeHeld&&!s.loadout.cooldown
+   s.z=8.1;s.yaw=-Math.PI/2
+   tap('KeyE')
+   const initial=s.loadout.selected
+   tap('KeyS')
+   const picked=s.loadout.selected
+   start(null,'D')
+   Object.assign(s,doorAt('D'));s.z+=1
+   tap('KeyS')
+   return [before,hit,heldAttack,repeated,released,initial,picked,s.room?.unit]
+  },
   startMotion(keys,{toggle=false,axis=0,indoor=false}={}){
    level='normal';start();opts.toggle=toggle
    if(indoor)s.room={trip:0,x:0,z:8,origin:0}
@@ -242,4 +265,8 @@ test('15.5 수동 우회 및 잔교 폐쇄 후 전시관 수신기로 걸어서 
 })
 test('15.5 재료 길 안내로 보급함을 쓰고 다른 품목을 챙기면 다음 건물까지 안내한다',()=>{
  assert.deepEqual([...replay().hunt()],[1,'boxD','deskD','enter'])
+})
+
+test('15.6.1 A를 누르면 공격하고 떼면 멈추며 S로 무기를 줍고 출입한다',()=>{
+ assert.deepEqual([...replay().actionKeys()],[0,1,true,true,true,0,1,'D'])
 })

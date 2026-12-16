@@ -45,7 +45,9 @@ function save(k,v){try{localStorage.setItem(prefix+k,JSON.stringify(v))}catch{if
 let lockTime=0,points=[],chapterRun=false,sceneTime=0,mapSignature='',insight='',suggestion=null,holdLook=0,level=get('level','normal'),s=setup(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,stick={x:0,z:0},binding='',walkLock=false
 if(!modes[level])level="normal"
 let opts=Object.assign({radioStop:true,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,sens:1,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record=get('best',{wins:0,max:0})
-opts.keys=mergeBindings(keyLabels,opts.keys)
+// Claim A and S before importing shortcuts saved under the previous layout.
+// Explicit remaps in the new layout still take precedence over the defaults.
+opts.keys=mergeBindings(keyLabels,{KeyA:'KeyA',KeyS:'KeyS',...opts.keys})
 let active='A',speed=0,last=0,acc=0,backStack=[],danger={near:99,alert:0},prompt='',action=null,talk=0,captionTime=0,caption='',flash=0,hint=0,checkpointCountdown=0,footTime=0,nextMoan=0,wrong='',lastSave=0
 const archive=Object.fromEntries(ids.map(k=>{
  const img=new Image();img.src=window.files?.[k]||'assets/'+k+'.webp'
@@ -149,7 +151,7 @@ function home(){chapterRun=false;points=[];safe=null;audio.stop();backStack=[];a
 function pause(){
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('15.6　 /　 '+stamp(s),'일시 정지','<p>'+sites[goal(s)][4]+' 방면　·　동행 '+s.team.length+'명</p>'+button('resume','계속하기','ESC','primary')+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('15.6.1　 /　 '+stamp(s),'일시 정지','<p>'+sites[goal(s)][4]+' 방면　·　동행 '+s.team.length+'명</p>'+button('resume','계속하기','ESC','primary')+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 function start(slot=null,chapter=null,trip=null){
  $('lens').style.boxShadow=''
@@ -169,7 +171,7 @@ function start(slot=null,chapter=null,trip=null){
  sceneTime=0;insight='';holdLook=0;suggestion=null
  speed=0;footTime=0;action=null;hint=0;danger={near:99,alert:0};flash=0;lastSave=s.tick;nextMoan=0;checkpointCountdown=0
  active=s.area.length===1?s.area:goal(s)
- menuOpen('play');say(s.mode==='free'?'자유 탐방 · 방향키나 스틱 끝으로 달리고 화면을 끌어 시점을 바꾸세요.':s.started?'기록을 불러왔습니다. '+sites[goal(s)][4]+' 쪽으로 가세요.':(touch?'공격을 누르세요 · 스틱을 끝까지 밀면 달립니다.':displayKeys(opts,'KeyJ')+' 또는 클릭으로 공격 · 방향키로 달리기 · Shift 걷기'),6,true)
+ menuOpen('play');say(s.mode==='free'?'자유 탐방 · 방향키나 스틱 끝으로 달리고 화면을 끌어 시점을 바꾸세요.':s.started?'기록을 불러왔습니다. '+sites[goal(s)][4]+' 쪽으로 가세요.':(touch?'공격을 누르세요 · 스틱을 끝까지 밀면 달립니다.':displayKeys(opts,'KeyA')+' 또는 마우스 클릭으로 공격 · '+displayKeys(opts,'KeyS')+'로 줍기 · 방향키로 달리기'),6,true)
  text('clock',s.started?duration(remaining(s)):duration(modes[s.mode][1]||Infinity))
  if(!slot)audio.horn()
  if(!storage)say('브라우저 저장을 사용할 수 없습니다. 이 탭을 열어 두세요.',6)
@@ -629,7 +631,7 @@ function hudUpdate(){
  if(s.regroupUntil>s.tick&&s.area==='F')purpose=s.z<15.48?'난간 끝으로 달리세요 · 방향 안내':'잔교 끝에서 다시 승선하세요'
  if(s.hide)purpose='은신 중'
  if(touch&&s.trial&&!call&&!s.room&&!s.exitPath&&s.area==='D'&&!s.waiting)purpose='필름 · 유인음 · 주방 소등'
- const coachLine=opts.coach?guidance(s,danger,touch,displayKeys(opts,'KeyE')):''
+ const coachLine=opts.coach?guidance(s,danger,touch,displayKeys(opts,'KeyS')):''
  if(coachLine&&s.guideCall&&contactRadio(s))purpose=coachLine
  else if(coachLine&&s.area==='DF'&&!(call&&dist(s,call)<12))purpose=coachLine
  const supply=s.hunt15&&tracked(s)
@@ -665,7 +667,7 @@ function hudUpdate(){
   mark.hidden=false;mark.style.left=o.left+'%';mark.style.top=o.top+'%';mark.className=usable?'ready':''
   text('mark',stop?town(s.job)+'행':entrance?venues[k][0]:nearbyDoor?'샛길':(k==='F'?'승선대':(hint>=25||s.archivist)?sites[k][5]:(s.mode==='free'?null:who(s,k))||'조사')+'　'+distanceText(dist(s,p)))
  }}
- let label='',code='interact',hk='KeyE'
+ let label='',code='interact',hk='KeyS'
  let ex=extraAction()
  if(s.drill)label=''
  else if(ex)label=ex[1]
@@ -676,7 +678,7 @@ function hudUpdate(){
  else if(!s.history.includes(k)){label='기록 사진 꺼내기';code='photo';hk='KeyQ'}
  else if(!s.seen.includes(k))label=ui.photo&&!alignClue(s,k)?'구도 맞추기':'현장 조사'
  else if(s.mode!=='free'&&rescue.includes(k)&&!s.team.includes(k))label=who(s,k)+' 합류'
- }else if(close&&close.d<2.6&&!close.aim&&(needed||!s.started||k==='F'||rescue.includes(k)&&!s.team.includes(k))){label='대상 바라보기';code='look';hk='KeyE'}
+ }else if(close&&close.d<2.6&&!close.aim&&(needed||!s.started||k==='F'||rescue.includes(k)&&!s.team.includes(k))){label='대상 바라보기';code='look';hk='KeyS'}
  else if(!s.started&&!ui.photo){label=s.mode!=='free'&&s.loadout?.owned.length<3?'앞으로 이동 · 빛나는 무기 줍기':'등불까지 앞으로 이동';code='walkGuide'}
  suggestion=code
  let use=$('use');use.hidden=!label||code==='walkGuide'
@@ -722,7 +724,7 @@ function hudUpdate(){
  }
  if(!$('threat').classList.contains('imminent'))text('threat',threat);$('edge').hidden=!threat
  text('posture',(s.crouch?'웅크리기':speed>3?'달리는 중':touch&&speed>.1?'걷기':'')+(s.lamp?'　조명 켬':'')+(s.shortcut?'　샛길 1회':''))
- text('keys','↑ ↓ ← → 달리기　Shift 걷기　'+displayKeys(opts,'KeyJ')+' 공격　I 아이템　드래그 시점')
+ text('keys','↑ ↓ ← → 달리기　Shift 걷기　'+displayKeys(opts,'KeyA')+' 공격　'+displayKeys(opts,'KeyS')+' 줍기·조사　I 아이템　드래그 시점')
  $('lens').style.boxShadow=flash>0?'inset 0 0 14vw #8e2019d9':''
 }
 function collect(k){
@@ -835,7 +837,7 @@ function updateWeaponUI(){
  dot.classList.toggle('impact',!!(s.pulse?.hit&&s.pulse.age<8))
  holder.classList.toggle('ready',!!target)
  holder.style.setProperty('--fill',100*(1-Math.min(cooldown/(s.recharge||w.delay),1))+'%')
- text('hotJ',displayKeys(opts,'KeyJ'))
+ text('hotA',displayKeys(opts,'KeyA'))
  text('armState',cooldown?(cooldown/30).toFixed(1)+'초':target?'공격 가능':'공격')
  if(target){
   let e=target.e,q=target.marker||view.project(e.x+(s.room?517:0),target.at.y,e.z-(s.room?95:0))
@@ -860,7 +862,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=['home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('15.6　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('15.6.1　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -1244,17 +1246,18 @@ addEventListener('keydown',e=>{
  if(c==='KeyU'){cmd('reverse');return}
  if(c==='KeyB'){cmd('perspective');return}
  if(c==='KeyT'){cmd('order');return}
- if(c==='KeyJ'){triggerPulse(true);return}
+ if(c==='KeyA'){triggerPulse(true);return}
+ if(c==='KeyS'){cmd('interact');return}
  if(c==='KeyX'){activate();return}
  if(['KeyZ','KeyR','KeyV'].includes(c)){cmd(({KeyZ:'dodge',KeyR:'shove',KeyV:'quickUse'})[c]);return}
  held[c]=1
  if(opts.toggle&&(c==='ShiftLeft'||c==='ShiftRight'))walkLock=!walkLock
- if(['KeyE','KeyC','KeyQ','KeyL','KeyG','KeyF','Equal','Minus'].includes(c)){
+ if(['KeyC','KeyQ','KeyL','KeyG','KeyF','Equal','Minus'].includes(c)){
  e.preventDefault()
- cmd(({KeyE:'interact',KeyC:'low',KeyQ:'photo',KeyG:'recorder',KeyF:'align',KeyL:'light',Equal:ui.zoom?'':'zoom',Minus:ui.zoom?'zoom':''})[c])
+ cmd(({KeyC:'low',KeyQ:'photo',KeyG:'recorder',KeyF:'align',KeyL:'light',Equal:ui.zoom?'':'zoom',Minus:ui.zoom?'zoom':''})[c])
  }
 })
-addEventListener('keyup',e=>{let c=remapped(e.code);held[c]=0;if(c==='KeyJ')strikeHeld=false;if(c==='KeyX')release()})
+addEventListener('keyup',e=>{let c=remapped(e.code);held[c]=0;if(c==='KeyA')strikeHeld=false;if(c==='KeyX')release()})
 $('strike').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('strike').setPointerCapture(e.pointerId);triggerPulse(true)})
 $('strike').addEventListener('lostpointercapture',()=>strikeHeld=false)
 $('strike').addEventListener('click',e=>{if(!e.detail)triggerPulse(false)})
@@ -1398,7 +1401,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   previousWorker=workers.controller
   previousWorker?.postMessage('version')
  })
- workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='15.6')notifyUpdate()})
+ workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='15.6.1')notifyUpdate()})
  addEventListener('load',async()=>{
   try{
    const reg=await workers.register('./sw.js',{updateViaCache:'none'})
