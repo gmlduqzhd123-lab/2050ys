@@ -82,6 +82,7 @@ function stall(g,x,z,id,market){
 export function pierMarket(g,id){
  const market=id===7
  for(let i=0;i<7;i++){
+ if(market&&i===3)continue
  let a=group(g,(i-3)*3.78,0,-7.06)
  stall(a,0,0,i,market)
  if(market){
@@ -106,7 +107,7 @@ export function pierMarket(g,id){
  pipe(g,'lit:dc3621',[[0,4.98,-4.41],[x*.59,6.47,-4.41],[x,5.69,-4.41],[x*.93,y,-4.41],[0,2.98,-4.41]],.132)
  }
  }
- label(g,market?'여 수 수 산 시 장':'여 수 낭 만 포 차',0,4.52,-4.18,7.03,1.17,col)
+ label(g,market?'여 수 수 산 시 장':'여 수 낭 만 포 차',0,market?5.08:4.52,market?-2.94:-4.18,7.03,1.17,col)
  for(let i=0;i<3;i++){
  let z=-4.17-i*2.31
  pipe(g,iron,[[-13,4.21,z],[-7,3.95,z],[0,5.05,z],[7,3.95,z],[13,4.21,z]],.02,28)

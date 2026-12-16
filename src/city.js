@@ -1,3 +1,4 @@
+import {separated} from './shutters.js'
 import {senseField,steer,clearAcross} from './fieldSense.js'
 import {goalPost,ready,allowed} from './errands.js'
 import {center,angle,dist,clamp,delta} from './rules.js'
@@ -6,6 +7,7 @@ import {places} from './journey.js'
 import {earn,activeBuff} from './satchel.js'
 import {prepare} from './exposure.js'
 
+import {detours} from './sideways.js'
 // The six transfer points and the six journeys have stable save ids.
 export const trips={
  G:['A',7,'얼음창고','새벽 경매실','경매 시간을 맞추면 첫 배의 좌표가 나타난다.','sole','catch','desk'],
@@ -38,6 +40,11 @@ for(const [k,[a,b,f,g]] of Object.entries(levels)){
 for(const [c,[home,i,a,b,desc,reward,f,g]] of Object.entries(trips)){
  floor(c+'1',a,f,g,'신호 전지','#265760')
  floor(c+'2',b,g,f,'주파수 기록','#804237')
+}
+for(const [id,p] of Object.entries(detours)){
+ floor(id,p.name,p.look,id==='H3'?'bed':'desk','남겨진 가방','#275e60')
+ if(!['J3','C3'].includes(id))layouts[id][1][2]=2.05
+ if(id==='H3'){layouts[id][0][2]=-.92;layouts[id][1][2]=3.05}
 }
 export const fieldDoors=[{x:-9,z:4},{x:9,z:4}]
 export function explore(s,c){
@@ -91,13 +98,14 @@ export function fieldAI(s,pace,emit){
   const oldX=e.x,oldZ=e.z
   e.x+=Math.sin(a)*e.pace/30;e.z-=Math.cos(a)*e.pace/30
   if(e.z>1.04&&e.z<3.67)e.x=clamp(e.x,-6.66,6.66)
+  if(separated(r,{z:oldZ},e))e.z=oldZ
   if(!allowed(r.field,e.x,e.z)){
    if(allowed(r.field,oldX,e.z))e.x=oldX
    else if(allowed(r.field,e.x,oldZ))e.z=oldZ
    else {e.x=oldX;e.z=oldZ}
   }
   e.pace=30*Math.hypot(e.x-oldX,e.z-oldZ);e.local+=e.pace*3/30
-  if(d<1.38&&chasing&&!s.hurt&&clearAcross(r.field,r,e,false,true)){
+  if(d<1.38&&!separated(r,r,e)&&chasing&&!s.hurt&&clearAcross(r.field,r,e,false,true)){
    if(!e.reach)emit('reach')
    if(++e.reach>16){s.contact=1;e.reach=0}
   }else e.reach=0

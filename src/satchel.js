@@ -2,6 +2,14 @@
 export const tiers=['일반','고급','희귀','특수','유일']
 export const skills={life:['체력','최대 체력 +15'],stamina:['지구력','달리기 기력 소모 24% 감소'],agility:['민첩성','회피 대기시간 단축'],quiet:['은신','발소리 25% 감소'],scan:['관찰력','탐색 거리 증가'],care:['생존술','회복량 30% 증가'],focus:['기록 능력','초점 시간 20% 단축']}
 export const goods={
+ diffuser:['손전등 확산 필터',1,'손전등을 켜면 더 넓은 범위를 비춥니다.','wear'],
+ drybag:['방수 배낭',2,'물에 젖은 길에서 짐을 보호해 이동 속도 손실을 줄이고 수납 1칸 추가','wear'],
+ pocket:['휴대용 라디오',2,'본편에서 숨겨진 구조 신호를 포착하고 송신 위치를 알려 줍니다.','wear'],
+ piece:['관광지도 조각',1,'외곽 정류장과 숨은 연결 통로의 위치를 표시하고 즉시 개방','wear'],
+ grip:['작업용 장갑',1,'밀치기와 회피 기력 18 → 14 · 셔터 유지 시간 +3초','wear'],
+ ration:['비상식량',1,'기력 +35 · 35초간 기력 소모 방지','stamina',35],
+ solution:['사진 복원액',2,'물에 젖은 가족사진을 복원해 시간 조각과 기억을 회수','restore'],
+ dockkey:['항구 열쇠 꾸러미',2,'연결 통로와 횟집 후문 잠금 해제','wear'],
  water:['생수',0,'기력 +35','energy',35],meal:['생선 통조림',0,'체력 +22','hp',22],bar:['에너지바',1,'기력 +65','energy',65],
  soda:['유자 음료',0,'기력 +45','energy',45],rice:['갓김치 주먹밥',1,'체력 +32','hp',32],tea:['동백차',1,'기력 +50','energy',50],
  cloth:['천 조각',0,'회복 붕대 재료','part'],herb:['약초',1,'회복 붕대 재료','part'],wire:['전선',0,'예비 전원 재료','part'],
@@ -24,7 +32,7 @@ export const goods={
 }
 export const recipes=[['cloth','herb','wrap'],['wire','parts','power'],['rubber','glue','sole'],['crystal','paper','film'],['kelp','salt','food']]
 export const maxLife=s=>s.skills?.life?115:100
-export const limit=s=>s.gear?.includes('pack')?6:4
+export const limit=s=>(s.gear?.includes('pack')?6:4)+(s.gear?.includes('drybag')?1:0)
 export const filmLimit=s=>s.gear?.includes('star')?4:3
 export function equipment(s){
  return Object.assign(s,{bag:{},gear:[],folio:[],discovered:[],gathered:[],xp:0,spent:0,skills:{},buff:{},films:1,quick:null,killLog:[],faint:[],serial:0,intel:{},stamps:[],fields:{},visits:[],missions:{},passage:null,job:null})
@@ -73,6 +81,12 @@ export function craft(s,index){
 export function useItem(s,id){
  if(!s.bag[id])return '사용할 소지품이 없습니다.'
  const [name,,,action,n]=goods[id]
+ if(action==='restore'){
+  consume(s,id);acquire(s,'photo');s.cleaned=(s.cleaned||0)+1;earn(s,18)
+  if(!acquire(s,'crystal')){s.cells++;return '가족사진을 복원했습니다. 배낭이 가득 차 전지 1개를 받았습니다.'}
+  return '복원한 사진 뒷면　“등대에서 다시 만나.” · 시간 조각 +1'
+ }
+ if(id==='ration')s.energy=Math.min(100,s.energy+35)
  if(action==='part')return '배낭 아래에서 재료를 조합하세요.'
  if(action==='power')return '종포 무대, 횟집 주방, 시장 냉각기 중 한 곳에서 사용하세요.'
  if(['hp','energy'].includes(action)){

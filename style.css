@@ -540,3 +540,9 @@ a{text-underline-offset:4px}
 @media(max-height:346px){.ys-top button{min-height:32px}}
 /* 세로 화면: 원래 아랫줄은 숨기고 © 문구만 '가로로 돌리면…' 안내 위에 */
 @media(max-aspect-ratio:1/1){.home footer{display:block;left:var(--edge);right:var(--edge);bottom:calc(3.3% + 24px);font-size:0;text-align:center}.home footer .ys-copy{font-size:11px;text-align:center;margin:0}}
+.excursions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:6px}
+.excursions button{margin:0;min-height:62px;border-left:3px solid #7ed4c4}
+.carry .trade{padding:.6em .9em;background:#3c3020;color:#ffdcaa;border-left:2px solid #ffcb82}
+.carry .links summary{color:#96e6d4}
+.carry .links p{margin:4px 0;font-size:.9em}
+@media (max-width:700px){.home main nav button{padding-inline:8px}}

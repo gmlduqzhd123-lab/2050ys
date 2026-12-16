@@ -9,7 +9,8 @@ export function escortGoal(s,index){
  const away=1.22+index*.81,x=Math.sin(s.facing),z=-Math.cos(s.facing)
  const foot=s.trail[Math.min(s.trail.length-1,6+index*5)]
  const base=foot&&dist(foot,s)>.54&&dist(foot,s)<6?foot:{x:s.x-away*x,z:s.z-away*z,y:s.y}
- for(const step of [side,.96,-side,.44,0]){
+ const narrow=Math.abs(s.y-base.y)>.12||s.area==='C'&&Math.abs(s.z+86)<9
+ for(const step of narrow?[.12,0,.34,-.34]:[side,.96,-side,.44,0]){
   const q={x:base.x-z*sign*step,z:base.z+x*sign*step}
   const ground=surface(q.x,q.z)
   if(!ground||blocked(q.x,q.z,.31))continue

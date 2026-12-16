@@ -1,3 +1,4 @@
+import {weightShift} from './motion11.js'
 import {gesture} from './gestures.js'
 import {kitMount,secondary,intent,stitch} from './presence.js'
 import {frameCamera,footwork,expression,infectedWeight,passPrint} from './animation.js'
@@ -129,6 +130,11 @@ function face(p,infected,k,style=0){
  eye.userData.origin=eye.position.clone()
  features.push(eye)
  ball(eye,infected?[0x9d7045,0xbb7534,0x896847,0x9aa787,0x8b7b5c,'lit:70401a',0xc29257,'lit:946535'][style]:0x5e3f2e,0,-.00035,0,.0059,.0052,.00149)
+ // Short radial strokes on the iris remain attached to the eye joint.
+ for(let j=0;j<14;j++){
+  const q=j*2.39996,r=.00375+.00029*Math.sin(j*19)
+  ball(eye,infected?0x655744:j%3?0x38241e:0x80583f,r*Math.cos(q),-.00035+r*Math.sin(q),-.00112,.00094,.00021,.00021,5).rotation.z=q
+ }
  ball(eye,0x111416,0,-.00035,-.00135,.0026,.0026,.00071)
  ball(eye,infected?0xe0a766:0xece4c9,.00174,.00104,-.00204,.00071,.00061,.00033)
  const brow=group(groupHead)
@@ -274,6 +280,20 @@ export function actor(kind,high=true,style=0){
  if(kind==='B')curve(body,0x573c30,[[.158,.437,-.049],[.098,.311,-.166],[-.113,.066,-.142],[-.18,-.082,-.084]],.014)
  }
  workwear(head,body,kind,style)
+ if(dead){
+  // Each costume carries an uneven salt line, loose threads and a damaged side seam.
+  const wet=style===3,edge=wet?0x4a3529:0x332822
+  for(let i=0;i<13;i++){
+   const f=i/12,u=-.158+.316*f,z=-.155*Math.sqrt(1-u*u/.045),y=-.061+.022*Math.sin(style+f*11)
+   const tail=.015+.041*(.5+.5*Math.cos(i*5.63+style))
+   curve(body,i%4===1?coat:edge,[[u,y,z],[u+.008,y-tail*.67,z-.002],[u-.002,y-tail,z+.003]],i%3?.001:.0025)
+  }
+  const d=style%2?1:-1
+  for(let i=0;i<6;i++){
+   let x=d*(.057+.012*i),y=.31-.024*i,z=-.139+.021*i/6
+   curve(body,i%2?0x43302b:0x5c433a,[[x-.021,y,z],[x,y+.012,z-.009],[x+.016,y+.014,z]],.0025)
+  }
+ }
  stitch(body,head,dead,style,curve)
  head.removeFromParent()
  batch(body);body.add(head)
@@ -337,6 +357,8 @@ export function actor(kind,high=true,style=0){
  }
  let jaw=group(head)
  jaw.userData.lips=[group(head),group(head)]
+ jaw.userData.cheeks=[group(head),group(head)]
+ jaw.userData.forehead=[group(head),group(head)]
  let skin=bindActor(rig,jaw)
  let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
  let chest=group(cheap,0,.91,0)
@@ -496,6 +518,7 @@ export function actor(kind,high=true,style=0){
  if(!dead)secondary(puppet,state,t,phase,m,run,turn,dt)
  else intent(puppet,state,t,m,phase)
  gesture(puppet,state,t,m,phase,turn,dt)
+ weightShift(puppet,state,t,m,phase,turn,dt)
  if(hero&&state.camera)photo(null,true,frameCamera(puppet,state))
  if(dead)infectedWeight(puppet,state,low,t)
  else if(state.talk!=null)passPrint(puppet,rig,state.talk)

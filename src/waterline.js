@@ -141,6 +141,7 @@ export function nightStalls(g,c){
  }
  if(c==='G'){
   for(let d of [-1,1])for(let n=0;n<3;n++){
+   if(n===0)continue
    let p=group(g,d*(2.18+n*2.68),0,-3.14)
    label(p,['선어 경매','새벽 어시장','얼음 창고'][n],0,1.71,.04,1.23,.344,d>0?'#337786':'#9d483d')
    crate(p,.93,0,-.05,0x648da0)

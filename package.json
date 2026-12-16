@@ -5,9 +5,10 @@
   },
   "name": "yeosu-2050",
   "type": "module",
-  "version": "10.6.0",
+  "version": "11.6.0",
   "scripts": {
     "build": "node build.cjs",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "test:routes": "node tools/routes.cjs"
   }
 }

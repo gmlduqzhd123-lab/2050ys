@@ -1,3 +1,4 @@
+import {nearbyWall} from './motion11.js'
 import {warning} from './gestures.js'
 import {receiver} from './receiver.js'
 import {ridePoint} from './errands.js'
@@ -61,6 +62,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  resize();window.addEventListener('resize',resize)
  let dangerZoom=0,inspection=0,tick=0,step=0,low=0,fov=52,run=0,follow=1.66,lastArea='',lastFrame=0,slow=0,fast=0
  let owner,anglePrev=0,twist=0,exertion=0,lastX,lastZ,accTravel=0,travel=0
+ let shoulder=1,shoulderGoal=1
  let spring=0,prevSpeed=0,boom=0,floorY=null,titleTime=0,focus=0,poseTime=0
  function draw(s,ui,dt,speed){
  let title=ui.mode==='home',ending=ui.mode==='end',talk=ui.mode==='talk'
@@ -122,6 +124,15 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let dest=1.88+run*.38-low*.23-inspection*.42+dangerZoom*.26,side=Math.min(.57,cam.aspect*.3*dest)
  if(!ui.reduced){side+=boom;dest-=spring}
  let first=new V(posX,h,posZ),right=new V(c,0,a),forward=new V(a*Math.cos(pitch),Math.sin(pitch),-c*Math.cos(pitch))
+ const shoulderFree=sign=>{
+  const eye=first.clone().addScaledVector(right,sign*side).addScaledVector(forward,-dest)
+  return sight(s,eye,h-s.y,0,.25)
+ }
+ if(!ui.reduced&&!s.room&&!talk&&!title){
+  if(!shoulderFree(shoulderGoal)&&shoulderFree(-shoulderGoal))shoulderGoal=-shoulderGoal
+  if(shoulderGoal<0&&shoulderFree(1.65)&&!ui.alert)shoulderGoal=1
+ }else shoulderGoal=1
+ shoulder=dam(shoulder,shoulderGoal,10);side*=shoulder
  let pivot=first.clone().addScaledVector(right,side),pos=pivot.clone().addScaledVector(forward,-dest)
  for(let k=0;k<10;k++){
  let groundOffset=pos.y-fy
@@ -173,13 +184,13 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let x=targets[k].x,z=targets[k].z+.77
  const card=transfer(exchangeTime)
  dialogue.position.set(x+card.x,s.y+card.y,z+card.z)
- paper(ui.print?.naturalWidth?ui.print:null,false)
+ paper(ui.print?.naturalWidth?ui.print:null,false,card)
  hero.rig.position.set(x-.59,s.y,z);a.rig.position.set(x+.59,s.y,z)
  a.rig.rotation.y=1.79
  hero.rig.rotation.y=-1.83
  cam.position.set(x+.08+(ui.reduced?0:.065*Math.sin(exchangeTime*.69)),s.y+1.54,z+Math.max(1.62,1.44/cam.aspect))
  cam.lookAt(x,s.y+1.39-.081*lookDown,z)
- fov=42
+ fov=42-(ui.reduced?0:3.1*lookDown)
  }else if(!freeze){
  const snap=dist(a.rig.position,person)>6
  a.rig.position.set(person.x,person.y+.014,person.z)
@@ -195,7 +206,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
   if(cam.position.distanceTo(p)>67||Math.hypot(cam.position.x-p.x,cam.position.z-p.z)<.32)a.rig.visible=false
  }
  if(talk&&k!==anchor)a.rig.visible=false
- a.pose(t,(a.phase||0)+index,talk?0:person.pace||0,low,talk?Math.sin(t*2.4)*.15:back?.12*Math.sin(t+index):.29*Math.sin(t*.87+index),talk?.46+.22*Math.sin(t*4):0,0,{grade:grade(s),talk:talk?exchangeTime:null,down:lookDown,pass,exchange:talk?.73:0,world:!s.room&&!talk,waiting:s.waiting})
+ a.pose(t,(a.phase||0)+index,talk?0:person.pace||0,low,talk?Math.sin(t*2.4)*.15:back?.12*Math.sin(t+index):.29*Math.sin(t*.87+index),talk?.46+.22*Math.sin(t*4):0,0,{grade:grade(s),talk:talk?exchangeTime:null,down:lookDown,pass,exchange:talk?.73:0,world:!s.room&&!talk,sign:person.yieldUntil>s.tick?.9:s.exitPath==='film'&&!s.listReady&&index===0?.74:0,waiting:s.waiting})
  }}
  crowd([],t)
  for(const mark of prints)mark.visible=false
@@ -239,7 +250,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
  o.rig.rotation.set((-1.55+land.incline)*roll,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
  let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?.36+.64*warning(e,s.room):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
- o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{action:behaviour(e,s.tick),cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
+ o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  }
  }
  cam.fov=fov+(cam.aspect<1?12:0)
@@ -258,6 +269,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  soft.intensity=3.53-night*.49
  rim.intensity=4.6+night*2.73
  lantern.intensity*=lightCycle.power.value
+ spot.angle=s.gear?.includes('diffuser')?.76:.46
  spot.intensity=s.room?21:32+night*15
  flashLamp.intensity=0
  if(!title&&!ui.reduced&&s.tick-s.printAt<5){

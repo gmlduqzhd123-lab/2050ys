@@ -1,3 +1,4 @@
+import {separated} from './shutters.js'
 import {clearAcross} from './fieldSense.js'
 import {allowed} from './errands.js'
 import {angle,clamp,delta,dist,sight,targets,move} from './rules.js'
@@ -5,7 +6,7 @@ import {activeBuff,earn} from './satchel.js'
 export const actionPlace=s=>s.room?.field||(!s.room?'port':'inside')
 export const walker=s=>s.room?.field?{x:s.room.x,z:s.room.z,y:0,yaw:s.yaw}:s
 export const population=s=>s.room?.field?(s.fields[s.room.field]||[]):s.room?[]:s.enemies
-export const requiredTime=(s,e)=>Math.ceil((s.mode==='story'?18:30)*(s.skills.focus?.8:1)*(activeBuff(s,'lens')?.68:1)*(e.kind===7&&!s.gear.includes('research')?1.28:1))
+export const requiredTime=(s,e)=>Math.ceil((s.mode==='story'?18:30)*(s.skills.focus?.8:1)*(activeBuff(s,'lens')?.68:1)*(e.kind===7&&!s.gear.includes('research')?1.28:1)*(e.openUntil>s.tick?.63:1))
 export function prepare(s){
  for(let e of population(s)){
   if(!e.uid)e.uid='y'+(++s.serial)
@@ -22,7 +23,7 @@ export function obstruction(s,e,request=false){
   return t>.04&&t<.97&&(p.x+dx*t-o.x)**2+(p.z+dz*t-o.z)**2<r*r
  }
  if(s.room){
-  if(!clearAcross(s.room.field,p,e,s.crouch||e.kind===3))return '지형에 가려졌습니다'
+  if(separated(s.room,p,e)||!clearAcross(s.room.field,p,e,s.crouch||e.kind===3))return '지형에 가려졌습니다'
  }else{
   if(!sight(p,e,s.crouch?.98:1.5,e.awake===false?.68:1.19,.08))return '지형에 가려졌습니다'
   for(const k of 'BDE'){
@@ -86,10 +87,10 @@ export function shutter(s,emit){
 }
 export function evasion(s,shove){
  if(!s.started||s.room&&!s.room.field||s.hide||s.hop||s.finish)return ''
- if(s.energy<18||(s.readyAt??-Infinity)>s.tick)return '잠시 숨을 고르세요.'
+ if(s.energy<(s.gear.includes('grip')?14:18)||(s.readyAt??-Infinity)>s.tick)return '잠시 숨을 고르세요.'
  const p=walker(s)
  if(shove){
-  const enemies=population(s).filter(e=>dist(p,e)<2.46&&Math.abs(delta(angle(e.x-p.x,e.z-p.z),p.yaw))<1.22&&(s.room?clearAcross(s.room.field,p,e,false,true):sight(p,e)))
+  const enemies=population(s).filter(e=>dist(p,e)<2.46&&Math.abs(delta(angle(e.x-p.x,e.z-p.z),p.yaw))<1.22&&(s.room?!separated(s.room,p,e)&&clearAcross(s.room.field,p,e,false,true):sight(p,e)))
   if(!enemies.length)return '가까이 다가온 감염자가 없습니다.'
   for(const e of enemies){
    const a=angle(e.x-p.x,e.z-p.z)
@@ -98,19 +99,25 @@ export function evasion(s,shove){
    for(let i=0;i<(e.kind===6?5:12);i++){
     const x=.114*Math.sin(a),z=-.114*Math.cos(a)
     if(s.room){
-     let nx=clamp(e.x+x,-10.45,10.45),nz=clamp(e.z+z,-2.24,11.7)
-     if(!allowed(s.room.field,nx,nz))break
+     let nx=clamp(e.x+x,-10.45,10.45),nz=clamp(e.z+z,s.room.field==='G'?-10.96:-2.24,11.7)
+     if(!allowed(s.room.field,nx,nz)||separated(s.room,e,{z:nz}))break
      e.x=nx;e.z=nz
     }else move(e,x,z,s.tick/30,true)
    }
    e.pushedAt=s.tick;e.pushed={x:start.x-e.x,z:start.z-e.z}
    e.braced=dist(e,start)<(e.kind===6?.49:1.21)
+   if(e.braced){e.stun+=17;e.openUntil=e.stun;e.missUntil=s.tick+26}
   }
   s.shoveAt=s.tick
  }else{
+  for(const e of population(s)){
+   if(!(e.reach>=(s.room?10:.47))||dist(p,e)>1.78||separated(s.room,p,e))continue
+   e.reach=0;e.stun=s.tick+26;e.openUntil=s.tick+36;e.missUntil=s.tick+26
+   s.riposteAt=s.tick;s.saves=(s.saves||0)+1
+  }
   s.dodgeAt=s.tick;s.dodgeYaw=s.yaw+(s.sideStep||1)*Math.PI*.5
  }
- s.energy-=18;s.readyAt=s.tick+(s.skills.agility?26:41)
+ s.energy-=s.gear.includes('grip')?14:18;s.readyAt=s.tick+(s.skills.agility?26:41)
  return null
 }
 export function combatTick(s,emit){
@@ -119,8 +126,8 @@ export function combatTick(s,emit){
  if(s.tick-(s.dodgeAt??-Infinity)<9&&!s.hide&&!s.hop){
   const a=s.dodgeYaw,x=.188*Math.sin(a),z=-.188*Math.cos(a)
   if(s.room?.field){
-   const nx=clamp(s.room.x+x,-10.45,10.45),nz=clamp(s.room.z+z,-2.24,11.7)
-   if(allowed(s.room.field,nx,nz)){s.room.x=nx;s.room.z=nz}
+   const nx=clamp(s.room.x+x,-10.45,10.45),nz=clamp(s.room.z+z,s.room.field==='G'?-10.96:-2.24,11.7)
+   if(allowed(s.room.field,nx,nz)&&!separated(s.room,s.room,{z:nz})){s.room.x=nx;s.room.z=nz}
   }else if(!s.room)move(s,x,z,s.tick/30)
  }
  if(s.faint.length)s.faint=s.faint.filter(e=>s.tick-e.fell<116)

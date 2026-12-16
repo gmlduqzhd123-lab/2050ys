@@ -11,6 +11,10 @@ export function guideStation(s,c){
  if(!c||s.room||s.guideCall===false||!s.rescueRun&&s.guideCall!==true||!['D','DF','F'].includes(s.area))return false
  return s.guideCall===true||s.x<c.x+3
 }
+// Follow the lane past parked obstacles before closing in on the transmitter.
+export function approachSignal(s,c){
+ return guideStation(s,c)&&s.guideCall===true&&s.area!=='D'&&(Math.hypot(s.x-c.x,s.z-c.z)<16||s.x>c.x)
+}
 export const panelBox={x:120.8,z:-2.35,y:0}
 export function canLight(s){return s.rescueRun&&s.station===0&&!s.restored&&!s.room&&!s.callDone}
 export function illuminate(s){

@@ -28,7 +28,9 @@ export const furniture={
  L:[[-3,6,1.96,1.74],[-.7,3.14,2.11,1.53],[3.1,1.38,1.6,1.61],[4.94,6.35,2.42,1.79]],
  K:[[-3.86,2,2.81,.44],[3.86,2,2.81,.44]]
 }
+import {deepMarket} from './sideways.js'
 export function allowed(c,x,z){
+ if(c==='G'&&deepMarket(x,z))return true
  if(c==='P'&&Math.abs(x)>3.76&&Math.abs(x)<6.76&&z>3.83&&z<11.32)return false
  if(Math.abs(x)>10.45||z< -2.24||z>11.7||Math.abs(x)>6.61&&z<3.67&&z>1.04||Math.abs(x)<.65&&Math.abs(z)<.73)return false
  return !furniture[c]?.some(([a,b,w,h])=>Math.abs(x-a)<w/2+.21&&Math.abs(z-b)<h/2+.21)
@@ -119,5 +121,5 @@ export const flooded=s=>s.room?.field==='G'&&!s.drained&&s.room.z>4.9&&s.room.z<
 export function crossingWater(s,pace){
  if(!flooded(s)||!pace)return pace
  if(!s.crouch)s.noise=7
- return pace*((s.weather==='rain'||s.weather==='storm')?.59:.74)
+ return s.gear.includes('drybag')?pace*.9:pace*((s.weather==='rain'||s.weather==='storm')?.59:.74)
 }

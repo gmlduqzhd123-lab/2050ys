@@ -7,7 +7,9 @@ const step=M.smoothstep,mix=M.lerp
 const up=new Vector3(0,1,0)
 export function transfer(time){
  const offer=step(time,.27,1.75),take=step(time,2.05,3.62)
- return {x:-.31*(1-offer)+.32*take,y:1.138+.064*offer-.15*take,z:.17,
+ const tilt=.08*(1-offer)-.22*take,roll=.054*(1-offer)-.102*take
+ return {x:-.31*(1-offer)+.32*take,y:1.138+.064*offer-.124*take,z:.17-.031*take,
+  tilt,roll,curl:.0015+.0021*offer-.0016*take,
   hero:step(time,.12,.6)*(1-step(time,2.05,2.69)),
   friend:step(time,1.03,1.89)*(1-step(time,3.64,4.31))}
 }
@@ -17,14 +19,17 @@ export function passPrint(puppet,root,time){
  const card=transfer(time),w=hero?card.hero:card.friend,sign=hero?1:-1
  if(w===0)return
  const {arm,elbow,wrist,d}=parts.find(p=>p.d===sign)
- const end=new Vector3(card.x-sign*.059,card.y,card.z)
+ const end=new Vector3(-sign*.059,0,0)
+ end.applyAxisAngle(new Vector3(0,0,1),card.roll)
+ end.applyAxisAngle(up,card.tilt)
+ end.add(new Vector3(card.x,card.y,card.z))
  end.x+=sign*.59
  end.applyAxisAngle(up,-root.rotation.y).divide(root.scale)
  end.sub(waist.position).applyQuaternion(waist.quaternion.clone().invert())
  end.sub(body.position).applyQuaternion(body.quaternion.clone().invert()).sub(arm.position)
  const r=Math.hypot(end.z,end.x),yaw=Math.atan2(-end.x,-end.z)
  // Aim the palm along the card, then solve back from its finger contact.
- const handPitch=1.41
+ const handPitch=1.41+.17*card.tilt
  const forward=r-.111*Math.sin(handPitch),drop=-end.y-.111*Math.cos(handPitch)
  const joint=supportArm(forward,drop)
  const goal=new Quaternion().setFromAxisAngle(up,yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1,0,0),joint.shoulder))
@@ -43,6 +48,9 @@ export function expression(p,state,t,dt,run){
  const {features,lids,brows}=faceData
  const talking=state.talk!=null
  const down=state.down||0
+ const time=state.talk||0
+ const regard=talking?step(time,.32,.77)*(1-step(time,2.39,2.78)):0
+ const relief=talking?step(time,1.65,2.47)*(1-step(time,3.45,4.1)):0
  const stress=clamp((state.injury||0)*.65+(state.winded||0)*.42+run*.31,0,1)
  const tension=dead?state.action==='reach'?.93:.5:stress
  const speaking=talking&&!hero?step(state.talk,.05,.44)*(1-step(state.talk,2.75,3.82)):0
@@ -50,7 +58,7 @@ export function expression(p,state,t,dt,run){
  const purse=talking?.5+.5*Math.cos(12*t):0
  for(const [i,lip] of (jaw.userData.lips||[]).entries()){
   const asym=i?1:-1
-  lip.position.set(asym*(.0021*opening-.0016*purse),.0011*speaking-.0031*tension-.002*opening+(dead?.003*asym*Math.sin(style+1):0),-.0017*purse)
+  lip.position.set(asym*(.0021*opening-.0016*purse),.0011*speaking+.0029*relief*(1+asym*.21)-.0031*tension-.002*opening+(dead?.003*asym*Math.sin(style+1):0),-.0017*purse)
  }
  if(!talking)jaw.rotation.x=dead?-.045*tension:-.018*stress
  const follow=M.damp(blend.notice||0,down,13,dt)
@@ -64,13 +72,20 @@ export function expression(p,state,t,dt,run){
  if(!dead)head.rotation.z+=.018*Math.sin(1.13*t)+.053*stress*Math.cos(3*t)
  for(let i=0;i<2;i++){
   let sign=i?1:-1,eye=features[i],brow=brows[i],lid=lids[i]
-  const shift=talking?-.0038*down+.001*speaking:dead?-.0007:.0003*stress
+  const shift=talking?-.0035*regard+.0004*speaking:dead?-.0007:.0003*stress
   eye.position.y+=shift
   eye.position.x+=sign*.00067*down+.0015*Math.tanh(6*Math.sin(t*2.3))*speaking
   lid.rotation.x+=shift*24-.058*tension
   brow.position.y=-.0027*tension+.0019*speaking+.0013*opening+.0006*Math.sin(t*1.45+sign)
   brow.rotation.z=sign*(.095*tension-.046*speaking)
   brow.position.x=brow.rotation.z*.142
+  const startle=dead?state.reach||0:state.listen?1:0
+  brow.position.y+=.0024*startle+.0015*regard*sign-.0013*relief
+  lid.rotation.x+=.066*startle-.08*relief
+  const cheek=jaw.userData.cheeks[i],forehead=jaw.userData.forehead[i]
+  cheek.position.set(sign*.0009*opening,.0037*relief+.0013*speaking-.0025*startle,-.0018*relief+.0011*tension)
+  forehead.position.set(-sign*.0018*tension,brow.position.y*.94,-.0011*startle)
+  if(talking)eye.position.x+=sign*.00068*regard
  }
  if(dead){
   const d=style%2?1:-1,warning=state.reach||0
@@ -114,7 +129,7 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   bag.position.x=.017*lag
  }
  if(!state.world||state.slide||state.shove||state.waiting){
-  for(let leg of parts){leg.lock=null;leg.stance=null}
+  for(let leg of parts){leg.lock=null;leg.stance=null;leg.replant=0}
   return
  }
  for(const leg of parts){
@@ -122,9 +137,14 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   const stepNow=support(phase,d,run,low)
   // Hold the stance ankle in world space. Swing resumes from the captured
   // cycle when the weight shifts. Two feet never share a target.
-  if(m>.48&&stepNow.weight>.26&&effort<.82){
+  // On a tight hairpin lift the free foot before choosing a fresh contact.
+  // Moving an existing support point across the stair causes a visible skid.
+  if(leg.replant>0)leg.replant=Math.max(0,leg.replant-dt)
+  if(m>.48&&stepNow.weight>.26&&effort<.82&&!leg.replant){
    const anchor=new Vector3(d*.103,0,-stepNow.forward).applyQuaternion(root.quaternion).add(root.position)
-   if(!leg.stance||Math.hypot(leg.stance.x-anchor.x,leg.stance.z-anchor.z)>.17){
+   if(leg.stance&&Math.hypot(leg.stance.x-anchor.x,leg.stance.z-anchor.z)>.17){
+    leg.stance=null;leg.replant=.15
+   }else if(!leg.stance){
     leg.stance=anchor
     const sample=surface(anchor.x,anchor.z)
     if(sample&&Math.abs(sample.y-root.position.y)<.47)leg.stance.y=sample.y+.014
@@ -133,8 +153,9 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   const plant=m<.23&&low<.15&&(effort<.15||turn*d>0)
   const local=new Vector3(hip.position.x,0,0).applyQuaternion(waist.quaternion).add(waist.position)
   const home=new Vector3(d*.103,0,0).applyQuaternion(root.quaternion).add(root.position)
-  if(plant){
-   if(!leg.lock||leg.lock.distanceTo(home)>.192)leg.lock=home.clone()
+  if(plant&&leg.lock&&leg.lock.distanceTo(home)>.157)leg.replant=.14
+  if(plant&&!leg.replant){
+   if(!leg.lock)leg.lock=home.clone()
    const contact=leg.lock.clone().sub(root.position).applyQuaternion(root.quaternion.clone().invert()).sub(local)
    const f=-contact.z,side=contact.x
    const goal=solveLeg(f,Math.min(.827,local.y-.095))
@@ -143,8 +164,8 @@ export function footwork(p,root,state,m,run,low,phase,dt){
    ankle.rotation.z=-hip.rotation.z-waist.rotation.z
   }else{
    leg.lock=null
-   if(effort>.25&&m<.5){
-    const lift=.31*effort*(1-m)
+   if(leg.replant>0||effort>.25&&m<.5){
+    const lift=.31*effort*(1-m)+.23*Math.sin(Math.PI*(leg.replant||0)/.15)
     knee.rotation.x-=lift*2;hip.rotation.x+=lift
     ankle.rotation.x+=lift*.86
    }
@@ -167,15 +188,16 @@ export function footwork(p,root,state,m,run,low,phase,dt){
  }
  // Correct both legs after the stair probe has settled the pelvis.
  for(const leg of parts){
-  if(!leg.stance)continue
+  if(!leg.stance&&!leg.lock)continue
   const {hip,knee,ankle,d}=leg
-  const w=support(phase,d,run,low).weight*step(m,.48,.84)
-  const reach=leg.stance.clone().sub(root.position).applyQuaternion(root.quaternion.clone().invert())
+  const w=leg.lock?1:support(phase,d,run,low).weight*step(m,.48,.84)
+  const reach=(leg.lock||leg.stance).clone().sub(root.position).applyQuaternion(root.quaternion.clone().invert())
   reach.y+=.095
   const delta=reach.sub(waist.position).applyQuaternion(waist.quaternion.clone().invert()).sub(hip.position)
   const f=-delta.z
   const length=Math.sqrt(Math.max(.01,.827*.827-f*f))
   const legPose=solveLeg(f,Math.min(length,Math.hypot(delta.x,delta.y)))
+  hip.rotation.order='ZXY'
   hip.rotation.x=mix(hip.rotation.x,legPose.hip,w)
   hip.rotation.z=mix(hip.rotation.z,Math.atan2(delta.x,Math.max(.25,-delta.y)),w)
   knee.rotation.x=mix(knee.rotation.x,legPose.knee,w)

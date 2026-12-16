@@ -65,8 +65,8 @@ export function makeSurfaces(t,high){
   float gloss=pow(max(0.,cos(lane.x*5.1+.41*sin(lane.z*21.))),5.);
   if(district<1.5){
    float band=smoothstep(1.4,4.,lane.z)*(1.-smoothstep(10.7,13.,lane.z));
-   outgoingLight+=vec3(1.,.53,.21)*band*awning*(.21+spill*.33)*(.45+night)*(.6*diffuseColor.rgb+bar*(.095+.13*gloss));
-   outgoingLight+=vec3(.063,.028,.012)*diffuseColor.rgb*band;
+   outgoingLight+=grid*vec3(1.,.53,.21)*band*awning*(.21+spill*.33)*(.45+night)*(.6*diffuseColor.rgb+bar*(.095+.13*gloss));
+   outgoingLight+=grid*vec3(.063,.028,.012)*diffuseColor.rgb*band;
   }else if(district<2.5){
    outgoingLight+=vec3(.17,.25,.22)*(.18+.52*bar)*diffuseColor.rgb;
    outgoingLight+=vec3(.021,.034,.041)*gloss*bar*rain;
@@ -87,7 +87,7 @@ export function makeSurfaces(t,high){
  }
  #include <opaque_fragment>`)
  }
- paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors106'
+ paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors116'
  textile.onBeforeCompile=shader=>{
  m.onBeforeCompile(shader)
  // Material coordinates must follow the rest pose, even on a translated actor.
@@ -120,7 +120,15 @@ export function makeSurfaces(t,high){
   float grain=fract(sin(dot(pore,vec2(34.117,76.71)))*43576.1);
   vec2 err=vMapUv*67.;
   float micro=sin(err.x*4.+sin(err.y))*sin(err.y*6.+err.x);
-  roughnessFactor+=.065*micro;
+  float closeup=1.-smoothstep(1.1,3.75,length(vViewPosition));
+  vec2 poreXY=fract(vMapUv*322.)-.5;
+  float poreH=(1.-smoothstep(.05,.36,length(poreXY)))*grain*closeup;
+  float temple=smoothstep(.024,.068,abs(anchor.x));
+  float damp=rain*(.54+.46*temple)+.13*zone;
+  diffuseColor.rgb*=1.-.135*poreH;
+  diffuseColor.rgb+=vec3(.025,.006,.003)*cheek*(1.-socket);
+  roughnessFactor+=.057*micro+.084*poreH-.115*damp;
+  roughnessFactor=clamp(roughnessFactor,.24,.93);
   diffuseColor.rgb*=.977+.046*grain+.012*micro;
   diffuseColor.rgb+=vec3(.021,.009,.005)*pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),2.);
 
@@ -213,7 +221,7 @@ export function packScenery(root){
 // keep their own transforms, independent of the body pose and the pack.
 export function bindActor(root,jaw){
  const lips=jaw.userData.lips||[]
- let bones=[jaw,...lips],gs=[],remove=[]
+ let bones=[jaw,...lips,...(jaw.userData.cheeks||[]),...(jaw.userData.forehead||[])],gs=[],remove=[]
  root.updateMatrixWorld(true)
  root.traverse(o=>{
  if(!o.isMesh||o.material.transparent)return
@@ -242,6 +250,13 @@ export function bindActor(root,jaw){
  let w=Math.round(f*(255-corner))
  indices[4*i+1]=0;weights[4*i+1]=w;weights[4*i]=255-w-corner
  if(corner){indices[4*i+2]=x<0?1:2;weights[4*i+2]=corner}
+ // Move the skin under the brows too. Normalise after the jaw and lip weights.
+ if(jaw.userData.cheeks&&y>.003){
+  const upper=y>.055,dx=(Math.abs(x)-(upper?.028:.041))/(upper?.024:.026)
+  const dy=(y-(upper?.073:.032))/(upper?.017:.022)
+  const lift=Math.round(weights[4*i]*.91*Math.exp(-dx*dx-dy*dy))
+  indices[4*i+3]=(upper?5:3)+(x<0?0:1);weights[4*i+3]=lift;weights[4*i]-=lift
+ }
  }
  }
  g.setAttribute('skinIndex',new T.BufferAttribute(indices,4))

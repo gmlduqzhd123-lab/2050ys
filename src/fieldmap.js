@@ -1,3 +1,4 @@
+import {detours} from './sideways.js'
 import {traces} from './atlas.js'
 import {jobs,posts,correct,taskStage,taskHint,furniture,goalPost} from './errands.js'
 import {fieldDoors,trips} from './city.js'
@@ -14,10 +15,14 @@ export function fieldBrief(s){
 }
 export function districtChart(s){
  const r=s.room,c=r.field,done=s.stamps.includes(c),hint=r.help&&!done
- const X=x=>180+14*x,Z=z=>61+14*z
+ const X=x=>180+14*x,Z=z=>c==='G'?121+8.6*z:61+14*z
  const point=(p,name,color='#ecdaae')=>'<g transform="translate('+X(p.x)+' '+Z(p.z)+')"><circle r="5" fill="'+color+'"/><text y="-8" text-anchor="middle" fill="'+color+'">'+name+'</text></g>'
- const rect=([x,z,w,h])=>'<rect fill="#344b4b" stroke="#56706e" x="'+X(x-w/2)+'" y="'+Z(z-h/2)+'" width="'+w*14+'" height="'+h*14+'"/>'
+ const rect=([x,z,w,h])=>'<rect fill="#344b4b" stroke="#56706e" x="'+X(x-w/2)+'" y="'+Z(z-h/2)+'" width="'+w*14+'" height="' +h*(c==='G'?8.6:14)+'"/>'
  let plot=furniture[c].map(rect).join('')
+ if(c==='G')plot+=rect([0,-6.56,4.16,8.76])
+ const door=detours[c+'3']
+ if(door)plot+=point(door,door.sign,'#71e3d3')
+ if(c==='G')plot+=point({x:0,z:-3.16},r.lock?'닫힘':'셔터','#f5bd7c')
  for(const [i,p] of fieldDoors.entries())plot+=point(p,i?'별관':'본관','#96c5cc')
  for(const [i,p] of posts(c).entries())plot+=point(p,jobs[c][i+1],hint&&i===goalPost(s,c).i?'#88ffb8':'#ffcf82')
  if(c==='P')for(let d of [-1,1])plot+=rect([d*5.26,7.57,3,7.49])
@@ -25,6 +30,6 @@ export function districtChart(s){
  plot+=point({x:0,z:0},'신호등')+point({x:0,z:11},'귀환')
  plot+='<path fill="#fff" stroke="#062323" d="M0 -11 L7 7 L0 4 L-7 7Z" transform="translate('+X(r.x)+' '+Z(r.z)+') rotate('+rAngle(s.yaw)+')"/>'
  const info=done?'신호를 전송했습니다. 아래쪽 귀환 표지로 이동하세요.':hint?taskHint(s,c):fieldBrief(s)
- return '<svg class="fieldChart" viewBox="0 0 360 235" role="img" aria-label="현장 지도"><rect x="24" y="17" width="312" height="215" fill="#10272c" stroke="#507375"/>'+plot+'</svg><p>'+info+'</p><small>흰 화살표　현재 위치　 /　붉은 화살표　목격　 /　점선　기척<br>본관　'+trips[c][2]+'　·　별관　'+trips[c][3]+'</small>'
+ return '<svg class="fieldChart" viewBox="0 0 360 235" role="img" aria-label="현장 지도"><rect x="24" y="17" width="312" height="215" fill="#10272c" stroke="#507375"/>'+plot+'</svg><p>'+info+'</p><small>흰 화살표　현재 위치　 /　붉은 화살표　목격　 /　점선　기척<br>본관　'+trips[c][2]+'　·　별관　'+trips[c][3]+'<br>연결 통로　'+door.name+' · 안쪽 가방을 조사하세요.</small>'
 }
 const rAngle=a=>a*180/Math.PI

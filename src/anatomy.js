@@ -16,8 +16,14 @@ export function hairstyle(root,name,infected,textures){
  m.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     float silk=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.);
-    float line=sin(vMapUv.x*510.+1.7*sin(vMapUv.y*20.));
-    outgoingLight=outgoingLight*vec3(.92,.947,.97)*(.967+.035*line)+vec3(.037,.026,.017)*silk*(.83+.17*line);
+    float part=vMapUv.x+sin(vMapUv.y*13.)*.004;
+    float line=sin(part*510.+1.7*sin(vMapUv.y*20.));
+    float strand=.55+.25*line+.2*sin(part*983.+sin(part*237.));
+    vec3 eyeDir=normalize(vViewPosition);
+    vec3 along=normalize(cross(normal,vec3(1.,.01,.23))+vec3(.00001));
+    float glint=pow(max(.0,1.-abs(dot(along,normalize(eyeDir+vec3(-.35,.48,.2))))),12.);
+    outgoingLight=outgoingLight*(.78+.29*strand)+vec3(.054,.034,.018)*glint*strand;
+    outgoingLight=outgoingLight*vec3(.92,.947,.97)*(.967+.035*line)+vec3(.025,.018,.012)*silk*(.4+.6*strand);
     #include <opaque_fragment>`)
  }
  hair.userData.keep=true;hair.castShadow=hair.receiveShadow=true

@@ -108,10 +108,13 @@ export function hydrate(v){
  if(v.lockers&&Object.entries(v.lockers).some(([k,box])=>!/^([A-FGHJPLK])$/.test(k)||!box||Object.entries(box).some(([id,n])=>!Object.hasOwn(goods,id)||!Number.isSafeInteger(n)||n<1)))return null
  if(v.quick&&!Object.hasOwn(goods,v.quick))return null
  if(v.room?.field&&!/^[GHJPLK]$/.test(v.room.field))return null
- if(v.room?.unit&&!/^([A-F][012]?|M|[GHJPLK][12])$/.test(v.room.unit))return null
+ if(v.room?.unit&&!/^([A-F][012]?|M|[GHJPLK][123]|C3)$/.test(v.room.unit))return null
  if(v.room?.unit?.length>1&&!v.room?.parent)return null
+ if(v.links&&(!Array.isArray(v.links)||v.links.some(k=>!/^([GHJPLK]|C)3$/.test(k))))return null
  if(v.job&&!/^[GHJPLK]$/.test(v.job))return null
- return restore(v)
+ const loaded=restore(v)
+ if(loaded.rescueRun&&!loaded.callDone&&loaded.guideCall==null)loaded.guideCall=true
+ return loaded
 }
 export function survival(s,pace,emit){
  if(s.hurt>0)s.hurt--

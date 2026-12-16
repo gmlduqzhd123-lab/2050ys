@@ -318,7 +318,15 @@ export function clock(t){let v=1200*60+40*60+Math.floor(t/30);return [Math.floor
 // the first leg from the player's current side of the obstacle.
 const cornerCache={}
 export function around(p,end){
- if(p.area.length>1)return end
+ if(p.area.length>1){
+  if(p.area==='DF'&&p.guideCall===true&&Math.abs(p.z)>.55&&Math.abs(end.z)>.5&&!sight(p,end,.56,.56,.32)){
+   const bend=laneTurn(p,{...end})
+   if(bend)return bend
+   // Leave space to turn around when starting flush against a crate.
+   if(Math.abs(p.z)>.48)return {x:p.x,y:p.y,z:0}
+  }
+  return end
+ }
  const k=p.area,c=center(k),radius=sites[k][3]+.5
  const clear=(a,b)=>sight(a,b,.61,.61,.34)
  if(clear(p,end))return end

@@ -43,9 +43,9 @@ export function workwear(head,body,kind,style){
 }
 export function photoObject(parent,loose=false,body){
  let plate=group(parent,.023,-.092,-.053)
- box(plate,0xddd8c6,0,0,0,.147,.105,.002)
- box(plate,0x48433c,0,0,.0017,.131,.077,.001)
- const g=new T.PlaneGeometry(.134,.08)
+ const backing=new T.PlaneGeometry(.147,.105,12,2)
+ mesh(plate,backing,new T.MeshStandardMaterial({color:0xf6eee0,roughness:.7,side:T.DoubleSide}))
+ const g=new T.PlaneGeometry(.134,.08,12,2)
  let im=mesh(plate,g,new T.MeshBasicMaterial({side:T.DoubleSide}),0,.004,.003)
  plate.visible=false
  const camera=group(body||parent,.005,-.074,-.052)
@@ -55,13 +55,20 @@ export function photoObject(parent,loose=false,body){
  cyl(camera,0x234a56,-.024,0,-.098,.026,.026,.006,16).rotation.x=pi/2
  camera.rotation.x=-.63;camera.visible=false
  return (img,aim,target)=>{
-  if(target){
+  if(target&&!loose){
    camera.position.set(0,target.y,target.z)
    camera.rotation.x=target.tilt
   }
   camera.visible=!!aim
   plate.visible=!!img||loose
-  if(loose){plate.position.set(0,0,0);plate.rotation.set(-.63,0,-.03)}
+  if(loose){
+   plate.position.set(0,0,0);plate.rotation.set(-.53+(target?.tilt||0),target?.tilt||0,target?.roll||0)
+   for(const geo of [backing,g]){
+    const p=geo.attributes.position
+    for(let i=0;i<p.count;i++)p.setZ(i,(target?.curl||.001)*(1-(p.getX(i)/.074)**2))
+    p.needsUpdate=true
+   }
+  }
   if(!img)return
   if(!loose)plate.rotation.set(-.77,-.22,.13)
   if(im.material.map?.image!==img){

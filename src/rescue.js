@@ -11,12 +11,12 @@ export const calls=[
  {title:'해무 속 호출',name:'지아',weather:'mist',x:199,z:-1.41,clue:'안개 속 무전기에서 짧은 신호가 들립니다.',reply:'지아가 신호를 받았습니다. 등대 옆 구조정으로 향합니다.'}
 ]
 export function channel(s){
- if(s.callDone||s.drill||s.mode==='free'||!(s.rescueRun||s.listReady))return null
- return calls[s.station??0]||null
+ if(s.callDone||s.drill||s.mode==='free'||!(s.rescueRun||s.listReady||s.gear?.includes('pocket')))return null
+ return calls[s.station??(s.gear?.includes('pocket')?2:0)]||null
 }
 export function setChannel(s,n){
  const j=((n%3)+3)%3
- s.rescueRun=true;s.station=j;s.weather=calls[j].weather
+ s.rescueRun=true;s.guideCall=true;s.station=j;s.weather=calls[j].weather
  if(j===1&&!s.bag.sole&&acquire(s,'sole'))s.quick='sole'
  if(j===0){s.eventId=0;s.eventUntil=s.tick+940;s.events=[0];s.lamp=true}
  if(j===2){s.eventId=1;s.eventUntil=s.tick+1350;s.events=[1]}

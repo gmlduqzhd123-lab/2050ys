@@ -62,19 +62,19 @@ test('장비와 기록은 공간을 차지하지 않고 조합 실패는 재료�
  s.energy=50;useItem(s,'water');assert.equal(s.energy,85);assert.equal(s.quick,null)
  assert.ok(pointsLeft(s)>0);assert.ok(learn(s,'life'));assert.equal(maxLife(s),115);assert.ok(!learn(s,'life'))
 })
-test('물품 46종을 모두 얻을 수 있고 조합법 5개가 작동한다',()=>{
+test('물품 54종을 모두 얻을 수 있고 조합법 5개가 작동한다',()=>{
  const all=new Set([...Object.keys(interiors).flatMap(choices),...districts.map(c=>trips[c][5]),...recipes.map(r=>r[2])])
- assert.deepEqual([...all].sort(),Object.keys(goods).sort());assert.equal(all.size,46)
+ assert.deepEqual([...all].sort(),Object.keys(goods).sort());assert.equal(all.size,54)
  for(let [i,[a,b,id]] of recipes.entries()){
   let s=setup();acquire(s,a);acquire(s,b);assert.ok(craft(s,i))
   assert.ok(s.discovered.includes(id));assert.ok(!s.bag[a]&&!s.bag[b])
  }
 })
-test('구항 6곳의 정류장과 실내 31곳, 옥상 6곳, 외곽 신호의 연결',()=>{
+test('구항 6곳의 정류장과 실내 38곳, 옥상 6곳, 외곽 신호의 연결',()=>{
  let s=setup('saga');s.started=true
  assert.equal(stamp(s),'20:10:00');assert.equal(remaining(s),2400)
- assert.equal(Object.keys(interiors).filter(x=>layouts[x].length).length,31)
- assert.equal(Object.keys(interiors).length,37)
+ assert.equal(Object.keys(interiors).filter(x=>layouts[x].length).length,38)
+ assert.equal(Object.keys(interiors).length,44)
  s.team=['B','D','E'];assert.notEqual(resolve(s,'board'),'escape')
  for(const c of districts){
   s.area=trips[c][0];let p=terminal(s.area);assert.ok(!blocked(p.x,p.z));Object.assign(s,p)

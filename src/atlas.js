@@ -1,3 +1,4 @@
+import {detours} from './sideways.js'
 import {available,crewJobs,messages} from './rooftops.js'
 import {canLight,panelBox} from './tide.js'
 import {sites,ids,roads,targets,dist,goal,blocks,passageOpen,clamp} from './rules.js'
@@ -17,13 +18,15 @@ function floorPlan(s,r){
  plot+='<path d="M168 211h24M274 85v61" stroke="#90dece" stroke-width="5"/>'
  for(const [,x,z] of layouts[id]||[])plot+='<rect x="'+(X(x)-11)+'" y="'+(Z(z)-9)+'" width="22" height="18" fill="#476064"/>'
  if(crewJobs(s).some(k=>messages[k].roof===id&&available(s,k)))plot+=point(X(-2.53),Z(-3.54),'우편함',ink)
+ if(detours[id])plot+=point(180,46,'연결 통로',ink)
+ if(id==='C2')plot+=point(X(2.5),Z(-2.76),'골목집',ink)
  if(r.secret)plot+=point(180,40,'비상문 · 잔교',gold)
  if(r.parent||id.length===1)plot+=point(180,118,'조사대',gold)
  if(!r.parent&&id!=='M')plot+=point(111,118,'계단')
- plot+=point(180,202,r.parent?.field?'거리':r.parent?'1층':'출입문')
+ plot+=point(180,202,r.parent?.field?'거리':id==='C3'?'옥상':r.parent?'1층':'출입문')
  plot+=arrow(X(r.x),Z(r.z),s.yaw)
  const prefix=id[0],base=prefix==='M'||r.parent?.field?[]:[prefix,prefix+'0',prefix+'1',prefix+'2']
- return wrap(plot)+'<p class="floorList">'+base.filter(k=>interiors[k]).map(k=>'<span class="'+(k===id?'current':'')+'">'+interiors[k][0]+(s.visits.includes(k)?' ✓':'')+'</span>').join(' ')+'</p><p>흰 화살표는 현재 위치입니다. '+(r.secret?'탁자 오른쪽을 지나 위쪽 비상문으로 이동하세요.':r.parent?'아래쪽 문으로 돌아갑니다.':'왼쪽 계단에서 다른 층으로 이동합니다.')+'</p>'
+ return wrap(plot)+'<p class="floorList">'+base.filter(k=>interiors[k]).map(k=>'<span class="'+(k===id?'current':'')+'">'+interiors[k][0]+(s.visits.includes(k)?' ✓':'')+'</span>').join(' ')+'</p><p>흰 화살표는 현재 위치입니다. '+(detours[id]?'가운데 가방을 조사한 뒤 위쪽 연결 통로로 이동하세요.':r.secret?'탁자 오른쪽을 지나 위쪽 비상문으로 이동하세요.':r.parent?'아래쪽 문으로 돌아갑니다.':'왼쪽 계단에서 다른 층으로 이동합니다.')+'</p>'
 }
 function wrap(plot){return '<svg class="fieldChart" viewBox="0 0 360 235" role="img" aria-label="주변 도면"><rect width="360" height="235" rx="6" fill="#10272c"/>'+plot+'</svg>'}
 export function traces(s,key,X,Z){

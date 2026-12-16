@@ -1,3 +1,5 @@
+import {detours} from './sideways.js'
+import {storeroom,roofLink} from './streets11.js'
 import {fieldLanes,furnishings} from './lanes.js'
 import {fieldScenery} from './quayside.js'
 import {beacons} from './beacons.js'
@@ -48,7 +50,7 @@ export function outpost(g,k){
  }
 }
 function room(g,u){
- box(g,'AMD'.includes(u)?'stone:9c988e':'wood:ab8a71',0,-.1,0,10,.2,10,0,2)
+ box(g,detours[u]?({G3:'stone:697876',K3:'stone:716e68',P3:'stone:ced0bb',H3:'stone:8e949b',L3:'stone:dae0d9'}[u]||'wood:a07a53'):'AMD'.includes(u)?'stone:9c988e':'wood:ab8a71',0,-.1,0,10,.2,10,0,2)
  box(g,'wood:6c6b69',0,3.64,0,10,.21,10,0,3)
  for(let d of [-1,1]){
  if(d<0)box(g,'wall:897968',0,1.8,d*4.84,10,3.6,.2,0,2)
@@ -152,10 +154,17 @@ export function makeAnnex(scene,tree){
  let id=r.field||(r.trip<0?r.unit||'A':r.trip),top=r.trip<0&&id?.endsWith('2')&&'ABCDEF'.includes(id[0])
  if(active!==r){active=r;enter=t}
  if(!rooms.has(id)){
- let g=group(scene,517,0,-95);if(top)roof(g,id);else if(r.trip<0){room(g,id);furnishings(g,id)}else{island(g,r.trip,tree);if(r.field){outlying(g,r.field);fieldScenery(g,r.field,tree);fieldLanes(g,r.field,tree)}}
+ let g=group(scene,517,0,-95);if(top){roof(g,id);if(id==='C2')roofLink(g)}else if(r.trip<0){room(g,id);furnishings(g,id);storeroom(g,id)}else{island(g,r.trip,tree);if(r.field){outlying(g,r.field);fieldScenery(g,r.field,tree);fieldLanes(g,r.field,tree)}}
  batch(g);packScenery(g);prune(g);rooms.set(id,g)
  if(r.trip<0&&!top)g.door=swingDoor(g)
  if(r.field)g.signal=beacons(g,r.field)
+ if(id==='G'){
+  const shutter=group(g,0,2.71,-3.16),prior=g.signal
+  for(let j=0;j<21;j++)box(shutter,j%3?'metal:42545c':'metal:506468',0,.09+j*.135,0,4.22,.129,.085)
+  box(shutter,0xcf923a,0,.115,0,4.28,.13,.119)
+  batch(shutter);packScenery(shutter)
+  g.signal=s=>{prior?.(s);shutter.position.y=s.room.lock>0?0:2.75}
+ }
  if(id==='D0'){
   const exit=group(g,.14,1.6,-4.71)
   label(exit,'비상문　→　잔교',0,0,.19,1.78,.44,'#15614d','#ffecb1')

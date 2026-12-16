@@ -87,11 +87,13 @@ function counter(g,x,z,dir,i){
  }
  shadow(p,0,.04,0,4.2,3.5)
 }
+import {districtLife,streetLife} from './streets11.js'
 export function fieldLanes(g,c,tree){
+ districtLife(g,c)
  nightStalls(g,c)
  if(c==='G'||c==='P'||c==='H'){
   for(const d of [-1,1])upper(g,d*9,3.58,3.22,4.21,c==='G'?2:2+d)
-  for(let i=-2;i<=2;i++)upper(g,i*4.93,3.86,-6.42,4.94,(i+4)%4)
+  for(let i=-2;i<=2;i++)if(c!=='G'||i!==0)upper(g,i*4.93,3.86,-6.42,4.94,(i+4)%4)
   for(let j=0;j<3;j++)festoon(g,-10,-3+j*.12,10,-3.84,5.8+j*.29,1.07+j*.27,false)
  }
  if(c==='P'){
@@ -104,6 +106,7 @@ export function fieldLanes(g,c,tree){
   for(let d of [-1,1]){
    drain(g,d*1.77+.09,3.65,10.21)
    for(let j=0;j<4;j++){
+    if(j===0)continue
     const p=group(g,d*(1.7+j*2.66),0,-3.96)
     box(p,'metal:728883',0,.47,0,2.49,.94,1.42)
     for(let i=0;i<6;i++){
@@ -139,6 +142,7 @@ export function fieldLanes(g,c,tree){
 }
 export function coastalLanes(g,k){
  harborBlock(g,k)
+ streetLife(g,k)
  if(k==='D'){
   for(const x of [-11.75,-7.48]){
    for(let j=0;j<5;j++)box(g,birch,x,.516,10.81+j*.135,3.64,.091,.12)

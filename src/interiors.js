@@ -1,3 +1,4 @@
+import {detours} from './sideways.js'
 import {group,box,ball,cyl,beam,label,shadow,flare,rand,pi} from './art.js'
 import {interiors as venues,layouts as furnishings} from './city.js'
 const wood='wood:a27552',dark='wood:514338',steel='metal:676e6b',white=0xebe5cf,lit='lit:ffda91'
@@ -28,7 +29,7 @@ function furnishing(g,type,u){
    for(let j of [-.8,0,.8])box(g,0xffb224,j,.12+i*.4,.4,.19,.062,.02)
   }
   box(g,lit,0,2.12,.38,2.32,.079,.1)
-  label(g,u==='A'?'음료　·　생수':'해상 구호 물품',0,2.32,.33,2.31,.39,venues[u][3]);return
+  label(g,u==='A'?'음료　·　생수':u==='P3'?'음료　·　간편식':u==='G3'?'경매　/　출하 대기':u==='K3'?'소모품 보관':'해상 구호 물품',0,2.32,.33,2.31,.39,venues[u][3]);return
  }
  if(type==='bed'){
   box(g,dark,0,.23,0,2.31,.44,2.14,.079);box(g,'cloth:d4c7af',0,.49,0,2.3,.26,2.15,.085)
@@ -123,8 +124,8 @@ export function detailRoom(g,u){
  if(u==='F'){
   for(let x of [-.46,0,.46])for(let j=0;j<6;j++)box(g,(j%2?'lit:c09c55':steel),x,.54+j*.244,-4.49,.31,.095,.12)
  }else box(g,wood,0,1.17,-4.5,1.62,2.34,.063)
- label(g,name,0,2.68,-4.31,2.76,.595,color)
- label(g,u==='A'?'수산시장　→':u==='M'?'광장 편의점　→':u==='F'?'등대 신호기':'기록 열람',0,1.68,-4.36,1.51,.34,color)
+ if(!detours[u])label(g,name,0,2.68,-4.31,2.76,.595,color)
+ if(!detours[u])label(g,u==='A'?'수산시장　→':u==='M'?'광장 편의점　→':u==='F'?'등대 신호기':'기록 열람',0,1.68,-4.36,1.51,.34,color)
  label(g,item,0,.797,.584,1.24,.25,color)
  box(g,0x273a3d,.63,1.004,.15,.42,.093,.26,.012).rotation.y=-.39
  box(g,'lit:e5c998',.63,1.053,.15,.32,.005,.181).rotation.y=-.39

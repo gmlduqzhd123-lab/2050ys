@@ -1,7 +1,9 @@
+import {detours,detourId} from './sideways.js'
+import {closed,separated} from './shutters.js'
 import {ribbons,available,messages,encounter,jobCard,finishRequest} from './rooftops.js'
 import {launchSignal} from './tide.js'
 import {tells,warning} from './gestures.js'
-import {canLight,panelBox,illuminate,signalText,guideStation,left} from './tide.js'
+import {canLight,panelBox,illuminate,signalText,guideStation,approachSignal,left} from './tide.js'
 import {gathering,eta} from './escort.js'
 import {districtChart,fieldBrief} from './fieldmap.js'
 import {allowed,advanceRide,crossingWater,goalPost,ready} from './errands.js'
@@ -223,7 +225,11 @@ function faceTarget(p){s.yaw=angle(p.x-s.x,p.z-s.z);s.pitch=-.078;s.facing=s.yaw
 function waypoint(){return around(s,baseWaypoint())}
 function baseWaypoint(){
  const c=channel(s)
- if(guideStation(s,c)&&s.guideCall===true&&s.area!=='D'&&!contactRadio(s))return {...c,y:0}
+ if(approachSignal(s,c)&&!contactRadio(s)){
+  if(s.area==='F')return {x:224,y:0,z:0}
+  if(s.x>c.x+16)return {x:s.x-10,y:0,z:0}
+  return {...c,y:0}
+ }
  if(s.regroupUntil>s.tick&&s.area==='F'&&s.pin==='F')return s.z<8.5?{x:239,y:0,z:9.8}:{x:240.4,y:0,z:17.1}
  let dest=goal(s),path=routeTo(s,dest)
  if(s.deliveryPin&&!s.room&&messages[s.deliveryPin]?.roof[0]===s.area)return doorAt(s.area)
@@ -245,7 +251,21 @@ function baseWaypoint(){
  return r.point(r.a===s.area?r.ra+4:r.L-r.rb-4)
 }
 function align(){
- if(s.room){let q=messages[s.deliveryPin]?.roof===s.room.unit&&s.room.unit?(s.room.z>-.94&&s.room.x>-1.65?{x:-2.1,z:.95}:{x:-2.53,z:-3.54}):s.room.secret?s.room.z>-.99?{x:2,z:-1.36}:{x:0,z:-2.79}:s.room.field?objective(s):{x:0,z:0};s.yaw=angle(q.x-s.room.x,q.z-s.room.z);s.pitch=-.1;return}
+ if(s.room){
+  const room=s.room,p=detours[detourId(room)]
+  if((s.detourTour||room.routes)&&p&&!room.ride){
+   let q=p
+   if(room.field==='G'&&room.z>-.76)q=room.z>4?{x:-.96,z:3.55}:room.z>.1?{x:-1.13,z:-.77}:{x:0,z:-1.53}
+   if(room.field==='P'&&room.z>4.3)q={x:-.18,z:3.98}
+   if(room.unit==='C2'&&room.z>1.6)q={x:1.98,z:1.03}
+   s.yaw=s.facing=angle(q.x-room.x,q.z-room.z);s.pitch=-.12;return
+  }
+  if(detours[room.unit]){
+   const side=room.x<0?-1:1
+   let q=s.visits.includes(room.unit)?(room.z>-.88?{x:1.68*side,z:room.z>1.3?1.07:-.97}:{x:0,z:-3.49}):{x:0,z:0}
+   s.yaw=s.facing=angle(q.x-room.x,q.z-room.z);s.pitch=-.12;return
+  }
+  let q=messages[s.deliveryPin]?.roof===s.room.unit&&s.room.unit?(s.room.z>-.94&&s.room.x>-1.65?{x:-2.1,z:.95}:{x:-2.53,z:-3.54}):s.room.secret?s.room.z>-.99?{x:2,z:-1.36}:{x:0,z:-2.79}:s.room.field?objective(s):{x:0,z:0};s.yaw=angle(q.x-s.room.x,q.z-s.room.z);s.pitch=-.1;return}
  holdLook=6
  let p=waypoint();faceTarget(p)
  if(!sight(s,p))say('앞이 막히면 건물 옆으로 돌아가세요.',2.7)
@@ -318,7 +338,7 @@ function cmd(c){
   if(s.room?.field){
    if(c==='fieldHelp')s.room.help=!s.room.help
    else if(ui.mode==='field'){menuOpen('play');return}
-   if(walking()||ui.mode==='field')menuOpen('field',pane('현장 지도　/　'+town(s.room.field),s.stamps.includes(s.room.field)?'신호 복구 완료':'현장 탐색',districtChart(s)+button('fieldHelp',s.room.help?'단서 감추기':'다음 단서 보기')+button('close','계속하기','M','primary')))
+   if(walking()||ui.mode==='field')menuOpen('field',pane('현장 지도　/　'+town(s.room.field),s.stamps.includes(s.room.field)?'신호 복구 완료':'현장 탐색',districtChart(s)+(!s.detourTour?button('detourGuide',s.room.routes?'신호 임무 안내로 복귀':detours[s.room.field+'3'].sign+' 안내'):'')+button('fieldHelp',s.room.help?'단서 감추기':'다음 단서 보기')+button('close','계속하기','M','primary')))
    return
   }
   if(s.room)return;if(walking())menuOpen('map',mapPanel(s));else if(ui.mode==='map')menuOpen('play')}
@@ -356,7 +376,7 @@ function gameEvent(type,x){
  }
  if(type==='focused')audio.note(732,.116,.058)
  if(type==='lost')say((x||'초점 이탈')+' · 필름 보존',1.65)
- if(type==='impact'){audio.note(0,.27,.16,0,x?.braced?340:170);if(x?.braced)say('장애물에 부딪혔습니다. 옆으로 빠지세요.',1.2)}
+ if(type==='impact'){audio.note(0,.27,.16,0,x?.braced?340:170);if(x?.braced)say('장애물 충돌 · 잠시 초점이 빨라집니다.',1.2)}
  if(type==='revived')say('소원 부적　·　체력을 30 회복했습니다.')
  if(type==='tide'){say('밀물 경보　·　해안 도로에 무리가 나타났습니다.',5,true);audio.horn()}
  if(type==='event'&&x===0&&s.grid){say('은호가 비상 전원으로 전환했다.');return}
@@ -383,7 +403,7 @@ function tick(){
   if(s.room){walkRoom(lateral,fw,size);if(s.room.trip>=0&&!s.room.field)return}
   else if(size>.11&&!s.hide){
    let run=!s.tired&&(shift||Math.hypot(stick.x,stick.z)>.84),v=(s.crouch?1.05:run?4.3:2.25)*Math.min(1,size*1.35)*(s.exposure?.44:1)*(s.gear.includes('boots')&&s.area.length===2&&'BCE'.split('').some(k=>s.area.includes(k))?1.12:1)
-   if(inFlood(s)&&!(s.buff.dry>s.tick)){v*=.64;if(run)s.noise=6}
+   if(inFlood(s)&&!(s.buff.dry>s.tick)){v*=s.gear.includes('drybag')?.87:.64;if(run)s.noise=6}
    let a=s.yaw+Math.atan2(lateral,fw),x=s.x,z=s.z,old=s.area
    s.facing+=clamp(delta(s.exposure?s.yaw:a,s.facing),-.21,.21)
    let gate=move(s,Math.sin(a)*v/30,-Math.cos(a)*v/30,gtime())
@@ -414,6 +434,7 @@ function tick(){
  footTime-=1/30
  if(!s.started)return
  s.tick++;survival(s,speed,gameEvent)
+ if(closed(s.room)&&!--s.room.lock){say('수산시장 셔터가 열립니다.',2);audio.note(123,.38,.13)}
  if(advanceRide(s))travel('land')
  accompany(s)
  if(launchSignal(s)){
@@ -429,13 +450,16 @@ function tick(){
  if(s.drill&&!s.films&&s.enemies.length&&s.tick-s.printAt>72)s.films=3
  audio.ambience(s,danger.near,speed,remaining(s),danger.audible)
  const station=channel(s)
- if(station&&!s.room&&dist(s,station)<18&&s.tick%55===0){
+ if(station&&!s.room&&dist(s,station)<(s.gear.includes('pocket')?38:18)&&s.tick%55===0){
   const pan=Math.sin(angle(station.x-s.x,station.z-s.z)-s.yaw)
   audio.note(657,.19,.071,0,645,pan);audio.note(819,.18,.066,.21,876,pan)
  }
  if(danger.audible?.length&&s.tick>=nextMoan){
   let e=danger.audible[0].enemy,p=walker(s),pan=Math.sin(angle(e.x-p.x,e.z-p.z)-s.yaw)
-  audio.note(123,.74,.062,0,63,pan);audio.note(0,.39,.147,.04,620,pan)
+  const voice=[123,172,228,98,156,115,71,197][e.kind]||123
+  audio.note(voice,e.kind===1?.33:.74,.062,0,voice*.55,pan)
+  audio.note(0,.39,.104,.04,e.kind===3?1670:e.kind===6?265:620,pan)
+  if(e.kind===2||e.kind===5)audio.note(voice*.79,.36,.037,.27,voice*.88,-pan*.6)
   nextMoan=s.tick+75
  }
  if(danger.pursuer<10&&!walking()&&ui.mode!=='map'){const board=action?.type==='board';if(board)s.regroupUntil=s.tick+270;action=null;menuOpen('play');say(board?retreatText(s,opts.continuous):'추격을 피한 후 다시 시도하세요.',3.6)}
@@ -485,6 +509,11 @@ function hudUpdate(){
  if(s.waiting&&!s.room)purpose=pathHint(s)
  if(s.room?.field)text('chapter','외곽　 /　 신호 '+s.stamps.length+' / 6')
  if(s.room?.field&&!s.room.ride&&!s.stamps.includes(s.room.field)&&!s.room.help)purpose=fieldBrief(s)
+ if((s.detourTour||s.room?.routes)&&s.room){
+  const p=detours[detourId(s.room)]
+  if(p)purpose=p.name+' · '+Math.ceil(dist(s.room,p))+'m'+(p===detours.G3?' · 신호등 왼쪽으로':'')
+ }
+ if(closed(s.room))purpose='시장 셔터 · '+Math.ceil(s.room.lock/30)+'초 뒤 열림'
  if(s.drill)purpose='정면을 보고 '+(touch?'처치':displayKeys(opts,'KeyX'))+' 길게　·　남은 감염자 '+s.enemies.length
  if(!s.room&&s.area==='F'&&s.team.length>=2&&remaining(s)<18)purpose=remaining(s)<boardTime()?'탑승 시간 부족　·　이전 지점으로 복귀':'지금 탑승하세요　·　'+boardTime()+'초 필요'
  if(!s.room&&s.area==='F'&&s.z>9&&s.mode!=='free')purpose='잔교 끝에서도 승선 가능 · '+boardTime()+'초 필요'
@@ -586,7 +615,7 @@ function hudUpdate(){
  let e=first.enemy,a=first.bearing??delta(angle(e.x-walker(s).x,e.z-walker(s).z),s.yaw)
  let region=Math.abs(a)>2.36?'뒤':Math.abs(a)<.7?'앞':a<0?'왼쪽':'오른쪽'
  $('edge').style.setProperty('--azimuth',a+'rad')
- let action=e.windup>s.tick?(e.kind===1?'질주 준비':e.kind===6?'몸을 낮춘다':'다가온다'):first.muffled?'벽 너머 기척':e.reach?(s.readyAt>s.tick||s.energy<18?'거리를 벌리세요':'회피 또는 밀치기'):e.ai==='chase'?'추격 중':e.ai==='listen'?'유인음으로 이동':e.suspicion?'기척을 들었다':e.ai==='search'?'수색 중':'발소리'
+ let action=e.windup>s.tick?(e.kind===1?'질주 준비':e.kind===6?'몸을 낮춘다':'다가온다'):first.muffled?'벽 너머 기척':e.reach?(s.readyAt>s.tick||s.energy<(s.gear.includes('grip')?14:18)?'거리를 벌리세요':'회피 또는 밀치기'):e.ai==='chase'?'추격 중':e.ai==='listen'?'유인음으로 이동':e.suspicion?'기척을 들었다':e.ai==='search'?'수색 중':'발소리'
  threat=region+' '+Math.ceil(first.distance)+'m　·　'+enemyNames[e.kind||0]+'　·　'+action
  }
  if(!$('threat').classList.contains('imminent'))text('threat',threat);$('edge').hidden=!threat
@@ -631,13 +660,13 @@ function updateCombat(){
  text('filmCount',s.films+'/'+filmLimit(s))
  text('quickUse',s.quick?goods[s.quick][0]:'빠른 사용')
  for(let k of ['X','Z','R','V'])text('hot'+k,displayKeys(opts,'Key'+k))
- $('dodge').disabled=$('push').disabled=s.energy<18||s.readyAt>s.tick
+ $('dodge').disabled=$('push').disabled=s.energy<(s.gear.includes('grip')?14:18)||s.readyAt>s.tick
  $('quickSlot').hidden=!s.quick
  if(e){
   const p=view.project(e.x+(s.room?517:0),e.y+1.89,e.z-(s.room?95:0))
   if(p.inside){
    focus.hidden=false;focus.style.left=clamp(p.left,12,88)+'%';focus.style.top=clamp(p.top,17,79)+'%'
-   text('focusLabel',enemyNames[e.kind]+' · '+(a?Math.round(a.held/a.need*100)+'%':s.films?(e.life===2?'필름 2장':s.mode==='story'||opts.tap?'처치':'길게 눌러 처치'):'필름 소진'))
+   text('focusLabel',enemyNames[e.kind]+' · '+(e.openUntil>s.tick?'균형 잃음 · ':'')+(a?Math.round(a.held/a.need*100)+'%':s.films?(e.life===2?'필름 2장':s.mode==='story'||opts.tap?'처치':'길게 눌러 처치'):'필름 소진'))
    $('shotProgress').value=a?a.held/a.need:0
   }
  }
@@ -653,6 +682,27 @@ function release(){
 function extraCommand(c){
  let [key,id]=c.split(':')
  switch(key){
+ case 'detourGuide':{
+  if(!s.room||!detourId(s.room))break
+  s.room.routes=!s.room.routes
+  menuOpen('play');align();break}
+ case 'walkMenu':{
+  backStack=['home']
+  const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
+  menuOpen('walkMenu',pane('11.6　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  break}
+ case 'walk11':{
+  if(!Object.hasOwn(detours,id))break
+  const prior=level
+  level='free'
+  start(null,id==='C3'?'C':trips[id[0]][0])
+  level=prior;s.started=true;s.detourTour=true
+  if(id==='C3'){
+   s.room={unit:'C2',trip:-1,parent:{unit:'C',x:0,z:3.26,origin:0,trip:-1},origin:0,x:0,z:3.1}
+   s.yaw=s.facing=0
+  }else travel('terminal',id[0])
+  say(detours[id].name+' · 지도의 청록색 문을 찾으세요.',4)
+  break}
  case 'navCall':case 'navPier':{
   if(!channel(s))break
   s.pin='F';s.job=null;s.deliveryPin=null;s.guideCall=key==='navCall';s.regroupUntil=0
@@ -679,7 +729,7 @@ function extraCommand(c){
  case 'chart':{
  const chart=$('chart');chart.classList.toggle('magnified')
  chart.scrollLeft=Math.max(0,(106+s.x*1.92)/640*chart.scrollWidth-chart.clientWidth/2);break}
- case 'dodge':case 'shove':if(walking()&&!s.room?.ride){let msg=evasion(s,key==='shove');if(msg)say(msg,1.2);else if(msg===null){s.exposure=null;if(key==='shove')gameEvent('impact',s.room?.field?s.fields[s.room.field].find(e=>e.pushedAt===s.tick&&e.braced):s.enemies.find(e=>e.pushedAt===s.tick&&e.braced));audio.note(0,.28,.15,0,410)}}break
+ case 'dodge':case 'shove':if(walking()&&!s.room?.ride){let msg=evasion(s,key==='shove');if(msg)say(msg,1.2);else if(msg===null){s.exposure=null;if(key==='dodge'&&s.riposteAt===s.tick){say('절묘한 회피 · 1.2초 안에 다시 초점을 잡으세요.',1.3);audio.note(517,.21,.082)}if(key==='shove')gameEvent('impact',s.room?.field?s.fields[s.room.field].find(e=>e.pushedAt===s.tick&&e.braced):s.enemies.find(e=>e.pushedAt===s.tick&&e.braced));audio.note(0,.28,.15,0,410)}}break
  case 'order':if(walking()){const msg=order(s);if(msg){say(msg);suspend()}}break
  case 'quickUse':if(walking()){say(useItem(s,s.quick),2);suspend()}break
  case 'capture':
@@ -734,7 +784,7 @@ function extraAction(){
  if(s.area.length===1){
  let k=s.area
  if(opportunity(s)&&s.mode!=='free')return ['dark',s.crouch?'주방 소등 · 조용히 이동':'주방 소등 · 먼저 웅크리기']
- if(k==='D'&&s.exitPath==='dark'&&!s.hiddenWalk&&s.bag.paper&&dist(s,switchBox)<2.5&&passageOpen(s)&&s.closed!=='DF')return ['develop','인화지 1장 · 숨은 통로 열기']
+ if(k==='D'&&s.exitPath==='dark'&&!s.hiddenWalk&&s.bag.paper&&dist(s,switchBox)<2.5&&passageOpen(s)&&s.closed!=='DF')return ['develop',s.bag.paper===1?'마지막 인화지 · 필름 대신 비상문':'인화지 1장 · 숨은 통로 열기']
  if(s.paperCache&&dist(s,switchBox)<2.5)return ['paper','인화지 챙기기']
  if(k==='C'&&s.y>sites.C[2]+2.31)return ['landing','카페 암실 이동']
  if(dist(s,terminal(k))<2.04)return ['terminal',town(line(k))+' 이동',line(k)]
@@ -826,7 +876,7 @@ function roomAction(){
  }
  s.yaw=r.origin;s.room=null;clearKeys();s.pitch=-.08
  if(code==='window'){let p=doorAt(s.area);s.x=p.x;s.z=p.z+2;s.trail=[];s.hop=17;s.vaultHeight=1.05;s.vaultX=0;s.vaultZ=-2}
- else s.z=doorAt(s.area).z+1.8
+ else {const door=doorAt(s.area);s.x=door.x;s.z=door.z+1.8;s.trail=[]}
  audio.note(0,.4,.19,0,400);say('밖으로 나왔다.');suspend()
 }
 function walkRoom(dx,fw,n){
@@ -836,17 +886,17 @@ function walkRoom(dx,fw,n){
  if(!speed)return
  const ox=r.x,oz=r.z
  s.facing=a
- let x=clamp(r.x+Math.sin(a)*speed/30,-b,b),z=clamp(r.z-Math.cos(a)*speed/30,trip?-4:-3.8,trip?13:4)
+ let x=clamp(r.x+Math.sin(a)*speed/30,-b,b),z=clamp(r.z-Math.cos(a)*speed/30,r.field==='G'?-10.96:trip?-4:-3.8,trip?13:4)
  if(r.field){
  if(r.field==='L'&&!s.stamps.includes('L')&&!ready(s,'L')&&s.tick%47===0){
   const post=goalPost(s,'L')
   audio.note(0,.91,.09,0,830,Math.sin(angle(post.x-r.x,post.z-r.z)-s.yaw))
   audio.note(265+post.i*68,.7,.107,.26)
  }
- x=clamp(x,-10.45,10.45);z=clamp(z,-2.24,11.7)
+ x=clamp(x,-10.45,10.45);z=clamp(z,r.field==='G'?-10.96:-2.24,11.7)
  if(Math.abs(x)>6.61&&z<3.67&&z>1.04){if(Math.abs(ox)<6.62)x=ox;else z=oz}
  if(allowed(r.field,x,r.z))r.x=x
- if(allowed(r.field,r.x,z))r.z=z
+ if(allowed(r.field,r.x,z)&&!separated(r,r,{z}))r.z=z
  speed=Math.hypot(r.x-ox,r.z-oz)*30
  if(speed>.12&&footTime<=0){
   const wet=r.field==='G'&&!s.drained,wood=r.field==='L'||r.field==='J'
