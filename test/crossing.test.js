@@ -7,7 +7,7 @@ import {cameraBlocked,startTrial,accompany,order,boardSeconds,checked,confirmBoa
 import {prepare,beginExposure,shutter,clearFrame,evasion,combatTick} from '../src/exposure.js'
 import {deploy} from '../src/listening.js'
 import {explore,transmit,trips,districts} from '../src/city.js'
-import {localPrompt,solve,stops,cabin,correct,goalPost,ready,crossingWater} from '../src/errands.js'
+import {localPrompt,solve,posts,advanceRide,cabin,ferry,correct,goalPost,ready,crossingWater} from '../src/errands.js'
 import {insidePrompt,operations} from '../src/travel.js'
 import {transfer,landing,passPrint,footwork} from '../src/animation.js'
 const run=()=>{const s=setup('normal',1,'D');startTrial(s);return s}
@@ -21,8 +21,9 @@ test('종포와 승선대는 같은 난이도와 출발 시각에 재현된다',
  for(let i=0;i<30;i++){s.tick++;shutter(s,noop)}
  assert.equal(s.killLog.length,1);assert.equal(s.films,1)
  assert.ok(routeChoice(s,'film',s.faint[0]));assert.equal(s.passage,true)
- s.tick+=119;assert.equal(crossingTick(s),'')
- s.tick++;assert.ok(crossingTick(s));assert.equal(boardSeconds(s),5)
+ s.tick+=120;assert.equal(crossingTick(s),'');assert.equal(s.listReady,undefined)
+ for(let i=0;i<170&&!s.listReady;i++){s.tick++;accompany(s);crossingTick(s)}
+ assert.equal(s.listReady,true);assert.equal(boardSeconds(s),5)
  assert.equal(routeChoice(s,'dark'),'')
 })
 test('녹음기가 울리기 전에는 유인 효과가 없다. 주방 소등에는 웅크리기가 필요하다',()=>{
@@ -80,10 +81,15 @@ for(const c of districts)test(c+' 현장 임무, 건물 수색 없이 신호 획
   let point=goalPost(s,c)
   Object.assign(s.room,{x:point.x,z:point.z})
   if(c==='J')s.tick=0
-  if(c==='K')s.yaw=(point.i===0?-1:1)*.24
+  if(c==='K')s.yaw=Math.atan2(ferry(s.tick)-point.x,12+point.z)
   const p=insidePrompt(s)
   assert.equal(p[0],'task');assert.equal(p[2],point.i)
   assert.ok(solve(s,p[2]))
+  if(c==='J'){
+   assert.ok(s.room.ride);assert.equal(ready(s,c),false)
+   s.tick+=149;assert.equal(advanceRide(s),false)
+   s=hydrate(JSON.parse(JSON.stringify(s)));s.tick++;assert.equal(advanceRide(s),true)
+  }
   s=hydrate(JSON.parse(JSON.stringify(s)))
   assert.ok(s)
  }
@@ -92,8 +98,8 @@ for(const c of districts)test(c+' 현장 임무, 건물 수색 없이 신호 획
 })
 test('틀린 보관함과 객차 시간, 침수 지연과 방수 덧신',()=>{
  let s=go('H'),i=(correct(s,'H')+1)%3
- Object.assign(s.room,stops[i]);solve(s,i);assert.equal(ready(s,'H'),false)
- s=go('J');Object.assign(s.room,stops[1]);s.tick=62
+ Object.assign(s.room,posts('H')[i]);solve(s,i);assert.equal(ready(s,'H'),false)
+ s=go('J');Object.assign(s.room,posts('J')[1]);s.tick=62
  assert.ok(cabin(s.tick)>5);solve(s,1);assert.equal(ready(s,'J'),false)
  s=go('G');s.room.z=6;assert.ok(crossingWater(s,2)<2)
  s.buff.hush=s.tick+100;assert.equal(crossingWater(s,2),2)
@@ -101,8 +107,8 @@ test('틀린 보관함과 객차 시간, 침수 지연과 방수 덧신',()=>{
 test('가득 찬 배낭이면 시장 획득물을 등불에 맡기고 한 번만 받는다',()=>{
  const s=go('G');s.bag={cloth:1,herb:1,wire:1,salt:1}
  const travel=operations(s,new Proxy({},{get:()=>noop}))
- Object.assign(s.room,stops[0]);travel('task',0)
- Object.assign(s.room,stops[2]);travel('task',2)
+ Object.assign(s.room,posts('G')[0]);travel('task',0)
+ Object.assign(s.room,posts('G')[2]);travel('task',2)
  assert.equal(s.unclaimed,'G');delete s.bag.cloth
  s.room.x=0;s.room.z=1.24
  assert.equal(insidePrompt(s)[1],'보상 받기')

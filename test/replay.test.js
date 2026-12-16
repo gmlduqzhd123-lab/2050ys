@@ -16,7 +16,7 @@ function replay(){
   .replace("import * as audio from './sound.js'","const audio=nullNode")
   .replace('Math.floor(Math.random()*65535)','1')
  const prelude=`
- const nullNode=new Proxy(function(){return nullNode},{get(_,k){return k==='length'?0:nullNode},set(){return true}})
+ const nullNode=new Proxy(function(){return nullNode},{get(o,k){return k==='innerHTML'?o.innerHTML||'':k==='length'?0:nullNode},set(o,k,v){if(k==='innerHTML')o[k]=v;return true}})
  globalThis.document=nullNode
  globalThis.window={}
  const Image=class{},navigator={maxTouchPoints:0},matchMedia=()=>({matches:false})
@@ -33,6 +33,62 @@ function replay(){
   clearKeys()
  }
  module.exports={
+  joinAtHarbor(){
+   cmd('trial')
+   cmd('order')
+   pickPin('F')
+   walk(waypoint,()=>s.area==='F'&&dist(s,targets.F)<=1.58)
+   faceTarget(targets.F)
+   cmd('interact');tick();cmd('interact')
+   const early=action===null&&gathering(s)>119
+   let max=0
+   for(let i=0;i<870;i++){
+    const before=s.team.map(k=>({...s.party[k]}))
+    tick()
+    for(const [j,k] of s.team.entries())max=Math.max(max,dist(before[j],s.party[k]))
+    if(i===300)s=hydrate(snap())
+   }
+   const far=gathering(s)
+   cmd('interact');steps(400)
+   return [early,max,far,s.finish]
+  },
+  secret(){
+   cmd('trial');Object.assign(s,switchBox,{crouch:true})
+   cmd('interact');cmd('interact')
+   const secret=s.room?.secret
+   held={KeyW:1};steps(55);held={KeyA:1};steps(24);held={KeyW:1};steps(16)
+   clearKeys();cmd('interact')
+   const outside=s.area==='DF'&&!s.room&&s.hiddenWalk&&!s.bag.paper
+   return [secret,outside,s.x,s.z]
+  },
+  threat(close,far){
+   cmd('trial')
+   Object.assign(s,targets.F,{area:'F',trail:[],party:{}})
+   s.enemies=[{...s.enemies[0],id:'EF',area:'F',x:239,z:7,face:Math.PI,kind:0,awake:true,ai:'walk',stun:0},
+   {...s.enemies[0],id:'EF',area:'F',x:226,z:4,face:1.57,kind:0,awake:true,ai:'chase',last:s.tick/30,since:s.tick/30,tx:239,tz:4,stun:0}].filter((_,i)=>i?far:close)
+   tick();cmd('interact')
+   return [danger.alert,danger.near,action?.type==='board']
+  },
+  preserve(how){
+   if(previous())cmd('newAsk')
+   level='saga';cmd('new');s.started=true;s.seen=['A'];s.history=['A'];steps(90);checkpoint();pause();cmd('home')
+   const main=get('slot',null),backup=get('backup',null)
+   cmd(how)
+   const start=s.films
+   if(how==='trial'){
+    pickPin('F')
+    walk(waypoint,()=>s.area==='F'&&dist(s,targets.F)<=1.58)
+    faceTarget(targets.F);cmd('interact');steps(420)
+   }else{s.tick=17999;steps(1)}
+   const button=layer.innerHTML.includes('data-action="repeat"')&&!layer.innerHTML.includes('data-action="new"')
+   const result=s.finish
+   cmd('repeat')
+   const onceMore=s.trial&&s.films===start
+   pause();cmd('home')
+   const ok=JSON.stringify(main)===JSON.stringify(get('slot',null))&&JSON.stringify(backup)===JSON.stringify(get('backup',null))
+   cmd('continue')
+   return [button,result,onceMore,ok,s.mode]
+  },
   pier(how){
    cmd('trial')
    if(how==='film'){activate();steps(32);release()}
@@ -48,15 +104,15 @@ function replay(){
   jetty(){
    cmd('lastPrint')
    const films=s.films
-   Object.assign(s,{area:'F',x:240.46,y:0,z:16.84,enemies:[],yaw:Math.PI})
+   Object.assign(s,{area:'F',x:240.46,y:0,z:16.84,enemies:[],yaw:Math.PI,party:{},trail:[]});accompany(s)
    cmd('interact')
    const need=action.need;steps(need)
    return [films,need,s.finish]
   },
   interrupt(classic,at,force){
    opts.continuous=classic
-   level='normal';cmd('new')
-   Object.assign(s,targets.F,{area:'F',started:true,team:['B','E'],enemies:[]})
+   level='normal';if(previous())cmd('newAsk');cmd('new')
+   Object.assign(s,targets.F,{area:'F',started:true,team:['B','E'],enemies:[]});accompany(s)
    cmd('interact');steps(at)
    if(force){
     s.enemies.push({id:'EF',kind:0,area:'F',ai:'chase',x:s.x+2,z:s.z,y:0,local:0,dir:1,last:s.tick/30,since:0,face:-1.57,suspicion:1,reach:0})
@@ -75,6 +131,21 @@ function replay(){
  const context={};runInNewContext(code,{module:context});return context.exports
 }
 const game=replay()
+test('종포→등대 대기·호출·중간 저장 후 두 동료가 뛰어와야 승선',()=>{
+ const [early,max,far,result]=game.joinAtHarbor()
+ assert.equal(early,true);assert(max<=.196);assert(far<=6);assert.equal(result,'escape')
+})
+test('종포에서 인화지로 비상문을 찾아 실제 이동으로 그늘진 잔교 진입',()=>{
+ assert.deepEqual([...game.secret()],[true,true,126.4,1.64])
+})
+test('배회자가 먼 추격자의 승선 차단 거리를 바꾸지 않는다',()=>{
+ assert.deepEqual([...game.threat(true,false)],[0,3,true])
+ assert.deepEqual([...game.threat(false,true)],[1,13,true])
+ assert.deepEqual([...game.threat(true,true)],[1,3,true])
+})
+for(const [mode,end] of [['trial','escape'],['lastPrint','late']])test('도전 재시작 및 본편 보호 '+mode,()=>{
+ assert.deepEqual([...game.preserve(mode)],[true,end,true,true,'saga'])
+})
 for(const how of ['film','sound','dark'])test('종포 90초에서 '+how+' 경로로 동료 두 명과 탈출',()=>{
  const [finish,choice,kills,time]=game.pier(how)
  assert.equal(choice,how);assert.equal(finish,'escape')

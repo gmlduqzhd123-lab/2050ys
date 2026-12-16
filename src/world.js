@@ -6,6 +6,7 @@ import {fishBoats,lighthouseBeam} from './harbor.js'
 import {lightCycle} from './evening.js'
 import {frontage,glaze,alley} from './streets.js'
 import {plaza,hall,shell,exhibition} from './landmarks.js'
+import {coastDetail,tideMarks} from './quayside.js'
 import {shoreRail,promenade,palm} from './coast.js'
 import {packScenery,farModel} from './batching.js'
 import {findBox,doorAt,journalSpot,safeField,unlimited} from './journey.js'
@@ -165,6 +166,7 @@ function street(p,r){
  let road=group(g),slope=(r.B.y-r.A.y)/L,W=r.w
  road.rotation.z=Math.atan(slope);let l=L*Math.sqrt(1+slope*slope),wharf=r.id==='DF'||r.id==='EF',alley=['BC','CE','AC','AB'].includes(r.id),coast=['AD','DF','EF'].includes(r.id)
  box(road,wet(r.id==='AD'?'quay':wharf?'rock:b0a690':alley?'stone:aea798':'road:b8b5ad'),l/2,-.314,0,l+.43,.6,W*2+.2,0,wharf?3:r.id==='AD'?3.5:5)
+ if(r.id==='DF')tideMarks(road,l,W)
  if(r.id==='AC')descent(road,l,W)
  if(r.id==='AD'){promenade(road,l,W);promenadeLife(road,l,W)}
  for(let d of [-1,1]){
@@ -395,7 +397,7 @@ function pad(g,k){
  if(k==='D'){shell(g);for(let i=0;i<5;i++)palm(g,10,-13+i*6.5,4.83+i*.35)}
  if(k==='E')exhibition(g)
  if(k==='F')tower(g)
- shapePort(g,k,tree)
+ shapePort(g,k,tree);coastDetail(g,k)
  if(k==='A'||k==='D'||k==='F'){
  let x=k==='F'?1:0,z=targets[k].z-sites[k][1]-1.41
  let p=group(g,x,0,z)
@@ -409,7 +411,7 @@ function pad(g,k){
 export function world(scene){
  let fleet=fishBoats(scene),beamSweep=lighthouseBeam(scene)
  const power=poweredWindow(scene)
- let annex=makeAnnex(scene),chunks=[],gates=[],ripple=group(scene,106,.039,1.45)
+ let annex=makeAnnex(scene,tree),chunks=[],gates=[],ripple=group(scene,106,.039,1.45)
  let strips=[]
  for(let i=0;i<26;i++){
   let piece=box(ripple,'lit:9bd7e2',0,0,i*.088,.38+.25*Math.cos(i),.004,.021)

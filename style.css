@@ -408,3 +408,15 @@ a{text-underline-offset:4px}
 
 .touch.lefty #combat{right:auto;left:12px}
 .touch.lefty #quickSlot{right:auto;left:0}
+/* Field chart and thumb controls */
+.fieldChart{display:block;width:min(100%,540px);max-height:40vh;margin:6px auto 10px;background:#0d191b;border-radius:6px;font-size:10px;font-weight:700}
+.fieldChart text{paint-order:stroke;stroke:#112026;stroke-width:3px;stroke-linejoin:round}
+.field .pane>small{display:block;color:#a2c1c3;line-height:1.6;margin-bottom:12px}
+#combat.urgent #dodge:enabled,#combat.urgent #push:enabled{border-color:#ffb16c;background:#402619ed;color:#ffe2ba;box-shadow:inset 0 -2px #ffd096}
+.touch #stick[data-gait]::after{content:attr(data-gait);position:absolute;top:-26px;left:50%;transform:translateX(-50%);padding:3px 10px;white-space:nowrap;font-size:12px;font-weight:800;border-radius:14px;background:#071b22de;color:#caeee9}
+.touch #stick[data-gait="달리기"]{border-color:#ffd393;box-shadow:0 -2px 6px #e5ba7438}
+.touch #stick[data-gait="달리기"]::after{color:#ffdc97}
+.touch.lefty #stick[data-gait]::after{transform:translateX(-50%) scaleX(-1)}
+.touch #mission{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.5}
+@media(orientation:portrait){.touch #location{max-width:66vw}.touch #mission{max-width:65vw}.touch #hud #caption{width:83vw;max-width:83vw;bottom:37%}.touch #hud #tools{top:26%}.touch #hud #threat{top:21%}}
+@media(orientation:landscape) and (max-height:490px){.touch #mission{max-width:31vw;font-size:11px}.touch #caption{max-width:45%;bottom:27%}.touch #hud #threat{max-width:49%}}

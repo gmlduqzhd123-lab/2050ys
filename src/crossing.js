@@ -1,4 +1,5 @@
 import {blocked,sight,surface,dist,clamp,angle,targets} from './rules.js'
+import {follow,dispatch} from './escort.js'
 import {signal} from './listening.js'
 import {acquire,earn} from './satchel.js'
 
@@ -6,7 +7,7 @@ import {acquire,earn} from './satchel.js'
 export function escortGoal(s,index){
  const sign=index%2?-1:1, side=Math.max(1.26,1.8-index*.19)
  const away=1.22+index*.81,x=Math.sin(s.facing),z=-Math.cos(s.facing)
- const foot=s.trail[Math.min(s.trail.length-1,9+index*10)]
+ const foot=s.trail[Math.min(s.trail.length-1,6+index*5)]
  const base=foot&&dist(foot,s)>.54&&dist(foot,s)<6?foot:{x:s.x-away*x,z:s.z-away*z,y:s.y}
  for(const step of [side,.96,-side,.44,0]){
   const q={x:base.x-z*sign*step,z:base.z+x*sign*step}
@@ -28,21 +29,10 @@ export function accompany(s){
  for(let i=0;i<s.team.length;i++){
   const k=s.team[s.team.length-1-i],p=group[k]
   if(p&&s.waiting){p.pace=0;continue}
-  let q=escortGoal(s,i)
-  if(s.exitPath==='film'&&i===0&&s.tick-s.pathAt<120&&s.area==='D')q={x:116.1,y:0,z:-3.8}
-  if(!p||dist(q,p)>9){group[k]={...q,face:s.facing,pace:0,travel:0};continue}
-  let d=dist(p,q)
-  if(d>.12&&!sight(p,q,.65,.65,.2)){
-   const trail=s.trail.slice(0,(i+1)*10).find(a=>sight(p,a,.66,.66,.17))
-   if(trail){q=trail;d=dist(p,q)}
-  }
-  const f=clamp((d-.065)*.24,0,.185)
-  p.pace=f*30
-  if(f){
-   const x=p.x+(q.x-p.x)*f/d,z=p.z+(q.z-p.z)*f/d,h=surface(x,z)
-   if(!h||blocked(x,z,.2)){p.pace=0;continue}
-   p.face=angle(x-p.x,z-p.z);p.x=x;p.z=z;p.y=h.y;p.travel+=f
-  }else if(dist(s,p)<4)p.face=angle(s.x-p.x,s.z-p.z)
+  const q=escortGoal(s,i)
+  if(!p){group[k]={...q,face:s.facing,pace:0,travel:0,phase:0};continue}
+  const courier=s.exitPath==='film'&&!s.listReady&&k===(s.runner||s.team.at(-1))
+  follow(p,courier?dispatch:q,s,i)
  }
 }
 export function cameraBlocked(cam,dir,ally){
@@ -70,7 +60,7 @@ export function routeChoice(s,how,e){
  if(s.exitPath||s.area!=='D'||!s.team.length||s.room||s.drill||s.mode==='free')return ''
  if(how==='film'){
   if(!e||dist(e,{x:111,z:1})>12||s.waiting)return ''
-  s.passage=true
+  s.runner=s.team.at(-1);s.passage=true
   if(!s.doors.includes('D'))s.doors.push('D')
  }else if(how==='dark'){
   if(!opportunity(s)||!s.crouch)return ''
@@ -78,12 +68,12 @@ export function routeChoice(s,how,e){
   if(!acquire(s,'paper'))s.paperCache=true
  }else if(how==='sound'){
   if(signal(s).state!=='playing'||dist(s.recorder,targets.D)>18)return ''
-  s.buff.stamina=Math.max(s.buff.stamina??s.tick,s.tick+420)
+  s.lureUntil=s.tick+360;s.buff.stamina=Math.max(s.buff.stamina??s.tick,s.tick+420)
  }else return ''
  s.exitPath=how;s.pathAt=s.tick;earn(s,15)
- return how==='film'?'동료가 횟집 후문으로 갑니다. 4초 뒤 승선 명단 확보':
+ return how==='film'?'동료가 횟집 후문으로 갑니다. 도착하면 명단을 받습니다':
  how==='sound'?'해안길이 열렸습니다. 14초 동안 기력 소모 없음':
- '주방 소등 · 26초간 발소리 감소 · '+(s.paperCache?'인화지는 스위치 옆에 보관':'인화지 획득')
+ '주방 소등 · 26초간 발소리 감소 · '+(s.paperCache?'인화지는 스위치 옆에 보관':'인화지 획득 · 스위치를 다시 조사해 비밀 통로 찾기')
 }
 export function crossingTick(s){
  if(s.trial&&s.area==='DF'&&!s.siren&&!s.exitPath&&s.x>128){
@@ -91,23 +81,23 @@ export function crossingTick(s){
   for(const e of s.enemies)if(e.id==='DF'&&dist(s,e)<39){
    e.awake=true;e.ai='search';e.last=s.tick/30;e.tx=s.x;e.tz=s.z;e.suspicion=.52
   }
-  return '빛을 본 감염자들이 잔교를 수색합니다. 녹음기로 유인하거나 조용히 지나가세요.'
+  return '잔교 경보 · 승선 전 안전 확인 3초 추가. 녹음기로 추격을 끊으세요.'
  }
- if(s.exitPath==='film'&&!s.listReady&&!s.waiting&&s.tick-s.pathAt>=120){
+ if(s.exitPath==='film'&&!s.listReady&&!s.waiting&&s.tick-s.pathAt>=120&&dist(s.party?.[s.runner||s.team.at(-1)]||s,dispatch)<.65&&s.party?.[s.runner||s.team.at(-1)]){
   s.listReady=true;return '동료가 명단을 보냈습니다. 등대에서 바로 승선할 수 있습니다.'
  }
  if(!s.exitPath&&s.recorder)return routeChoice(s,'sound')
  return ''
 }
 export const checked=(s,classic=false)=>!!s.listReady||!!s.checkedIn&&!classic
-export const boardSeconds=(s,classic=false)=>(checked(s,classic)?0:3)+(s.gear?.includes('ticket')?3:5)-(s.team.length===3?1:0)
+export const boardSeconds=(s,classic=false)=>(checked(s,classic)?0:s.siren?6:3)+(s.gear?.includes('ticket')?3:5)-(s.team.length===3?1:0)
 export function confirmBoarding(s,act,classic=false){
- if(act.type!=='board'||act.elapsed!==90||checked(s,classic)||classic)return false
+ if(act.type!=='board'||act.elapsed!==(s.siren?180:90)||checked(s,classic)||classic)return false
  s.checkedIn=true;return true
 }
 export const retreatText=(s,classic=false)=>(checked(s,classic)?'명단 확인 완료 · ':'')+'추격 중입니다. 난간을 돌아 거리를 벌린 뒤 승선대로 오세요.'
 export function pathHint(s){
- const until=Math.max(0,Math.ceil((s.pathAt+120-s.tick)/30))
+ const until=Math.max(1,Math.ceil((s.pathAt+120-s.tick)/30),Math.ceil(dist(s.party?.[s.runner||s.team.at(-1)]||s,dispatch)/5.5))
  return s.waiting?'동료 대기 중 · 다시 불러 주세요':s.exitPath==='film'?s.listReady?'명단 확보 · 바로 승선 가능':'후문을 여는 중 · '+until+'초':
- s.exitPath==='dark'?'주방 소등 · 해안길로 이동':s.exitPath==='sound'?'유인 성공 · 잔교로 이동':'필름 처치 / 녹음기 유인 / 횟집 창가에서 소등'
+ s.exitPath==='dark'?s.hiddenWalk?'조명을 끄고 걷기 · 달리면 들킵니다':'주방 소등 · 스위치에서 인화지 사용 가능':s.exitPath==='sound'?'유인 성공 · 잔교로 이동':'필름 처치 / 녹음기 유인 / 횟집 창가에서 소등'
 }

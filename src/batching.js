@@ -80,11 +80,15 @@ export function makeSurfaces(t,high){
  vec2 bead=fract(vMapUv*vec2(75.,58.))-.5;
  vec2 block=floor(vMapUv*vec2(75.,58.));
  float droplet=(1.-smoothstep(.045,.136,length(bead*vec2(1.26,.77))))*step(.86,fract(sin(dot(block,vec2(12.89,45.33)))*4512.42));
- roughnessFactor=max(.12,roughnessFactor-rain*(.14+droplet*.424));
+ float shoulder=smoothstep(1.17,1.32,anchor.y)*(1.-smoothstep(1.38,1.47,anchor.y));
+ float slick=rain*(.07+.22*shoulder+.09*step(6.5,tile));
+ roughnessFactor=max(.13,roughnessFactor-slick-rain*droplet*.424);
+ diffuseColor.rgb*=1.-rain*shoulder*.19;
  diffuseColor.rgb+=vec3(.21,.245,.26)*droplet*rain;
  }
  if(tile>=14.){
-  roughnessFactor=.59-.156*rain;
+  float zone=1.-smoothstep(.008,.053,abs(anchor.x));
+  roughnessFactor=.69-.137*zone-.138*rain;
   vec2 pore=floor(vMapUv*512.);
   float grain=fract(sin(dot(pore,vec2(34.117,76.71)))*43576.1);
   vec2 err=vMapUv*67.;
@@ -174,7 +178,8 @@ export function packScenery(root){
 // Bake each joint's local meshes into skinned vertices once. Facial and hair joints
 // keep their own transforms, independent of the body pose and the pack.
 export function bindActor(root,jaw){
- let bones=[jaw],gs=[],remove=[]
+ const lips=jaw.userData.lips||[]
+ let bones=[jaw,...lips],gs=[],remove=[]
  root.updateMatrixWorld(true)
  root.traverse(o=>{
  if(!o.isMesh||o.material.transparent)return
@@ -198,7 +203,11 @@ export function bindActor(root,jaw){
  if((m.map===textures.face||m.map===textures.male)&&p.getZ(i)<-.04){
  const chin=m.map===textures.face?.071:.054
  let f=1-T.MathUtils.smoothstep(p.getY(i),1.422+chin-.009,1.422+chin+.003)
- let w=Math.round(f*255);indices[4*i+1]=0;weights[4*i+1]=w;weights[4*i]=255-w
+ const x=p.getX(i),y=p.getY(i)-1.422-chin
+ let corner=lips.length?Math.round(208*Math.exp(-(((Math.abs(x)-.019)/.012)**2+(y/.009)**2))):0
+ let w=Math.round(f*(255-corner))
+ indices[4*i+1]=0;weights[4*i+1]=w;weights[4*i]=255-w-corner
+ if(corner){indices[4*i+2]=x<0?1:2;weights[4*i+2]=corner}
  }
  }
  g.setAttribute('skinIndex',new T.BufferAttribute(indices,4))

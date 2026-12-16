@@ -67,7 +67,14 @@ export function applyActing(rig,state,t,phase,run,low,m,dt){
  const t0=t*hz+(state.seed||0),stutter=Math.sin(t0*2.3)*Math.cos(t0*1.79)
  const reach=damp('reach',+(act==='reach'),17),listen=damp('listen',+(act==='listen'),7)
  const stumble=damp('trip',act==='stumble'?1:act==='recover'?.38:0,14)
- const prowl=act==='prowl'?1:0,chase=act==='pursue'?1:0
+ const prowl=damp('prowl',+(act==='prowl'),8),chase=damp('chase',+(act==='pursue'),6)
+ const pushOff=chase-(blend.lastDrive||0)
+ blend.lastDrive=chase
+ const load=damp('load',Math.max(-1,Math.min(1,pushOff/Math.max(dt,.01)*.24)),10)
+ body.rotation.x-=load*.21
+ waist.position.z=-load*.052
+ waist.position.y-=Math.abs(load)*.046
+ head.rotation.x+=load*.12
  const down=state.drop||0,fall=wave(down),side=(style%2?1:-1)
  const weight=skew*(1-Math.cos(phase+style))*.5*m
  const turn=Math.sin(t0*3.1)*listen

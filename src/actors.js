@@ -78,7 +78,7 @@ function face(p,infected,k,style=0){
  base.setAttribute('position',pos);base.setAttribute('uv',uv);base.setIndex(heads.index);base.computeVertexNormals()
  if(patterns[sex])base.copy(patterns[sex])
  const groupHead=group(p,0,-.016,-.021)
- complexion(base,heads[sex+'Eye'],infected,style)
+ complexion(base,heads[sex+'Eye'],infected,style,({hero:0,B:1,D:2,E:3})[k]||0)
  // Age and face structure vary independently of the scalp and eye pivots.
  const attrs=base.attributes.position
  for(let i=0;i<attrs.count;i++){
@@ -298,7 +298,9 @@ export function actor(kind,high=true,style=0){
  wrist.scale.set(1.23,1,1.23)
  parts.push({d,hip,knee,ankle,arm,elbow,wrist})
  }
- let jaw=group(head);let skin=bindActor(rig,jaw)
+ let jaw=group(head)
+ jaw.userData.lips=[group(head),group(head)]
+ let skin=bindActor(rig,jaw)
  let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
  let chest=group(cheap,0,.91,0)
  ball(chest,simple,0,.18,0,.232,.356,.151,8)
@@ -313,7 +315,7 @@ export function actor(kind,high=true,style=0){
  let simpleSkin=bindActor(cheap,group(cheap))
  cheap.visible=false
  function lod(d,high){
- let far=!hero&&d>(high?23:12)
+ let far=!hero&&d>(high?24:14)+(cheap.visible?-1.4:1.4)
  cheap.visible=simpleSkin.visible=far;waist.visible=skin.visible=!far;shade.visible=!far
  }
  const photo=hero?photoObject(parts[1].wrist,false,body):null
@@ -457,7 +459,7 @@ export function actor(kind,high=true,style=0){
  if(hero&&state.camera)photo(null,true,frameCamera(puppet,state))
  if(dead)infectedWeight(puppet,state,low,t)
  else if(state.talk!=null)passPrint(puppet,rig,state.talk)
- else if(hero)footwork(puppet,rig,state,m,run,low,phase,dt)
+ else if(state.world)footwork(puppet,rig,state,m,run,low,phase,dt)
  }
  return {rig,pose,shade,lod,skin,photo}
 }

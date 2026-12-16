@@ -168,7 +168,7 @@ export function ai(s,pace,event){
    if(dist(p,s)>19)s.enemies.push({...p,id:r.id,area:r.id,ai:'walk',dir:1,face:0,last:0,suspicion:0,reach:0,local:k,kind:k})
   }
  }
- let t=s.tick/30,alert=0,near=99,which=null,dt=1/30
+ let t=s.tick/30,alert=0,pursuer=Infinity,near=99,which=null,dt=1/30
  for (let e of s.enemies){
   let r=roads.find(r=>r.id===e.id),d=dist(e,s),pos=r.project(e.x,e.z)
   if(!e.kind)e.kind=0
@@ -180,15 +180,18 @@ export function ai(s,pace,event){
   if(d<near&&!s.room){near=d;which=e}
   let dest,sp=e.kind===6?.46:e.kind===7?.74:.61,head=angle(s.x-e.x,s.z-e.z)
   const shadow=s.area==='D'&&s.exitPath==='dark'&&!s.lamp&&s.crouch
+  const screened=s.hiddenWalk&&s.area==='DF'&&!s.lamp&&pace<2.4&&!s.noise&&s.x<218
+  const beacon=s.exitPath==='sound'&&s.lureUntil>s.tick&&e.id==='DF'&&e.x<158&&s.recorder
   let seen=d<range.seen*(shadow?.44:1)&&Math.abs(delta(head,e.face))<1.08
   let heard=(pace>0&&d<range.heard*(e.kind===2?1.65:1))||(s.noise>0&&d<13)
   let clear=d<17&&!s.room&&!s.hide&&sight(e,s,1.43,s.crouch?.88:1.46)
-  let drawn=drawnByRadio(s,e,d,seen&&clear)
-  let aware=!drawn&&clear&&(seen||heard||d<1.7)
+  let drawn=(beacon&&d>1.6)||drawnByRadio(s,e,d,seen&&clear)
+  let aware=!drawn&&clear&&(screened?d<1.05:seen||heard||d<1.7)
+  if(screened&&d>1.1&&e.ai==='chase'){e.ai='search';e.last=t-4;e.suspicion=0}
   if(drawn){
    e.ai='listen';e.tx=s.recorder.x;e.tz=s.recorder.z;e.last=t;e.suspicion=0;e.reach=0
   }else if(e.ai==='listen'){e.ai='search';e.last=t-3}
-  if(!aware&&heard&&!clear&&!drawn&&!s.hide&&!s.room&&e.ai==='walk'){
+  if(!screened&&!aware&&heard&&!clear&&!drawn&&!s.hide&&!s.room&&e.ai==='walk'){
    e.ai='search';e.tx=s.x;e.tz=s.z;e.last=t-3
   }
   if(aware){
@@ -198,7 +201,7 @@ export function ai(s,pace,event){
   }else e.suspicion=Math.max(0,e.suspicion-dt*.85)
   if(e.ai==='chase'){
    if(t-e.last>=3)e.ai='search'
-   else {dest={x:e.tx,z:e.tz};sp=(t-e.since>4.2?1.72:e.kind===1?3.86:e.kind===6?2.26:e.kind===7?3.59:3.13)*(s.mode==='story'?.62:s.mode==='hard'||s.mode==='last'?1.06:1);alert++}
+   else {dest={x:e.tx,z:e.tz};sp=(t-e.since>4.2?1.72:e.kind===1?3.86:e.kind===6?2.26:e.kind===7?3.59:3.13)*(s.mode==='story'?.62:s.mode==='hard'||s.mode==='last'?1.06:1);alert++;pursuer=Math.min(pursuer,d)}
   }
   if(e.ai==='listen'){
    let wave=(e.pack||e.index||0)*.54
@@ -262,7 +265,7 @@ export function ai(s,pace,event){
  }
  s.enemies=s.enemies.filter(e=>!e.room||s.tick<e.until||e.ai!=='walk')
  advancePressure(s,alert,near)
- return {alert,near,which,audible:sensors(s,s.enemies,sight)}
+ return {alert,pursuer,near,which,audible:sensors(s,s.enemies,sight)}
 }
 
 // Navigate to a clear corner of the nearest blocking footprint. Only a short leg

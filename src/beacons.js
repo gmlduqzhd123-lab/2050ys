@@ -1,11 +1,11 @@
 import {group,box,cyl,beam,batch,shadow,label,ball,mesh,pi,T} from './art.js'
-import {cabin,correct,goalPost,jobs,stops,ready} from './errands.js'
+import {ferry,cabin,correct,goalPost,jobs,posts,ready,ridePoint} from './errands.js'
 
 const steel='metal:788286',hot='lit:ffbf5e',dark=0x1e292c
 // The moving cabin and its ground projection share the puzzle's fixed game clock.
 export function beacons(g,c){
  const root=group(g),spots=[]
- for(let [i,{x,z}] of stops.entries()){
+ for(let [i,{x,z}] of posts(c).entries()){
   const p=group(root,x,0,z-.28)
   if(c==='L'){
    cyl(p,steel,0,.301,0,.09,.17,.602)
@@ -42,29 +42,54 @@ export function beacons(g,c){
   if(c==='L')for(let j=0;j<2;j++)mesh(lamp,new T.TorusGeometry(.49+j*.17,.016,5,26),hot,0,.053,0).rotation.x=pi/2
   batch(lamp);spots.push(lamp)
  }
- let car,shade
+ let car,shade,water,boat,arm
  if(c==='G'){
-  box(root,0x385057,4.46,.029,6.1,15.92,.035,2.35)
+  water=group(g);box(water,0x385057,4.46,.029,6.1,15.92,.035,2.35)
   for(let j=0;j<17;j++)box(root,'wood:785840',-5.3,.043,4.99+j*.14,2.65,.073,.124)
-  for(let j=0;j<64;j++)box(root,0x54757b,3.72+7*Math.sin(j*8.1),.052,6.16+Math.sin(j*17.5),.26+.156*Math.cos(j),.009,.026)
+  for(let j=0;j<64;j++)box(water,0x54757b,3.72+7*Math.sin(j*8.1),.052,6.16+Math.sin(j*17.5),.26+.156*Math.cos(j),.009,.026)
  }
  if(c==='J'){
-  for(let d of [-1,1])beam(root,steel,[d*8,5.26,4.1],[d*8,0,4.1],.09)
-  beam(root,dark,[-8,4.92,4.1],[8,4.92,4.1],.045)
+  for(let d of [-1,1])beam(root,steel,[d*8,7.67,4.1],[d*8,0,4.1],.09)
+  beam(root,dark,[-8,7.63,4.1],[8,7.63,4.1],.022)
   car=group(g,0,3.44,4.1)
   box(car,0xa23d31,0,0,0,2.26,1.82,1.48,.19)
   box(car,0x263e47,0,.13,0,2.29,1.071,1.51,.124)
   for(let i=-2;i<=2;i++)box(car,steel,.51*i,.11,.774,.043,1.12,.063)
   cyl(car,steel,0,1.13,0,.042,.107,.69)
   box(car,hot,0,-.915,0,.859,.056,.61)
+  for(const d of [-1,1]){
+   for(let i=-1;i<=1;i++)box(car,steel,d*1.16,.074,i*.58,.036,1.15,.047)
+   box(car,'metal:394549',d*1.166,-.436,0,.043,.067,1.49)
+   box(car,hot,d*.783,-.64,.75,.178,.042,.039)
+  }
+  box(car,dark,0,.911,0,2.04,.094,1.37,.034)
+  label(car,'여수　해상　07',0,-.647,.761,.895,.226,'#802b29')
   batch(car)
+  arm=cyl(g,steel,0,5.9,4.1,.034,.04,1,7)
   shade=shadow(g,0,.063,4.11,4.1,3.92)
+ }
+ if(c==='K'){
+  boat=group(g,0,1.6,-12)
+  box(boat,0x365260,0,0,0,3.4,.68,1.22,.19)
+  box(boat,'wall:e7e4d1',.23,.61,0,1.58,.73,.92)
+  box(boat,hot,.23,.67,.48,1.19,.29,.042)
+  cyl(boat,steel,.19,1.55,0,.033,.04,1.29);ball(boat,hot,.19,2.27,0,.105,.106,.105)
+  batch(boat)
  }
  batch(root)
  return s=>{
   const on=s.stamps.includes(c)||ready(s,c)
   const index=on?-1:c==='J'?Math.round(cabin(s.tick)/5)+1:c==='P'||c==='H'?correct(s,c):goalPost(s,c).i
-  spots.forEach((p,i)=>p.visible=i===index)
-  if(car){car.position.x=shade.position.x=cabin(s.tick)}
+  spots.forEach((p,i)=>{
+   p.visible=c==='P'&&on||i===index&&(c!=='H'||!!s.room.help)
+   if(c==='L')p.scale.setScalar(.87+.14*Math.sin(s.tick*.17+i))
+  })
+  if(water)water.visible=!s.drained
+  if(boat)boat.position.x=ferry(s.tick)
+  if(car){
+   const p=s.room.ride?ridePoint(s.room.ride,s.tick):{x:cabin(s.tick),y:3.44,z:4.1}
+   arm.scale.y=7.63-p.y-.97;arm.position.set(p.x,p.y+.97+arm.scale.y*.5,p.z)
+   car.position.set(p.x,p.y,p.z);shade.position.x=p.x;shade.position.z=p.z
+  }
  }
 }

@@ -1,4 +1,4 @@
-import {goalPost,ready} from './errands.js'
+import {goalPost,ready,allowed} from './errands.js'
 import {center,angle,dist,clamp,delta} from './rules.js'
 import {venues,furnishings} from './story.js'
 import {places} from './journey.js'
@@ -63,11 +63,11 @@ export function transmit(s,c){
  return true
 }
 export function fieldAI(s,pace,emit){
- let r=s.room,alert=0,near=99,which=null,audible=[]
+ let r=s.room,alert=0,pursuer=Infinity,near=99,which=null,audible=[]
  for(const e of s.fields[r.field]){
-  e.local+=1/30
+  e.patrol=(e.patrol??e.local)+1/30
   const d=dist(r,e)
-  if(e.stun>s.tick){e.pace=0;continue}
+  if(e.stun>s.tick||r.ride){e.pace=0;continue}
   if(d<near){near=d;which=e}
   if(d<9)audible.push({enemy:e,d,distance:d,pan:Math.sin(angle(e.x-r.x,e.z-r.z)-s.yaw),strength:1-d/11})
   const quiet=s.crouch||s.skills.quiet||activeBuff(s,'hush')
@@ -75,20 +75,27 @@ export function fieldAI(s,pace,emit){
   if(sense)e.follow=s.tick+42
   let chasing=e.follow>s.tick
   if(chasing&&e.ai!=='chase')emit('chase',e.kind)
-  if(chasing)alert++
+  if(chasing){alert++;pursuer=Math.min(pursuer,d)}
   e.ai=chasing?'chase':'walk'
-  const x=chasing?r.x:e.start+1.7*Math.sin(e.local*.64),z=chasing?r.z:-.3+1.33*Math.cos(e.local*.71)
+  const x=chasing?r.x:e.start+1.7*Math.sin(e.patrol*.64),z=chasing?r.z:-.3+1.33*Math.cos(e.patrol*.71)
   const flank=(e.z<1.4&&z>3.35||e.z>3.35&&z<1.4)&&Math.abs(x)>7&&Math.abs(e.x)>6.6
   let a=flank?angle(6.48*Math.sign(x)-e.x,(e.z<1.4?.72:3.99)-e.z):angle(x-e.x,z-e.z)
   e.face+=clamp(delta(a,e.face),-.19,.19)
   const speed=chasing?(e.kind===7?2.4:e.kind===6?1:1.66):.51
   e.pace=Math.hypot(x-e.x,z-e.z)<(chasing?.92:.11)?0:speed*e.tempo*(s.mode==='story'||activeBuff(s,'slow')?.55:1)
+  const oldX=e.x,oldZ=e.z
   e.x+=Math.sin(a)*e.pace/30;e.z-=Math.cos(a)*e.pace/30
   if(e.z>1.04&&e.z<3.67)e.x=clamp(e.x,-6.66,6.66)
+  if(!allowed(r.field,e.x,e.z)){
+   if(allowed(r.field,oldX,e.z))e.x=oldX
+   else if(allowed(r.field,e.x,oldZ))e.z=oldZ
+   else {e.x=oldX;e.z=oldZ}
+  }
+  e.pace=30*Math.hypot(e.x-oldX,e.z-oldZ);e.local+=e.pace*3/30
   if(d<1.38&&chasing&&!s.hurt){
    if(!e.reach)emit('reach')
    if(++e.reach>16){s.contact=1;e.reach=0}
   }else e.reach=0
  }
- return {alert,near,which,audible}
+ return {alert,pursuer,near,which,audible}
 }

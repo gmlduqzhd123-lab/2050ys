@@ -1,3 +1,4 @@
+import {fieldScenery} from './quayside.js'
 import {beacons} from './beacons.js'
 import {outlying,roof,enrich} from './renewal.js'
 import {detailRoom,swingDoor,facade} from './interiors.js'
@@ -81,8 +82,21 @@ function room(g,u){
  cyl(g,light,-.84,1.53,0,.079,.26,.23);flare(g,-.84,1.36,.18,1.6)
 
 }
-function island(g,id){
+function island(g,id,tree){
  let beach=id===2||id===5
+ if(id===1){
+  for(let i=0;i<20;i++){
+   const x=-88+9*i,z=-64-11*Math.sin(i*.72),h=3.6+Math.cos(i*71)*2.6
+   box(g,'wall:'+(i%3===1?'ada797':'99a29e'),x,h*.5-1.2,z,7.2,h,6.2)
+   for(let j=-2;j<=2;j++)box(g,(i+j)%5===0?'lit:e2c995':0x374653,x+j*1.25,h-1.94,z+3.12,.85,.67,.06)
+   if(i%2)box(g,'metal:605d52',x,h-1,z,7.74,.37,6.54)
+  }
+  for(let d of [-1,1]){
+   box(g,0x555b5a,d*10,0,-5.62,10,.33,.27)
+   for(let j=-2;j<=2;j++)cyl(g,0x41535a,d*10+j*1.96,.5,-5.62,.033,.045,.96)
+   box(g,0x949ea3,d*10,.99,-5.62,10,.069,.081)
+  }
+ }
  box(g,beach?'sand:b3a993':'stone:aab0aa',0,-.21,5,31,.42,21,0,4)
  label(g,places[id],0,1.21,.2,2.42,.59,'#23454c')
  for(let d of [-1,1])cyl(g,pole,d*.95,.68,0,.043,.062,1.33)
@@ -110,7 +124,7 @@ function island(g,id){
  if(beach)for(let m=0;m<16;m++){
  let h=rand()*(id===2?3.7:1.22)
  ball(g,'rock:777572',x+rand()*3,-.55,-5.8-rand()*7,1.06+rand(),h,1.7,7)
- if(id===2&&m%2===0)ball(g,0x394835,x+rand()*3,1.88,-8-rand()*6,1.86,1.76,1.92,8)
+ if(id===2&&m%6===0)tree(g,x+.65*rand(),-7-rand()*5,4.8+rand()*3)
  }
  if(id===8){
  cyl(g,metal,x,3,-12,.45,.76,12+(j%2)*3)
@@ -125,7 +139,7 @@ function island(g,id){
  }
 
 }
-export function makeAnnex(scene){
+export function makeAnnex(scene,tree){
  const rooms=new Map()
  let lamp=new T.PointLight(0xffc888,0,9,1.55)
  scene.add(lamp)
@@ -137,10 +151,16 @@ export function makeAnnex(scene){
  let id=r.field||(r.trip<0?r.unit||'A':r.trip),top=r.trip<0&&id?.endsWith('2')&&'ABCDEF'.includes(id[0])
  if(active!==r){active=r;enter=t}
  if(!rooms.has(id)){
- let g=group(scene,517,0,-95);if(top)roof(g,id);else if(r.trip<0)room(g,id);else{island(g,r.trip);if(r.field)outlying(g,r.field)}
+ let g=group(scene,517,0,-95);if(top)roof(g,id);else if(r.trip<0)room(g,id);else{island(g,r.trip,tree);if(r.field){outlying(g,r.field);fieldScenery(g,r.field,tree)}}
  batch(g);packScenery(g);prune(g);rooms.set(id,g)
  if(r.trip<0&&!top)g.door=swingDoor(g)
  if(r.field)g.signal=beacons(g,r.field)
+ if(id==='D0'){
+  const exit=group(g,.14,1.6,-4.71)
+  label(exit,'비상문　→　잔교',0,0,.19,1.78,.44,'#15614d','#ffecb1')
+  for(let j=0;j<7;j++)box(exit,'lit:8ae8ca',j<2?j*.88:1.84,-1.535,1.84+j*.81,.19,.012,.37)
+  g.signal=s=>exit.visible=!!s.room.secret
+ }
  }
  const g=rooms.get(id);g.visible=true;g.signal?.(s)
  if(g.door)g.door.rotation.y=-1.12*(1-T.MathUtils.smoothstep(t-enter,0,.72))

@@ -1,3 +1,4 @@
+import {allowed} from './errands.js'
 import {angle,clamp,delta,dist,sight,targets,move} from './rules.js'
 import {activeBuff,earn} from './satchel.js'
 export const actionPlace=s=>s.room?.field||(!s.room?'port':'inside')
@@ -31,7 +32,7 @@ export function clearFrame(s,e){
  return !population(s).some(o=>o!==e&&between(o,.28))
 }
 export function subject(s,locked=null){
- if(!s.started||s.hop||s.hide||s.finish||s.mode==='free'||s.room&&!s.room.field)return null
+ if(s.room?.ride||!s.started||s.hop||s.hide||s.finish||s.mode==='free'||s.room&&!s.room.field)return null
  const p=walker(s)
  let best=Infinity,choice=null
  for(let e of population(s)){
@@ -104,7 +105,7 @@ export function combatTick(s,emit){
   const a=s.dodgeYaw,x=.188*Math.sin(a),z=-.188*Math.cos(a)
   if(s.room?.field){
    const nx=clamp(s.room.x+x,-10.45,10.45),nz=clamp(s.room.z+z,-2.24,11.7)
-   if(Math.abs(nx)<=6.61||nz<=1.04||nz>=3.67){s.room.x=nx;s.room.z=nz}
+   if(allowed(s.room.field,nx,nz)){s.room.x=nx;s.room.z=nz}
   }else if(!s.room)move(s,x,z,s.tick/30)
  }
  if(s.faint.length)s.faint=s.faint.filter(e=>s.tick-e.fell<116)

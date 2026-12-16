@@ -32,7 +32,10 @@ export function itinerary(s){
 }
 export function insidePrompt(s){
  const r=s.room,u=r.unit,c=r.field
+ if(r.ride)return ['riding','해상객차 이동 중']
+ if(r.secret)return r.z<-2.27?['walkExit','비상문 · 잔교로 나가기']:['guide','탁자 오른쪽으로 돌아 비상문 찾기']
  if(c){
+  if(!required(s,c).length&&Math.hypot(r.x,r.z)<2.35)return ['signal',s.stamps.includes(c)?'신호 확인':'부품으로 신호 복구']
   const task=localPrompt(s);if(task)return task
   for(let i=0;i<2;i++)if(dist(r,fieldDoors[i])<2.2)return ['visit',interiors[c+(i+1)][0]+' 들어가기',c+(i+1)]
   if(r.z>9.45)return ['returnPort',sites[s.area][4]+' 귀환']
@@ -51,6 +54,8 @@ export function insidePrompt(s){
 }
 export function buildingHint(s){
  const r=s.room,u=r.unit
+ if(r.ride)return '객차 이동 중 · '+Math.ceil((150-s.tick+r.ride.start)/30)+'초 뒤 도착'
+ if(r.secret)return '횟집 주방 · 탁자 오른쪽을 지나 뒷문으로'
  if(r.field){let p=objective(s);if(required(s,r.field).length&&!s.stamps.includes(r.field)&&!ready(s,r.field))return taskHint(s,r.field);return p.name+' '+Math.ceil(dist(p,r))+'m　·　신호 '+s.stamps.length+'/6'}
  if(!u)return ''
  if(u.length>1)return u==='D0'?'탁자 조사 · 뒤쪽 비상문':interiors[u][1]+'　·　탁자 조사 후 출구'
@@ -103,11 +108,23 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
    case 'useItem':menu('play');say(useItem(s,id));save();break
    case 'box':loot('box'+id,id==='A'?['kit','cell','water','map']:choices(id));break
    case 'loot':loot('desk'+u,choices(u));break
+   case 'develop':{
+    if(s.exitPath!=='dark'||s.area!=='D'||r||s.hiddenWalk||!passageOpen(s)||s.closed==='DF'||!consume(s,'paper'))return
+    const parent={unit:'D',trip:-1,origin:s.yaw,x:0,z:3}
+    s.room={unit:'D0',trip:-1,secret:true,parent,x:2,z:3.32,origin:0}
+    s.crouch=false;s.yaw=s.facing=0;s.pitch=-.12;s.lamp=false;s.noise=0
+    sound(330);say('인화지에 남은 화살표 · 주방 뒤 비상문으로 이동하세요.',5);save();break}
+   case 'walkExit':
+    if(!r?.secret||r.z>=-2.27)return
+    s.room=null;Object.assign(s,{x:126.4,z:1.64,y:0,area:'DF',hiddenWalk:true,trail:[],lamp:false,noise:0})
+    s.yaw=s.facing=Math.PI/2;s.pitch=-.1;s.buff.hush=s.tick+1450
+    clear();sound(290);say('그늘진 잔교 · 조명을 끄고 걸으세요. 끝의 등불부터 달리세요.',6);save();break
    case 'terminal':
     if(!explore(s,id))return
     clear();sound(285,.7,.12);say(town(id)+' · '+taskHint(s,id)+' / 좌우 건물의 부품으로도 복구 가능',6);save();break
    case 'returnPort':case 'up':outside();break
    case 'guide':align();say(buildingHint(s)+'　·　뒤쪽 표지에서 귀환');break
+   case 'land':if(ready(s,'J'))say('건너편 승강장 도착 · 기력 회복 · '+complete('J',r),6);break
    case 'task':{
     const message=solve(s,id)
     if(!message)return

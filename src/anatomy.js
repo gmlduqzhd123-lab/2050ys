@@ -69,7 +69,7 @@ export function eyelid(parent,infected,x,y,z){
 }
 // Paint mottling, shadowed sockets and broken capillaries in the face UV space.
 // The colour follows the vertices across the articulated jaw and facial seams.
-export function complexion(geo,eye,infected,style){
+export function complexion(geo,eye,infected,style,identity=0){
  let p=geo.attributes.position,[ex,ey,ez]=eye,c=[],width=[1,.94,1.11,.97,.97,1,1.23,.82][style]
  for(let j=0;j<p.count;j++){
  let x=p.getX(j),y=p.getY(j),z=p.getZ(j),u=Math.abs(x)
@@ -99,6 +99,17 @@ export function complexion(geo,eye,infected,style){
  const shade=(1-.39*eyeMask-.21*crease-.15*cheek-.18*lip)*(.69+.024*Math.cos(123*y+1.6*Math.sin(96*x)))
  tint=tint.map((q,i)=>q*shade*(1-wind*[.025,.195,.15][i]))
  }
+ // Per-vertex albedo survives atlas batching and remains attached during speech.
+ const id=infected?style+4:identity,side=x>0?1:-1
+ const wash=[1.05,1.13,.86,.97,.76,.91,1.1,.93,1.06,.84,.97,.83][id]
+ const foldY=ey-.011-.003*Math.cos(x*94+id*.26)
+ const crease=Math.exp(-(((y-foldY)/.0027)**2))*spot(.034,ey-.012,.017,.011)
+ const marks=cheek*Math.max(0,Math.sin(411*x+id*31+Math.cos(y*408))*Math.cos(367*y+id*9))**6
+ const patch=front*Math.max(0,Math.cos(114*x+Math.sin(74*y+id)*2+id*21)*Math.sin(95*y+side*id))**2
+ const pallor=infected?.28:.07
+ const tintMask=1-front*(crease*(id===2?.42:.22)+marks*(id===1?.47:.24))-patch*pallor
+ const blush=.06*cheek*front*(identity===1?1.7:1)
+ tint=tint.map((v,k)=>v*wash*tintMask*(k===0?1+blush-(infected?.22*patch:0):k===2?1-.04*identity+.07*patch:1))
  c.push(...tint)
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(c,3))

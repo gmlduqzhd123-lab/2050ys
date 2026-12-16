@@ -1,0 +1,28 @@
+import {jobs,posts,correct,taskStage,taskHint,furniture,goalPost} from './errands.js'
+import {fieldDoors,trips} from './city.js'
+export function fieldBrief(s){
+ const c=s.room.field,n=taskStage(s,c)
+ return ({
+ G:s.drained?'배수 완료 · 중앙 신호등으로':n?'마른 통로 끝 냉각기 가동':'마른 길로 우회하거나 전원함에서 배수',
+ H:'막차 방송　“'+jobs.H[correct(s,c)+1]+' 출발” · 유실물 찾기',
+ P:'바닥에 전등 빛이 비치는 포차에서 송출',
+ L:'파도 '+(n+1)+'/3 · 불이 들어온 부표의 소리를 따라가세요',
+ K:n<2?(n?'동쪽':'서쪽')+' 전망대에서 움직이는 배의 불빛 관측':'중앙 송신기에서 구조선 호출',
+ J:'승강장 위로 객차가 지나갈 때 탑승'
+ })[c]
+}
+export function districtChart(s){
+ const r=s.room,c=r.field,done=s.stamps.includes(c),hint=r.help&&!done
+ const X=x=>180+14*x,Z=z=>61+14*z
+ const point=(p,name,color='#ecdaae')=>'<g transform="translate('+X(p.x)+' '+Z(p.z)+')"><circle r="5" fill="'+color+'"/><text y="-8" text-anchor="middle" fill="'+color+'">'+name+'</text></g>'
+ const rect=([x,z,w,h])=>'<rect fill="#344b4b" stroke="#56706e" x="'+X(x-w/2)+'" y="'+Z(z-h/2)+'" width="'+w*14+'" height="'+h*14+'"/>'
+ let plot=furniture[c].map(rect).join('')
+ for(const [i,p] of fieldDoors.entries())plot+=point(p,i?'별관':'본관','#96c5cc')
+ for(const [i,p] of posts(c).entries())plot+=point(p,jobs[c][i+1],hint&&i===goalPost(s,c).i?'#88ffb8':'#ffcf82')
+ for(const e of s.fields[c])plot+='<circle fill="#f87963" cx="'+X(e.x)+'" cy="'+Z(e.z)+'" r="3"/>'
+ plot+=point({x:0,z:0},'신호등')+point({x:0,z:11},'귀환')
+ plot+='<path fill="#fff" stroke="#062323" d="M0 -11 L7 7 L0 4 L-7 7Z" transform="translate('+X(r.x)+' '+Z(r.z)+') rotate('+rAngle(s.yaw)+')"/>'
+ const info=done?'신호를 전송했습니다. 아래쪽 귀환 표지로 이동하세요.':hint?taskHint(s,c):fieldBrief(s)
+ return '<svg class="fieldChart" viewBox="0 0 360 235" role="img" aria-label="현장 지도"><rect x="24" y="17" width="312" height="215" fill="#10272c" stroke="#507375"/>'+plot+'</svg><p>'+info+'</p><small>흰 화살표　현재 위치　 /　붉은 점　감염자<br>본관　'+trips[c][2]+'　·　별관　'+trips[c][3]+'</small>'
+}
+const rAngle=a=>a*180/Math.PI

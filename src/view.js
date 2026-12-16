@@ -1,3 +1,4 @@
+import {ridePoint} from './errands.js'
 import {actionPlace,population,walker,actionMotion} from './exposure.js'
 import {behaviour} from './acting.js'
 import {procession} from './procession.js'
@@ -14,7 +15,7 @@ import {homeOf,remaining} from './journey.js'
 import {textures,T,V,skySea,loadTextures,group,pi} from './art.js'
 import {actor} from './actors.js'
 import {world} from './world.js'
-import {approach,sites,targets,center,dist,clamp,delta,angle,sight} from './rules.js'
+import {blocked,surface,approach,sites,targets,center,dist,clamp,delta,angle,sight} from './rules.js'
 export async function init(canvas,high,onLoad){
  const renderer=new T.WebGLRenderer({canvas,antialias:high,powerPreference:'high-performance',preserveDrawingBuffer:false})
  renderer.shadowMap.enabled=high;renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -46,7 +47,7 @@ export async function init(canvas,high,onLoad){
  let spill=new T.PointLight(0xffb76d,0,10.8,1.55)
  scene.add(spill)
  let detail=high?1:.86
- const minimum=high?.67:.64,maximum=detail
+ const minimum=high?.62:.57,maximum=detail
  function resize(){
  let w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix()
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,(high?1920:1280)/Math.max(w,h))*detail)
@@ -72,8 +73,8 @@ export async function init(canvas,high,onLoad){
  if(!freeze&&!title&&dt>0){
  slow=dt>(high?.023:.041)?slow+dt:Math.max(0,slow-dt*.45)
  fast=dt<(high?.019:.029)?fast+dt:0
- if(slow>2.2&&detail>minimum){detail=Math.max(minimum,detail-.12);slow=0;resize()}
- if(fast>8&&detail<maximum){detail=Math.min(maximum,detail+.09);fast=0;resize()}
+ if(slow>1.45&&detail>minimum){detail=Math.max(minimum,detail-.12);slow=0;resize()}
+ if(fast>6&&detail<maximum){detail=Math.min(maximum,detail+.09);fast=0;resize()}
  }
  let dam=(a,b,c=8)=>T.MathUtils.damp(a,b,c,dt)
  low=dam(low,s.crouch?1:0,13);run=dam(run,clamp((speed-2.3)/2,0,1));
@@ -92,7 +93,7 @@ export async function init(canvas,high,onLoad){
   exertion=dam(exertion,Math.max(1-s.energy/100,run*.62),2.8)
  }
  const exchangeTime=ui.talkTime||0
- const lookDown=talk?T.MathUtils.smoothstep(exchangeTime,.1,.65)*(1-T.MathUtils.smoothstep(exchangeTime,2.16,2.95)):0
+ const lookDown=talk?T.MathUtils.smoothstep(exchangeTime,.62,1.42)*(1-T.MathUtils.smoothstep(exchangeTime,2.46,3.26)):0
  const pass=talk?T.MathUtils.smoothstep(exchangeTime,.35,1.6)*(1-T.MathUtils.smoothstep(exchangeTime,2.95,3.8)):0
  dialogue.visible=talk&&exchangeTime<4.09
  hero.photo(!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
@@ -136,13 +137,20 @@ export async function init(canvas,high,onLoad){
  cam.lookAt(61,3.35,.14+extra*4)
  fov=48
  }
+ if(s.room?.ride&&!studio){
+  const c=ridePoint(s.room.ride,s.tick)
+  hero.rig.visible=false
+  cam.position.set(517+c.x-2.82*Math.sign(s.room.ride.to),c.y+1.19,-95+c.z+3.42)
+  cam.lookAt(517+c.x,c.y-.21,-95+c.z-.55)
+  fov=57
+ }
  if(ending&&s.finish==='escape'){
  cam.position.set(251.5+Math.sin(t*.17),4.26,9.81);cam.lookAt(246.7,1.62,23.91);hero.rig.visible=false
  }
  let anchor=s.team.at(-1)
  for(let k of 'BDE'){
  let a=friends[homeOf(s,k)],o=targets[k],index=s.team.slice().reverse().indexOf(k)
- a.lod(index<0?dist(s,o):talk||high||index===0?0:12,high);a.rig.visible=!title&&!s.room&&(!ending||s.finish!=='escape')
+ a.lod(index<0?dist(s,o):talk?0:dist(s,s.party?.[k]||s),high);a.rig.visible=!title&&!s.room&&(!ending||s.finish!=='escape')
  if(index<0){
  a.rig.position.set(o.x+1.27,o.y,o.z+.1)
  if(dist(a.rig.position,s)>43)a.rig.visible=false
@@ -165,11 +173,18 @@ export async function init(canvas,high,onLoad){
  const snap=dist(a.rig.position,person)>6
  a.rig.position.set(person.x,person.y+.014,person.z)
  a.rig.rotation.y=snap?-(person.face??s.facing):motionLead(a.rig.rotation.y,-(person.face??s.facing),dt)
- a.phase=advance(person.travel||0,clamp(((person.pace||0)-2.3)/2,0,1),low)
+ a.phase=person.phase??0
  }
- if(!talk&&!studio&&cameraBlocked(cam.position,forward,a.rig.position))a.rig.visible=false
+ if(!talk&&!studio&&!s.room){
+  const obscure=cameraBlocked(cam.position,forward,a.rig.position)
+  const side=index%2?-1:1
+  a.offset=dam(a.offset||0,obscure?.82*side:0,9)
+  const p=a.rig.position,q=p.clone().addScaledVector(right,a.offset)
+  if(surface(q.x,q.z)&&!blocked(q.x,q.z,.29)&&sight(p,q,.52,.52,.19))p.copy(q)
+  if(cam.position.distanceTo(p)>67||Math.hypot(cam.position.x-p.x,cam.position.z-p.z)<.32)a.rig.visible=false
+ }
  if(talk&&k!==anchor)a.rig.visible=false
- a.pose(t,(a.phase||0)+index,talk?0:person.pace||0,low,talk?Math.sin(t*2.4)*.15:back?.12*Math.sin(t+index):.29*Math.sin(t*.87+index),talk?.46+.22*Math.sin(t*4):0,0,{grade:grade(s),talk:talk?exchangeTime:null,down:lookDown,pass,exchange:talk?.73:0,waiting:s.waiting})
+ a.pose(t,(a.phase||0)+index,talk?0:person.pace||0,low,talk?Math.sin(t*2.4)*.15:back?.12*Math.sin(t+index):.29*Math.sin(t*.87+index),talk?.46+.22*Math.sin(t*4):0,0,{grade:grade(s),talk:talk?exchangeTime:null,down:lookDown,pass,exchange:talk?.73:0,world:!s.room&&!talk,waiting:s.waiting})
  }}
  crowd([],t)
  for(const mark of prints)mark.visible=false

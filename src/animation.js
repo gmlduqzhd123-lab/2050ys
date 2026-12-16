@@ -33,7 +33,8 @@ export function passPrint(puppet,root,time){
  elbow.rotation.set(mix(elbow.rotation.x,elbowBend,w),0,elbow.rotation.z*(1-w))
  elbow.scale.y=mix(1,Math.hypot(Math.sin(joint.elbow)/width,Math.cos(joint.elbow)),w)
  wrist.rotation.set(mix(wrist.rotation.x,handPitch-joint.shoulder-elbowBend,w),-d*.08*w,d*.06*w)
- wrist.userData.bend.target.rotation.z=-d*.29*w
+ const grasp=hero?1-step(time,1.87,2.17):step(time,1.63,1.9)
+ wrist.userData.bend.target.rotation.z=-d*(.06+.32*grasp)*w
  head.rotation.y=mix(head.rotation.y,hero?.17:-.17,w*.3)
 }
 export function expression(p,state,t,dt,run){
@@ -45,6 +46,12 @@ export function expression(p,state,t,dt,run){
  const tension=dead?state.action==='reach'?.93:.5:stress
  const speaking=talking&&!hero?step(state.talk,.05,.44)*(1-step(state.talk,2.75,3.82)):0
  const opening=speaking*(.42+.32*Math.sin(16*t)+.24*Math.sin(26*t))
+ const purse=talking?.5+.5*Math.cos(12*t):0
+ for(const [i,lip] of (jaw.userData.lips||[]).entries()){
+  const asym=i?1:-1
+  lip.position.set(asym*(.0021*opening-.0016*purse),.0011*speaking-.0031*tension-.002*opening+(dead?.003*asym*Math.sin(style+1):0),-.0017*purse)
+ }
+ if(!talking)jaw.rotation.x=dead?-.045*tension:-.018*stress
  const follow=M.damp(blend.notice||0,down,13,dt)
  blend.notice=follow
  if(talking){
@@ -56,7 +63,7 @@ export function expression(p,state,t,dt,run){
  if(!dead)head.rotation.z+=.018*Math.sin(1.13*t)+.053*stress*Math.cos(3*t)
  for(let i=0;i<2;i++){
   let sign=i?1:-1,eye=features[i],brow=brows[i],lid=lids[i]
-  const shift=talking?-.0027*down+.001*speaking:0
+  const shift=talking?-.0038*down+.001*speaking:dead?-.0007:.0003*stress
   eye.position.y+=shift
   eye.position.x+=sign*.00067*down+.0015*Math.tanh(6*Math.sin(t*2.3))*speaking
   lid.rotation.x+=shift*24-.058*tension
@@ -105,13 +112,13 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   bag.rotation.y+=.092*lag
   bag.position.x=.017*lag
  }
- if(!state.world||state.slide||state.shove||low>.2){
+ if(!state.world||state.slide||state.shove||state.waiting){
   for(let leg of parts)leg.lock=null
   return
  }
  for(const leg of parts){
   const {hip,knee,d,ankle}=leg
-  const plant=m<.23&&(effort<.15||turn*d>0)
+  const plant=m<.23&&low<.15&&(effort<.15||turn*d>0)
   const local=new Vector3(hip.position.x,0,0).applyQuaternion(waist.quaternion).add(waist.position)
   const home=new Vector3(d*.103,0,0).applyQuaternion(root.quaternion).add(root.position)
   if(plant){
@@ -133,9 +140,12 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   const f=.435*Math.sin(hip.rotation.x)+.394*Math.sin(hip.rotation.x+knee.rotation.x)
   const probe=new Vector3(d*.103,0,-f).applyQuaternion(root.quaternion).add(root.position)
   const terrain=surface(probe.x,probe.z)
-  const dh=terrain?terrain.y-y+.014:0
+  const raw=terrain?terrain.y-y+.014:0
+  const dh=leg.slope=M.damp(leg.slope||0,Math.abs(raw)<.47?raw:0,32,dt)
   if(Math.abs(dh)>.056&&Math.abs(dh)<.47){
-   const target=solveLeg(f,local.y-.095-dh)
+   const liftHip=Math.min(0,Math.hypot(.827,0)+.095+dh-local.y)
+   if(liftHip<0)waist.position.y+=Math.max(-.095,liftHip)*.68
+   const target=solveLeg(f,local.y-.095-dh+Math.max(-.095,liftHip)*.68)
    const lift=Math.max(0,Math.sin(phase)*d)*.135*m
    hip.rotation.x=target.hip+lift;knee.rotation.x=target.knee-2*lift
    ankle.rotation.x=-hip.rotation.x-knee.rotation.x

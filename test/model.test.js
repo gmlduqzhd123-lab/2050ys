@@ -4,7 +4,7 @@ import {buildSync} from 'esbuild'
 
 // Run the production model builders and skinning code in Node. Only texture
 // painting is stubbed here. GPU shader tests still require the browser.
-test('주인공, 동료 3명, 감염자 6종의 눈과 손 관절, 정점 가중치가 유지된다',()=>{
+test('주인공, 동료 3명, 감염자 8종의 눈과 입꼬리, 손 관절, 정점 가중치가 유지된다',()=>{
  const data=buildSync({
   stdin:{contents:"export {actor} from './src/actors.js'; export {textures,T} from './src/art.js'; export {makeSurfaces} from './src/batching.js'",resolveDir:process.cwd()},
   bundle:true,write:false,format:'cjs',platform:'node'
@@ -15,7 +15,7 @@ test('주인공, 동료 3명, 감염자 6종의 눈과 손 관절, 정점 가중
  const {actor,textures,T,makeSurfaces}=mod.exports
  for(let k of 'cloth leather face male bob braid bun short rust'.split(' '))textures[k]=textures[k+'N']=new T.Texture({})
  makeSurfaces(textures,true)
- for(let k=0;k<10;k++){
+ for(let k=0;k<12;k++){
   const a=actor(['hero','B','D','E'][k]||'dead',true,Math.max(k-4,0))
   let eyes=[],wrist=[]
   a.rig.traverse(b=>{
@@ -27,9 +27,15 @@ test('주인공, 동료 3명, 감염자 6종의 눈과 손 관절, 정점 가중
   assert.equal(position.count,uv.count)
   const bones=a.skin.skeleton.bones,used=new Set()
   for(let i=0;i<position.count;i++){
-   assert.ok(Math.abs(skinWeight.getX(i)+skinWeight.getY(i)-1)<1e-5)
+   assert.ok(Math.abs(skinWeight.getX(i)+skinWeight.getY(i)+skinWeight.getZ(i)+skinWeight.getW(i)-1)<1e-5)
    if(skinWeight.getY(i)>.5)used.add(bones[skinIndex.getY(i)])
   }
+  const lips=bones[0].userData.lips
+  assert.ok(lips?.length===2)
+  a.pose(0,0,0,0,0,0,0,{talk:1.12,action:'reach'})
+  const mouth=lips[0].position.clone()
+  a.pose(.24,0,0,0,0,0,0,{injury:1,action:'rest'})
+  assert.ok(mouth.distanceTo(lips[0].position)>.00001)
   for(let w of wrist)assert.ok(used.has(w.userData.bend.target))
   for(let i=0;i<=96;i++){
    let phase=i/24
