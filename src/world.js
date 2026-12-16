@@ -1,3 +1,4 @@
+import {district14,ties} from './city14.js'
 import {registerScenery} from './clearance.js'
 import {shapePort,poweredWindow,descent} from './waterfront.js'
 import {passageOpen} from './rules.js'
@@ -69,6 +70,12 @@ function wet(k){
  'outgoingLight+=grid*night*(.13+.76*mask)*vec3(.19,.41,.54)*a;}',
  'if(wpos.x>219.&&wpos.x<250.){float line=pow(max(0.,1.-abs(q.x-238.+normal.x*.34)*.19),4.);',
  'outgoingLight+=line*mask*vec3(.37,.052,.021)*(.14+night)*exp(-.052*abs(q.y+2.));}',
+ 'if(rv.y>.015&&wpos.x>89.&&wpos.x<127.&&rv.z<-.02){',
+ 'vec2 projected=vec2(q.x,wpos.y)+rv.xy*((-6.22-q.y)/rv.z);',
+ 'float cells=abs(mod(projected.x-93.28+2.22,4.44)-2.22);',
+ 'float lightstrip=(1.-smoothstep(.13,.68,abs(projected.y-2.59)))*(1.-smoothstep(.55,1.51,cells));',
+ 'outgoingLight+=grid*vec3(.94,.46,.183)*lightstrip*(.07+night)*(.04+mask*.48)*smoothstep(.12,.78,shin);}',
+ 'if(wpos.x<10.&&wpos.x> -10.&&wpos.z> -2.2){float keel=exp(-.205*abs(q.y+2.1))*(1.-smoothstep(6.6,8.5,abs(q.x)));outgoingLight+=vec3(.65,.254,.064)*grid*keel*(.15+night)*(.16+mask*.4);}',
  'if(rain>.6&&distance(cameraPosition,wpos)<17.){',
  'vec2 p=q*2.7;vec2 cell=floor(p);vec2 d=fract(p)-.5;',
  'float phase=fract(dot(fract(cell*vec2(.116,.317)),cell.yx+13.43));',
@@ -168,6 +175,7 @@ function street(p,r){
  let road=group(g),slope=(r.B.y-r.A.y)/L,W=r.w
  road.rotation.z=Math.atan(slope);let l=L*Math.sqrt(1+slope*slope),wharf=r.id==='DF'||r.id==='EF',alley=['BC','CE','AC','AB'].includes(r.id),coast=['AD','DF','EF'].includes(r.id)
  box(road,wet(r.id==='AD'?'quay':wharf?'rock:b0a690':alley?'stone:aea798':'road:b8b5ad'),l/2,-.314,0,l+.43,.6,W*2+.2,0,wharf?3:r.id==='AD'?3.5:5)
+ ties(road,W,l,r.id)
  if(r.id==='DF')tideMarks(road,l,W)
  if(r.id==='AC')descent(road,l,W)
  if(r.id==='AD'){promenade(road,l,W);promenadeLife(road,l,W)}
@@ -399,6 +407,7 @@ function pad(g,k){
  if(k==='D'){shell(g);for(let i=0;i<5;i++)palm(g,10,-13+i*6.5,4.83+i*.35)}
  if(k==='E')exhibition(g)
  if(k==='F')tower(g)
+ district14(g,k)
  shapePort(g,k,tree);coastDetail(g,k);coastalLanes(g,k)
  if(k==='A'||k==='D'||k==='F'){
  let x=k==='F'?1:0,z=targets[k].z-sites[k][1]-1.41

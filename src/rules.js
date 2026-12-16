@@ -100,6 +100,13 @@ export function move(p,dx,dz,t,skip=false){
 }
 export function goal(s){
  if(!s.started)return 'A'
+ if(s.mayday&&s.rescueStep<3){
+  if(!s.rescueStep)return 'D'
+  if(s.rescueStep===2)return 'F'
+  if(s.area==='F'||s.area==='DF'&&s.x>163)return 'D'
+  if(s.area==='D'&&!['story','free'].includes(s.mode)&&!passageOpen(s))return 'D'
+  return s.area==='D'||s.area==='DF'?'F':'D'
+ }
  if(s.pin)return s.pin
  if(s.mode==='free')return s.area.length===1?s.area:s.area[1]
  if(s.team.length>=(s.mode==='saga'?3:2))return 'F'
@@ -240,6 +247,10 @@ export function ai(s,pace,event){
   if(e.ai==='walk')sp*=.84+.24*Math.cos(e.local*.38+e.kind)
   if(e.kind===7&&e.ai==='chase')sp*=.81+.37*Math.sin(e.local*.61)
   e.pace=0
+  if(e.elite){
+   if(e.ai==='walk'){dest={x:189+3*Math.sin(t*.4),z:-.4};sp=.61}
+   if(e.ai==='chase'){sp=e.life<=2?3.87:2.38;e.windup=Math.min(e.windup||s.tick,s.tick+8)}
+  }
   if(sp>0&&dest&&dist(dest,e)>.2){
    // A pack approaches from different sides only in sight, then closes in.
    if(e.kind===5&&e.ai==='chase'&&aware&&d>2.8&&e.pack){

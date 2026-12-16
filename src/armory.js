@@ -1,11 +1,14 @@
+import {targetPoint} from './target14.js'
 import {angle,dist,delta,sites} from './rules.js'
 import {population,walker,prepare,clearFrame,damageEcho,actionPlace} from './exposure.js'
 import {segmentLimit} from './clearance.js'
 
+const chargeTicks=(w,perk)=>perk==='fast'?Math.round(w.delay*.8):w.delay
+export const chargeText=(w,perk)=>Math.round(chargeTicks(w,perk)*100/30)/100
 export const weapons=[
  {name:'파동 장갑',tint:'#7df2d6',shape:'M3 12h4l3-9 4 18 3-9h4',range:9,delay:15,power:1,max:1,arc:.84,detail:'가까운 감염자 하나를 빠르게 타격합니다.'},
- {name:'번개 구슬',tint:'#ffcf77',shape:'M14 2 4 14h7l-1 8L20 9h-7Z',range:15,delay:30,power:2,max:1,arc:.68,detail:'멀리 있는 감염자나 중증 감염자를 한 번에 처치합니다.'},
- {name:'해일의 고리',tint:'#c6a6ff',shape:'M2 14q4-12 10 0t10 0M2 19q4-12 10 0t10 0M4 7q8-9 16 0',range:6,delay:39,power:1,max:4,arc:1.58,detail:'전방의 감염자를 최대 네 명까지 동시에 공격합니다.'}
+ {name:'번개 구슬',tint:'#ffcf77',shape:'M14 2 4 14h7l-1 8L20 9h-7Z',range:15,delay:30,power:2,max:1,arc:.68,detail:'먼 거리의 감염자에게 피해 2를 주고 7초 동안 장비 위치를 밝힙니다.'},
+ {name:'해일의 고리',tint:'#c6a6ff',shape:'M2 14q4-12 10 0t10 0M2 19q4-12 10 0t10 0M4 7q8-9 16 0',range:6,delay:39,power:1,max:4,arc:1.58,detail:'전방의 감염자를 최대 네 명까지 공격하고 잠시 멈춰 세웁니다.'}
 ]
 export const emblem=w=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+w.shape+'"/></svg>'
 export function arm(s){
@@ -13,16 +16,20 @@ export function arm(s){
  for(let n of [1,2])if(Array.isArray(old.owned)&&old.owned.includes(n))owned.push(n)
  s.loadout={owned,selected:owned.includes(old.selected)?old.selected:0,cooldown:Number.isInteger(old.cooldown)&&old.cooldown>0&&old.cooldown<40?old.cooldown:0}
  delete s.pulse
+ delete s.handPose
+ s.recharge=Math.max(s.loadout.cooldown,[15,30,39,12,24,31].includes(s.recharge)?s.recharge:weapons[s.loadout.selected].delay)
+ s.attunement=[0,1,2].map(i=>['fast','heart'].includes(s.attunement?.[i])?s.attunement[i]:'')
+ s.streak=0;delete s.comboUntil
 }
 export function equip(s,n){
  if(!s.loadout.owned.includes(n))return false
- s.loadout.selected=n;s.exposure=null
+ s.loadout.selected=n;s.exposure=null;s.handPose={age:0,loot:false}
  return true
 }
 export function pickups(s){
  if(s.room||s.hide||!s.loadout||!sites[s.area]||s.mode==='free')return []
  const [a,b,y]=sites[s.area]
- const spots=s.area==='F'?[[-1.6,11],[1.6,11]]:s.area==='D'?[[.3,6.2],[3.15,9.3]]:[[-1.85,s.area==='A'?8.1:6.6],[1.85,s.area==='A'?8.1:6.6]]
+ const spots=s.area==='D'&&s.trial?[[-1.75,5.74],[5.94,9.1]]:s.area==='F'?[[-1.6,11],[1.6,11]]:s.area==='D'?[[.3,6.2],[3.15,9.3]]:[[-1.85,s.area==='A'?8.1:6.6],[1.85,s.area==='A'?8.1:6.6]]
  return spots.map(([x,z],i)=>({id:i+1,x:x+a,z:z+b,y})).filter(p=>!s.loadout.owned.includes(p.id))
 }
 export function nearby(s){
@@ -31,7 +38,7 @@ export function nearby(s){
 export function collectWeapon(s,id){
  if(!nearby(s).some(p=>p.id===id))return false
  s.loadout.owned.push(id)
- return equip(s,id)
+ equip(s,id);s.handPose.loot=true;return true
 }
 export function canAttack(s){
  return !!s.loadout&&!s.finish&&!s.hide&&!s.hop&&s.mode!=='free'&&!s.room?.ride&&(!s.room||!!s.room.field)
@@ -42,19 +49,21 @@ export function lockList(s){
  for(const e of population(s)){
   const d=dist(e,p)
   if(e.life===0||d>w.range||Math.abs(e.y-p.y)>3.2)continue
-  const offset=Math.abs(delta(angle(e.x-p.x,e.z-p.z),s.yaw))
-  if(d>1.65&&offset>w.arc)continue
-  if(!clearFrame(s,e)||segmentLimit(s.room,{x:p.x,y:p.y+(s.crouch?1.12:1.4),z:p.z},{x:e.x,y:e.y+1.18,z:e.z},.09)<1)continue
-  hits.push({e,d,score:d+offset*5.25})
+  const aim=targetPoint(s,p,e)
+  if(!aim||aim.offset>(d<1.65?Math.max(1,w.arc):w.arc)||!clearFrame(s,e))continue
+  hits.push({e,d,...aim,score:d+aim.offset*5.25})
  }
  return hits.sort((a,b)=>a.score-b.score).slice(0,w.max)
 }
 export function weaponTick(s){
  if(!s.loadout)return
+ if(s.handPose&&++s.handPose.age>=18)delete s.handPose
+ if(!s.started&&s.comboUntil!=null)s.comboUntil--
  if(s.loadout.cooldown>0)s.loadout.cooldown--
  if(s.pulse&&++s.pulse.age>=16)delete s.pulse
  if(!s.started){
   for(let f of s.faint)f.fell--
+  for(let e of s.enemies)if(e.impact!=null)e.impact--
   s.faint=s.faint.filter(f=>s.tick-f.fell<116)
   if(s.lastHit!=null)s.lastHit--
  }
@@ -64,8 +73,10 @@ export function attack(s,emit){
  if(!canAttack(s)||s.loadout.cooldown)return null
  prepare(s)
  const id=s.loadout.selected,w=weapons[id],targets=lockList(s),p=walker(s)
- s.exposure=null;s.loadout.cooldown=w.delay
- const points=targets.map(({e})=>({x:e.x,y:e.y+1.15,z:e.z}))
+ const counter=s.riposteAt!=null&&s.tick-s.riposteAt<36&&s.counterSpent!==s.riposteAt&&targets.length>0
+ if(counter)s.counterSpent=s.riposteAt
+ s.exposure=null;s.recharge=s.loadout.cooldown=chargeTicks(w,s.attunement[id])
+ const points=targets.map(({at})=>at)
  if(!points.length){
   const origin={x:p.x,y:p.y+1.26,z:p.z},range=w.range*Math.cos(s.pitch)
   const end={x:p.x+Math.sin(s.yaw)*range,z:p.z-Math.cos(s.yaw)*range,y:origin.y+Math.sin(s.pitch)*w.range}
@@ -78,16 +89,25 @@ export function attack(s,emit){
  s.facing=target?angle(target.x-p.x,target.z-p.z):s.yaw
  s.pulse={age:0,points,id,hit:!!target,place:actionPlace(s)}
  if(s.started)s.noise=12
- for(let {e} of targets)damageEcho(s,e,w.power,emit)
+ if(target&&s.attunement[id]==='heart')s.energy=Math.min(100,s.energy+5)
+ if(target&&id===1)s.revealUntil=s.tick+210
+ s.pulse.counter=!!counter
+ for(let {e} of targets){
+  if(id===2){e.stun=Math.max(e.stun||0,s.tick+31);e.reach=0}
+  if(s.started&&s.mode!=='story'&&!s.drill&&e.kind===7&&e.life===1&&!e.shellSpent&&id===0&&!counter&&s.area!=='A'){
+   e.shellSpent=true;e.life=2
+  }
+  damageEcho(s,e,w.power+(counter&&e===target?1:0),emit)
+ }
  return {count:targets.length,kills:s.killLog.length-before}
 }
 
 export function weaponPanel(s){
  if(!s.loadout||s.mode==='free')return ''
  const close=nearby(s),list=pickups(s),used=s.loadout.selected
- return '<section class="armory"><div class="rackHead"><strong>무기</strong><span>자동 충전 · 필름 소모 없음</span></div><div class="rack">'+weapons.map((w,i)=>{
-   const own=s.loadout.owned.includes(i),here=close.some(p=>p.id===i),sel=used===i,p=list.find(p=>p.id===i)
+ return '<section class="armory"><div class="rackHead"><strong>무기</strong><span>자동 충전 · 필름 소모 없음</span></div><div class="rack">'+(s.slots||[0,1,2]).map((i,n)=>{
+   const w=weapons[i],own=s.loadout.owned.includes(i),here=close.some(p=>p.id===i),sel=used===i,p=list.find(p=>p.id===i)
    const label=sel?'장착 중':own?'교체':here?'줍고 장착':p?'바닥 장비 · '+Math.ceil(dist(s,p))+' m':'광장과 거리에서 획득'
-   return '<button class="slot" style="--tint:'+w.tint+'" '+(sel?'aria-pressed="true" ':'')+(own||here?'data-action="'+(own?'equip:':'pickup:')+i+'"':'disabled')+'><span class="glyph">'+emblem(w)+'</span><strong><kbd>'+(i+1)+'</kbd> '+w.name+'</strong><small>'+w.range+' m · '+w.delay/30+'초</small><em>'+label+'</em></button>'
+   return '<button class="slot" style="--tint:'+w.tint+'" '+(sel?'aria-pressed="true" ':'')+(own||here?'data-action="'+(own?'equip:':'pickup:')+i+'"':'disabled')+'><span class="glyph">'+emblem(w)+'</span><strong><kbd>'+(n+1)+'</kbd> '+w.name+'</strong><small>'+w.range+' m · '+chargeText(w,s.attunement?.[i])+'초</small><em>'+label+'</em></button>'
  }).join('')+'</div><p>'+weapons[used].detail+'　1·2·3으로 교체 · E로 줍기</p></section>'
 }

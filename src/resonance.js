@@ -1,5 +1,7 @@
 import {T,group,box,mesh,ball,cyl} from './art.js'
 import {weapons,pickups} from './armory.js'
+import {signalAt} from './harbor14.js'
+import {journalSpot,findBox} from './journey.js'
 import {actionPlace} from './exposure.js'
 
 const ring=(parent,mat,r,w)=>mesh(parent,new T.TorusGeometry(r,w,7,32),mat)
@@ -32,16 +34,56 @@ export function resonance(scene,cam,hand){
   const burst=Array.from({length:9},()=>ball(root,tones[0],0,0,0,.024,.024,.024,5))
   return {root,line,ripple,burst}
  })
+ const cap=group(cuff,0,.008,.057)
+ box(cap,'metal:55595c',0,0,0,.084,.088,.024,.009)
+ const socket=group(cap,0,0,.015)
+ const sphere=mesh(socket,new T.IcosahedronGeometry(.027,1),tones[1])
+ const crest=ring(socket,tones[2],.03,.004)
+ const rim=ring(socket,tones[2],.019,.002)
+ const charge=box(socket,tones[0],0,0,0,.047,.009,.005)
+ const ground=mesh(scene,new T.RingGeometry(.973,1,64),new T.MeshBasicMaterial({color:0xab9ae4,opacity:.45,transparent:true,depthWrite:false,side:T.DoubleSide}))
+ ground.rotation.x=-Math.PI/2
+ const beacon=group(scene)
+ box(beacon,'metal:b44b29',0,.52,0,.55,1.04,.44,.031)
+ box(beacon,'metal:343e41',0,.889,.216,.45,.32,.052)
+ for(const side of [-1,1]){
+  box(beacon,'lit:f5cc95',0,.69,.221*side,.5,.078,.021)
+  box(beacon,'lit:95ffdb',0,.961,.25*side,.287,.089,.012)
+ }
+ const halo=ring(beacon,tones[1],.18,.012);halo.position.y=1.46
+ const glints=Array.from({length:10},()=>mesh(scene,new T.OctahedronGeometry(.083),tones[1]))
  const up=new T.Vector3(0,1,0)
  return (s,t,on,first,reduced)=>{
   for(let item of relics)if(item)item.plinth.visible=false
   for(let {root} of arcs)root.visible=false
+  const point=on&&signalAt(s)
+  beacon.visible=!!point
+  if(point){
+   beacon.position.set(point.x,.024,point.z)
+   beacon.rotation.y=Math.atan2(s.x-point.x,s.z-point.z)
+   halo.position.y=1.38+(reduced?0:.091*Math.sin(3*t))
+  }
+  for(let o of glints)o.visible=false
+  if(on&&!s.room&&s.revealUntil>s.tick&&s.area.length===1){
+   for(let i=0;i<glints.length;i++){
+    const p=i===9?findBox(s.area):journalSpot(i)
+    if(i<9?(p.k!==s.area||s.notes.includes(i)):s.loot.includes(s.area))continue
+    const gem=glints[i];gem.visible=true;gem.position.set(p.x,(p.y||s.y)+1.39,p.z);gem.rotation.y=t
+   }
+  }
+  ground.visible=false
   cuff.visible=!!on&&!!s.loadout&&!first&&s.mode!=='free'
   if(!on||!s.loadout)return
   cuff.children[1].material=cuff.children[2].material=tones[s.loadout.selected]
-  for(let p of pickups(s)){
+  const selected=s.loadout.selected
+  sphere.visible=selected===1;crest.visible=rim.visible=selected===2;charge.visible=selected===0
+  socket.rotation.z=reduced?0:t*.81
+  const sites=pickups(s)
+  for(let p of sites){
    const {plinth,core,b}=relics[p.id]
-   plinth.visible=true;plinth.position.set(p.x,p.y,p.z)
+   let near=Math.hypot(p.x-s.x,p.z-s.z)
+   const scale=near<2.3?.77:s.started?.5:.74
+   core.scale.setScalar(scale);plinth.visible=true;plinth.position.set(p.x,p.y,p.z)
    core.position.y=.91+(reduced?0:Math.sin(t*2.68)*.053)
    core.rotation.set(.18,reduced?0:t*1.35,.25)
    if(p.id===1)b.rotation.x=t
@@ -51,15 +93,20 @@ export function resonance(scene,cam,hand){
   if(first)emitter.set(.16,-.136,-.52).applyMatrix4(cam.matrixWorld)
   else hand.getWorldPosition(emitter)
   const m=tones[a.id],u=a.age/16
+  if(a.id===2&&!s.room&&u<.75){
+   ground.visible=true;ground.position.set(s.x,s.y+.079,s.z);ground.rotation.z=s.yaw
+   ground.scale.setScalar(.38+5.62*Math.min(1,u*1.8))
+   ground.material.opacity=.52*(1-u)
+  }
   for(let [i,p] of a.points.entries()){
    const {root,line,ripple,burst}=arcs[i]
    root.visible=true;root.position.set(p.x+(s.room?517:0),p.y,p.z-(s.room?95:0))
    const len=v.subVectors(emitter,root.position).length()
    line.position.copy(v).multiplyScalar(.5);line.quaternion.setFromUnitVectors(up,v.normalize())
-   line.scale.set(1-u,len,1-u);line.visible=u<.47
+   line.scale.set(1-u,len,1-u);line.visible=u<(a.id===1?.29:.19)
    ripple.quaternion.copy(cam.quaternion)
-   ripple.scale.setScalar((.18+u*(reduced?.43:1.02))*(a.hit?1:.5))
-   ripple.visible=u<.75;ripple.material=line.material=m
+   ripple.scale.setScalar((.108+u*(reduced?.33:.77))*(a.hit?1:.5))
+   ripple.visible=u<.46;ripple.material=line.material=m
    burst.forEach((bit,j)=>{
     bit.material=m;bit.visible=!reduced&&a.hit
     const angle=j*2.4,r=(.15+u*.7)*(.63+(j%3)*.2)

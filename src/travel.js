@@ -90,6 +90,7 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
  function loot(key,items,note){
   if(s.gathered.includes(key)){say(note||'이곳의 물품을 이미 챙겼습니다.');save();return}
   const ids=[...new Set(items)]
+  if(s.foundAt&&sites[s.area])for(let id of ids)s.foundAt[id]=s.area
   menu('supply',pane('남은 공간 '+(limit(s)-Object.keys(s.bag).length)+'칸　 /　 필름 '+s.films+'장','한 가지 챙기기','<p>'+(note||'사용하지 않은 물품은 나중에 돌아와서 고를 수 있습니다.')+'</p>'+ids.map(id=>btn('take:'+key+':'+id,info(id),goods[id][2])).join('')+btn('close','나중에')))
  }
  function complete(c,r){

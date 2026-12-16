@@ -1,3 +1,5 @@
+import {inspectModel} from './showcase14.js'
+import {rememberCamera} from './target14.js'
 import {resonance} from './resonance.js'
 import {resetGeometry,cameraLimit} from './clearance.js'
 import {fieldCamera,bodyPose} from './bodycam.js'
@@ -103,7 +105,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
   let moved=Math.hypot(posX-lastX,posZ-lastZ)
   if(moved<2.39&&!jump)accTravel+=moved
   const prev=travel
-  travel=dam(travel,accTravel,34);step+=advance(travel-prev,run,low)
+  travel=dam(travel,accTravel,34);step+=(s.backstep?-1:1)*advance(travel-prev,run,low)
   lastX=posX;lastZ=posZ
   twist=dam(twist,clamp(delta(s.facing,anglePrev)/Math.max(.006,dt)*.117,-1,1),9)
   anglePrev=motionLead(anglePrev,s.facing,dt)
@@ -115,7 +117,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  dialogue.visible=talk&&exchangeTime<4.09
  hero.photo(!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
  hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?Math.sin(Math.PI*Math.min(1,(s.pulse.age+1)/12)):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{plant:s.plant,grip:s.handPose,flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?Math.sin(Math.PI*Math.min(1,(s.pulse.age+1)/12)):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
  const fy=s.room?0:s.y
  if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
@@ -260,7 +262,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let kind=Number.isInteger(e.kind)&&e.kind>=0&&e.kind<8?e.kind:0,scale=[1,.958,1.066,.982,1.03,.937,1.086,1.031][kind]
  let o=foes.find(a=>a.owner===e&&a.style===kind)||foes.find(a=>!a.rig.visible&&a.style===kind&&!nearby.includes(a.owner))||spawn(kind)
  o.owner=e;o.rig.visible=true
- o.lod(dist(viewer,e),high);o.rig.scale.set([1,.87,1.14,.98,.94,.96,1.24,.89][kind],scale,scale)
+ o.lod(dist(viewer,e),high);o.rig.scale.set(e.elite?1.46:[1,.87,1.14,.98,.94,.96,1.24,.89][kind],e.elite?1.24:scale,scale)
  let waking=e.riseAt!==undefined?1-T.MathUtils.smoothstep(s.tick-e.riseAt,0,23):!e.awake?1:0
  let drop=e.fell===undefined?0:T.MathUtils.smoothstep(s.tick-e.fell,0,[24,18,22,31,27,20,34,19][kind])
  const land=drop?landing(e,s.room):{turn:0,incline:0}
@@ -281,7 +283,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
  o.rig.rotation.set((-1.55+land.incline)*roll,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
  let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?.36+.64*warning(e,s.room):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
- o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
+ o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  }
  }
  if(wearable){
@@ -292,6 +294,11 @@ export async function init(canvas,high,onLoad,quality='auto'){
  handsView(wearable,s,ui,dt,step,run)
  let focusRange=studio?positionCamera(studio,s,cam,hero,new V()):talk?2.34:0
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ if(!title&&!talk&&!ending&&!studio){
+  const palm=wearable?new V(.16,-.136,-.52).applyMatrix4(cam.matrixWorld):hero.hand.getWorldPosition(new V())
+  if(s.room){palm.x-=517;palm.z+=95}
+  rememberCamera(s,project,palm)
+ }
  spot.visible=!title&&s.lamp;spot.position.copy(first);spot.target.position.copy(first).addScaledVector(forward,8)
  soft.position.set(cam.position.x-1,cam.position.y+.4,cam.position.z+.4)
  rim.position.copy(hero.rig.position).addScaledVector(right,1.55).addScaledVector(forward,.56);rim.position.y+=2.15
@@ -318,6 +325,11 @@ export async function init(canvas,high,onLoad,quality='auto'){
   brightness*=s.lamp?.85:.99
  }else spot.penumbra=.65
  flashLamp.intensity=0
+ if(s.pulse&&!talk&&!title&&!ui.reduced&&s.pulse.age<7){
+  flashLamp.position.copy(first).addScaledVector(forward,.65)
+  flashLamp.color.setHex([0x64d6ba,0xffc578,0xa884ff][s.pulse.id])
+  flashLamp.intensity=(1-s.pulse.age/7)*(s.pulse.id===1?11:6)
+ }else flashLamp.color.setHex(0xbce5fd)
  if(!title&&!ui.reduced&&s.tick-s.printAt<5){
   spot.visible=true;spot.intensity=100*(1-(s.tick-s.printAt)/5)
   flashLamp.position.copy(hero.rig.position).addScaledVector(forward,.76);flashLamp.position.y+=1.45
@@ -356,6 +368,6 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  return {left:(p.x+1)*50,top:(1-p.y)*50,inside:p.z<1&&p.z>0&&Math.abs(p.x)<.95&&Math.abs(p.y)<.9}
  }
- return {foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
+ return {inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
 }
 

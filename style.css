@@ -621,3 +621,38 @@ body.wearable #hud:before{content:"";position:absolute;inset:0;box-shadow:inset 
  .touch #hud #weaponControls #strike{min-width:54px;padding:0 2px}
  .touch #hud #stick{width:84px;height:84px}
 }
+
+#rear,#warden{position:absolute;left:50%;transform:translateX(-50%);background:#1d1613ee;color:#ffdaa4;border:1px solid #cb9666;z-index:9;font-size:13px;letter-spacing:.025em;font-weight:700}
+#rear{top:64%;pointer-events:auto;padding:9px 15px;min-height:42px}
+#warden{top:12%;border-radius:4px;padding:6px 13px}
+#aimDot[data-impact=kill]{background:conic-gradient(transparent 10%,#fff5cc 10% 15%,transparent 15% 35%,#fff5cc 35% 40%,transparent 40% 60%,#fff5cc 60% 65%,transparent 65% 85%,#fff5cc 85% 90%,transparent 90%);border-color:transparent}
+#aimDot[data-impact=hit]{border-color:#f8c364;border-radius:30%}
+#aimDot[data-impact=block]{border:2px dashed #ffc574;border-radius:3px}
+#aimDot[data-impact=miss]{opacity:.5;border:1px dotted white}
+
+#layer .kitTabs,#layer .slots14,#layer .perk14,#layer .carousel14{display:flex;gap:5px;width:100%;margin:.7rem 0;flex-wrap:nowrap}
+#layer .kitTabs{position:sticky;top:-1px;background:#0c191c;z-index:3;padding:5px 0}
+#layer :is(.kitTabs,.slots14,.perk14,.carousel14) button,#layer .line14 button{flex:1 1 0;min-width:0;font-size:13px;font-weight:700;min-height:40px;padding:6px 4px;margin:0;text-align:center;justify-content:center;line-height:1.4;border:1px solid #415357;border-radius:5px;color:#d1e0db;background:#18292d}
+#layer :is(.kitTabs,.slots14,.perk14,.carousel14) button:is([aria-pressed=true],.dest),#layer .line14 button:focus-visible{background:#a5ebd4;color:#0c2725;border-color:#a5ebd4}
+#layer .slots14 button{cursor:grab;touch-action:none;user-select:none;border-bottom:2px solid var(--hue)}
+#layer :is(.slots14,.carousel14) button{word-break:keep-all}
+.display14{display:grid;grid-template-columns:40% 1fr;gap:16px;align-items:center;background:linear-gradient(125deg,#19383e99,#101d20);padding:8px 13px;border:1px solid #314b50;border-radius:6px}
+.display14 canvas{width:100%;touch-action:none;cursor:grab;display:block;filter:drop-shadow(4px 6px 6px #0007)}
+#layer .display14 strong{font-size:20px}
+#layer :is(.display14,.showcase,.line14,.make14,.quick14) small{font-size:12px;line-height:1.58;color:#bcd1ce;display:block}
+#layer .display14 p,.make14 p{font-size:14px;margin:6px 0}
+#layer .line14{display:grid;grid-template-columns:1fr 60px 60px;gap:6px;align-items:center;padding:12px 0;border-bottom:1px solid #334345}
+#layer .line14 button:disabled,#layer .perk14 button:disabled{opacity:.55}
+#layer .trail14{padding:10px;border-left:2px solid #ebbf75;background:#d1bb7510;color:#ffe7b8}
+@media(max-width:500px){
+ #layer :is(.slots14,.kitTabs,.perk14,.carousel14) button{font-size:11.5px}
+ #layer .display14{gap:8px;padding:4px 7px;grid-template-columns:36% auto}
+ #layer .display14 p,#layer .display14 small{font-size:12px}
+ #layer .line14{grid-template-columns:1fr 48px 48px}
+}
+
+.summary14{margin:12px 0;padding:12px;background:#11262c;border:1px solid #335052;border-radius:5px;color:#c9eee2}
+.summary14 summary{cursor:pointer}
+.summary14 svg{display:block;width:100%;height:auto}
+#layer .dispatch14{border-color:#ce9754;color:#ffe0a4}
+#layer .trail14 small{font-size:13px;color:#d7dbcf}

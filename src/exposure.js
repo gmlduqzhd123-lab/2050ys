@@ -1,3 +1,4 @@
+import {targetPoint} from './target14.js'
 import {clearStep} from './clearance.js'
 import {indoorAlly} from './followRoom.js'
 import {separated} from './shutters.js'
@@ -51,7 +52,7 @@ export function subject(s,locked=null){
  for(let e of population(s)){
   if(locked&&e.uid!==locked||e.life===0)continue
   const d=dist(e,p),yaw=Math.abs(delta(angle(e.x-p.x,e.z-p.z),p.yaw))
-  if(d>13||Math.abs(Math.atan2(e.y-p.y-.32,Math.max(.85,d))-(s.pitch||0))>.69||yaw>(locked?.73:.53)||!clearFrame(s,e))continue
+  if(d>13||Math.abs(Math.atan2(e.y-p.y-.32,Math.max(.85,d))-(s.pitch||0))>.69||yaw>(locked?.73:.53)||!clearFrame(s,e)||!targetPoint(s,p,e))continue
   let score=d+11*yaw
   if(score<best){best=score;choice=e}
  }
@@ -90,11 +91,17 @@ export function shutter(s,emit){
 export function damageEcho(s,e,power,emit){
  const list=population(s)
  if(!list.includes(e)||e.life<=0)return
+ e.impact=s.tick;e.hitSide=Math.sin(angle(e.x-walker(s).x,e.z-walker(s).z)-e.face)<0?-1:1
  e.life=Math.max(0,e.life-power)
  if(e.life>0){
-  e.awake=true;e.stun=s.tick+63;e.reach=0;emit('stagger',e);return
+  e.awake=true;e.stun=s.tick+(e.elite?16:63);e.reach=0;emit('stagger',e);return
  }
  list.splice(list.indexOf(e),1)
+ if(s.loadout){
+  s.streak=s.comboUntil>=s.tick?1+(s.streak||0):1;s.comboUntil=s.tick+105
+  if(s.streak>1)earn(s,Math.min(15,(s.streak-1)*3))
+  if(e.elite){s.wardenCleared=true;s.cells++;earn(s,40)}
+ }
  s.killLog.push(e.uid);earn(s,e.kind>=6?38:24)
  s.faint=s.faint.filter(f=>s.tick-f.fell<110).slice(-5)
  s.faint.push({...e,pace:0,awake:true,reach:0,ai:'fallen',fell:s.tick,place:actionPlace(s)})

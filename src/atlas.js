@@ -1,10 +1,13 @@
+import {signalAt} from './harbor14.js'
+import {trailItem} from './kit14.js'
+import {pickups,weapons} from './armory.js'
 import {partyDots} from './followRoom.js'
 import {detours} from './sideways.js'
 import {available,crewJobs,messages} from './rooftops.js'
 import {canLight,panelBox} from './tide.js'
 import {sites,ids,roads,targets,dist,goal,blocks,passageOpen,clamp} from './rules.js'
 import {channel} from './rescue.js'
-import {findBox,doorAt,safeField,who} from './journey.js'
+import {findBox,doorAt,safeField,who,routeInfo} from './journey.js'
 import {interiors,layouts} from './city.js'
 const ink='#88e6c9',gold='#ffc178'
 function point(x,y,name,col=ink,size=4){
@@ -28,7 +31,11 @@ function floorPlan(s,r){
  plot+=point(180,202,r.parent?.field?'거리':id==='C3'?'옥상':r.parent?'1층':'출입문')
  plot+=arrow(X(r.x),Z(r.z),s.yaw)
  const prefix=id[0],base=prefix==='M'||r.parent?.field?[]:[prefix,prefix+'0',prefix+'1',prefix+'2']
- return wrap(plot)+'<p class="floorList">'+base.filter(k=>interiors[k]).map(k=>'<span class="'+(k===id?'current':'')+'">'+interiors[k][0]+(s.visits.includes(k)?' ✓':'')+'</span>').join(' ')+'</p><p>흰 화살표는 현재 위치입니다. '+(detours[id]?'가운데 가방을 조사한 뒤 위쪽 연결 통로로 이동하세요.':r.secret?'탁자 오른쪽을 지나 위쪽 비상문으로 이동하세요.':r.parent?'아래쪽 문으로 돌아갑니다.':'왼쪽 계단에서 다른 층으로 이동합니다.')+'</p>'
+ const via=routeInfo(s,goal(s))
+ const exit=r.parent?.field?'거리':r.parent?(id==='C3'?'옥상':'1층'):'출입문'
+ const outside=via.path.map(k=>sites[k][4]).join(' → ')
+ const path='<div class="trail14"><b>'+exit+' → '+outside+'</b><br>외부 도보 약 '+via.eta+'초'+(r.secret?' · 비상문으로 잔교 연결':'')+'</div>'
+ return wrap(plot)+path+trailItem(s)+'<p class="floorList">'+base.filter(k=>interiors[k]).map(k=>'<span class="'+(k===id?'current':'')+'">'+interiors[k][0]+(s.visits.includes(k)?' ✓':'')+'</span>').join(' ')+'</p><p>흰 화살표는 현재 위치입니다. '+(detours[id]?'가운데 가방을 조사한 뒤 위쪽 연결 통로로 이동하세요.':r.secret?'탁자 오른쪽을 지나 위쪽 비상문으로 이동하세요.':r.parent?'아래쪽 문으로 돌아갑니다.':'왼쪽 계단에서 다른 층으로 이동합니다.')+'</p>'
 }
 function wrap(plot){return '<svg class="fieldChart" viewBox="0 0 360 235" role="img" aria-label="주변 도면"><rect width="360" height="235" rx="6" fill="#10272c"/>'+plot+'</svg>'}
 export function traces(s,key,X,Z){
@@ -57,6 +64,9 @@ export function localPlan(s){
   mark(doorAt(k),s.doors.includes(k)?'열린 문':'입구',ink)
   if(k==='D')mark({x:113.7,z:-3.5},s.hiddenWalk?'통과':s.exitPath==='dark'?'비밀 통로':'소등',gold)
  }
+ for(const p of pickups(s))if(dist(s,p)<14||s.revealUntil>s.tick)mark(p,weapons[p.id].name,weapons[p.id].tint)
+ const signal=signalAt(s)
+ if(signal)mark(signal,signal.name,'#ff9c72')
  if(call)mark(call,'무전',ink)
  if(canLight(s))mark(panelBox,'전원함',gold)
  for(const k of s.team)if(s.party?.[k]&&dist(s.party[k],s)>4)mark(s.party[k],who(s,k),'#cdd8ff')
@@ -75,7 +85,9 @@ export function contextLine(s){
 }
 export function overlay(s){
  const X=x=>106+x*1.92,Z=z=>238+z*1.75,c=channel(s)
- let svg=''
+ let svg=arrow(X(s.x),Z(s.z),s.yaw)
+ const post=signalAt(s)
+ if(post)svg+='<circle cx="'+X(post.x)+'" cy="'+Z(post.z)+'" r="10" fill="none" stroke="#ff965c" stroke-width="4"/>'
  if(canLight(s))svg+='<circle cx="'+X(panelBox.x)+'" cy="'+Z(panelBox.z)+'" r="6" fill="#edb055"/>'
  if(s.deliveryPin&&available(s,s.deliveryPin)){
   const site=sites[messages[s.deliveryPin].roof[0]]

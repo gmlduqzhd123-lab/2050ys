@@ -1,3 +1,4 @@
+import {segmentLimit} from './clearance.js'
 import {clearAcross} from './fieldSense.js'
 import {MathUtils as M,Vector3,Quaternion} from 'three'
 import {surface,sight,clamp} from './rules.js'
@@ -203,11 +204,18 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   knee.rotation.x=mix(knee.rotation.x,legPose.knee,w)
   ankle.rotation.x=mix(ankle.rotation.x,-legPose.hip-legPose.knee,w)
   ankle.rotation.z=mix(ankle.rotation.z,-hip.rotation.z-waist.rotation.z,w)
+  const anchor=leg.lock||leg.stance
+  const toe=surface(anchor.x-.165*Math.sin(root.rotation.y),anchor.z-.165*Math.cos(root.rotation.y))
+  const heel=surface(anchor.x+.088*Math.sin(root.rotation.y),anchor.z+.088*Math.cos(root.rotation.y))
+  const tilt=toe&&heel?clamp(Math.atan2(toe.y-heel.y,.253),-.34,.34):0
+  leg.tilt=M.damp(leg.tilt||0,tilt,20,dt)
+  ankle.rotation.x+=leg.tilt*w
  }
 }
 export function landing(e,room){
  const test=a=>{
   let tip={x:e.x+Math.sin(a)*1.64,z:e.z-Math.cos(a)*1.64,y:e.y}
+  if(segmentLimit(room,{x:e.x,y:e.y+.48,z:e.z},{...tip,y:e.y+.38},.23)<1)return null
   if(room)return room.field&&clearAcross(room.field,e,tip,false,true)&&Math.abs(tip.x)<10.6&&tip.z>-2.25&&tip.z<11.7&&!(Math.abs(tip.x)>6.6&&tip.z>1&&tip.z<3.7)?0:null
   const ground=surface(tip.x,tip.z)
   if(!ground||Math.abs(ground.y-e.y)>.52||!sight(e,tip,.4,.3,.21))return null

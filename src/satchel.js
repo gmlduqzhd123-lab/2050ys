@@ -67,7 +67,7 @@ export function acquire(s,id){
 }
 export function consume(s,id){
  if(!s.bag[id])return false
- if(!--s.bag[id]){delete s.bag[id];if(s.quick===id)s.quick=null}
+ if(!--s.bag[id]){delete s.bag[id];if(s.quick===id)s.quick=null;if(s.pocket===id)s.pocket=null}
  return true
 }
 export function craft(s,index){

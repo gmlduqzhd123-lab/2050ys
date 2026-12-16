@@ -83,6 +83,12 @@ export function makeLens(renderer,high,scene,cam){
   c+=vec3(1.,.69,.393)*mist*(.64+haze*.77);
  }
  c+=glow*vec3(1.,.926,.82);
+ // Restrict the camera veil to dark corners. Hold a readable exit in the midtones.
+ if(scope>.0){
+  float torch=1.-smoothstep(.12,.46,length(lens*vec2(1.32,1.)));
+  c*=1.+scope*tint*(torch*.39-.27);
+  c+=vec3(.006,.009,.011)*scope*torch*haze*smoothstep(.9,8.,z);
+ }
  c=mix(vec3(luma(c)),c,1.07);
  c*=mix(vec3(.933,1.009,1.072),vec3(1.068,1.,.936),smoothstep(.018,.385,luma(c)));
  c+=vec3(.001,.002,.0034)*(1.+tint);

@@ -1,4 +1,4 @@
-import {group,box,ball,cyl,beam,T} from './art.js'
+import {group,box,ball,cyl,beam,T,mesh,mat} from './art.js'
 
 // A compact instant camera mounted in the player's hands. Local -Z is forward.
 // The back window and the gloved fingertips rise together when the shutter is held.
@@ -36,6 +36,10 @@ export function fieldCamera(cam){
   ball(hand,black,-.012*side,.003,.032,.015,.039,.013,14).rotation.z=side*.87
   beam(hand,0x826a4e,[.029*side,-.013,.018],[.029*side,.017,-.003],.001,5)
  }
+ const device=group(rig,.06,.003,.026)
+ box(device,edge,0,0,0,.036,.038,.022,.003)
+ const core=ball(device,'lit:96e6cb',0,0,.012,.013,.013,.008,10)
+ const disc=mesh(device,new T.TorusGeometry(.014,.002,5,20),0x7e8a7b,0,0,.014)
  let blend=0
  rig.visible=false
  return function update(on,s,ui,dt,step,run){
@@ -46,6 +50,13 @@ export function fieldCamera(cam){
   const swim=w*(.004+.007*run)*(1-blend*.8)
   rig.position.set(Math.min(.126,h*cam.aspect*.43)*(1-blend)+swim*Math.sin(step),-h+.034+h*.31*blend+swim*Math.cos(step*2),-.36)
   rig.rotation.set(-.23+blend*.15,.145*(1-blend),-.092*(1-blend)+swim*2*Math.sin(step))
+  const selected=s.loadout?.selected||0
+  device.visible=!!s.loadout&&s.mode!=='free'
+  const tint=['lit:96e6cb','lit:e3ae48','lit:977add'][selected]
+  core.material=mat(tint)
+  disc.scale.y=selected===2?.62:1;core.scale.x=selected===1?.01:.006
+  if(s.handPose){const dip=Math.sin(s.handPose.age*Math.PI/18);rig.position.y-=dip*.047;rig.rotation.z+=dip*.31}
+  if(s.pulse){let arc=Math.sin(Math.PI*Math.min(1,s.pulse.age/9));rig.position.z+=arc*.025;rig.rotation.x-=arc*.126*w}
   led.visible=!s.exposure||s.tick%9<5
   fingers[0].position.y=.066-.005*blend
   fingers[0].position.x=-.016
