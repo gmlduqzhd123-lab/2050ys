@@ -1,3 +1,5 @@
+import {resonance} from './resonance.js'
+import {resetGeometry,cameraLimit} from './clearance.js'
 import {fieldCamera,bodyPose} from './bodycam.js'
 import {nearbyWall} from './motion11.js'
 import {warning} from './gestures.js'
@@ -27,6 +29,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  renderer.shadowMap.enabled=high;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18
  await loadTextures(high,onLoad)
+ resetGeometry()
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(52,1,.045,570),sky=skySea(scene,high),chunks=world(scene)
  let echoes=[],lastWorld=null
  const beacon96=receiver(scene)
@@ -42,6 +45,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  })
  const dialogue=group(scene),paper=photoObject(dialogue,true)
  const hero=actor('hero',high),friends={},foes=[]
+ const weaponsFX=resonance(scene,cam,hero.hand)
  scene.add(hero.rig)
  for(let k of 'BDE'){let a=actor(k,high);friends[k]=a;scene.add(a.rig)}
  function spawn(style){
@@ -111,7 +115,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  dialogue.visible=talk&&exchangeTime<4.09
  hero.photo(!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
  hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?Math.sin(Math.PI*Math.min(1,(s.pulse.age+1)/12)):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
  const fy=s.room?0:s.y
  if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
@@ -131,7 +135,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let first=new V(posX,h,posZ),right=new V(c,0,a),forward=new V(a*Math.cos(pitch),Math.sin(pitch),-c*Math.cos(pitch))
  const shoulderFree=sign=>{
   const eye=first.clone().addScaledVector(right,sign*side).addScaledVector(forward,-dest)
-  return sight(s,eye,h-s.y,0,.25)
+  return sight(s,eye,h-s.y,0,.25)&&cameraLimit(null,first,eye)===1
  }
  if(!ui.reduced&&!s.room&&!talk&&!title){
   if(!shoulderFree(shoulderGoal)&&shoulderFree(-shoulderGoal))shoulderGoal=-shoulderGoal
@@ -148,6 +152,14 @@ export async function init(canvas,high,onLoad,quality='auto'){
  follow=Math.min(dest,dam(follow,dest,10));if(follow<.57)hero.rig.visible=false
  cam.position.copy(first).addScaledVector(right,side).addScaledVector(forward,-follow)
  if(!ui.reduced)cam.position.y+=Math.sin(step*2)*.012*Math.min(1,speed*.5)-spring*.14
+ if(!talk&&!studio&&!title&&!ending&&!s.room?.ride){
+  const length=cameraLimit(s.room,first,cam.position)
+  if(length<1){
+   cam.position.lerp(first,1-length)
+   follow*=length
+  }
+  if(cam.position.distanceTo(first)<.64)hero.rig.visible=false
+ }
  cam.rotation.set(pitch,-yaw,ui.reduced||talk?0:-boom*.088,'YXZ')
  fov=dam(fov,52+run*4-inspection*6+dangerZoom*3,12)
  if(title){
@@ -328,6 +340,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }else spill.color.setHex(0xffb76d)
  renderer.toneMappingExposure=dam(renderer.toneMappingExposure,brightness,s.room?.trip<0?1.29:2)
  sky(cam,t,s,title,s.room?.trip<0,ui.reduced,stressed);chunks(s,cam,high&&!stressed,t,title,talk)
+ weaponsFX(s,t,!title&&!talk&&!studio&&!ending&&!ui.photo&&!s.hide,wearable,ui.reduced)
  document.body.classList.toggle('raining',!s.room&&(s.weather==='rain'||s.weather==='storm'))
  present(night,focusRange,ui.lens!==false,wearable?(ui.reduced?.28:1):0,ui.reduced?0:t)
  }

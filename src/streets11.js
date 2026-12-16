@@ -235,7 +235,8 @@ export function streetLife(g,k){
  }
  if(k==='C'){
   // Keep the mural beside the staircase and its entrance open.
-  for(let i=0;i<5;i++)townhouse(g,-9+i*4.47,.49+i*.43,12+i%2,'wall:ac9982',i)
+  // Leave both hillside approaches open, including the route from the square.
+  for(let i=0;i<5;i++)townhouse(g,[-22,-17,-12,.2,5][i],.49+i*.43,[14,15,16,19,20][i],'wall:ac9982',i)
  }
 }
 export function roofLink(g){

@@ -1,3 +1,4 @@
+import {clearStep} from './clearance.js'
 import {activeBuff} from './satchel.js'
 import {rangeOf,sunsetStep} from './climate.js'
 import {advancePressure,radioTick,drawnByRadio,sensors} from './listening.js'
@@ -91,6 +92,7 @@ export function move(p,dx,dz,t,skip=false){
   if(!i&&!j)continue
   let x=p.x+i,z=p.z+j,b=surface(x,z)
   if(!b||blocked(x,z)||Math.abs(p.y-b.y)>.85)continue
+  if(p.version===3&&!skip&&!clearStep(p,x,z,b.y))continue
   if(!skip&&p.closed===b.area&&p.area!==b.area)continue
   if(b.area==='DF'&&p.area!=='DF'&&!passageOpen(p,t)&&!skip&&!['story','free'].includes(p.mode)){gate=true;continue}
   Object.assign(p,b,{x,z});return gate

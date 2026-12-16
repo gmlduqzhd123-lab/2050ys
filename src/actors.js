@@ -528,7 +528,7 @@ export function actor(kind,high=true,style=0){
  else if(state.world)footwork(puppet,rig,state,m,run,low,phase,dt)
  articulation(puppet,state,t,phase,m,run,dt)
  }
- return {rig,pose,shade,lod,skin,photo}
+ return {rig,pose,shade,lod,skin,photo,hand:parts[1].wrist}
 }
 // Fold amplitudes remain in model space so creases deform with elbow skin weights.
 const clothCache=new WeakMap()

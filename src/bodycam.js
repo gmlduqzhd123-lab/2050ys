@@ -41,7 +41,7 @@ export function fieldCamera(cam){
  return function update(on,s,ui,dt,step,run){
   rig.visible=!!on
   if(!on)return
-  blend=T.MathUtils.damp(blend,s.exposure||ui.photo?1:0,13,dt)
+  blend=T.MathUtils.damp(blend,s.exposure||ui.photo?1:s.pulse?.age<9?.54:0,13,dt)
   const w=ui.reduced?0:1,h=Math.tan(cam.fov*Math.PI/360)*.36
   const swim=w*(.004+.007*run)*(1-blend*.8)
   rig.position.set(Math.min(.126,h*cam.aspect*.43)*(1-blend)+swim*Math.sin(step),-h+.034+h*.31*blend+swim*Math.cos(step*2),-.36)

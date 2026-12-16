@@ -1,3 +1,4 @@
+import {clearStep} from './clearance.js'
 import {indoorAlly} from './followRoom.js'
 import {separated} from './shutters.js'
 import {clearAcross} from './fieldSense.js'
@@ -84,10 +85,15 @@ export function shutter(s,emit){
   s.counters=(s.counters||0)+1;s.counterAt=s.tick
   s.energy=Math.min(100,s.energy+12)
  }
- if(--e.life>0){
+ damageEcho(s,e,1,emit)
+}
+export function damageEcho(s,e,power,emit){
+ const list=population(s)
+ if(!list.includes(e)||e.life<=0)return
+ e.life=Math.max(0,e.life-power)
+ if(e.life>0){
   e.awake=true;e.stun=s.tick+63;e.reach=0;emit('stagger',e);return
  }
- const list=population(s)
  list.splice(list.indexOf(e),1)
  s.killLog.push(e.uid);earn(s,e.kind>=6?38:24)
  s.faint=s.faint.filter(f=>s.tick-f.fell<110).slice(-5)
@@ -136,7 +142,7 @@ export function combatTick(s,emit){
   const a=s.dodgeYaw,x=.188*Math.sin(a),z=-.188*Math.cos(a)
   if(s.room?.field){
    const nx=clamp(s.room.x+x,-10.45,10.45),nz=clamp(s.room.z+z,s.room.field==='G'?-10.96:-2.24,11.7)
-   if(allowed(s.room.field,nx,nz)&&!separated(s.room,s.room,{z:nz})){s.room.x=nx;s.room.z=nz}
+   if(allowed(s.room.field,nx,nz)&&clearStep(s,nx,nz,0)&&!separated(s.room,s.room,{z:nz})){s.room.x=nx;s.room.z=nz}
   }else if(!s.room)move(s,x,z,s.tick/30)
  }
  if(s.faint.length)s.faint=s.faint.filter(e=>s.tick-e.fell<116)

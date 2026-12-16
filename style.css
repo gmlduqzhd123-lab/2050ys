@@ -566,3 +566,58 @@ a{text-underline-offset:4px}
 body.wearable #hud:before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 10vmin #040b1170;pointer-events:none}
 .home [data-action=nightRun]{color:#ffd197;font-weight:700}
 .home [data-action=nightRun]::before{content:"";display:inline-block;width:.5em;height:.5em;background:#fe8555;border-radius:50%;vertical-align:middle;margin-right:6px}
+/* Equipment and combat feedback */
+#weaponControls{position:absolute;bottom:calc(4% + 101px);right:var(--safe);display:flex;border:1px solid #acd0c466;border-radius:8px;overflow:hidden;box-shadow:0 3px 16px #0005;background:#091719eb}
+#hud #weaponControls button{display:flex;align-items:center;justify-content:center;line-height:1.05;gap:8px;min-height:46px;padding:0 13px;color:var(--tint);font-size:14px;font-weight:800;touch-action:none;user-select:none}
+#hud #weaponControls #strike{min-width:109px;position:relative;color:white;border-left:1px solid #e3f8ff36;background:#223638}
+#hud #weaponControls #strike:after{content:'';height:3px;position:absolute;left:0;bottom:0;width:var(--fill);background:var(--tint)}
+#hud #weaponControls.ready #strike,#hud #weaponControls #strike:active{background:var(--tint);color:#082122}
+#hud #weaponControls.ready #strike:after{background:#105c50}
+#weaponControls #cycle:hover{background:#2d4141}
+#armIcon,.armory .glyph{width:23px;display:grid;color:var(--tint)}
+#aimDot{position:absolute;border-radius:50%;width:5px;height:5px;background:white;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #000b,0 0 7px #0009}
+#aimDot.locked:before,#aimDot.impact:after{content:'';position:absolute;inset:-12px;border:2px solid #7df2d6;box-shadow:0 0 0 1px #032b2c9c;border-radius:50%}
+#aimDot.impact:after{inset:-8px;border:solid 3px #ffe5ad;border-radius:1px;transform:rotate(45deg)}
+#layer.bag .pane{width:min(680px,95vw)}
+.armory{margin:10px 0 13px;border-block:1px solid #a8decc40;padding:12px 0 5px}
+.rackHead{display:flex;align-items:center;justify-content:space-between;color:#dbeee4;font-size:13px}
+.rackHead strong{font-size:16px}
+.rack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:9px}
+#layer .rack .slot{display:flex;flex-direction:column;align-items:flex-start;gap:6px;justify-content:center;margin:0;padding:14px;background:#102427;color:white;opacity:1;border:1px solid #95aaa954;border-radius:7px;white-space:normal;text-align:left;min-width:0;font-size:15px}
+#layer .rack .slot[aria-pressed=true],#layer .rack .slot:not(:disabled):hover{border-color:var(--tint);background:#1c3536}
+#layer .rack .slot:disabled{background:#101a1de0;color:#aeb9bb}
+#layer .rack .slot small{font-size:12px;letter-spacing:0;color:#b6c6c8}
+#layer .rack .slot em{color:var(--tint);font-size:13px;display:block;margin:0;white-space:normal}
+#layer .rack .slot kbd{color:var(--tint);font:700 13px Arial}
+#layer .armory p{font-size:13px;margin:.75em 0;color:#ced9d6}
+.touch #hud #weaponControls{bottom:86px;right:calc(83px + var(--margin));border-radius:8px}
+.touch.lefty #hud #weaponControls{left:calc(83px + var(--margin));right:auto}
+.touch #hud #weaponControls button{min-height:50px;gap:5px;padding:0 8px;font-size:13px}
+.touch #hud #weaponControls #strike{min-width:72px}
+.touch #hud #weaponControls #cycle{flex-direction:column;gap:3px;min-width:66px;font-size:11px}
+.touch #hud #cycle span:last-child{display:none}
+.touch #hud #weaponControls kbd{display:none}
+.touch #hud #sprint{left:calc(151px + var(--margin));right:auto;bottom:86px;font-size:12px;padding:0;color:#fff7d8}
+.touch #hud #sprint[aria-pressed=true]{background:#fed698;color:#142927}
+@media (orientation:landscape) and (max-height:560px){
+ .touch #hud #sprint{left:calc(126px + var(--margin));bottom:93px}
+ .touch #hud #weaponControls{bottom:87px}
+ .touch #hud #combat{bottom:146px}
+ .touch #hud #weaponControls button{min-height:49px}
+}
+@media (max-width:560px) and (orientation:portrait){
+ .touch #hud #weaponControls{bottom:93px;right:calc(77px + var(--margin))}
+ .touch.lefty #hud #weaponControls{right:auto;left:calc(77px + var(--margin))}
+ .touch #hud #sprint{left:calc(42px + var(--margin));bottom:206px}
+ .touch #hud #touch [data-action=align]{bottom:25px;right:150px}
+ .touch #hud #combat{bottom:158px}
+ .rack{gap:5px}
+ #layer .rack .slot{font-size:12px;padding:10px 6px}
+ #layer .rack .slot small,#layer .rack .slot em{font-size:10px}
+ .rackHead span{font-size:11px}
+}
+@media (max-width:370px) and (orientation:portrait){
+ .touch #hud #weaponControls #cycle{min-width:51px;padding:0 2px}
+ .touch #hud #weaponControls #strike{min-width:54px;padding:0 2px}
+ .touch #hud #stick{width:84px;height:84px}
+}

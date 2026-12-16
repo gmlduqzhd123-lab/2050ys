@@ -1,3 +1,4 @@
+import {registerScenery} from './clearance.js'
 import {counter} from './blocks12.js'
 import {detours} from './sideways.js'
 import {storeroom,roofLink} from './streets11.js'
@@ -157,6 +158,7 @@ export function makeAnnex(scene,tree){
  if(active!==r){active=r;enter=t}
  if(!rooms.has(id)){
  let g=group(scene,517,0,-95);if(top){roof(g,id);if(id==='C2')roofLink(g)}else if(r.trip<0){room(g,id);furnishings(g,id);storeroom(g,id)}else{island(g,r.trip,tree);if(r.field){outlying(g,r.field);fieldScenery(g,r.field,tree);fieldLanes(g,r.field,tree)}}
+ registerScenery(g,id)
  batch(g);packScenery(g);prune(g);rooms.set(id,g)
  if(r.trip<0&&!top)g.door=swingDoor(g)
  if(r.field)g.signal=beacons(g,r.field)

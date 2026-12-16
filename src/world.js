@@ -1,3 +1,4 @@
+import {registerScenery} from './clearance.js'
 import {shapePort,poweredWindow,descent} from './waterfront.js'
 import {passageOpen} from './rules.js'
 import {steps,harbourEdge,hills,shopName,promenadeLife} from './port.js'
@@ -428,6 +429,7 @@ export function world(scene){
  if(launch){
  boat=launch;boat.removeFromParent();batch(boat);packScenery(boat);prune(boat);g.add(boat)
  }
+ registerScenery(g)
  batchDistrict(g,launch)
  let far=farModel(g);scene.add(far)
  g.traverse(o=>{if(o.isSprite)dots.push([o,o.getWorldPosition(new V()),o.scale.x])})
