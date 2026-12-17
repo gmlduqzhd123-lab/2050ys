@@ -116,5 +116,5 @@ export function weaponPanel(s,interact='S'){
    const w=weapons[i],own=s.loadout.owned.includes(i),here=close.some(p=>p.id===i),sel=used===i,p=list.find(p=>p.id===i)
    const label=sel?'장착 중':own?'교체':here?'줍고 장착':p?'바닥 장비 · '+Math.ceil(dist(s,p))+' m':'광장과 거리에서 획득'
    return '<button class="slot" style="--tint:'+w.tint+'" '+(sel?'aria-pressed="true" ':'')+(own||here?'data-action="'+(own?'equip:':'pickup:')+i+'"':'disabled')+'><span class="glyph">'+emblem(w)+'</span><strong><kbd>'+(n+1)+'</kbd> '+w.name+'</strong><small>'+w.range+' m · '+chargeText(w,s.attunement?.[i])+'초</small><em>'+label+'</em></button>'
- }).join('')+'</div><p>'+weapons[used].detail+'　1·2·3으로 교체 · '+interact+'로 줍기</p></section>'
+ }).join('')+'</div><p>'+weapons[used].detail+'<span class="pcHint">　1·2·3으로 교체 · '+interact+'로 줍기</span></p></section>'
 }
