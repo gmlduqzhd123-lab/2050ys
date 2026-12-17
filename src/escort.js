@@ -14,7 +14,7 @@ const cell=(x,z)=>{
 function clear(a,b){
  if(!sight(a,b,.62,.62,.21))return false
  const dx=b.x-a.x,dz=b.z-a.z
- const n=Math.ceil(dist(a,b)/.5)
+ const n=Math.ceil(dist(a,b)/.24)
  if(n>1&&!surface(a.x+dx*.24/n,a.z+dz*.24/n))return false
  let h=a.y
  for(let j=1;j<=n;j++){
@@ -80,7 +80,7 @@ export function follow(p,goal,s,index){
  if(step<.001){if(dist(s,p)<4)p.face=angle(s.x-p.x,s.z-p.z);return}
  let x=p.x+(q.x-p.x)*step/d,z=p.z+(q.z-p.z)*step/d,h=surface(x,z)
  if(!h){if(surface(p.x,z)){x=p.x}else z=p.z;h=surface(x,z);plans.delete(p)}
- if(!h||Math.abs(h.y-p.y)>.74||blocked(x,z,.18)||!clearStep(p,x,z,h.y,null,.18)){plans.delete(p);return}
+ if(!h||Math.abs(h.y-p.y)>.74||blocked(x,z,.21)||!clearStep(p,x,z,h.y,null,.21)){plans.delete(p);return}
  const moved=Math.hypot(x-p.x,z-p.z)
  p.face=angle(x-p.x,z-p.z);p.x=x;p.z=z;p.y=h.y;p.pace=moved*30
  p.travel=(p.travel||0)+moved

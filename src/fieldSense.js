@@ -1,3 +1,4 @@
+import {heardRadius} from './combat17.js'
 import {separated} from './shutters.js'
 import {allowed,furniture} from './errands.js'
 import {angle,delta,dist} from './rules.js'
@@ -20,7 +21,7 @@ export function clearAcross(c,p,q,low=false,solid=false){
 export function senseField(s,e,r,d,pace,quiet){
  const ray=!separated(r,r,e)&&clearAcross(r.field,r,e,s.crouch||e.kind===3)
  const sees=ray&&d<(quiet?3.5:6.4)&&(d<2.1||Math.abs(delta(angle(r.x-e.x,r.z-e.z),e.face))<1.29)
- const hears=(s.noise>0&&d<(ray?9:6))||(pace>0&&d<(quiet?1.1:pace>3?7:3.4)*(e.kind===2?1.6:1)*(ray?1:.63))
+ const hears=(s.noise>0&&d<heardRadius(s,ray?9:6))||(pace>0&&d<(quiet?1.1:pace>3?7:3.4)*(e.kind===2?1.6:1)*(ray?1:.63))
  if(sees||hears){
   e.tx=r.x;e.tz=r.z;e.follow=s.tick+(sees?96:72)
   if(sees&&e.ai!=='chase')e.windup=s.tick+(e.kind===1?12:e.kind===6?13:4)

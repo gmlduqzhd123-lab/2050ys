@@ -1,3 +1,4 @@
+import {boatHook} from './resonance.js'
 import {T,group,mesh,box,cyl,ball} from './art.js'
 import {weapons} from './armory.js'
 let housing
@@ -29,7 +30,8 @@ function build(){
    for(let k of [-1,1])cyl(glove,brass,0,-.443+.181*k,0,.549,.541,.043,24).scale.z=.67
    ring(.294,.057,shell,.226);ring(.207,.016,ink,.233)
    for(let n=-2;n<3;n++)box(a,ink,n*.06,0,.253,.036,.08+.198*(1-Math.abs(n)*.49),.026)
-  }else{
+  }else if(i===3)boatHook(a,1.17,ink)
+  else{
    ring(.84,.033,brass,0);ring(.73,.078,shell,0)
    ring(.667,.021,ink,.041);ring(.811,.015,edge,.038)
    for(let j=0;j<24;j++){

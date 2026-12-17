@@ -1,3 +1,4 @@
+import {boatHook} from './resonance.js'
 import {group,box,ball,cyl,beam,T,mesh,mat} from './art.js'
 
 // A compact instant camera mounted in the player's hands. Local -Z is forward.
@@ -36,6 +37,7 @@ export function fieldCamera(cam){
   ball(hand,black,-.012*side,.003,.032,.015,.039,.013,14).rotation.z=side*.87
   beam(hand,0x826a4e,[.029*side,-.013,.018],[.029*side,.017,-.003],.001,5)
  }
+ const hook=boatHook(rig,.152,'lit:f78656');hook.position.set(.123,.056,-.108);hook.rotation.z=-.28
  const device=group(rig,.06,.003,.026)
  box(device,edge,0,0,0,.036,.038,.022,.003)
  const core=ball(device,'lit:96e6cb',0,0,.012,.013,.013,.008,10)
@@ -51,8 +53,9 @@ export function fieldCamera(cam){
   rig.position.set(Math.min(.126,h*cam.aspect*.43)*(1-blend)+swim*Math.sin(step),-h+.034+h*.31*blend+swim*Math.cos(step*2),-.36)
   rig.rotation.set(-.23+blend*.15,.145*(1-blend),-.092*(1-blend)+swim*2*Math.sin(step))
   const selected=s.loadout?.selected||0
+  hook.visible=selected===3&&!s.exposure;hook.rotation.z=-.28+(s.pulse?.id===3?.82*Math.sin(Math.PI*s.pulse.age/16):0)
   device.visible=!!s.loadout&&s.mode!=='free'
-  const tint=['lit:96e6cb','lit:e3ae48','lit:977add'][selected]
+  const tint=['lit:96e6cb','lit:e3ae48','lit:977add','lit:ff9367'][selected]
   core.material=mat(tint)
   disc.scale.y=selected===2?.62:1;core.scale.x=selected===1?.01:.006
   if(s.handPose){const dip=Math.sin(s.handPose.age*Math.PI/18);rig.position.y-=dip*.047;rig.rotation.z+=dip*.31}

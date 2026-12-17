@@ -163,7 +163,11 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   const home=new Vector3(d*.103,0,0).applyQuaternion(root.quaternion).add(root.position)
   if(plant&&leg.lock&&leg.lock.distanceTo(home)>.157)leg.replant=.14
   if(plant&&!leg.replant){
-   if(!leg.lock)leg.lock=home.clone()
+   if(!leg.lock){
+    leg.lock=home.clone()
+    const floor=surface(home.x,home.z)
+    if(floor&&Math.abs(floor.y-y)<.47)leg.lock.y=floor.y+.014
+   }
    const contact=leg.lock.clone().sub(root.position).applyQuaternion(root.quaternion.clone().invert()).sub(local)
    const f=-contact.z,side=contact.x
    const goal=solveLeg(f,Math.min(.827,local.y-.095))

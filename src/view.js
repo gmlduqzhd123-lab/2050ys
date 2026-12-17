@@ -1,3 +1,4 @@
+import {wind} from './combat17.js'
 import {inspectModel} from './showcase14.js'
 import {rememberCamera} from './target14.js'
 import {resonance} from './resonance.js'
@@ -28,7 +29,7 @@ import {blocked,surface,approach,sites,targets,center,dist,clamp,delta,angle,sig
 export async function init(canvas,high,onLoad,quality='auto'){
  const omit=new Set(new URLSearchParams(window.location.search).getAll('omit'))
  lightCycle.reflections.value=+!omit.has('reflection')
- let shadowFrame=0,wasTitle=true
+ let shadowFrame=0,wasTitle=true,throttle=false
  const balanced=quality==='balanced'
  const renderer=new T.WebGLRenderer({canvas,antialias:high,powerPreference:'high-performance',preserveDrawingBuffer:false})
  renderer.shadowMap.enabled=high&&!omit.has('shadow');renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -84,20 +85,23 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const wearable=!!(s.bodyCam&&!s.room?.ride&&!s.hide&&!title&&!ending&&!studio&&!talk)
  let night=lightState(s,title?titleTime:tick,title,s.rehearsal&&!studio?'night':studio&&studio.time!=='auto'?studio.time:ui.time)
  let freeze=!!studio||['pause','help','credits','settings','mapPause','ask'].includes(ui.mode)
- const stressed=detail<=minimum+.05||balanced||quality==='low'
+ const stressed=throttle||detail<=minimum+.05||balanced||quality==='low'
+ lightCycle.reflections.value=+(!omit.has('reflection')&&(!throttle||title||!!studio))
  if(ui.reduced)lightCycle.sim.value=0
  else if(freeze)lightCycle.sim.value=poseTime
  beacon96(s,title,ui.reduced)
  effects.update(s,title,ui.reduced)
  if(studio)dt=0
  // At night the directional key is weak. Share its map across frames.
- renderer.shadowMap.needsUpdate=wasTitle!==title||owner!==s||talk||!!studio||(++shadowFrame%(night>.62||wearable?3:stressed?2:1)===0)
+ renderer.shadowMap.needsUpdate=wasTitle!==title||owner!==s||talk||!!studio||(++shadowFrame%(throttle?4:night>.62||wearable?3:stressed?2:1)===0)
  wasTitle=title
  let t=title?titleTime:freeze?poseTime:tick
  if(!freeze){poseTime=t;tick+=dt;titleTime+=dt}
  if(!freeze&&!title&&dt>0){
  slow=dt>(high?.023:.041)?slow+dt:Math.max(0,slow-dt*.45)
  fast=dt<(high?.019:.029)?fast+dt:0
+ if(slow>.78)throttle=true
+ if(fast>3.8)throttle=false
  if(slow>1.45&&detail>minimum){detail=Math.max(minimum,detail-.12);slow=0;resize()}
  if(fast>6&&detail<maximum){detail=Math.min(maximum,detail+.09);fast=0;resize()}
  }
@@ -123,7 +127,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  dialogue.visible=talk&&exchangeTime<4.09
  hero.photo(!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
  hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{plant:s.plant,grip:s.handPose,flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?Math.sin(Math.PI*Math.min(1,(s.pulse.age+1)/12)):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{plant:s.plant,grip:s.handPose,aimReady:!s.room&&s.loadout&&s.mode!=='free'&&s.enemies.some(e=>Math.abs(e.x-s.x)<6.5&&dist(e,s)<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
  const fy=s.room?0:s.y
  if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
@@ -293,7 +297,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
  o.rig.rotation.set((-1.55+land.incline)*roll,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
  let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?.36+.64*warning(e,s.room):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
- o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{evade:e.elite&&e.dodgeAt?e.dodgeSide*clamp(1-Math.abs(s.tick-e.dodgeAt-1)/13,0,1):0,hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
+ o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{zone:e.zone,stumble:e.offBalance!=null&&s.tick-e.offBalance<14?Math.sin(Math.PI*(s.tick-e.offBalance)/14):0,evade:e.elite&&e.dodgeAt?e.dodgeSide*clamp(1-Math.abs(s.tick-e.dodgeAt-1)/13,0,1):0,hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  }
  }
  if(wearable){
@@ -337,7 +341,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  flashLamp.intensity=0
  if(s.pulse&&!talk&&!title&&!ui.reduced&&s.pulse.age<7){
   flashLamp.position.copy(first).addScaledVector(forward,.65)
-  flashLamp.color.setHex([0x64d6ba,0xffc578,0xa884ff][s.pulse.id])
+  flashLamp.color.setHex([0x64d6ba,0xffc578,0xa884ff,0xff8855][s.pulse.id])
   flashLamp.intensity=(1-s.pulse.age/7)*(s.pulse.id===1?11:6)
  }else flashLamp.color.setHex(0xbce5fd)
  if(!title&&!ui.reduced&&s.tick-s.printAt<5){

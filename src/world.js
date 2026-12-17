@@ -1,3 +1,4 @@
+import {waterfront17} from './yeosu17.js'
 import {district14,ties} from './city14.js'
 import {registerScenery} from './clearance.js'
 import {shapePort,poweredWindow,descent} from './waterfront.js'
@@ -57,7 +58,14 @@ function wet(k){
   return mask*.32*ripple-.19*tread;
  }
  `+s.fragmentShader.replace('#include <opaque_fragment>',[
- 'if(reflections>.5){',
+ 'if(wpos.x>87.&&wpos.x<124.&&wpos.z> -7.&&wpos.z<19.){',
+  ' vec2 path17=vec2(wpos.x,wpos.z-1.28*sin(wpos.x*.193));',
+  ' vec2 b17=path17*vec2(2.6,5.2);b17.x+=.5*mod(floor(b17.y),2.);',
+  ' vec2 joint17=abs(fract(b17)-.5);float grout17=1.-smoothstep(.447,.50,max(joint17.x,joint17.y));',
+  ' vec3 paving17=mix(vec3(1.09,.82,.63),vec3(.89,.45,.35),smoothstep(.0,.079,abs(path17.y-4.8)-1.61));',
+  ' float fade17=1.-smoothstep(11.,27.,distance(wpos,cameraPosition));',
+  ' outgoingLight*=mix(vec3(1.),paving17*(.68+.32*grout17),fade17*.79);}',
+  'if(reflections>.5){',
  'vec2 q=wpos.xz;float pools=sin(q.x*1.43+sin(q.y*1.76))+sin(q.y*1.07+sin(q.x*1.24))+sin(q.y*3.71+q.x*2.64)*.36;',
  'float mask=smoothstep(1.49-.89*rain,1.78-.84*rain,pools+normal.r*.24);vec3 dir=normalize(wpos-cameraPosition);vec3 rv=reflect(dir,normalize(vec3(normal.x*.052,1.,normal.y*.056)));',
  'vec3 sky=texture2D(skyWet,vec2(atan(rv.z,rv.x)*.159155+.554,.5+asin(clamp(rv.y,-1.,1.))*.3183)).rgb;',
@@ -77,7 +85,7 @@ function wet(k){
  'float cells=abs(mod(projected.x-93.28+2.22,4.44)-2.22);',
  'float lightstrip=(1.-smoothstep(.13,.68,abs(projected.y-2.59)))*(1.-smoothstep(.55,1.51,cells));',
  'outgoingLight+=grid*vec3(.94,.46,.183)*lightstrip*(.07+night)*(.04+mask*.48)*smoothstep(.12,.78,shin);}',
- 'if(wpos.x<10.&&wpos.x> -10.&&wpos.z> -2.2){float keel=exp(-.205*abs(q.y+2.1))*(1.-smoothstep(6.6,8.5,abs(q.x)));outgoingLight+=vec3(.65,.254,.064)*grid*keel*(.15+night)*(.16+mask*.4);}',
+ 'if(wpos.x<10.&&wpos.x> -10.&&wpos.z> -2.2){float keel=exp(-.205*abs(q.y+2.1))*(1.-smoothstep(6.6,8.5,abs(q.x)));outgoingLight+=vec3(.83,.353,.078)*grid*keel*(.23+night)*(.19+mask*.47);}',
  'if(rain>.6&&distance(cameraPosition,wpos)<17.){',
  'vec2 p=q*2.7;vec2 cell=floor(p);vec2 d=fract(p)-.5;',
  'float phase=fract(dot(fract(cell*vec2(.116,.317)),cell.yx+13.43));',
@@ -390,7 +398,9 @@ function pad(g,k){
  if(open(a)||k==='F'&&Math.cos(a)>.55)continue
  let m=group(g,(R-.42)*Math.sin(a),0,(R-.42)*Math.cos(a));m.rotation.y=a
  if(k!=='F'&&k!=='D'&&Math.cos(a)<.2&&j%2===0&&k!=='B'){
- store(m,0,1.7,R*.486,frontNames[j%frontNames.length],pi)
+ const areaSigns={A:['중앙동 약국','여수 건어물','광장 사진관','좌수영 식당'],C:['벽화골목 공방','고소동 책방','바다 다방','마을 슈퍼'],E:['동백 상회','하멜 커피','항구 약국','여수 여행사']}
+ const names=areaSigns[k]||frontNames
+ store(m,0,1.7,R*.486,names[(j>>1)%names.length],pi)
  }else if(k!=='F'&&j%3===0&&Math.cos(a)<.67)tree(m,0,0,6+rand()*2)
  else if(!(k==='F'&&j===1))('ADF'.includes(k)?shoreRail:rail)(m,0,0,R*.257)
  if(j%4===1)lamp(m,0,-.36,4.55)
@@ -410,7 +420,7 @@ function pad(g,k){
  if(k==='D'){shell(g);for(let i=0;i<5;i++)palm(g,10,-13+i*6.5,4.83+i*.35)}
  if(k==='E')exhibition(g)
  if(k==='F')tower(g)
- district14(g,k)
+ district14(g,k);waterfront17(g,k)
  shapePort(g,k,tree);coastDetail(g,k);coastalLanes(g,k)
  if(lamps[k]){
  const p=group(g,lamps[k].x-sites[k][0],0,lamps[k].z-sites[k][1])

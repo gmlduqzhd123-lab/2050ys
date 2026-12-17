@@ -1,3 +1,4 @@
+import {post17} from './operation17.js'
 import {signalAt} from './harbor14.js'
 import {trailItem,tracked} from './kit14.js'
 import {pickups,weapons} from './armory.js'
@@ -68,6 +69,7 @@ export function localPlan(s){
  for(const p of pickups(s))if(dist(s,p)<14||s.revealUntil>s.tick)mark(p,weapons[p.id].name,weapons[p.id].tint)
  const hunt=tracked(s)
  if(hunt)mark(hunt.at,hunt.item+' · '+hunt.floor,'#f6b2e3')
+ const mission17=post17(s);if(mission17)mark(mission17,mission17.name,'#ffd895')
  const signal=signalAt(s)
  if(signal)mark(signal,signal.name,'#ff9c72')
  if(call)mark(call,'무전',ink)
@@ -99,6 +101,9 @@ export function overlay(s){
   svg+='<circle cx="'+X(site[0])+'" cy="'+Z(site[1])+'" r="26" stroke="#9af0cf" fill="none" stroke-width="3"/>'
  }
  if(c)svg+='<path d="M-9 0L0 -10L9 0L0 10Z" fill="#6eefd9" transform="translate('+X(c.x)+' '+Z(c.z)+')"/>'
+ const op=post17(s)
+ if(op)svg+='<circle cx="'+X(op.x)+'" cy="'+Z(op.z)+'" r="9" fill="#142128" stroke="#f7c475" stroke-width="3"/><circle cx="'+X(op.x)+'" cy="'+Z(op.z)+'" r="3" fill="#f7c475"/>'
+ if(s.op17&&s.cleaned&&(s.tick-s.begin)%540<360)svg+='<path stroke="#79abeb" stroke-width="5" stroke-dasharray="3 3" d="M'+X(138)+' '+Z(1.97)+'H'+X(178)+'"/>'
  if(s.rescueRun&&s.station===1)svg+='<path stroke="#79abeb" stroke-width="4" stroke-dasharray="3 3" d="M400 245h54"/>'
  if(s.waiting)for(const k of s.team)if(s.party?.[k])svg+='<circle cx="'+X(s.party[k].x)+'" cy="'+Z(s.party[k].z)+'" r="6" stroke="white" fill="#79abeb"/>'
  return svg

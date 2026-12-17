@@ -1,3 +1,5 @@
+import {post17} from './operation17.js'
+import {heardRadius,nearMiss} from './combat17.js'
 import {clearStep,bodyClearance} from './clearance.js'
 import {activeBuff} from './satchel.js'
 import {rangeOf,sunsetStep} from './climate.js'
@@ -131,6 +133,13 @@ function step(p,dx,dz,t,skip){
   if(!b||blocked(x,z)||Math.abs(p.y-b.y)>.85)continue
   // Enemies ignore route gates, but not physical scenery. Their room is a district ID.
   if(!clearStep(p,x,z,b.y,null,skip ? .31 : .395))continue
+  if(!skip&&p.op17){
+   const panel=post17(p)
+   if(panel&&Math.abs(panel.y-b.y)<1.28){
+    const d=len(x-panel.x,z-panel.z)
+    if(d<.74&&d<=dist(panel,p))continue
+   }
+  }
   if(!skip&&p.closed===b.area&&p.area!==b.area)continue
   if(b.area==='DF'&&p.area!=='DF'&&!passageOpen(p,t)&&!skip&&!['story','free'].includes(p.mode)){gate=true;continue}
   Object.assign(p,b,{x,z});return gate
@@ -138,6 +147,7 @@ function step(p,dx,dz,t,skip){
 }
 export function goal(s){
  if(!s.started)return 'A'
+ if(s.op17&&!s.room){if(s.op17.stage)return 'F';if(s.op17.route==='pier')return s.area==='F'||s.area==='DF'&&s.x>163?'D':'F';return s.op17.route==='shop'?'D':'E'}
  if(s.mayday&&s.rescueStep<3){
   if(!s.rescueStep)return 'D'
   if(s.rescueStep===2)return 'F'
@@ -245,7 +255,7 @@ export function ai(s,pace,event){
   const screened=s.hiddenWalk&&s.area==='DF'&&!s.lamp&&pace<2.4&&!s.noise&&s.x<218
   const beacon=s.exitPath==='sound'&&s.lureUntil>s.tick&&e.id==='DF'&&e.x<158&&s.recorder
   let seen=d<range.seen*(shadow?.44:1)&&Math.abs(delta(head,e.face))<1.08
-  let heard=(pace>0&&d<range.heard*(e.kind===2?1.65:1))||(s.noise>0&&d<13)
+  let heard=(pace>0&&d<range.heard*(e.kind===2?1.65:1))||(s.noise>0&&d<heardRadius(s))
   let clear=d<17&&!s.room&&!s.hide&&sight(e,s,1.43,s.crouch?.88:1.46)
   let horn=s.hornUntil>s.tick&&e.area==='F'&&d>3.2
   let drawn=horn||(beacon&&d>1.6)||drawnByRadio(s,e,d,seen&&clear)
@@ -313,6 +323,13 @@ export function ai(s,pace,event){
     }
    }
   }
+  if(e.limpUntil>s.tick)sp*=.63
+  if(e.missUntil>s.tick)sp*=.09
+  if(e.ai==='chase'&&e.elite&&e.life<=2&&s.tick>=(e.surgeAt||0)&&d>2.4&&d<8&&aware){
+   e.surgeAt=s.tick+112;e.windup=s.tick+15
+  }
+  if(e.elite&&e.surgeAt-s.tick>97)sp=0
+  else if(e.elite&&e.surgeAt-s.tick>83)sp*=1.32
   if(sp>0&&dest&&dist(dest,e)>.2){
    // A pack approaches from different sides only in sight, then closes in.
    if(e.kind===5&&e.ai==='chase'&&aware&&d>2.8&&e.pack){
@@ -354,7 +371,8 @@ export function ai(s,pace,event){
    let gap=Math.min(.12,.61-d)
    move(e,-Math.sin(head)*gap,Math.cos(head)*gap,t,true)
   }
-  if(e.ai==='chase'&&d<1.18&&aware){e.reach+=dt;if(e.reach===dt)event('reach',e);if(e.reach>=.8)s.contact=1}
+  if(e.reach>.32&&(!aware||d>=1.18)&&e.ai==='chase')nearMiss(e,s.tick)
+  if(e.ai==='chase'&&d<1.18&&aware&&!(e.missUntil>s.tick)){e.reach+=dt;if(e.reach===dt)event('reach',e);if(e.reach>=.8)s.contact=1}
   else e.reach=0
  }
  s.enemies=s.enemies.filter(e=>!e.room||s.tick<e.until||e.ai!=='walk')

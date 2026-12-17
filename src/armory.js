@@ -1,3 +1,4 @@
+import {reportSound,strikeZone,transferForce} from './combat17.js'
 import {targetPoint} from './target14.js'
 import {angle,dist,delta,sites} from './rules.js'
 import {population,walker,prepare,clearFrame,damageEcho,actionPlace,waveSpace} from './exposure.js'
@@ -6,19 +7,20 @@ import {segmentLimit} from './clearance.js'
 const chargeTicks=(w,perk)=>perk==='fast'?Math.round(w.delay*.8):w.delay
 export const chargeText=(w,perk)=>Math.round(chargeTicks(w,perk)*100/30)/100
 export const weapons=[
- {name:'파동 장갑',tint:'#7df2d6',shape:'M3 12h4l3-9 4 18 3-9h4',range:9,delay:15,power:1,max:1,arc:.84,detail:'가까운 감염자 하나를 빠르게 타격합니다.'},
+ {name:'파동 장갑',tint:'#7df2d6',shape:'M3 12h4l3-9 4 18 3-9h4',range:9,delay:15,power:1,max:1,arc:.84,detail:'근거리 5m 이내에서 조용히 한 명을 타격합니다.'},
  {name:'번개 구슬',tint:'#ffcf77',shape:'M14 2 4 14h7l-1 8L20 9h-7Z',range:15,delay:30,power:2,max:1,arc:.68,detail:'먼 거리의 감염자에게 피해 2를 주고 7초 동안 장비 위치를 밝힙니다.'},
- {name:'해일의 고리',tint:'#c6a6ff',shape:'M2 14q4-12 10 0t10 0M2 19q4-12 10 0t10 0M4 7q8-9 16 0',range:6,delay:39,power:1,max:4,arc:1.58,detail:'전방 최대 4명을 멈추고 남은 감염자를 밀어냅니다. 파수꾼은 버팁니다.'}
+ {name:'해일의 고리',tint:'#c6a6ff',shape:'M2 14q4-12 10 0t10 0M2 19q4-12 10 0t10 0M4 7q8-9 16 0',range:6,delay:39,power:1,max:4,arc:1.58,detail:'전방 최대 4명을 멈추고 남은 감염자를 밀어냅니다. 뒤쪽 적은 균형을 잃습니다.'},
+ {name:'구조용 갈고리',tint:'#f69875',shape:'M12 6v10a5 5 0 1 0 10 0v-3l-4 4 M12 6a2 2 0 1 0 0-4a2 2 0 0 0 0 4 M7 9h10',range:3.6,delay:24,power:1,max:1,arc:1.04,detail:'가까운 적을 쳐서 균형을 무너뜨립니다. 종포 구조 작전에서 셔터를 조용히 엽니다.'}
 ]
 export const emblem=w=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+w.shape+'"/></svg>'
 export function arm(s){
  const old=s.loadout||{},owned=[0]
- for(let n of [1,2])if(Array.isArray(old.owned)&&old.owned.includes(n))owned.push(n)
+ for(let n of [1,2,3])if(Array.isArray(old.owned)&&old.owned.includes(n))owned.push(n)
  s.loadout={owned,selected:owned.includes(old.selected)?old.selected:0,cooldown:Number.isInteger(old.cooldown)&&old.cooldown>0&&old.cooldown<40?old.cooldown:0}
  delete s.pulse
  delete s.handPose
  s.recharge=Math.max(s.loadout.cooldown,[15,30,39,12,24,31].includes(s.recharge)?s.recharge:weapons[s.loadout.selected].delay)
- s.attunement=[0,1,2].map(i=>['fast','heart'].includes(s.attunement?.[i])?s.attunement[i]:'')
+ s.attunement=[0,1,2,3].map(i=>['fast','heart'].includes(s.attunement?.[i])?s.attunement[i]:'')
  s.streak=0;delete s.comboUntil
 }
 export function equip(s,n){
@@ -30,6 +32,7 @@ export function pickups(s){
  if(s.room||s.hide||!s.loadout||!sites[s.area]||s.mode==='free')return []
  const [a,b,y]=sites[s.area]
  const spots=s.area==='D'&&s.trial?[[-1.75,5.74],[5.94,9.1]]:s.area==='F'?[[-1.6,11],[1.6,11]]:s.area==='D'?[[.3,6.2],[3.15,9.3]]:[[-1.85,s.area==='A'?8.1:6.6],[1.85,s.area==='A'?8.1:6.6]]
+ if(s.area==='D'||s.area==='A'&&s.started||s.area==='F')spots.push(s.area==='D'?[2.3,7.1]:s.area==='F'?[4.3,8]:[4.9,7.2])
  return spots.map(([x,z],i)=>({id:i+1,x:x+a,z:z+b,y})).filter(p=>!s.loadout.owned.includes(p.id))
 }
 export function nearby(s){
@@ -41,6 +44,7 @@ export function collectWeapon(s,id){
  const p=nearby(s).find(p=>p.id===id)
  if(!p)return false
  s.loadout.owned.push(id)
+ if(id===3&&s.slots&&!s.slots.includes(3))s.slots.push(3)
  equip(s,id)
  Object.assign(s.handPose,{loot:true,id,x:p.x,y:p.y+.91,z:p.z,turn:delta(angle(p.x-s.x,p.z-s.z),s.facing),distance:dist(s,p)})
  s.aimedDrop=null;return true
@@ -94,16 +98,22 @@ export function attack(s,emit){
  const target=targets[0]?.e
  s.facing=target?angle(target.x-p.x,target.z-p.z):s.yaw
  s.pulse={age:0,points,id,hit:!!target,place:actionPlace(s)}
- if(s.started)s.noise=12
+ reportSound(s,id===0?(targets[0]?.d<=5?5:10):[0,17,12,7][id],[8,18,13,9][id])
  if(target&&s.attunement[id]==='heart')s.energy=Math.min(100,s.energy+5)
  if(id===1)s.revealUntil=Math.max(s.revealUntil||0,s.tick+210)
  s.pulse.counter=!!counter
- for(let {e} of targets){
+ for(let {e,d} of targets){
+  e.zone=strikeZone(s,p,e,d)
+  if(id===2)transferForce(s,p,e,population(s),(u,v)=>segmentLimit(s.room,{...u,y:u.y+.88},{...v,y:v.y+.88},.08)===1)
+  if(id===3){e.offBalance=s.tick;e.openUntil=s.tick+44;e.reach=0}
+  if(e.zone==='leg')e.limpUntil=s.tick+92
+  const weak=id===1&&e.zone==='shoulder'&&e.openUntil>s.tick
+  if(weak)s.pulse.weak=true
   if(id===2){e.stun=Math.max(e.stun||0,s.tick+31);e.reach=0}
   if(s.started&&s.mode!=='story'&&!s.drill&&e.kind===7&&e.life===1&&!e.shellSpent&&id===0&&!counter&&s.area!=='A'){
    e.shellSpent=true;e.life=2
   }
-  damageEcho(s,e,w.power+(counter&&e===target?1:0),emit)
+  damageEcho(s,e,w.power+Number(weak)+(counter&&e===target?1:0),emit)
   if(id===2)waveSpace(s,e)
  }
  return {count:targets.length,kills:s.killLog.length-before}
@@ -112,9 +122,9 @@ export function attack(s,emit){
 export function weaponPanel(s,interact='S'){
  if(!s.loadout||s.mode==='free')return ''
  const close=nearby(s),list=pickups(s),used=s.loadout.selected
- return '<section class="armory"><div class="rackHead"><strong>무기</strong><span>자동 충전 · 필름 소모 없음</span></div><div class="rack">'+(s.slots||[0,1,2]).map((i,n)=>{
+ return '<section class="armory"><div class="rackHead"><strong>무기</strong><span>자동 충전 · 필름 소모 없음</span></div><div class="rack">'+(s.slots||[0,1,2]).concat(s.slots?.includes(3)||!s.loadout.owned.includes(3)&&!list.some(p=>p.id===3)?[]:[3]).map((i,n)=>{
    const w=weapons[i],own=s.loadout.owned.includes(i),here=close.some(p=>p.id===i),sel=used===i,p=list.find(p=>p.id===i)
-   const label=sel?'장착 중':own?'교체':here?'줍고 장착':p?'바닥 장비 · '+Math.ceil(dist(s,p))+' m':'광장과 거리에서 획득'
+   const label=sel?'장착 중':own?'교체':here?'줍고 장착':p?'바닥 장비 · '+Math.ceil(dist(s,p))+' m':i===3?'광장 · 종포 · 등대':'광장과 거리에서 획득'
    return '<button class="slot" style="--tint:'+w.tint+'" '+(sel?'aria-pressed="true" ':'')+(own||here?'data-action="'+(own?'equip:':'pickup:')+i+'"':'disabled')+'><span class="glyph">'+emblem(w)+'</span><strong><kbd>'+(n+1)+'</kbd> '+w.name+'</strong><small>'+w.range+' m · '+chargeText(w,s.attunement?.[i])+'초</small><em>'+label+'</em></button>'
- }).join('')+'</div><p>'+weapons[used].detail+'<span class="pcHint">　1·2·3으로 교체 · '+interact+'로 줍기</span></p></section>'
+ }).join('')+'</div><p>'+weapons[used].detail+'<span class="pcHint">　'+(s.loadout.owned.includes(3)?'1·2·3·4':'1·2·3')+'으로 교체 · '+interact+'로 줍기</span></p></section>'
 }

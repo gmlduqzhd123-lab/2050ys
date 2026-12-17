@@ -1,3 +1,4 @@
+import {bodyClearance} from './clearance.js'
 import {followRoom} from './followRoom.js'
 import {blocked,sight,surface,dist,clamp,angle,targets} from './rules.js'
 import {follow,dispatch} from './escort.js'
@@ -14,7 +15,7 @@ export function escortGoal(s,index){
  for(const step of narrow?[.12,0,.34,-.34]:[side,.96,-side,.44,0]){
   const q={x:base.x-z*sign*step,z:base.z+x*sign*step}
   const ground=surface(q.x,q.z)
-  if(!ground||blocked(q.x,q.z,.31))continue
+  if(!ground||blocked(q.x,q.z,.31)||bodyClearance(null,q.x,q.z,ground.y,false,.29))continue
   q.y=ground.y
   if(Math.abs(q.y-base.y)<.73&&sight(base,q,.76,.76,.25))return q
  }
@@ -90,7 +91,7 @@ export function routeChoice(s,how,e){
  '주방 소등 · 26초간 발소리 감소 · '+(s.paperCache?'인화지는 스위치 옆에 보관':'인화지 획득 · 스위치를 다시 조사해 비밀 통로 찾기')
 }
 export function crossingTick(s){
- if(s.trial&&s.area==='DF'&&!s.siren&&!s.exitPath&&s.x>128){
+ if(s.trial&&!s.op17&&s.area==='DF'&&!s.siren&&!s.exitPath&&s.x>128){
   s.siren=true
   for(const e of s.enemies)if(e.id==='DF'&&dist(s,e)<39){
    e.awake=true;e.ai='search';e.last=s.tick/30;e.tx=s.x;e.tz=s.z;e.suspicion=.52

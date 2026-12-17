@@ -1,3 +1,4 @@
+import {cargo,details,ageFace} from './portrait17.js'
 import {sculpt,costume} from './portrait14.js'
 import {express} from './motion14.js'
 import {wardrobe,wisps,articulation} from './acting12.js'
@@ -84,6 +85,7 @@ function backpack(root){
  }
  for(let j=0;j<28;j++)box(p,0x85847a,-.13+j*.0093,.029,.203,.005,.012,.004)
  curve(p,0x3f4d49,[[-.09,.234,.11],[-.058,.262,.133],[.006,.263,.145],[.065,.251,.13],[.101,.212,.121]],.006)
+ cargo(p,curve)
  batch(p);prune(p);return p
 }
 function face(p,infected,k,style=0){
@@ -104,6 +106,7 @@ function face(p,infected,k,style=0){
   attrs.setXYZ(i,x*(1+.125*jaw*shape+.025*cheek*shape),y+shape*jaw*.003,z+.004*shape*cheek-.004*shape*jaw)
  }
  sculpt(base,heads[sex+'Eye'],infected,style)
+ ageFace(base,infected,style)
  base.computeVertexNormals()
  let m=new T.MeshStandardMaterial({map:sex==='male'?textures.male:textures.face,vertexColors:true,roughness:.84})
  mesh(groupHead,base,m)
@@ -168,6 +171,15 @@ function face(p,infected,k,style=0){
  curve(groupHead,j%3?hair:0x412c1f,[[d*.03,.213,-.039],[d*.066,.182,-.049],[d*(.073+.014*u),.129,-.048+.018*u],[d*(.064+.027*u),.076,-.042+.022*u],[d*(.063+.021*u),.021+.046*u,-.038+.032*u]],.00051)
  }
  if(!infected)wisps(groupHead,cut,curve)
+ for(const d of [-1,1]){
+  const x=ex*d
+  curve(groupHead,infected?0x93634d:0xd8967d,[[x-.009,ey-.003,ez-.0113],[x,ey-.0053,ez-.0134],[x+.009,ey-.003,ez-.0113]],.00066)
+  if(!infected)ball(groupHead,0xfce2ca,x+d*.006,ey-.0042,ez-.013,.0019,.00043,.00042,6)
+  for(let j=0;j<(infected?5:10);j++){
+   let u=Math.sin(d+j*17),z=.011+.003*j
+   curve(groupHead,j%3?hair:0x4b3226,[[d*.045,.196,z],[d*(.071+.006*u),.134,z+.016],[d*(.082+.007*u),.086,z+.022],[d*(.067+.012*u),.029+.016*u,z+.012],[d*(.055+.011*u),.003+.026*u,z+.018]],.00052)
+  }
+ }
  for(let e of [...features,...lids,...brows]){batch(e);e.removeFromParent()}
  batch(p);for(let e of [...features,...lids,...brows])groupHead.add(e)
  let sway=hairstyle(groupHead,cut,infected,textures)
@@ -285,6 +297,7 @@ export function actor(kind,high=true,style=0){
  if(kind==='B')curve(body,0x573c30,[[.158,.437,-.049],[.098,.311,-.166],[-.113,.066,-.142],[-.18,-.082,-.084]],.014)
  }
  workwear(head,body,kind,style)
+ details(body,null,kind,style,curve)
  if(dead){
   // Each costume carries an uneven salt line, loose threads and a damaged side seam.
   const wet=style===3,edge=wet?0x4a3529:0x332822
@@ -466,8 +479,8 @@ export function actor(kind,high=true,style=0){
  let target=support(phase,d,run,low)
  if(target.weight>0&&m>.02&&vault<.1)anchors.push({d,hip,knee,ankle,...target,weight:target.weight*(dead?.48*limp:1)})
  let counter=(capture(at)*1.88+.08)*m,side=d>0
- arm.rotation.z=d*(.144+.031*Math.sin(t*2+d)+.19*vault+(dead?.105+.074*Math.cos(phase+d):0))
- arm.rotation.x=-lean*.35-(.42+.29*run)*counter-.137+(dead?.51+.165*d+.71*extend+.106*Math.cos(phase*.5+d+style):side?extend*.43:0)+.6*vault*d
+ arm.rotation.z=d*(.137+.031*Math.sin(t*2+d)+.19*vault+(dead?.015+.063*Math.cos(phase+d+style):0))
+ arm.rotation.x=-lean*.35-(.42+.29*run)*counter-.137+(dead?.23+.145*d+.91*extend+.106*Math.cos(phase*.5+d+style):side?extend*.43:0)+.6*vault*d
  elbow.rotation.x=.29+m*.28+run*.71+b*.47+(dead?.082+.21*Math.sin(phase+d)+.11*twitch:side?extend*.92:0)
  let channel=d<0?14:18
  if(!dead){
@@ -529,9 +542,9 @@ export function actor(kind,high=true,style=0){
  if(hero&&state.camera)photo(null,true,frameCamera(puppet,state))
  if(dead)infectedWeight(puppet,state,low,t)
  else if(state.talk!=null)passPrint(puppet,rig,state.talk)
- else if(state.world)footwork(puppet,rig,state,m,run,low,phase,dt)
  articulation(puppet,state,t,phase,m,run,dt)
  express(puppet,state,t,phase,m,dt)
+ if(!dead&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt)
  tag14.rotation.set(.17+.16*m*Math.sin(phase*2-.34)-.17*(state.grip?Math.sin(state.grip.age*.18):0),dead?-.28:.23,(dead?.28:.014)+.093*m*Math.sin(phase-.28)-turn*.09)
  }
  return {rig,pose,shade,lod,skin,photo,hand:parts[1].wrist}

@@ -1,9 +1,21 @@
+import {post17} from './operation17.js'
 import {T,group,box,mesh,ball,cyl} from './art.js'
 import {weapons,pickups,nearby} from './armory.js'
 import {signalAt} from './harbor14.js'
 import {journalSpot,findBox} from './journey.js'
 import {actionPlace} from './exposure.js'
 
+export function boatHook(parent,size,m){
+ const hook=group(parent)
+ hook.scale.setScalar(size)
+ const steel='metal:b6bfba',leather='leather:453d33'
+ const curve=new T.CatmullRomCurve3([[0,-.6],[0,.39],[.06,.67],[.28,.76],[.47,.62],[.44,.39],[.34,.31]].map(([x,y])=>new T.Vector3(x-.16,y,0)))
+ mesh(hook,new T.TubeGeometry(curve,30,.056,9,false),steel)
+ cyl(hook,leather,-.16,-.33,0,.081,.09,.73,16)
+ for(let j=0;j<7;j++)cyl(hook,j%3?steel:m,-.16,-.63+j*.1,0,.089,.092,.023,12)
+ cyl(hook,m,-.16,.13,0,.072,.072,.052,14)
+ return hook
+}
 const ring=(parent,mat,r,w)=>mesh(parent,new T.TorusGeometry(r,w,7,32),mat)
 const color=w=>new T.MeshBasicMaterial({color:w.tint,toneMapped:false})
 export function resonance(scene,cam,hand){
@@ -22,6 +34,7 @@ export function resonance(scene,cam,hand){
   const a=ring(core,m,.21,.013),b=ring(core,m,.14,.012)
   b.rotation.y=i===1?1.43:.22
   if(i===1)mesh(core,new T.OctahedronGeometry(.105),m)
+  else if(i===3){a.visible=b.visible=false;boatHook(core,.36,m)}
   else {a.scale.y=.71;b.scale.y=.64;ring(core,m,.078,.012)}
   return {plinth,core,b}
  })
@@ -37,6 +50,7 @@ export function resonance(scene,cam,hand){
  const cap=group(cuff,0,.008,.057)
  box(cap,'metal:55595c',0,0,0,.084,.088,.024,.009)
  const socket=group(cap,0,0,.015)
+ const rescueHook=boatHook(cuff,.31,tones[3]);rescueHook.position.set(.062,-.12,.016);rescueHook.rotation.z=2.82
  const sphere=mesh(socket,new T.IcosahedronGeometry(.027,1),tones[1])
  const crest=ring(socket,tones[2],.03,.004)
  const rim=ring(socket,tones[2],.019,.002)
@@ -56,7 +70,7 @@ export function resonance(scene,cam,hand){
  return (s,t,on,first,reduced)=>{
   for(let item of relics)if(item)item.plinth.visible=false
   for(let {root} of arcs)root.visible=false
-  const point=on&&signalAt(s)
+  const point=on&&(post17(s)||signalAt(s))
   beacon.visible=!!point
   if(point){
    beacon.position.set(point.x,point.y+.024,point.z)
@@ -76,6 +90,7 @@ export function resonance(scene,cam,hand){
   if(!on||!s.loadout)return
   cuff.children[1].material=cuff.children[2].material=tones[s.loadout.selected]
   const selected=s.loadout.selected
+  rescueHook.visible=selected===3
   sphere.visible=selected===1;crest.visible=rim.visible=selected===2;charge.visible=selected===0
   socket.rotation.z=reduced?0:t*.81
   const sites=pickups(s),pick=nearby(s)[0]?.id
@@ -83,8 +98,9 @@ export function resonance(scene,cam,hand){
    const {plinth,core,b}=relics[p.id]
    let near=Math.hypot(p.x-s.x,p.z-s.z)
    const scale=p.id===pick?.87:near<2.3?.46:s.revealUntil>s.tick?.76:s.started?.5:.74
+   core.visible=p.id===pick||s.revealUntil>s.tick||(!s.started&&near<3&&s.aimedDrop===p.id)
    core.scale.setScalar(scale);plinth.visible=true;plinth.position.set(p.x,p.y,p.z)
-   core.position.y=.91+(reduced?0:Math.sin(t*2.68)*.053)
+   core.position.x=core.position.z=0;core.position.y=.91+(reduced?0:Math.sin(t*2.68)*.053)
    core.rotation.set(.18,reduced?0:t*1.35,.25)
    if(p.id===1)b.rotation.x=t
   }
@@ -93,8 +109,8 @@ export function resonance(scene,cam,hand){
     const {core,plinth}=relics[grip.id],u=T.MathUtils.smoothstep(grip.age,0,8)
     if(first)emitter.set(.19,-.2,-.44).applyMatrix4(cam.matrixWorld)
     else hand.getWorldPosition(emitter)
-    plinth.visible=true;plinth.position.set(grip.x,grip.y,grip.z).lerp(emitter,u)
-    core.position.y=.106*Math.sin(u*Math.PI);core.scale.setScalar(.85-.68*u)
+    core.visible=true;plinth.visible=true;plinth.position.set(grip.x,grip.y-.91,grip.z)
+    core.position.set(0,.91,0).lerp(emitter.sub(plinth.position),u);core.position.y+=.106*Math.sin(u*Math.PI);core.scale.setScalar(.85-.68*u)
    }
    const a=s.pulse
   if(!a||a.place!==actionPlace(s))return
@@ -111,9 +127,9 @@ export function resonance(scene,cam,hand){
    root.visible=true;root.position.set(p.x+(s.room?517:0),p.y,p.z-(s.room?95:0))
    const len=v.subVectors(emitter,root.position).length()
    line.position.copy(v).multiplyScalar(.5);line.quaternion.setFromUnitVectors(up,v.normalize())
-   line.scale.set(1-u,len,1-u);line.visible=u<(a.id===1?.29:.19)
+   line.scale.set(1-u,len,1-u);line.visible=a.id!==3&&u<(a.id===1?.29:.145)
    ripple.quaternion.copy(cam.quaternion)
-   ripple.scale.setScalar((.108+u*(reduced?.33:.77))*(a.hit?1:.5))
+   ripple.scale.setScalar((.045+u*(reduced?.28:.65))*(a.hit?1:.5))
    ripple.visible=u<.46;ripple.material=line.material=m
    burst.forEach((bit,j)=>{
     bit.material=m;bit.visible=!reduced&&a.hit

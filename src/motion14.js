@@ -1,3 +1,4 @@
+import {warnPose} from './combat17.js'
 import {delta,clamp} from './rules.js'
 const smooth=(x,a,b)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u)}
 const MathUtils={damp:(x,y,k,dt)=>y+(x-y)*Math.exp(-k*dt)}
@@ -47,7 +48,18 @@ export function express(p,state,t,phase,m,dt){
   r.arm.rotation.x+=reach*(.22+.46*span)
   r.elbow.rotation.x-=reach*.58*span
   r.wrist.rotation.x-=reach*.31
+  b.ready=MathUtils.damp(b.ready||0,state.aimReady&&!state.grip&&!state.camera&&!state.talk?.43:0,10,dt)
   const a=state.flash
+  const turnLoad=Math.abs(state.twist||0)*load
+  waist.rotation.y-=turnLoad*(state.twist||0)*.11
+  body.rotation.z+=.11*(state.twist||0)*load
+  const tired=(state.winded||0)*.58+(state.injury||0)*.42
+  body.rotation.x-=tired*(.033+.018*Math.sin(t*6))
+  head.rotation.x+=tired*.03
+  r.wrist.rotation.y+=a?.id===3?.44*beat(a.age,-1,3,10):0
+  if(a?.id===3){body.rotation.y+=.34*beat(a.age,0,3,11);r.arm.rotation.z+=.39*beat(a.age,-1,2,9)}
+  const ready=b.ready*(a?Math.min(1,a.age/10):1)
+  r.arm.rotation.x+=.64*ready;r.elbow.rotation.x+=1.16*ready
   if(a){
    const push=beat(a.age,-2,3,13),palm=beat(a.age,0,2,9)
    if(a.id===1){r.arm.rotation.x+=.66*push;r.elbow.rotation.x-=.44*push;body.rotation.y+=.25*push}
@@ -61,11 +73,15 @@ export function express(p,state,t,phase,m,dt){
     const sign=flap.userData.sign
     flap.rotation.set(-.16+.12*reach+.082*m*Math.sin(phase*2+sign),0,sign*.08+(j-b.sway)*2.9)
    }
+   b.drag=MathUtils.damp(b.drag||0,state.twist||0,5,dt)
+   bag.rotation.y+=.105*b.drag+.022*load
+   bag.rotation.x+=.036*load-.024*reach
    bag.rotation.z+=clamp(j-b.sway,-.023,.023)
   }
   head.rotation.y+=clamp((state.twist||0)*.13,-.16,.16)
   return
  }
+ warnPose(p,state,dt)
  const seed=state.seed||0,rest=1-m,sign=style%2?-1:1
  const twitch=Math.sin(t*4.7+seed),gasp=beat((t*.47+seed)%1,.42,.57,.99)
  const swing=Math.sin(phase+seed)*m

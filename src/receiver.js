@@ -33,7 +33,8 @@ export function receiver(scene){
  return (s,title,reduced)=>{
   panel.visible=!title&&canLight(s)
   const c=channel(s)
-  pool.visible=!!(!title&&!s.room&&s.rescueRun&&s.station===1)
+  pool.visible=!!(!title&&!s.room&&(s.op17?(s.tick-s.begin)%540<360:s.rescueRun&&s.station===1))
+  if(pool.visible){pool.position.x=s.op17?158:167;pool.scale.x=s.op17?40/28:1;pool.position.z=s.op17?1.97:2.38}
   rig.visible=!!(c&&!title&&!s.room&&Math.abs(s.x-c.x)<54)
   if(!rig.visible)return
   rig.position.set(c.x,.051,c.z)

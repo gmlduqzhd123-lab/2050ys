@@ -590,3 +590,12 @@ body.wearable #hud:before{content:"";position:absolute;inset:0;box-shadow:inset 
  #layer .fieldTools button{min-height:46px;padding:5px;gap:3px}
  #layer .pack16 .rack .slot{padding:7px;gap:3px}
 }
+
+/* Preserve the three original slots until the rescue hook is available. */
+#layer .rack:has(> :nth-child(4)),#layer .slots14:has(> :nth-child(4)),#layer .carousel14{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:760px){#layer .rack:has(> :nth-child(4)),#layer .slots14:has(> :nth-child(4)),#layer .carousel14{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#layer .route17{margin:.65rem 0;padding:.88rem;background:#1b3237;border-left:3px solid #efb278;border-radius:.4rem}
+#layer .route17 strong,#layer .route17 small{display:block;line-height:1.5;color:#fff0d5}
+#layer .route17 small{font-size:.85rem;color:#d6e7e6;margin:.35rem 0}
+#layer .route17>div{display:flex;gap:6px}
+#layer .route17 button{min-width:0;flex:1;padding:8px;font-size:.9rem;margin:4px 0}

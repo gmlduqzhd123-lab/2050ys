@@ -49,7 +49,7 @@ export function insidePrompt(s){
  if(backGate(r))return ['shortcut',shortcutOpen(s,r)?interiors[detours[u].exit][0]+' 연결 통로':'가운데 가방을 조사해 통로 열기']
  if(gateControl(r))return ['shutter',closed(r)?'셔터 열기 · '+Math.ceil(r.lock/30)+'초':'셔터 내리기 · 추격 차단']
  if(r.ride)return ['riding','해상객차 이동 중']
- if(r.secret)return r.z<-2.27?['walkExit','비상문 · 잔교로 나가기']:['guide','탁자 오른쪽으로 돌아 비상문 찾기']
+ if(r.secret)return r.z<-2.27?['walkExit','비상문 · 잔교로 나가기']:['guide',r.z< -1.22?'비상문 쪽 보기':'탁자 오른쪽 길 보기']
  if(c){
   if(!required(s,c).length&&Math.hypot(r.x,r.z)<2.35)return ['signal',s.stamps.includes(c)?'신호 확인':'부품으로 신호 복구']
   const task=localPrompt(s);if(task)return task

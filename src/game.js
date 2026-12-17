@@ -1,3 +1,4 @@
+import {operation17,reroute17,setupCard17,switchCard17,corridors,post17,near17,operationTick17,hint17,restorePrint17,usePost17,flooded17} from './operation17.js'
 import {icon,actionText,fieldTimers,fieldStatus} from './field16.js'
 import {evening} from './evening.js'
 import {recipes} from './satchel.js'
@@ -157,13 +158,14 @@ function menuOpen(mode,html){
 }
 function showObjective(){
  const summary=layer.querySelector('[data-objective]')
+ if(summary&&s.op17){summary.hidden=true;return}
  if(summary)summary.textContent=$('mission').textContent||sites[goal(s)][5]
 }
 function home(){chapterRun=false;points=[];safe=null;audio.stop();backStack=[];active='A';s=fresh();ui.photo=false;action=null;menuOpen('home',menu(previous(),level));speed=0}
 function pause(){
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('16.6.0　 /　 '+stamp(s),'일시 정지','<p>'+sites[goal(s)][4]+' 방면　·　동행 '+s.team.length+'명</p>'+button('resume','계속하기','ESC','primary')+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('17.6.0　 /　 '+stamp(s),'일시 정지','<p>'+sites[goal(s)][4]+' 방면　·　동행 '+s.team.length+'명</p>'+button('resume','계속하기','ESC','primary')+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 function start(slot=null,chapter=null,trip=null){
@@ -223,9 +225,11 @@ function interact(){
  let a=extraAction()
  if(a){perform(a);return}
  let k=s.area.length===1?s.area:null
+ if(s.op17&&k&&k!=='F'&&canUse(k)&&!ui.photo){align();say(hint17(s));return}
  if(k&&canUse(k)){
   active=k
   if(k==='F'){
+   if(s.op17&&s.op17.stage<2){say(hint17(s)+' · 신호 복구 후 탑승하세요.',3);align();return}
    if(s.mode==='free'){collect('F');say(memories.F);return}
    if(s.mode==='saga'&&(s.stamps.length<6||s.team.length<3)){say('항구 원정　·　신호 '+s.stamps.length+'/6　·　동행 '+s.team.length+'/3　·　지도에서 남은 구역을 확인하세요.');return}
    if(s.team.length<2){say('두 명과 함께 와야 합니다. 지도를 열어 동행할 사람을 찾으세요.');return}
@@ -304,6 +308,11 @@ function waypoint(){
  return steer(s,goal,around(s,goal))
 }
 function baseWaypoint(){
+ const post=post17(s)
+ if(post&&post.area===s.area){
+  if(post.area==='DF'&&Math.abs(post.x-s.x)>12)return {x:s.x+Math.sign(post.x-s.x)*10,y:0,z:1.55}
+  return post
+ }
  const supply=s.hunt15&&tracked(s)
  if(supply&&s.area===supply.k&&!s.room)return supply.at
  const mission=signalAt(s)
@@ -355,7 +364,7 @@ function align(){
    let q=s.visits.includes(room.unit)?(room.z>-.88?{x:1.68*side,z:room.z>1.3?1.07:-.97}:{x:0,z:-3.49}):{x:0,z:0}
    s.yaw=s.facing=angle(q.x-room.x,q.z-room.z);s.pitch=-.12;return
   }
-  let q=messages[s.deliveryPin]?.roof===s.room.unit&&s.room.unit?(s.room.z>-.94&&s.room.x>-1.65?{x:-2.1,z:.95}:{x:-2.53,z:-3.54}):s.room.secret?s.room.z>-.99?{x:2,z:-1.36}:{x:0,z:-2.79}:s.room.field?objective(s):{x:0,z:0};s.yaw=angle(q.x-s.room.x,q.z-s.room.z);s.pitch=-.1;return}
+  let q=messages[s.deliveryPin]?.roof===s.room.unit&&s.room.unit?(s.room.z>-.94&&s.room.x>-1.65?{x:-2.1,z:.95}:{x:-2.53,z:-3.54}):s.room.secret?s.room.z>-1.22?{x:2,z:-1.55}:Math.abs(s.room.x)>.65?{x:0,z:-1.56}:{x:0,z:-2.79}:s.room.field?objective(s):{x:0,z:0};s.yaw=angle(q.x-s.room.x,q.z-s.room.z);s.pitch=-.1;return}
  holdLook=6
  let p=waypoint();faceTarget(p)
  if(!sight(s,p))say('앞이 막히면 건물 옆으로 돌아가세요.',2.7)
@@ -376,7 +385,7 @@ function cmd(c){
  return
  }
  if(c==='repeat'&&chapterRun){
-  if(s.rehearsal)cmd('view15:'+s.rehearsal);else if(s.wardenRun)cmd('wardenRun');else if(s.nightRun)cmd('nightRun')
+  if(s.op17)cmd('run17:'+s.op17.start);else if(s.rehearsal)cmd('view15:'+s.rehearsal);else if(s.wardenRun)cmd('wardenRun');else if(s.nightRun)cmd('nightRun')
   else if(s.rescueRun)cmd('relay:'+s.station)
   else if(s.trial)cmd(s.lastPrint?'lastPrint':'trial')
   else if(s.drill)cmd('drill')
@@ -461,7 +470,7 @@ function cmd(c){
 function gameEvent(type,x){
  if(type==='exposed'||type==='stagger'){
   const dropped=type==='exposed'
-  if(touch&&!opts.reduced&&navigator.vibrate)navigator.vibrate(dropped?42:21)
+  if(touch&&!opts.reduced&&navigator.vibrate)navigator.vibrate(x.lastEffect==='print'?28:[dropped?32:17,[19,27,22],48,[12,22,16]][s.loadout?.selected||0])
   s.lastHit=s.tick;s.confirmed=dropped;s.hitLeft=x.life
   audio.note(0,.18,.27,0,3800);audio.note(dropped?416:177,.59,.13,.08)
   const photo=dropped&&x.lastEffect==='print'
@@ -512,7 +521,7 @@ function tick(){
   if(s.room){walkRoom(lateral,fw,size,run);if(s.room.trip>=0&&!s.room.field)return}
   else if(size>.11&&!s.hide){
    let v=(s.crouch?1.05:run?4.3:2.25)*Math.min(1,size*1.35)*(s.exposure?.44:1)*(s.gear.includes('boots')&&s.area.length===2&&'BCE'.split('').some(k=>s.area.includes(k))?1.12:1)
-   if(inFlood(s)&&!(s.buff.dry>s.tick)){v*=s.gear.includes('drybag')?.87:.64;if(run)s.noise=6}
+   if((inFlood(s)||flooded17(s))&&!(s.buff.dry>s.tick)){v*=s.gear.includes('drybag')?.87:.64;if(run)s.noise=6}
    let a=s.yaw+Math.atan2(lateral,fw),x=s.x,z=s.z,old=s.area
    v=travelPose(s,a,v,speed)
    let gate=move(s,Math.sin(a)*v/30,-Math.cos(a)*v/30,gtime())
@@ -552,6 +561,10 @@ function tick(){
   s.detour15=true;say('잔교 폐쇄 · 전시관 앞 수신기로 변경했습니다.',4)
  }
  s.tick++;survival(s,speed,gameEvent)
+ if(s.op17?.busy){
+  const msg=operationTick17(s)
+  if(msg){clearKeys();say(msg,3);if(!s.room)align()}
+ }
  if(s.room?.scan){
   const state=survey(s,size>.11)
   if(state==='cancel')say('가방 조사를 멈췄습니다.',1.4)
@@ -661,6 +674,7 @@ function hudUpdate(){
  const supply=s.hunt15&&tracked(s)
  if(supply&&!s.hide)purpose=supply.item+' · '+supply.location+' · '+(s.room?.unit===supply.unit?'가운데 조사대':s.room?.field?supply.unit.startsWith(s.room.field)?'표시된 문':'항구 복귀':s.room?s.room.unit===supply.k&&!supply.field&&!supply.box?'왼쪽 계단':'출구':supply.field?'정류장 이용':supply.box?'야외 수색':'건물 입구')
  if(s.mayday&&s.rescueStep===1)purpose=signalAt(s)?.zone==='E'?'전시관 앞 수신기 · 실외에서 신호 확인':pierStatus(s)?pierStatus(s)+' · 지도에서 전시관 선택 가능':purpose
+ if(s.op17)purpose=s.waiting?'동료 대기 중 · 가방에서 다시 부르기':s.op17.stage===2&&s.area==='F'&&gathering(s)>6?eta(s):hint17(s)||purpose
  text('mission',purpose)
  text('clock',s.started?duration(remaining(s)):duration(modes[s.mode][1]||Infinity))
  $('watch').hidden=!s.started||unlimited(s)||!!s.drill
@@ -676,19 +690,26 @@ function hudUpdate(){
  if(opts.guidance){
  let nav=$('direction');if(!nav.firstElementChild)nav.innerHTML='<i></i><span></span>'
  nav.firstElementChild.style.transform='rotate('+rel+'rad)'
- const missionPost=signalAt(s)
+ const missionPost=post17(s)||signalAt(s)
  nav.lastElementChild.textContent=supply?supply.floor+' '+distanceText(dist(supply.at,s)):missionPost?missionPost.name+' '+distanceText(dist(missionPost,s)):guideStation(s,call)?'무전기 '+distanceText(dist(s,call)):s.regroupUntil>s.tick?'난간 끝':s.job&&s.area===dest?town(s.job)+'행 '+distanceText(dist(s,terminal(dest))):sites[dest][4]+'　'+distanceText(dist(s,targets[dest]))
  }
  $('direction').hidden=s.drill||!opts.guidance||!!s.room||s.hide||(!supply&&!signalAt(s)&&(!!(!s.job&&at===dest&&close.d<12&&!(s.regroupUntil>s.tick))||sceneTime>8&&holdLook<0&&Math.abs(rel)<.24))
  let mark=$('mark');mark.hidden=true
- if(opts.guidance&&at&&!s.drill&&!s.room&&!s.hide){
+ const opTarget=post17(s)
+ if(opTarget&&opts.guidance&&!s.hide&&!ui.photo){
+  const d=dist(s,opTarget),o=view.project(opTarget.x,opTarget.y+1.94,opTarget.z)
+  if(d>2.55&&d<23&&o.inside&&o.left>16&&o.left<84&&o.top>26&&o.top<74&&sight(s,opTarget)){
+   mark.hidden=false;mark.style.left=o.left+'%';mark.style.top=o.top+'%';mark.className=''
+   text('mark',opTarget.name+'　'+distanceText(d))
+  }
+ }else if(!opTarget&&opts.guidance&&at&&!s.drill&&!s.room&&!s.hide&&(!s.op17||at==='F')){
  let nearbyDoor='DEF'.includes(k)&&(s.shortcut||s.doors.includes(k))&&dist(s,{x:sites[k][0]-7,z:sites[k][1]+4})<5
  let entrance=(s.archivist||!needed)&&(!needed||k!=='F')&&!s.evidence.includes(k)&&dist(doorAt(k),s)<(s.archivist?19:10)&&!nearbyDoor
  let stop=s.job&&trips[s.job][0]===k
  let p=stop?terminal(k):entrance?doorAt(k):nearbyDoor?{x:sites[k][0]-7,y:sites[k][2],z:sites[k][1]+4}:targets[k]
  const focus=p===targets[k]?cluePoint(s,k):p
  let o=view.project(focus.x,focus.y+1.87,focus.z)
- if(o.inside&&(stop||entrance||nearbyDoor||needed||k==='F'||rescue.includes(k)&&!s.team.includes(k)||!s.started)&&sight(s,p)){
+ if(o.inside&&o.left>10&&o.left<90&&(stop||entrance||nearbyDoor||needed||k==='F'||rescue.includes(k)&&!s.team.includes(k)||!s.started)&&sight(s,p)){
   mark.hidden=false;mark.style.left=o.left+'%';mark.style.top=o.top+'%';mark.className=usable?'ready':''
   text('mark',stop?town(s.job)+'행':entrance?venues[k][0]:nearbyDoor?'샛길':(k==='F'?'승선대':(hint>=25||s.archivist)?sites[k][5]:(s.mode==='free'?null:who(s,k))||'조사')+'　'+distanceText(dist(s,focus)))
  }}
@@ -696,14 +717,15 @@ function hudUpdate(){
  let ex=extraAction()
  if(s.drill)label=''
  else if(ex)label=ex[1]
+ else if(s.op17&&!ui.photo&&!s.room&&k!=='F'&&usable)label='목표 방향 보기'
  else if(doorNear())label='샛길로 이동'
  else if(usable){
- if(k==='F')label=s.mode==='free'?'기억 복원':s.team.length>=2?'탑승하기 · '+boardTime()+'초':'탑승 조건 확인'
+ if(k==='F')label=s.op17&&s.op17.stage<2?'신호 위치 확인':s.mode==='free'?'기억 복원':s.team.length>=2?'탑승하기 · '+boardTime()+'초':'탑승 조건 확인'
  else if(!s.started&&s.seen.includes('A'))label='출발하기'
  else if(!s.seen.includes(k)&&!ui.photo){label='사진 대조';code='photo'}
  else if(!s.seen.includes(k))label=ui.photo&&!alignClue(s,k)?'구도 맞추기':'현장 조사'
  else if(s.mode!=='free'&&rescue.includes(k)&&!s.team.includes(k))label=who(s,k)+' 합류'
- }else if(close&&close.d<2.6&&!close.aim&&(needed||!s.started||k==='F'||rescue.includes(k)&&!s.team.includes(k))){label='대상 바라보기';code='look'}
+ }else if((!s.op17||k==='F')&&close&&close.d<2.6&&!close.aim&&(needed||!s.started||k==='F'||rescue.includes(k)&&!s.team.includes(k))){label='대상 바라보기';code='look'}
  const matching=ui.photo&&!ui.zoom&&at&&k!=='F'&&!s.seen.includes(k)
  const capture=matching&&lockTime>=1
  $('shutter').hidden=!capture
@@ -843,7 +865,11 @@ function firePulse(){
  if(!hit)return
  queuedStrike=0
  const w=weapons[s.loadout.selected]
- audio.note([274,498,133][s.loadout.selected],.23,.1,0,696)
+ const id=s.pulse.id
+ audio.note([274,498,133,213][id],[.14,.23,.32,.15][id],.1,0,[165,1130,59,82][id])
+ if(id===1||id===3)audio.note(id===3?930:0,.12,.065,.052,id===3?650:5200)
+ if(hit.count)audio.note([108,163,69,149][id],.16,.105,.064,56)
+ if(s.pulse.weak)say('약점 명중 · 추가 피해',1)
  if(!hit.count){
    const p=walker(s),e=population(s).find(o=>dist(o,p)<=w.range&&Math.abs(delta(angle(o.x-p.x,o.z-p.z),s.yaw))<w.arc)
    const why=e&&obstruction(s,e)
@@ -863,7 +889,7 @@ function triggerPulse(hold){
 function takeWeapon(id){
  if(!collectWeapon(s,id))return
  menuOpen('play');audio.success();suspend()
- say(weapons[id].name+' 획득 · 장착 완료　'+(touch?'가방에서 교체':'1·2·3 또는 I로 교체'),2.7)
+ say(weapons[id].name+' 획득 · 장착 완료　'+(touch?'가방에서 교체':'숫자키 또는 I로 교체'),2.7)
 }
 function switchWeapon(id){
  if(!equip(s,id)){say('먼저 바닥에 빛나는 무기를 주우세요.',1.4);return}
@@ -910,6 +936,26 @@ function release(){
 function extraCommand(c){
  let [key,id]=c.split(':')
  switch(key){
+ case 'operation17':menuOpen('plan17',pane('종포 탈출　/　90초','한 개의 전원',setupCard17(button)));break
+ case 'run17':{
+  if(!Object.hasOwn(corridors,id))break
+  const previousLevel=level
+  level='normal';start(null,'D');level=previousLevel;startTrial(s);onboard(s)
+  operation17(s,id);points=[];lastSave=s.tick;checkpoint();align()
+  say(corridors[id].name+'부터 복구하세요. 가방에서 사진을 복원할 수 있습니다.',4)
+  break}
+ case 'reroute17':if(reroute17(s,id)){menuOpen('play');align();say(hint17(s),3)}break
+ case 'restore17':{
+  const msg=restorePrint17(s);if(msg){menuOpen('play');audio.success();say(msg,4)}
+  break}
+ case 'power17':{
+  if(ui.mode!=='device17')break
+  const msg=usePost17(s,id);menuOpen('play');clearKeys()
+  if(msg){if(id==='orb')audio.note(755,.34,.22,0,122);else audio.note(345,.22,.11)
+   if(!s.room&&!s.op17.busy)align()
+   say(msg,3.4)
+  }else say('장치 앞으로 다시 이동하세요.')
+  break}
  case 'detourGuide':{
   if(!s.room||!detourId(s.room))break
   s.room.routes=!s.room.routes
@@ -917,7 +963,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=['home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('16.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('17.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -1061,6 +1107,7 @@ function extraCommand(c){
  return true
 }
 function extraAction(){
+ if(!ui.photo&&near17(s))return ['device17',s.op17.busy?'조율 중':post17(s).name]
  const post=signalAt(s)
  if(post&&!ui.photo&&dist(post,s)<=2)return ['maydayRelay',post.detail+' 확인']
  const found=!ui.photo&&nearby(s)[0]
@@ -1099,6 +1146,10 @@ function vault(){
  say('낮은 장애물 가까이에서 정면을 바라보세요.',2)
 }
 function perform([code,title,i]){
+ if(code==='device17'){
+  if(!s.op17.busy&&near17(s))menuOpen('device17',pane('종포 구조 작전',post17(s).name,switchCard17(s,button)))
+  return
+ }
  if(code==='maydayRelay'){
   const report=collectSignal(s)
   if(report){s.pin='F';align();suspend();audio.success()}
@@ -1226,7 +1277,7 @@ function applyPrefs(){
 }
 function textMap(){
  let on=unlimited(s)||passageOpen(s)||s.area==='DF',target=goal(s),path=routeInfo(s,target)
- let sig=[on,target,Math.floor(s.tick/90),s.echoes.map(e=>e.room),s.enemies.map(e=>e.area)].join('/')
+ let sig=[on,target,s.op17?.stage,Math.floor(s.tick/90),s.echoes.map(e=>e.room),s.enemies.map(e=>e.area)].join('/')
  if(sig!==mapSignature){
  let zoomed=$('chart')?.classList.contains('magnified'),pan=$('chart')?.scrollLeft
  let saved=layer.querySelector('.pane').scrollTop,focus=document.activeElement?.dataset.action
@@ -1237,12 +1288,19 @@ function textMap(){
  }
  text('mapClock','여수 구항　·　'+(unlimited(s)?modes[s.mode][0]:stamp(s)))
  text('tide','잔교 '+(on?'통행 가능':(s.mode==='saga'||s.early)&&s.tick-s.begin<3600?'출발 2분 후 개방':gtime()<240?'20:44 개방':'통행 종료')+(s.closed?'　·　'+s.closed.split('').map(k=>sites[k][4]).join('–')+' 통제':'')+(danger.alert?'　·　추격 중!':'')+s.echoes.map(e=>'　·　'+sites[e.room][4]+(e.born?' 집결 중':' 메아리 '+duration((e.start-s.tick)/30))).join(''))
+ if(s.op17){
+  const left=Math.floor((s.tick-s.begin)/30)%18
+  if(s.cleaned)text('window17',left<12?'물이 빠지기까지 '+(12-left)+'초':'안전 통과 '+(18-left)+'초')
+  text('estimate',hint17(s)+'　/　'+duration(remaining(s))+' 남음')
+  return
+ }
  text('estimate',s.started?path.path.join(' → ')+'　'+sites[target][4]+'　·　도보 약 '+path.eta+'초'+(target==='F'?' + 탑승 '+boardTime()+'초':'')+'　 /　'+(unlimited(s)?'제한 없음':duration(remaining(s))+' 남음')+(path.safe?'':'　서두르세요'):'연습 종료 후 목적지 지정 가능')
 }
 function cancel(){
  let m=ui.mode
  if(m==='studio'){pause();return}
- if(['localMap','field','supply','stairs','mail','bag','swap','memory'].includes(m)){cmd('close');return}
+ if(m==='plan17'){cmd('chapters');return}
+ if(['device17','localMap','field','supply','stairs','mail','bag','swap','memory'].includes(m)){cmd('close');return}
  if(walking()){if(ui.photo)photoSet(false);else pause()}
  else if(m==='pause')cmd('resume')
  else if(m==='talk')cmd('skip')
@@ -1278,9 +1336,9 @@ addEventListener('keydown',e=>{
   opts.keys[binding]=e.code;binding='';save('prefs',opts);menuOpen('rebind',bindings(opts));return
  }
  let c=remapped(e.code)
- if(walking()&&/^(Arrow|Page|Bracket|Digit[123])/.test(c))e.preventDefault()
+ if(walking()&&/^(Arrow|Page|Bracket|Digit[1234])/.test(c))e.preventDefault()
  if(!c||e.repeat)return
- if((walking()||['bag','swap'].includes(ui.mode))&&/^Digit[123]$/.test(c)&&s.loadout&&s.mode!=='free'){switchWeapon(s.slots[+c.slice(-1)-1]);return}
+ if((walking()||['bag','swap'].includes(ui.mode))&&/^Digit[1234]$/.test(c)&&s.loadout&&s.mode!=='free'){switchWeapon(s.slots[+c.slice(-1)-1]);return}
  if(c==='KeyH'){cmd('cinema');return}
  if(c==='KeyI'&&(walking()||ui.mode==='bag')){cmd('bag');return}
  if(c==='Space'&&walking()){e.preventDefault();cmd(ui.photo?'capture':'jump');return}
@@ -1456,7 +1514,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   previousWorker=workers.controller
   previousWorker?.postMessage('version')
  })
- workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='16.6.0')notifyUpdate()})
+ workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='17.6.0')notifyUpdate()})
  addEventListener('load',async()=>{
   try{
    const reg=await workers.register('./sw.js',{updateViaCache:'none'})
