@@ -120,11 +120,21 @@
     function close() {
         if (!back) return;
         back.remove();
+        document.getElementById('game').inert = false;
         back = null;
         document.removeEventListener('keydown', onKey, true);
         if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
     }
-    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    function onKey(e) {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+            if (e.key !== 'Tab') return;
+            var items = back.querySelectorAll('a[href],button:not([disabled])');
+            var last = items[items.length - 1];
+            if (document.activeElement === (e.shiftKey ? items[0] : last)) {
+                e.preventDefault();
+                (e.shiftKey ? last : items[0]).focus();
+            }
+        }
 
     function showGuide() {
         injectCss();
@@ -142,6 +152,7 @@
         back.addEventListener('click', function (e) {
             if (e.target === back || (e.target.closest && e.target.closest('[data-ysi-close]'))) close();
         });
+        document.getElementById('game').inert = true;
         document.body.appendChild(back);
         document.addEventListener('keydown', onKey, true);
         back.querySelector('[data-ysi-close]').focus();

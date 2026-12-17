@@ -61,9 +61,9 @@ export function routeCard17(s,button){
  (change?'<div>'+Object.keys(corridors).filter(id=>id!==o.route).map(id=>button('reroute17:'+id,corridors[id].title+' 경유')).join('')+'</div>':'')+
  (s.bag.solution&&!s.cleaned?button('restore17','사진 복원','복원액 1개 · 수동 조율 3초 단축'):'')+'</section>'
 }
-export function setupCard17(button){
+export function setupCard17(button,back='chapters'){
  return '<p>동료 둘과 함께 90초 안에 신호를 복구하고 탑승하세요. 예비 전원은 한 개입니다. 첫 장치까지 가방이나 지도에서 경로를 변경할 수 있습니다.</p>'+
- Object.entries(corridors).map(([id,p])=>button('run17:'+id,p.title+' 경유',p.benefit)).join('')+button('chapters','돌아가기')
+ Object.entries(corridors).map(([id,p])=>button('run17:'+id,p.title+' 경유',p.benefit)).join('')+button(back,'돌아가기')
 }
 export function switchCard17(s,button){
  const shop=s.op17.route==='shop'&&!s.op17.stage

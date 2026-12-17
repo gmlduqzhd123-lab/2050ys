@@ -1,7 +1,7 @@
 import {displayUI,pauseDisplay,screenButton} from './display.js'
 import {annexName,goals20,today20,need20,weather20,improve20,meets20,best20,mod20,useSide20} from './survival20.js'
-import {explorer20,stops,lessons,teacher20,placeBar20,mapClass20,compare20,feedback20,worksheet20,sheet20} from './explore20.js'
-import {prefix,makeStore,read20,readMain,download20,readArchive} from './storage20.js'
+import {studentCheck,selectedStops,refreshStops,markAnswer,explorer20,stops,teacher20,placeBar20,mapClass20,compare20,feedback20,worksheet20,sheet20} from './explore20.js'
+import {archiveLimit,prefix,makeStore,read20,readMain,download20,readArchive} from './storage20.js'
 import {group20,manage20} from './menus20.js'
 import {instant19,kit19,stow19,use19} from './gear19.js'
 import {choices19,resolveTask19,missionPanel19} from './missions19.js'
@@ -47,7 +47,7 @@ import {localPlan} from './atlas.js'
 import {channel,calls,setChannel,contactRadio,relay,aid,locker,witness,logbook,inFlood} from './rescue.js'
 import {strideLength} from './gait.js'
 import {modes,setup,hydrate,stamp,who,homeOf,duration,remaining,unlimited,routeInfo,distanceText,rotate,viable,survival,damage,safeField,findBox,doorAt,journalSpot,places,verses,memories,enemyNames,alignClue,clueAngles} from './journey.js'
-import {levels,chapters,album,results,bagPanel} from './panels.js'
+import {levels,chapters,album,showPhotos,results,bagPanel} from './panels.js'
 import {sites,center,targets,roads,ids,dist,angle,delta,clamp,goal,approach,routeTo,move,ai,echoTick,rescue,echo,arrival,fresh,actionTicks,resolve,clock,surface,sight,blocked,blocks,around} from './rules.js'
 import {$,pane,button,menu,help,settingsPanel,bindings,creditPanel,mapPanel,endPane,people,keyLabels,displayKeys} from './panels.js'
 import {init} from './view.js'
@@ -63,15 +63,20 @@ function save(k,v){
 }
 let lockTime=0,points=[],chapterRun=false,sceneTime=0,mapSignature='',insight='',suggestion=null,holdLook=0,level=get('level','normal'),s=setup(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,stick={x:0,z:0},binding='',walkLock=false
 if(!modes[level])level="normal"
-let opts=Object.assign({type20:100,radioStop:true,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,sens:1,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record=get('best',{wins:0,max:0})
+let opts=Object.assign({type20:100,radioStop:true,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,sens:1,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record={wins:0,max:0,...get('best',{})}
 // Claim A and S before importing shortcuts saved under the previous layout.
 // Explicit remaps in the new layout still take precedence over the defaults.
 opts.keys=mergeBindings(keyLabels,{KeyA:'KeyA',KeyS:'KeyS',...opts.keys})
 let active='A',speed=0,last=0,acc=0,backStack=[],danger={near:99,alert:0},prompt='',action=null,talk=0,captionTime=0,caption='',flash=0,hint=0,checkpointCountdown=0,footTime=0,nextMoan=0,wrong='',lastSave=0
-const archive=Object.fromEntries(ids.map(k=>{
- const img=new Image();img.src=window.files?.[k]||'assets/'+k+'.webp'
- return [k,img]
-}))
+const archive={}
+function photoFor(k){
+ if(!archive[k]){
+  const img=new Image()
+  img.src=window.files?.[k]||'assets/'+k+'.webp'
+  archive[k]=img
+ }
+ return archive[k]
+}
 const layer=$('layer'),hud=$('hud'),photo=$('photo'),viewEl=$('world'),snap=()=>JSON.parse(JSON.stringify(s)),gtime=()=>s.tick/30
 const key=c=>held[c]||0
 const timers=fieldTimers()
@@ -116,14 +121,14 @@ function checkpoint(){
  if(!chapterRun&&safe)save('backup',{current:safe,points})
  checkpointCountdown=0
 }
-function suspend(){
+function suspend(newTripStarted=false){
  if(s.daily20||s.school20)return
  if(s.expedition18&&!s.finish){
   const value=snap()
   if(value.room?.side20)value.room=value.room.parent
   if(value.contact||value.hp<=0)return
   const old=get('outpost18')
-  if(old&&read20(old,true)&&old.tick!==value.tick)save('outpostBackup',old)
+  if(!newTripStarted&&old&&read20(old,true)&&old.tick!==value.tick)save('outpostBackup',old)
   value.saved20=Date.now();save('outpost18',value);return
  }
  if((s.started||s.loadout?.owned.length>1||s.killLog?.length)&&!s.finish&&!chapterRun&&ui.mode!=='home')persist(snap())}
@@ -134,7 +139,7 @@ function photoSet(show){
  if(!show)return
  captionTime=0
  let k=s.area.length===1?s.area:goal(s)
- const frame=archive[k];ui.print=frame
+ const frame=photoFor(k);ui.print=frame
  if(frame.complete&&!frame.naturalWidth)frame.src=window.files?.[k]||'assets/'+k+'.webp'
  if(!s.history.includes(k))s.history.push(k)
  photo.innerHTML='<header><b>'+sites[k][4]+'</b><button data-action="zoom" aria-label="사진 확대">'+icon('zoom')+'</button><button data-action="photo" aria-label="사진 닫기">'+icon('close')+'</button></header><div id="match"></div><div id="frame"></div>'
@@ -178,7 +183,36 @@ function mountGear(){
   o.onpointercancel=()=>{drag=false;for(const p of pins)p.classList.remove('dest')}
  })
 }
+let groupId='',albumState={q:'',scope:'all',order:'route'}
+const menuPositions=new Map()
+function rememberMenu(){
+ const mode=ui.mode,root=layer.querySelector(mode==='home'?'.entry21':'.pane')
+ if(!root||!['home','group20','settings','album','chapters'].includes(mode))return
+ const action=document.activeElement?.dataset?.action
+ menuPositions.set(mode,{top:root.scrollTop,action})
+}
+function restoreMenu(mode){
+ const saved=menuPositions.get(mode)
+ if(!saved)return
+ const root=layer.querySelector(mode==='home'?'.entry21':'.pane')
+ if(!root)return
+ if(typeof saved.action==='string')root.querySelector('[data-action="'+saved.action+'"]')?.focus({preventScroll:true})
+ root.scrollTop=saved.top
+ menuPositions.delete(mode)
+}
+function openGroup(id){
+ if(!id){home();return}
+ groupId=id;backStack=[]
+ menuOpen('group20',group20(id));restoreMenu('group20')
+}
+function openAlbum(){
+ backStack=[groupId?'group20':'home']
+ menuOpen('album',album(record))
+ showPhotos(layer,record,albumState)
+ restoreMenu('album')
+}
 function menuOpen(mode,html){
+ if(ui.mode!==mode)rememberMenu()
  if(mode!=='play'){prevFrame=perfSince=0;frameTimes.length=0}
  if(mode!=='studio'){ui.studio?.dispose?.();ui.studio=null}
  ui.mode=mode
@@ -192,24 +226,29 @@ function menuOpen(mode,html){
  if(!timed()&&mode!=='talk'&&mode!=='end')audio.stop()
  if(walking()){audio.volume(1);hint=0;prompt='';$('cue').innerHTML=''}
  if(['map','bag'].includes(mode))showObjective()
- if(!layer.hidden&&mode!=='home')layer.querySelector('button')?.focus({preventScroll:true})
+ if(!layer.hidden&&mode!=='home'){
+  const title=layer.querySelector('.pane h2')
+  if(title)title.tabIndex=-1
+  const first=title||layer.querySelector('button')
+  first?.focus({preventScroll:true})
+ }
 }
 function showObjective(){
  const summary=layer.querySelector('[data-objective]')
  if(summary&&(s.op17||s.expedition18)){summary.hidden=true;return}
  if(summary)summary.textContent=$('mission').textContent||sites[goal(s)][5]
 }
-function home(){chapterRun=false;points=[];safe=null;audio.stop();backStack=[];active='A';s=fresh();ui.photo=false;action=null;const main=previous(),field=outpost20()
+function home(){groupId='';chapterRun=false;points=[];safe=null;audio.stop();backStack=[];active='A';s=fresh();ui.photo=false;action=null;const main=previous(),field=outpost20()
  const notice=privateTab?'공용 기기 · 기록을 남기지 않습니다':store20.failed?'저장 공간 확인 필요 · 내보내기로 보관하세요':store20.bad.size?'손상된 기록을 건너뛰었습니다. 가능한 백업을 표시합니다.':''
  const resume=field?button('resume18','봉쇄선 이어하기',sectors[field.room.field].name+' · '+field.expedition18.record.length+'/6','play resume'):''
- menuOpen('home',menu(main,level,resume,notice?'<p class="notice20" role="status">'+notice+'</p>':''));
+ menuOpen('home',menu(main,level,resume,notice?'<p class="notice20" role="status">'+notice+'</p>':'',opts,touch));
  if(field&&main&&(field.saved20||0)<(main.current.saved20||0))layer.querySelector('[data-action="continue"]').after(layer.querySelector('[data-action="resume18"]'))
- speed=0}
+ restoreMenu('home');speed=0}
 function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('20.7.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('21.0.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 function start(slot=null,chapter=null,trip=null){
@@ -250,7 +289,7 @@ function start(slot=null,chapter=null,trip=null){
 function back(){
  if(binding){binding='';menuOpen('rebind',bindings(opts));return}
  let m=backStack.pop()||'home'
- if(m==='home'||m==='group20')home();else if(m==='pause')pause();else if(m==='end')menuOpen('end',endPane(s,chapterRun));else if(m==='settings')menuOpen(m,settingsPanel(opts));else menuOpen('play')
+ if(m==='group20')openGroup(groupId);else if(m==='home')home();else if(m==='pause')pause();else if(m==='end')menuOpen('end',endPane(s,chapterRun));else if(m==='settings'){menuOpen(m,settingsPanel(opts));restoreMenu(m)}else menuOpen('play')
 }
 const questions={
  A:['거북선 앞에서 물에 비치지 않는 것은?',['등불','나무 기둥','밧줄'],0],
@@ -299,7 +338,7 @@ function interact(){
 }
 function inspect(){
  let [q,options]=questions[active]
- menuOpen('inspect',pane(sites[active][4]+'　 /　 사진 대조',q,'<img class="compare" alt="대조할 기록 사진" src="'+archive[active].src+'"><p>'+ (wrong||'사진과 현장에서 본 풍경을 대조하세요.')+'</p>'+options.map((x,i)=>button('guess:'+i,x,String(i+1))).join('')+button('close','다시 살피기','ESC')))
+ menuOpen('inspect',pane(sites[active][4]+'　 /　 사진 대조',q,'<img class="compare" alt="대조할 기록 사진" src="'+photoFor(active).src+'"><p>'+ (wrong||'사진과 현장에서 본 풍경을 대조하세요.')+'</p>'+options.map((x,i)=>button('guess:'+i,x,String(i+1))).join('')+button('close','다시 살피기','ESC')))
 }
 function leave(){
  menuOpen('choose',pane('광장 연습 완료　 /　 '+modes[s.mode][0],unlimited(s)?'항구를 걸어 보자':duration(remaining(s))+' 뒤에 배가 떠난다','<p>2050년 8월 12일　·　'+stamp(s)+'</p><p>'+weatherNotice(s)+'</p><p>'+(s.mode==='saga'?'세 동료와 외곽 신호 6개를 모두 찾으세요. 지도에서 외곽을 선택하면 정류장으로 안내합니다.':'세 사람 중 둘 이상을 찾아 하멜등대에서 탑승하세요. 탑승은 8초가 걸립니다. 지도에서 첫 목적지를 바꿀 수 있습니다.')+'</p><p>몸을 낮추면 좀비가 발소리를 듣기 어렵습니다. 발각되면 달려서 거리를 벌리세요.</p>'+button('depart','출발하기',duration(remaining(s)),'primary')+button('close','조금 더 둘러보기')))
@@ -426,16 +465,18 @@ function pickPin(k,job=null){
  s.pin=k;menuOpen('play');align();say(job?sites[k][4]+'의 '+town(job)+'행 정류장으로 가세요.':sites[goal(s)][4]+' 방면을 안내합니다.',2.3)
 }
 let school=null
-function openSchool(lesson=true){
+function openSchool(lesson=true,selection=null,board=false){
+ $('tourBar20')?.remove()
+ document.body.classList.toggle('board21',board)
  const chosen=stops.filter(k=>params20.get('sites')?.includes(k))
- school=explorer20(lesson,lesson&&chosen.length?chosen:stops,lesson?[]:get('restored20',[]))
- s=setup('free',1,'A','sun');chapterRun=true;audio.stop()
+ school=explorer20(lesson,selection||(lesson&&chosen.length?chosen:stops),lesson?[]:get('restored20',[]))
+ school.board=board;s=setup('free',1,'A','sun');chapterRun=true;audio.stop()
  document.body.classList.add('tourMode20')
  menuOpen('class20',teacher20(school,schoolLink))
 }
 function schoolSite(k){
  if(!school?.selection.includes(k))return
- school.index=school.selection.indexOf(k)
+ school.started=true;school.index=school.selection.indexOf(k)
  const prev=level;level='free';start(null,k);level=prev
  s.school20=true;s.weather='sun';s.loadout=null;s.enemies=[];s.fields={}
  s.pitch=.026;s.team=[];s.bodyCam=false
@@ -449,17 +490,42 @@ function classCommand(key,id){
  const k=x.selection[x.index]
  if(k==='F'&&key!=='exitClass20'){if(['pause','mapClass20'].includes(key))classCommand('exitClass20');return true}
  switch(key){
+ case 'board21':
+  x.board=!x.board
+  document.body.classList.toggle('board21',x.board)
+  {const btn=layer.querySelector('[data-action="board21"]')
+   btn.setAttribute('aria-pressed',String(x.board))
+   btn.textContent=x.board?'기본 크기':'칠판용 큰 글씨'}
+  break
+ case 'student21':
+  if(!x.lesson)break
+  x.returnTo=ui.mode
+  if(ui.mode==='class20')x.pending=selectedStops(layer)
+  menuOpen('student21',studentCheck());break
+ case 'cancelStudent21':
+  if(x.returnTo==='sheet20')menuOpen('sheet20',sheet20(x))
+  else if(x.returnTo==='class20'){
+   menuOpen('class20',teacher20({...x,selection:x.pending||x.selection},schoolLink));refreshStops(layer)
+  }
+  else menuOpen('classMap20',mapClass20(x))
+  x.pending=null;break
+ case 'clearStudent21':
+  if(ui.mode==='student21'&&x.lesson)openSchool(true,x.pending?.length?x.pending:x.selection,x.board)
+  break
  case 'share20':{
-  const selected=Array.from(layer.querySelectorAll('[data-stop20]:checked'),node=>node.dataset.stop20).join('')
+  const selected=selectedStops(layer).join('')
   if(!selected){text('classHelp20','한 장소 이상 골라 주세요.');break}
   const url=new URL(location.href)
   url.search='';url.hash='';url.searchParams.set('class','1');url.searchParams.set('sites',selected)
   const output=$('classLink20')
   output.value=url.href;output.hidden=false;output.focus();output.select()
-  navigator.clipboard?.writeText(url.href).then(()=>text('classHelp20','선택 장소로 연결되는 링크를 복사했습니다.')).catch(()=>text('classHelp20','아래 주소를 복사하세요.'))
+   text('classHelp20','아래 주소를 선택해 복사하세요.')
+   navigator.clipboard?.writeText(url.href).then(()=>{
+    if(output.isConnected&&output.value===url.href)text('classHelp20','선택 장소로 연결되는 링크를 복사했습니다.')
+   }).catch(()=>{})
   break}
  case 'tour20':{
-  const set=Array.from(layer.querySelectorAll('[data-stop20]:checked'),node=>node.dataset.stop20)
+  const set=selectedStops(layer)
   if(!set.length){text('classHelp20','한 장소 이상 골라 주세요.');break}
   x.selection=set;schoolSite(set[0]);break}
  case 'mapClass20':case 'pause':case 'bag':case 'map':menuOpen('classMap20',mapClass20(x));break
@@ -478,12 +544,11 @@ function classCommand(key,id){
   }
   menuOpen('compare20',compare20(x));break}
  case 'answer20':
-  x.attempts[k]=(x.attempts[k]||0)+1
-  if(+id!==lessons[k][3]){menuOpen('compare20',compare20(x,true));break}
-  if(!x.done.includes(k))x.done.push(k)
+   if(ui.mode!=='compare20')break
+   if(!markAnswer(x,+id)){menuOpen('compare20',compare20(x,true));break}
   if(!x.lesson)save('restored20',x.done)
   menuOpen('feedback20',feedback20(x))
-  $('note20').oninput=e=>x.notes[k]=e.target.value
+  $('note20').oninput=e=>{x.notes[k]=e.target.value.slice(0,220);text('length21',x.notes[k].length+' / 220자')}
   break
  case 'nextClass20':{
   const next=x.selection.find(c=>!x.done.includes(c))
@@ -505,31 +570,44 @@ function classCommand(key,id){
   display?.restoreTip()
   $('tourBar20')?.remove()
   if(schoolLink){openSchool(true);break}
-  school=null;document.body.classList.remove('tourMode20');home();break
+  school=null;document.body.classList.remove('tourMode20','board21');home();break
  }
  return true
 }
+let changingData=false
 function manageData20(msg){
+ imported=null
  menuOpen('data20',manage20(privateTab,msg))
  const input=$('import20')
  if(input)input.onchange=async()=>{
+  const file=input.files[0]
+  if(!file||input.disabled)return
+  input.disabled=true
+  text('dataStatus21','백업 내용을 확인하고 있어요.')
   try{
-   const file=input.files[0]
-   if(!file||file.size>4000000)throw Error()
+   if(file.size>archiveLimit)throw Error('size')
    const doc=readArchive(await file.text())
    if(!input.isConnected)return
    imported=doc
-   menuOpen('data20',pane('백업 확인','기록을 교체할까요?','<p>현재 기기에 저장된 이 게임의 기록과 설정이 백업 내용으로 바뀝니다.</p>'+button('confirmImport20','불러오기')+button('data20','취소')))
-  }catch{if(input.isConnected)manageData20('올바른 여수 백업 파일이 아닙니다. 기존 기록은 유지했습니다.')}
+   const summary=[['slot','본편'],['outpost18','봉쇄선'],['best','생존 기록'],['prefs','설정']].map(([k,v])=>v+(doc[k]?' 있음':' 없음')).join(' · ')
+   menuOpen('data20',pane('백업 확인','기록을 교체할까요?','<p>'+summary+'</p><p>파일에 없는 기록은 이 브라우저에서 지워집니다. 교체 전에 현재 기록을 보관해 두세요.</p>'+button('export20','현재 기록 백업')+button('data20','취소')+button('confirmImport20','불러오기')))
+  }catch(e){
+   if(input.isConnected)manageData20((e.message==='size'?'4MB 이하의 파일을 선택하세요.':e.message==='duplicate'?'중복된 항목이 있는 파일입니다.':'올바른 여수 백업 파일이 아닙니다.')+' 기존 기록은 유지했습니다.')
+  }
  }
 }
 function menuCommand20(key,id){
  switch(key){
- case 'group20':backStack=[];menuOpen('group20',group20(id));break
+ case 'group20':openGroup(id);break
+ case 'clearAlbum21':albumState={q:'',scope:'all',order:'route'};openAlbum();layer.querySelector('input').focus();break
  case 'data20':imported=null;manageData20();break
  case 'export20':{
   const data=store20.exportFile()
-  if(Object.keys(JSON.parse(data).data).length)download20('여수2050-백업.json',data)
+  if(new Blob([data]).size>archiveLimit)manageData20('백업이 4MB를 넘어 파일을 만들 수 없습니다. 기존 기록은 유지했습니다.')
+   else if(Object.keys(JSON.parse(data).data).length){
+    download20('여수2050-백업.json',data)
+    if($('dataStatus21'))text('dataStatus21','백업 파일을 요청했습니다. 다운로드 폴더를 확인하세요.')
+   }
   else manageData20('아직 내보낼 기록이 없습니다.')
   break}
  case 'guest20':{
@@ -537,12 +615,17 @@ function menuCommand20(key,id){
   if(privateTab)url.searchParams.delete('guest')
   else url.searchParams.set('guest','1')
   location.replace(url.href);break}
- case 'delete20':menuOpen('data20',pane('저장 관리','기록을 모두 지울까요?','<p>본편과 봉쇄선, 앨범, 오늘의 기록과 설정까지 지워집니다. 되돌릴 수 없습니다.</p>'+button('data20','취소')+button('confirmDelete20','모두 지우기')));break
+ case 'delete20':menuOpen('data20',pane('저장 관리','기록을 모두 지울까요?','<p>본편과 봉쇄선, 앨범, 오늘의 기록과 설정까지 지워집니다. 되돌릴 수 없습니다.</p>'+button('export20','먼저 백업하기')+'<div class="deleteRow21">'+button('data20','취소')+button('confirmDelete20','모두 지우기')+'</div>'));break
  case 'confirmDelete20':case 'confirmImport20':
-  try{
-   if(!store20.replace(key==='confirmDelete20'?{}:imported))throw Error()
-   sessionStorage.removeItem(prefix+'refresh');location.reload()
-  }catch{manageData20('저장 공간을 확인해 주세요. 변경을 완료하지 못했습니다.')}
+   if(changingData||!layer.querySelector('[data-action="'+key+'"]'))break
+   changingData=true
+   if(store20.replace(key==='confirmDelete20'?{}:imported)){
+    try{sessionStorage.removeItem(prefix+'refresh')}catch{}
+    location.reload()
+   }else{
+    changingData=false
+    manageData20(store20.rollbackFailed?'일부 기록을 복원하지 못했습니다. 남은 기록을 내보내고 백업을 확인하세요.':'변경하지 못했습니다. 저장 공간과 브라우저 권한을 확인한 뒤 다시 시도하세요.')
+   }
   break
  default:return false
  }
@@ -685,7 +768,7 @@ function options18(){
  menuOpen('brief18',pane('외곽 수색　/　6개 지역','여수 봉쇄선',
  (saved?button('resume18','수색 이어하기',sectors[saved.room.field].name+' · '+saved.expedition18.record.length+'/6 구역 완료','primary'):'')+
  '<p>시장에서 해상케이블카까지 지역을 골라 출발하세요. 노란 장치에서 임무를 확인하고 파란 표지로 탈출하세요. 주황 신호의 생존자는 다음 지역에서 지름길을 열어 줍니다. 감염이 60%에 이르면 체력이 감소합니다. 안전지대와 치료제를 이용하세요.</p><div class="routes18">'+
- ['free','story','normal','hard','last'].map((m,i)=>button('difficulty18:'+m,['탐험','쉬움','보통','어려움','악몽'][i],['전투 없이 산책','자동 회복 · 시간 제한 없음','10분 · 표준 보급','7분 · 감염자 증가','5분 · 희소 보급'][i])).join('')+'</div>'+button('chapters','돌아가기')))
+ ['free','story','normal','hard','last'].map((m,i)=>button('difficulty18:'+m,['탐험','쉬움','보통','어려움','악몽'][i],['전투 없이 산책','자동 회복 · 시간 제한 없음','10분 · 표준 보급','7분 · 감염자 증가','5분 · 희소 보급'][i])).join('')+'</div>'+button(groupId==='exp'?'group20:exp':'chapters','돌아가기')))
 }
 let dailyPlan
 function dispatch20(){
@@ -710,11 +793,12 @@ function step20(topic,msg){
  const seen=get('tutorial20',{})
  if(!seen[topic]){seen[topic]=true;save('tutorial20',seen);say(msg,3.1)}
 }
-function enter18(c){
+function enter18(c,newTripStarted=false){
  const a=s.expedition18
  if(!arrive(s,c))return
  menuOpen('play');speed=0;clearKeys();danger={near:99,alert:0};lastSave=s.tick;sceneTime=0;flash=0;captionTime=0;prompt=''
- if(!s.daily20)save('start18',snap());suspend()
+ if(!s.daily20)save('start18',snap())
+ suspend(newTripStarted)
  say(sectors[c].name+' · '+(s.mode==='free'?'노란 장치에서 조사하세요.':'앞의 무기를 주운 뒤 노란 장치로 이동하세요.'),3.5)
 }
 function restore18(id){
@@ -749,11 +833,22 @@ function command18(key,id){
   return true
  }
  if(key==='resume18'||key==='again18'){restore18(key==='resume18'?'outpost18':'start18');return true}
- if(key==='visit18'&&ids18.includes(id)){
-  if(ui.mode==='select18'){
-   const prev=level;level=pending18;start(null,'D');level=prev;newTrip(s);save('outpost18',null);save('outpostBackup',null)
-  }else if(ui.mode!=='transfer18')return true
-  enter18(id);return true
+ if((key==='visit18'||key==='replaceTrip21')&&ids18.includes(id)){
+  if(ui.mode==='select18'&&key==='visit18'){
+   const old=outpost20()
+   if(old){
+    menuOpen('replaceTrip21',pane('봉쇄선 · '+sectors[id].name+' 출발','이전 수색을 교체할까요?',
+     '<p>'+sectors[old.room.field].name+'에서 진행한 수색과 장비가 지워집니다. 본편 기록은 유지됩니다.</p>'+
+     button('difficulty18:'+pending18,'취소')+button('resume18','이전 수색 이어하기')+button('replaceTrip21:'+id,'교체하고 출발')))
+    return true
+   }
+  }else if(key==='replaceTrip21'?ui.mode!=='replaceTrip21':ui.mode!=='transfer18')return true
+  const starting=ui.mode!=='transfer18'
+  if(starting){
+   const prev=level;level=pending18;start(null,'D');level=prev;newTrip(s)
+   save('outpostBackup',null)
+  }
+  enter18(id,starting);return true
  }
  if(!a||s.finish)return false
  if(key==='order'&&walking()){s.bagTab=3;menuOpen('bag',bagPanel(s,opts));return true}
@@ -1341,7 +1436,7 @@ function extraCommand(c){
   }
   if(msg){audio.note(390,.088,.15);suspend()}
   break}
- case 'operation17':menuOpen('plan17',pane('종포 탈출　/　90초','한 개의 전원',setupCard17(button)));break
+ case 'operation17':menuOpen('plan17',pane('종포 탈출　/　90초','한 개의 전원',setupCard17(button,groupId==='exp'?'group20:exp':'chapters')));break
  case 'run17':{
   if(!Object.hasOwn(corridors,id))break
   const previousLevel=level
@@ -1366,9 +1461,9 @@ function extraCommand(c){
   s.room.routes=!s.room.routes
   menuOpen('play');align();break}
  case 'walkMenu':{
-  backStack=['home']
+  backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('20.7.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('21.0.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -1394,7 +1489,7 @@ function extraCommand(c){
  }break
  case 'take':case 'floor':case 'useItem':case 'craft':case 'drop':case 'skill':case 'quick':travel(...c.split(':'));break
  case 'rescueMenu':{
-  backStack=['home']
+  backStack=[groupId?'group20':'home']
   menuOpen('rescueMenu',pane('종포해양공원　/　90초 도전','잔교 구조 무전','<p>청록색 무전기에 다가가 조사를 누르고 동료와 등대에서 탈출하세요. 필름으로 명단까지 확보하면 추가 구조가 확인됩니다.</p>'+calls.map((p,i)=>button('relay:'+i,(record.missions?.includes(i)?'✓ ':'')+p.title,p.clue)).join('')+button('back','돌아가기')))
   break}
  case 'supplyRoute':{
@@ -1450,9 +1545,10 @@ function extraCommand(c){
  active=s.area;cmd('guess:'+questions[active][2]);audio.note(0,.12,.31,0,2600)
  }
  break
- case 'modes':case 'chapters':case 'album':case 'record':
- backStack=['home'];menuOpen(key,key==='modes'?levels(level):key==='chapters'?chapters():key==='album'?album(record):results(record));break
- case 'card':backStack=['home'];menuOpen('card',album(record,+id));break
+ case 'album':openAlbum();break
+ case 'modes':case 'chapters':case 'record':
+ backStack=[groupId?'group20':'home'];menuOpen(key,key==='modes'?levels(level):key==='chapters'?chapters():results(record));restoreMenu(key);break
+ case 'card':backStack=[groupId?'group20':'home'];menuOpen('card',album(record,+id));break
  case 'trip':start(null,null,+id);break
  case 'mode':level=id;save('level',level);home();break
  case 'chapter':start(null,id);break
@@ -1714,14 +1810,18 @@ function textMap(){
  text('estimate',s.started?path.path.join(' → ')+'　'+sites[target][4]+'　·　도보 약 '+path.eta+'초'+(target==='F'?' + 탑승 '+boardTime()+'초':'')+'　 /　'+(unlimited(s)?'제한 없음':duration(remaining(s))+' 남음')+(path.safe?'':'　서두르세요'):'연습 종료 후 목적지 지정 가능')
 }
 function cancel(){
- if(school){if(ui.mode==='class20'){if(!schoolLink)cmd('exitClass20')}else if(ui.mode==='finishClass20')cmd('sheet20');else cmd(walking()?'mapClass20':'resumeClass20');return}
+ if(school){if(ui.mode==='student21')cmd('cancelStudent21');else if(ui.mode==='class20'){if(!schoolLink)cmd('exitClass20')}else if(ui.mode==='finishClass20')cmd('sheet20');else cmd(walking()?'mapClass20':'resumeClass20');return}
  let m=ui.mode
  if(m==='studio'){pause();return}
- if(['group20','daily20','data20'].includes(m)){home();return}
+ if(m==='card'){openAlbum();return}
+ if(m==='group20'){home();return}
+ if(m==='data20'&&!$('import20')&&!privateTab){manageData20();return}
+ if(['daily20','data20'].includes(m)){openGroup(groupId);return}
  if(m==='transfer18')return
  if(m==='result18'){home();return}
+ if(m==='replaceTrip21'){cmd('difficulty18:'+pending18);return}
  if(m==='select18'){options18();return}
- if(m==='brief18'||m==='plan17'){cmd('chapters');return}
+ if(m==='brief18'||m==='plan17'){if(groupId==='exp')openGroup(groupId);else cmd('chapters');return}
  if(['device17','localMap','field','supply','stairs','mail','bag','swap','memory'].includes(m)){cmd('close');return}
  if(walking()){if(ui.photo)photoSet(false);else pause()}
  else if(m==='pause')cmd('resume')
@@ -1730,14 +1830,20 @@ function cancel(){
  else if(['choose','inspect','map','pass'].includes(m))cmd('close')
  else if(!['home','end'].includes(m))back()
 }
+const downloads21=new WeakMap()
 document.addEventListener('click',e=>{
  let b=e.target.closest('[data-action],[data-pin]')
- if(!b||loading)return
+ if(!b||!b.isConnected||b.disabled||loading)return
+ if(['saveSheet20','export20'].includes(b.dataset.action)){
+  if(e.timeStamp-(downloads21.get(b)??-Infinity)<650)return
+  downloads21.set(b,e.timeStamp)
+ }
  if(b.dataset.pin){pickPin(b.dataset.pin);return}
  let c=b.dataset.action
  cmd(c)
 })
 document.addEventListener('input',e=>{
+ if(e.target.hasAttribute('data-stop20')){refreshStops(layer);return}
  let k=e.target.dataset.setting
  if(!k)return
  opts[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;applyPrefs()
@@ -1748,7 +1854,7 @@ function remapped(c){
  return c in keyLabels?'':c
 }
 addEventListener('keydown',e=>{
- if(e.target?.tagName==='TEXTAREA'&&e.code!=='Escape'||loading||e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.defaultPrevented||$('game').inert===true||e.target?.matches?.('input,textarea,select,[contenteditable]')&&e.code!=='Escape'||loading||e.ctrlKey||e.metaKey||e.altKey)return
  if(e.code==='Escape'){if(!e.repeat){if(display?.active())display.toggle();else cancel()}e.preventDefault();return}
  if(ui.mode==='studio'){ui.studio.keys(e);return}
  if(binding){
@@ -1757,6 +1863,7 @@ addEventListener('keydown',e=>{
   if(used)opts.keys[used]=opts.keys[binding]||binding
   opts.keys[binding]=e.code;binding='';save('prefs',opts);menuOpen('rebind',bindings(opts));return
  }
+ if(e.code==='Space'&&['BUTTON','SUMMARY'].includes(e.target?.tagName))return
  let c=remapped(e.code)
  if(school&&!walking())return
  if(school&&walking()&&!/^(Arrow|Shift|Page|Bracket)/.test(c)){if(!e.repeat&&['KeyS','KeyQ','Space','KeyM','KeyP'].includes(c)){e.preventDefault();cmd(['KeyM','KeyP'].includes(c)?'mapClass20':'compare20')}return}
@@ -1802,7 +1909,13 @@ $('develop').addEventListener('lostpointercapture',release)
 $('develop').addEventListener('click',e=>{if(!e.detail)activate()})
 addEventListener('blur',()=>{clearKeys();if(timed()||ui.mode==='talk')pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(timed()||ui.mode==='talk')pause();audio.stop()}last=0})
-addEventListener('pagehide',suspend)
+addEventListener('pagehide',()=>{
+ suspend()
+ if(school?.lesson)openSchool(true,school.selection,school.board)
+})
+addEventListener('pageshow',e=>{
+ if(e.persisted&&privateTab&&!schoolLink)location.reload()
+})
 viewEl.onpointerdown=e=>{if(!walking()||drag)return;viewEl.setPointerCapture(e.pointerId);drag=e;pressAt=e.button===0?e:null}
 viewEl.onpointermove=e=>{
  if(e.pointerId===drag?.pointerId){
@@ -1881,7 +1994,7 @@ function loop(now){
 }
 function fail(message){
  $('alert').hidden=false
- $('alert').innerHTML='<div><h2>장면을 열 수 없습니다</h2><p>'+message+'</p><br><button id="reload">다시 불러오기 ↻</button>　<button id="resetGraphics">화질 낮춰 다시 열기</button> <a href="?guest=1">공용 기기로 열기</a></div>'
+ $('alert').innerHTML='<div><h2>장면을 열 수 없습니다</h2><p>'+message+'</p><br><button id="reload">다시 불러오기 ↻</button>　<button id="resetGraphics">화질 낮춰 다시 열기</button> '+(schoolLink?'':'<a href="?guest=1">공용 기기로 열기</a>')+'</div>'
  $('reload').onclick=()=>location.reload()
  $('resetGraphics').onclick=()=>{opts.quality='low';save('prefs',opts);location.reload()}
 }
@@ -1901,8 +2014,8 @@ async function boot(){
  for(let i=0;i<buf.data.length;i+=4){let a=Math.random()*255;buf.data.set([a,a,a,255],i)}
  ctx.putImageData(buf,0,0);$('grain').style.backgroundImage='url('+c.toDataURL()+')'
  let high=opts.quality==='high'||opts.quality==='balanced'||(opts.quality==='auto'&&!touch)
- await document.fonts.load('36px harbor')
- view=await init(viewEl,high,x=>{$('track').firstElementChild.style.width=Math.round(x*93)+'%';if(x>.85)text('loadstatus','구항과 외곽 열두 장소를 연결하는 중')},opts.quality)
+ document.fonts.load('36px harbor').catch(()=>{})
+ view=await init(viewEl,high,x=>{const n=Math.round(x*93);$('track').firstElementChild.style.width=n+'%';$('track').setAttribute('aria-valuenow',n);if(x>.85)text('loadstatus','구항과 외곽 열두 장소를 연결하는 중')},opts.quality)
  if(window.speechSynthesis)window.speechSynthesis.getVoices()
  loading=false;if(schoolLink)openSchool();else home()
  try{
@@ -1913,7 +2026,7 @@ async function boot(){
    sessionStorage.removeItem(prefix+'refresh')
   }
  }catch{}
- $('loading').hidden=true;requestAnimationFrame(loop)
+ $('loading').hidden=true;$('alert').hidden=true;requestAnimationFrame(loop)
 }
 boot().catch(e=>{console.error(e);fail(view?'화면을 준비하지 못했습니다. 공용 기기로 열어 저장 기록을 확인하세요.':/webgl|context|gpu/i.test(e.message)?'WebGL 2 그래픽 연결을 시작하지 못했습니다. 하드웨어 가속을 확인하세요.':'장면 자료 로딩 오류입니다. 네트워크 연결을 확인하고 다시 시도하세요.')})
 
@@ -1945,7 +2058,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   previousWorker=workers.controller
   previousWorker?.postMessage('version')
  })
- workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='20.7.0')notifyUpdate()})
+ workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='21.0.0')notifyUpdate()})
  addEventListener('load',async()=>{
   try{
    const reg=await workers.register('./sw.js',{updateViaCache:'none'})

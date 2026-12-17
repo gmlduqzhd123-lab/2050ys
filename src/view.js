@@ -62,7 +62,6 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let o=actor('dead',high,style)
  o.style=style;o.rig.visible=false;foes.push(o);scene.add(o.rig);return o
  }
- for(let i=0;i<2;i++)spawn(i)
  let spot=new T.SpotLight(0xffeacd,38,17,.46,.7,1.35)
  scene.add(spot,spot.target)
  let soft=new T.PointLight(0xffd2aa,5.5,7,1.75),rim=new T.PointLight(0x8dbbcc,4.4,4,1.85);scene.add(soft,rim)
@@ -262,6 +261,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  for(const mark of prints)mark.visible=false
  for(let o of foes)o.rig.visible=false
  if(title){
+ while(foes.length<2)spawn(foes.length)
  for(let i of [0,1]){
  let o=foes[i],stride=t*(i?1.06:1.27)+i
  o.rig.visible=true;o.lod(8,high);o.rig.rotation.set(0,0,0);o.rig.scale.set(i?.917:1,i?.955:1,1)

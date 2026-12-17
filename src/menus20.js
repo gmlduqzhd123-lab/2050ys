@@ -11,7 +11,7 @@ export function group20(id){
  return pane('2050　/　여수',title,actions.map(args=>b(...args)).join('')+b('home','제목 화면','ESC','ret'))
 }
 export function manage20(guest,notice=''){
- return pane('이 브라우저에서만 관리','저장 관리','<p role="status">'+(notice||'진행, 설정, 기록을 이 기기에 저장합니다. 백업 파일은 직접 보관하세요. 계정과 서버 동기화는 없습니다.')+'</p>'+
+ return pane('이 브라우저에서만 관리','저장 관리','<p role="status" id="dataStatus21">'+(notice||'진행과 설정은 이 기기의 현재 브라우저에만 저장합니다. 백업 파일은 직접 보관하세요. 계정과 서버 동기화는 없습니다.')+'</p>'+
  (guest?'<p>공용 기기에서는 기존 자료를 읽거나 변경하지 않습니다. 나가면 임시 기록이 사라집니다.</p>':
  b('export20','백업 파일 받기','복구 가능한 기록만 저장')+'<label class="upload20">백업 불러오기<input id="import20" type="file" accept=".json,application/json"></label>'+b('delete20','이 게임의 저장 기록 지우기'))+
  b('guest20',guest?'공용 모드 종료':'공용 기기로 전환')+b('group20:logs','돌아가기'))

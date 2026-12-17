@@ -51,11 +51,22 @@
         function close() {
             document.removeEventListener('keydown', onKey);
             back.remove();
+            document.getElementById('game').inert = false;
             if (last && last.focus) last.focus();
         }
-        function onKey(e) { if (e.key === 'Escape') close(); }
+        function onKey(e) {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+            if (e.key !== 'Tab') return;
+            var items = back.querySelectorAll('a[href],button:not([disabled])');
+            var last = items[items.length - 1];
+            if (document.activeElement === (e.shiftKey ? items[0] : last)) {
+                e.preventDefault();
+                (e.shiftKey ? last : items[0]).focus();
+            }
+        }
         back.addEventListener('click', function (e) { if (e.target === back || e.target.closest('.yq-close')) close(); });
         document.addEventListener('keydown', onKey);
+        document.getElementById('game').inert = true;
         document.body.appendChild(back);
         back.querySelector('.yq-close').focus();
     }

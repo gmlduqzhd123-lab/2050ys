@@ -28,7 +28,7 @@
 <main id="game">
 <canvas id="world" aria-label="여수 구항 3D 게임 화면"></canvas>
 <div id="lens"></div><div id="grain"></div>
-<section id="loading"><div><b>2050</b><h1>뒤틀린 여수</h1><div id="track"><i></i></div><p id="loadstatus">구항의 불빛을 불러오는 중</p></div></section>
+<section id="loading"><div><b>2050</b><h1>뒤틀린 여수</h1><div id="track" role="progressbar" aria-label="게임 준비" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><p id="loadstatus" role="status">구항의 불빛을 불러오는 중</p></div></section>
 <section id="hud" class="field" hidden>
  <output id="stats" hidden></output>
  <div id="edge" hidden></div><div id="listen" aria-hidden="true" hidden><i></i><i></i><i></i></div>
@@ -57,7 +57,7 @@
    <button id="stance" data-action="low" hidden>일어서기</button>
    <button id="quickSlot" data-action="quickUse" hidden><span id="quickUse"></span></button>
   </div>
-  <div id="stick" aria-label="이동 · 끝까지 밀어 달리기"><i></i></div>
+  <div id="stick" role="group" aria-label="이동 스틱 · 끝까지 밀어 달리기 · 키보드는 방향키"><i></i></div>
  </div>
  <div id="actions">
   <button id="use" data-action="actNow" hidden></button>
@@ -80,5 +80,19 @@
 <div id="alert" role="alert" hidden></div>
 </main>
 <noscript>이 게임은 JavaScript와 WebGL 2를 사용하는 브라우저에서 실행됩니다.</noscript>
+<script>
+(() => {
+ const loading=document.getElementById('loading'),alert=document.getElementById('alert')
+ function retry(){
+  if(loading.hidden||!alert.hidden)return
+  alert.hidden=false
+  alert.innerHTML='<div><h2>불러오기가 지연되고 있어요</h2><p>인터넷 연결을 확인하고 다시 시도하세요.</p><button id="reload">다시 불러오기 ↻</button></div>'
+  document.getElementById('reload').onclick=()=>location.reload()
+  document.getElementById('reload').focus()
+ }
+ addEventListener('error',event=>{if(event.target?.tagName==='SCRIPT'&&event.target.src.endsWith('/game.js'))retry()},true)
+ setTimeout(retry,30000)
+})()
+</script>
 <script src="./game.js"></script>
 </body></html>

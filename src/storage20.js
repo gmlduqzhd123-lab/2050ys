@@ -13,7 +13,7 @@ export function safeTree(v,depth=0){
 export function read20(v,front=false){
  try{
   if(!v||!!v.expedition18!==front||!!v.room?.front!==front||v.daily20||v.school20||!safeTree(v))return null
-  if(v.loadout&&(!Array.isArray(v.loadout.owned)||v.loadout.owned.some(i=>!Number.isInteger(i)||i<0||i>=18)))return null
+  if(v.loadout&&(!unique(v.loadout.owned)||v.loadout.owned.some(i=>!Number.isInteger(i)||i<0||i>=18)))return null
   for(const key of ['faint','events','echoes','stamps','steps14','gathered'])if(v[key]!=null&&(!Array.isArray(v[key])||v[key].some(p=>p==null)))return null
   if(v.stock&&!object(v.stock)||v.cast&&['B','D','E'].some(k=>!['B','D','E'].includes(v.cast[k])))return null
   if(front){
@@ -35,28 +35,73 @@ export function readMain(slot){
  const list=Array.isArray(slot.points)?slot.points:[slot.safe]
  return {current,points:list.slice(0,3).map(v=>read20(v)).filter(Boolean)}
 }
+const limits={sub:[85,150],type20:[100,140],sens:[.35,2.1],inset:[0,40],buttons:[85,120],opacity:[25,100]}
+const choices={weather:['auto','sun','mist','rain','storm'],time:['auto','sunset','night'],quality:['auto','high','balanced','low','eco']}
+const flags='radioStop coach mute tap continuous voice invert toggle reduced lens stats read guidance hearing cinema assist left swap tight'.split(' ')
+export function validPrefs(v){
+ if(!object(v))return false
+ if('keys' in v&&(!object(v.keys)||!Object.entries(v.keys).every(([k,c])=>/^Key[A-Z]$/.test(k)&&/^Key[A-Z]$/.test(c))))return false
+ return Object.entries(limits).every(([key,[min,max]])=>!(key in v)||Number.isFinite(v[key])&&v[key]>=min&&v[key]<=max)
+  &&Object.entries(choices).every(([key,options])=>!(key in v)||options.includes(v[key]))
+  &&flags.every(key=>!(key in v)||typeof v[key]==='boolean')
+}
+const unique=v=>Array.isArray(v)&&new Set(v).size===v.length
+const count=n=>Number.isSafeInteger(n)&&n>=0
+function validRecord(v){
+ return ['wins','kills','max'].every(f=>!(f in v)||count(v[f]))&&(!('max' in v)||v.max<=3)
+  &&['awards','album','outcomes','ends','missions','calls'].every(f=>!(f in v)||unique(v[f])&&v[f].every(x=>typeof x==='string'||count(x)))
+  &&(!v.album||v.album.every(c=>/^(?:[A-F]|memory[0-8])$/.test(c)))
+  &&(!('times' in v)||object(v.times)&&Object.values(v.times).every(t=>Number.isFinite(t)&&t>=0))
+}
+// JSON.parse는 마지막 키만 남기므로 원문에서 같은 객체의 중복 키도 거른다.
+function checkFields(raw){
+ const stack=[]
+ for(const [token] of raw.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}]/g)){
+  if(token==='{')stack.push(new Set())
+  else if(token==='}')stack.pop()
+  else if(token.endsWith(':')){
+   const key=JSON.parse(token.slice(0,-1)),set=stack.at(-1)
+   if(set.has(key))throw Error('duplicate')
+   set.add(key)
+  }
+  if(stack.length>28)throw Error('depth')
+ }
+}
+export const archiveLimit=4000000
+function validData(data){
+ return object(data)&&Object.entries(data).every(([k,v])=>keys20.includes(k)&&valid20(k,v))&&Object.values(data).some(v=>v!==null)
+}
 export function valid20(k,v){
  if(v===null)return true
- if(k==='slot'||k==='backup')return !!readMain(v)
+ if(k==='slot'||k==='backup')return safeTree(v)&&!!readMain(v)
  if(['outpost18','outpostBackup','start18'].includes(k))return !!read20(v,true)
+ // 구조 무전 기록만 모드/경로/송신 형식의 복합 키를 사용한다.
+ if(k==='best'&&object(v)){
+  const {runs,...rest}=v
+  if(!safeTree(rest)||!validRecord(v))return false
+  return runs===undefined||object(runs)&&Object.entries(runs).every(([id,run])=>
+   /^(?:[a-zA-Z0-9]+)\/(?:direct|film|sound|dark|kitchen)\/(?:sent|skip)$/.test(id)&&
+   object(run)&&safeTree(run)&&['best','count','quiet','bonus'].every(f=>count(run[f])))
+ }
  if(!safeTree(v))return false
  if(k==='level')return ['story','normal','hard','free','last','saga'].includes(v)
  if(k==='intro16')return typeof v==='boolean'
- if(k==='restored20')return Array.isArray(v)&&v.every(c=>/^[A-E]$/.test(c))
+ if(k==='restored20')return unique(v)&&v.every(c=>/^[A-E]$/.test(c))
  if(!object(v))return false
- if(k==='best')return ['awards','album','outcomes','ends'].every(f=>v[f]==null||Array.isArray(v[f]))
- if(k==='prefs')return (!v.keys||object(v.keys)&&Object.values(v.keys).every(c=>/^Key[A-Z]$/.test(c)))&&['sub','type20','sens','inset','buttons','opacity'].every(f=>v[f]==null||Number.isFinite(v[f]))
- return ['daily20','tutorial20'].includes(k)
+ if(k==='prefs')return validPrefs(v)
+ if(k==='daily20')return Object.entries(v).every(([d,n])=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)&&count(n)&&n>0)
+ return k==='tutorial20'&&Object.values(v).every(x=>typeof x==='boolean')
 }
 export function readArchive(raw){
- if(typeof raw!=='string'||raw.length>4000000)throw Error('size')
+ if(typeof raw!=='string'||raw.length>archiveLimit||new TextEncoder().encode(raw).length>archiveLimit)throw Error('size')
  const doc=JSON.parse(raw)
- if(doc?.format!=='ys2050-1'||!object(doc.data)||!Object.keys(doc.data).length||!Object.entries(doc.data).every(([k,v])=>keys20.includes(k)&&valid20(k,v)))throw Error('schema')
+ checkFields(raw)
+ if(doc?.format!=='ys2050-1'||!validData(doc.data))throw Error('schema')
  return doc.data
 }
 export function makeStore(getStorage,privateTab=false){
  const cache=new Map(),bad=new Set()
- let failed=false
+ let failed=false,rollbackFailed=false
  function raw(k){
   if(cache.has(k))return cache.get(k)
   if(privateTab)return null
@@ -88,19 +133,27 @@ export function makeStore(getStorage,privateTab=false){
   return JSON.stringify({format:'ys2050-1',data})
  }
  function replace(data){
-  if(privateTab)return false
-  const disk=getStorage(),before=keys20.map(k=>[prefix+k,disk.getItem(prefix+k)])
+  if(privateTab||!object(data)||(Object.keys(data).length&&!validData(data)))return false
+  const undo=[]
   try{
-   for(const [key] of before)disk.removeItem(key)
-   for(const k of keys20)if(Object.hasOwn(data,k))disk.setItem(prefix+k,JSON.stringify(data[k]))
+   const disk=getStorage()
+   const edits=keys20.map(k=>[prefix+k,disk.getItem(prefix+k),data[k]==null?null:JSON.stringify(data[k])])
+    .filter(([,old,next])=>old!==next)
+   // 먼저 용량을 줄이는 갱신을 적용하고, 누락된 항목은 쓰기가 끝나면 정리한다.
+   const delta=([,old,next])=>next===null?Infinity:next.length-(old?.length||0)
+   for(const [key,old,next] of edits.sort((a,b)=>delta(a)-delta(b))){
+    if(next===null)disk.removeItem(key)
+    else disk.setItem(key,next)
+    undo.push(()=>old===null?disk.removeItem(key):disk.setItem(key,old))
+   }
    cache.clear();bad.clear();return true
   }catch{
-   for(const [key] of before)disk.removeItem(key)
-   for(const [key,value] of before)if(value!==null)disk.setItem(key,value)
+   failed=true
+   for(const restore of undo.reverse())try{restore()}catch{rollbackFailed=true}
    return false
   }
  }
- return {get,write,bad,exportFile,replace,get failed(){return failed}}
+ return {get,write,bad,get rollbackFailed(){return rollbackFailed},exportFile,replace,get failed(){return failed}}
 }
 export function download20(name,text,type='application/json'){
  const a=document.createElement('a')

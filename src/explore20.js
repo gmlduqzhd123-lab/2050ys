@@ -13,26 +13,56 @@ export const clean20=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 export function explorer20(lesson=true,selection=stops,restored=[]){
  return {lesson,selection:[...selection],done:lesson?[]:restored.filter(k=>stops.includes(k)),notes:{},attempts:{},index:0}
 }
+const moreHelp={
+ A:'하늘의 색과 배 아래 노란빛을 비교해 보세요.',
+ B:'긴 지붕 바로 아래에서 땅까지 이어지는 모양을 세어 보세요.',
+ C:'바다가 보이는 쪽으로 계단이 높아지나요, 낮아지나요?',
+ D:'산책로를 따라 이어진 밝은 선의 모양을 살펴보세요.',
+ E:'벽의 색과 창문의 모서리를 함께 살펴보세요.'
+}
+export function markAnswer(x,id){
+ const k=x.selection[x.index]
+ if(!lessons[k]||!Number.isInteger(id)||!lessons[k][2][id])return false
+ x.attempts[k]=(x.attempts[k]||0)+1
+ if(id!==lessons[k][3])return false
+ if(!x.done.includes(k))x.done.push(k)
+ return true
+}
+export const newStudent=x=>b('student21','다음 학생','현재 기록 지우기')
+export function studentCheck(){
+ return pane('공용 기기','다음 학생으로 바꿀까요?','<p>장소와 칠판 설정은 유지하고, 이 학생의 메모와 답변을 모두 지워요. 저장한 활동지 파일과 인쇄물은 직접 챙겨 주세요.</p>'+b('cancelStudent21','돌아가기')+b('clearStudent21','기록 지우고 교체'))
+}
+export const selectedStops=root=>Array.from(root.querySelectorAll('[data-stop20]:checked'),node=>node.dataset.stop20)
+export function refreshStops(root){
+ const count=selectedStops(root).length
+ const output=root.querySelector('#classLink20')
+ if(output){output.hidden=true;output.value=''}
+ root.querySelector('#classHelp20').textContent=count?count+'곳 선택 · 먼저 풍경을 보고 사진과 비교해요.':'탐험할 장소를 한 곳 이상 골라 주세요.'
+ for(const el of root.querySelectorAll('[data-action="tour20"],[data-action="share20"]'))el.disabled=!count
+}
+export function boardButton(x){
+ return '<button data-action="board21" aria-pressed="'+!!x.board+'">'+(x.board?'기본 크기':'칠판용 큰 글씨')+'</button>'
+}
 export function teacher20(x,locked){
  const intro=x.lesson?'기록 사진에서 근거를 찾아 설명해요. 2050년 풍경은 상상으로 만든 장면입니다. 전투나 시간 제한은 없습니다.':'같은 장소의 기록 사진과 2050년을 비교하세요. 다섯 장소를 복원하면 등대 전망 산책이 열립니다.'
- return pane(x.lesson?'교사용 · 장소를 골라 주세요':'여수의 기억',x.lesson?'여수 기억 탐험대':'복원 산책','<p>'+intro+'</p><div class="stops20">'+stops.map(k=>'<label>'+photo(k)+'<span><input type="checkbox" data-stop20="'+k+'" '+(x.selection.includes(k)?'checked':'')+'>'+name(k)+'</span></label>').join('')+'</div>'+
- '<p id="classHelp20">'+(x.lesson?'이름을 입력하지 마세요. 기록은 이 탭에서만 사용합니다.':'복원 '+x.done.length+'/5')+'</p>'+b('tour20','선택한 장소 탐험','','primary')+
- (!x.lesson&&x.done.length===5?b('secret20','등대 전망 산책 · 열림'):'')+(x.lesson&&!window.files?b('share20','선택한 장소의 수업 링크 복사')+'<input id="classLink20" aria-label="수업 링크" readonly hidden>':'')+(locked?'':b('exitClass20','제목 화면으로')),'schoolCard20')
+ return pane(x.lesson?'① 장소 선택　② 사진 비교　③ 활동지':'여수의 기억',x.lesson?'여수 기억 탐험대':'복원 산책','<p>'+intro+'</p><div class="stops20">'+stops.map(k=>'<label>'+photo(k)+'<span><input type="checkbox" data-stop20="'+k+'" '+(x.selection.includes(k)?'checked':'')+'>'+name(k)+'</span></label>').join('')+'</div>'+
+ '<p id="classHelp20" role="status">'+(x.lesson?'이름은 쓰지 마세요. 새로고침하면 활동 기록이 사라져요.':'복원 '+x.done.length+'/5')+'</p>'+b('tour20','선택한 장소 탐험','','primary')+
+ (!x.lesson&&x.done.length===5?b('secret20','등대 전망 산책 · 열림'):'')+(x.lesson&&!window.files?b('share20','선택한 장소의 수업 링크 복사')+'<textarea id="classLink20" aria-label="수업 링크" readonly rows="3" hidden></textarea>':'')+(x.lesson?'<div class="schoolTools21">'+boardButton(x)+b('fullscreen','전체화면 전환')+'</div>'+(x.started?newStudent(x):''):'')+(locked?'':b('exitClass20','제목 화면으로')),'schoolCard20')
 }
 export function placeBar20(x){
  const k=x.selection[x.index],book=x.done.includes(k)
  return '<aside id="tourBar20"><b>'+name(k)+' · '+(x.index+1)+' / '+x.selection.length+'</b><span>'+lessons[k][0]+'</span><nav>'+b('mapClass20','지도')+b('compare20',book?'다시 비교':'사진 비교','S')+b('sheet20','활동지')+'</nav></aside>'
 }
 export function mapClass20(x){
- return pane('탐험 순서 · 실제 축척과 다릅니다','여수 산책 지도','<div class="trip20">'+x.selection.map((k,i)=>b('site20:'+k,(i+1)+'　'+name(k),x.done.includes(k)?'✓ 복원':x.index===i?'현재 위치':'이동')).join('')+'</div>'+b('resumeClass20','풍경 보기')+b('sheet20','활동지')+b('resetClass20','장소 다시 선택'))
+ return pane('탐험 순서 · 실제 축척과 다릅니다','여수 산책 지도','<div class="trip20">'+x.selection.map((k,i)=>b('site20:'+k,(i+1)+'　'+name(k),x.done.includes(k)?'✓ 복원':x.index===i?'현재 위치':'이동')).join('')+'</div>'+b('resumeClass20','풍경 보기')+b('sheet20','활동지')+b('resetClass20',x.lesson?'이 학생의 장소 바꾸기':'장소 다시 선택')+(x.lesson?boardButton(x)+newStudent(x):''))
 }
 export function compare20(x,retry=false){
  const k=x.selection[x.index],[look,q,answers]=lessons[k]
- return pane('기록 사진　/　'+name(k),q,'<div class="compare20"><div class="past20"><figure>'+photo(k)+'<figcaption>여수 기록 사진</figcaption></figure>'+(x.frame?'<figure><img src="'+x.frame+'" alt="내가 본 2050년 상상 풍경"><figcaption>2050년 · 상상한 풍경</figcaption></figure>':'')+'</div><div><p role="status">'+(retry?'사진에 다시 주목해 보세요. ':'')+look+'</p>'+answers.map((v,i)=>b('answer20:'+i,v)).join('')+b('resumeClass20','2050년 풍경 다시 보기')+'</div></div>','schoolCard20')
+ return pane('기록 사진　/　'+name(k),q,'<div class="compare20"><div class="past20"><figure>'+photo(k)+'<figcaption>여수 기록 사진</figcaption></figure>'+(x.frame?'<figure><img src="'+x.frame+'" alt="내가 본 2050년 상상 풍경"><figcaption>2050년 · 상상한 풍경</figcaption></figure>':'')+'</div><div><p role="status">'+(retry?'사진에 다시 주목해 보세요. '+(x.attempts[k]>1?moreHelp[k]:look):look)+'</p>'+answers.map((v,i)=>b('answer20:'+i,v)).join('')+b('resumeClass20','2050년 풍경 다시 보기')+'</div></div>','schoolCard20')
 }
 export function feedback20(x){
  const k=x.selection[x.index],q=lessons[k]
- return pane(name(k)+'　/　복원 완료','사진에서 찾은 근거','<p>'+q[4]+'</p><p>'+q[5]+'</p><label class="write20">사진과 2050년 풍경이 다른 점 한 가지<textarea maxlength="220" id="note20" placeholder="이름이나 연락처는 쓰지 마세요.">'+clean20(x.notes[k])+'</textarea></label>'+
+ return pane(name(k)+'　/　복원 완료','사진에서 찾은 근거','<p>'+q[4]+'</p><p>'+q[5]+'</p><label class="write20">사진과 2050년 풍경이 다른 점 한 가지<textarea autocomplete="off" maxlength="220" aria-describedby="length21" id="note20" placeholder="이름이나 연락처는 쓰지 마세요.">'+clean20(x.notes[k])+'</textarea></label><small id="length21">'+(x.notes[k]?.length||0)+' / 220자</small>'+
  b('nextClass20',x.selection.some(c=>!x.done.includes(c))?'다음 장소로':'탐험 마무리','','primary')+b('resumeClass20','풍경 다시 보기'))
 }
 export function worksheet20(x){
@@ -43,5 +73,5 @@ export function worksheet20(x){
 }
 export function sheet20(x){
  return pane('이름 없이 기기에 직접 보관','탐험 기록',b('print20','인쇄')+b('saveSheet20','활동지 파일 받기')+b('mapClass20','관찰 계속하기')+
- (!x.lesson&&x.done.length===5?b('secret20','등대 전망 산책 · 열림'):'')+b('finishClass20','탐험 끝내기')+worksheet20(x),'sheet20')
+ (!x.lesson&&x.done.length===5?b('secret20','등대 전망 산책 · 열림'):'')+b('finishClass20','탐험 끝내기')+(x.lesson?newStudent(x):'')+worksheet20(x),'sheet20')
 }
