@@ -1,3 +1,5 @@
+import {restoreKit} from '../src/kit14.js'
+import {bagPanel} from '../src/panels.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setup,hydrate} from '../src/journey.js'
@@ -161,4 +163,16 @@ test('Dodge cannot tunnel through live generator, opened route removes it',()=>{
  assert(work18(s,'cell'))
  advance18('K',s.room,0,-3,.41,s.expedition18)
  assert(s.room.z<p.z-1)
+})
+test('Inventory uses three companions in the port and six rescues on the expedition',()=>{
+ const s=fresh()
+ restoreKit(s);s.bagTab=2
+ assert.match(bagPanel(s),/구조 0\/3<\/span>/)
+ newTrip(s);arrive(s,'G')
+ Object.assign(s.room,rescue18)
+ collect18(s,'rescue')
+ for(let tab of [0,1,2,3,4]){
+  s.bagTab=tab
+  assert.match(bagPanel(s),/구조 1\/6<\/span>/)
+ }
 })

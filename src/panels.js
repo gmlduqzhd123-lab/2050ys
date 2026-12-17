@@ -13,7 +13,7 @@ import {passageOpen} from './rules.js'
 import {fieldNotes,conclusion,endings,venues} from './story.js'
 import {stamp,remaining,duration,unlimited,routeInfo,modes,places,verses,who,homeOf,finales,memories} from './journey.js'
 import {ids,sites,roads,targets,goal,routeTo,center,clock} from './rules.js'
-import credits from './credits.json'
+import credits from './credits.json' with {type:'json'}
 export const $=k=>document.getElementById(k)
 export const button=(cmd,title,sub='',c='')=>'<button class="'+c+'" data-action="'+cmd+'">'+title+(sub?'<em>'+sub+'</em>':'')+'</button>'
 export const pane=(head,title,body,extra='')=>'<div class="pane '+extra+'"><div class="over">'+head+'</div><h2>'+title+'</h2>'+body+'</div>'
@@ -69,7 +69,8 @@ function fieldTools(s){
 export function bagPanel(s,settings={keys:{}}){
  const page=s.bagTab||0
  const rack=()=>weaponPanel(s,displayKeys(settings,'KeyS'))
- const wrapper=html=>'<div class="pane pack16"><header><h2>가방</h2><span>체력 '+Math.ceil(s.hp)+'　·　구조 '+s.team.length+'/3</span><button aria-label="가방 닫기" data-action="close">'+icon('close')+'</button></header>'+kitTabs(s)+html+'</div>'
+ const rescueCount=s.expedition18?s.expedition18.crew.length+'/6':s.team.length+'/3'
+ const wrapper=html=>'<div class="pane pack16"><header><h2>가방</h2><span>체력 '+Math.ceil(s.hp)+'　·　구조 '+rescueCount+'</span><button aria-label="가방 닫기" data-action="close">'+icon('close')+'</button></header>'+kitTabs(s)+html+'</div>'
  if(s.expedition18&&page===0)return wrapper(fieldInfo18(s,button)+rack()+'<div class="routes18">'+button('tool:light','조명')+button('tool:low','자세')+button('heal','구급팩 × '+s.kits)+button('cell','전지 × '+s.cells)+'</div>')
  if(s.expedition18&&page===4)return wrapper(fieldInfo18(s,button)+'<p>노란 발전기를 작동하고 파란 표지에서 탈출하세요. 구조 신호와 보급함은 선택입니다. 감염이 60%가 되면 치료제를 사용하거나 거점에서 치료하세요.</p>')
  if(page===1)return wrapper(gearLab(s)+rack())
