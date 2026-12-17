@@ -59,7 +59,11 @@ test('Stun baton and bat respect attack limits, falloff changes shotgun damage',
   const s=fresh();supply(s,id)
   for(let x of [0,.23,-.43,.67])enemy(s,x,1.9)
   const e=s.enemies[0],r=attack(s,noop)
-  assert.equal(r.count,spec(id).max)
+  if(r.pending){
+   assert.equal(e.life,9)
+   for(let tick=0;tick<12;tick++)weaponTick(s,noop)
+   assert.equal(s.enemies.filter(enemy=>enemy.life<9).length,spec(id).max)
+  }else assert.equal(r.count,spec(id).max)
   if(id===7)assert(e.stun>=s.tick+78)
   if(id===9){
    const far=fresh();supply(far,9);const v=enemy(far,0,7.2);attack(far,noop)
@@ -113,9 +117,11 @@ test('Loot and rescue only pay once, reloading a trip preserves inventory',()=>{
  const a=s.expedition18,r=s.room
  r.z=17;assert.equal(action18(s)[0],'collectWeapon')
  assert(collectWeapon(s,4));assert(!collectWeapon(s,4))
+ Object.assign(r,rescue18);assert(!collect18(s,'rescue'))
+ Object.assign(r,station18('G'));assert(work18(s,'cell'))
  Object.assign(r,rescue18);assert(collect18(s,'rescue'));assert(!collect18(s,'rescue'))
  const parts=s.parts18;Object.assign(r,{x:a.crates[0].x,z:17})
- assert(collect18(s,'loot'));assert(!collect18(s,'loot'));assert.equal(s.parts18,parts+1)
+ assert(collect18(s,'loot'));assert(!collect18(s,'loot'));assert.equal(s.parts18,parts+2)
  const v=hydrate(JSON.parse(JSON.stringify(s)));assert(v)
  arm(v);assert.equal(v.loadout.selected,4);assert.deepEqual(v.expedition18.crew,['G'])
 })
@@ -170,6 +176,7 @@ test('Inventory uses three companions in the port and six rescues on the expedit
  restoreKit(s);s.bagTab=2
  assert.match(bagPanel(s),/구조 0\/3<\/span>/)
  newTrip(s);arrive(s,'G')
+ Object.assign(s.room,station18('G'));work18(s,'cell')
  Object.assign(s.room,rescue18)
  collect18(s,'rescue')
  for(let tab of [0,1,2,3,4]){

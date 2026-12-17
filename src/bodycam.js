@@ -1,3 +1,4 @@
+import {melee,recoil19,contactTick} from './gear19.js'
 import {prop18,worn18} from './models18.js'
 import {boatHook} from './resonance.js'
 import {group,box,ball,cyl,beam,T,mesh,mat} from './art.js'
@@ -57,12 +58,24 @@ export function fieldCamera(cam){
   const selected=s.loadout?.selected||0
   portable(s,!s.exposure&&s.mode!=='free')
   hook.visible=selected===3&&!s.exposure;hook.rotation.z=-.28+(s.pulse?.id===3?.82*Math.sin(Math.PI*s.pulse.age/16):0)
-  device.visible=!!s.loadout&&s.mode!=='free'
+  device.visible=!!s.loadout&&selected<4&&s.mode!=='free'
   const tint=['lit:96e6cb','lit:e3ae48','lit:977add','lit:ff9367'][selected]||'lit:ebd39b'
   core.material=mat(tint)
   disc.scale.y=selected===2?.62:1;core.scale.x=selected===1?.01:.006
+  if(s.loading18){
+   const a=Math.sin(Math.PI*s.loading18.left/s.loading18.span)
+   rig.position.y-=a*.021;rig.rotation.z-=a*.26
+  }
   if(s.handPose){const dip=Math.sin(s.handPose.age*Math.PI/18);rig.position.y-=dip*.047;rig.rotation.z+=dip*.31}
-  if(s.pulse){let arc=Math.sin(Math.PI*Math.min(1,s.pulse.age/9));rig.position.z+=arc*.025;rig.rotation.x-=arc*.126*w}
+  if(s.pulse){
+   const {id,age,rebound}=s.pulse
+   const arc=Math.sin(Math.PI*Math.min(1,age/(melee(id)?2*(rebound||contactTick(id)):9)))
+   const push=recoil19(id)
+   const response=push?push*Math.sin(Math.min(1,age/8)*Math.PI)*Math.exp(-age*.12):arc
+   rig.position.z+=response*.029*w
+   rig.rotation.x-=response*.164*w
+   rig.rotation.y+=response*.035*w
+  }
   led.visible=!s.exposure||s.tick%9<5
   fingers[0].position.y=.066-.005*blend
   fingers[0].position.x=-.016

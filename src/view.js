@@ -1,3 +1,4 @@
+import {ranged} from './gear19.js'
 import {inside18} from './district18.js'
 import {wind} from './combat17.js'
 import {inspectModel} from './showcase14.js'
@@ -46,6 +47,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const present=makeLens(renderer,high,scene,cam)
  const flashLamp=new T.PointLight(0xbce5fd,0,11,1.8)
  scene.add(flashLamp)
+ const casing=new T.Mesh(new T.CylinderGeometry(.008,.009,.036,8),new T.MeshStandardMaterial({color:0xffcb72,metalness:.63,roughness:.26}))
+ scene.add(casing)
  const prints=Array.from({length:6},()=>{
   let p=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x171e25,transparent:true,opacity:0,depthWrite:false}))
   scene.add(p);p.visible=false;return p
@@ -101,9 +104,9 @@ export async function init(canvas,high,onLoad,quality='auto'){
  if(!freeze&&!title&&dt>0){
  slow=dt>(high?.023:.041)?slow+dt:Math.max(0,slow-dt*.45)
  fast=dt<(high?.019:.029)?fast+dt:0
- if(slow>.78)throttle=true
+ if(slow>.52)throttle=true
  if(fast>3.8)throttle=false
- if(slow>1.45&&detail>minimum){detail=Math.max(minimum,detail-.12);slow=0;resize()}
+ if(slow>1.18&&detail>minimum){detail=Math.max(minimum,detail-.12);slow=0;resize()}
  if(fast>6&&detail<maximum){detail=Math.min(maximum,detail+.09);fast=0;resize()}
  }
  let dam=(a,b,c=8)=>T.MathUtils.damp(a,b,c,dt)
@@ -130,7 +133,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
  const handX=(s.room||s).x+.78*Math.sin(s.facing),handZ=(s.room||s).z-.78*Math.cos(s.facing)
  const wall18=!title&&(s.room?.front?!inside18(s.room.field,handX,handZ,.21):!!bodyClearance(s.room,handX,handZ,s.room?0:s.y,false,.18)||!s.room&&blocked(handX,handZ,.17))
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{wall18,ranged18:s.loadout?.selected>=8,reload18:s.loading18?Math.sin(Math.PI*s.loading18.left/s.loading18.span):0,plant:s.plant,grip:s.handPose,aimReady:!s.room&&s.loadout&&s.mode!=='free'&&s.enemies.some(e=>Math.abs(e.x-s.x)<6.5&&dist(e,s)<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,world:!s.room&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{wall18,tool19:s.loadout?.selected||0,ranged18:ranged(s.loadout?.selected),reload18:s.loading18?Math.sin(Math.PI*s.loading18.left/s.loading18.span):0,plant:s.plant,grip:s.handPose,aimReady:s.loadout&&s.mode!=='free'&&population(s).some(e=>dist(e,walker(s))<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,field19:!!s.room?.front,world:(!s.room||!!s.room.front)&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
  const fy=s.room?0:s.y
  if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
@@ -300,7 +303,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
  o.rig.rotation.set((-1.55+land.incline)*roll,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
  let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?.36+.64*warning(e,s.room):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
- o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{limp18:e.limpUntil>s.tick,weakArm18:e.numbUntil>s.tick,zone:e.zone,stumble:e.offBalance!=null&&s.tick-e.offBalance<14?Math.sin(Math.PI*(s.tick-e.offBalance)/14):0,evade:e.elite&&e.dodgeAt?e.dodgeSide*clamp(1-Math.abs(s.tick-e.dodgeAt-1)/13,0,1):0,hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
+ o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{brace19:kind===0&&s.room?.front&&!inside18(s.room.field,e.x-.76,e.z,.22),tell19:warning(e,s.room),recover19:clamp(((e.missUntil||0)-s.tick)/14,0,1),limp18:e.limpUntil>s.tick,weakArm18:e.numbUntil>s.tick,zone:e.zone,stumble:e.offBalance!=null&&s.tick-e.offBalance<14?Math.sin(Math.PI*(s.tick-e.offBalance)/14):0,evade:e.elite&&e.dodgeAt?e.dodgeSide*clamp(1-Math.abs(s.tick-e.dodgeAt-1)/13,0,1):0,hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  }
  }
  if(wearable){
@@ -342,10 +345,17 @@ export async function init(canvas,high,onLoad,quality='auto'){
   brightness*=s.lamp?.85:.99
  }else spot.penumbra=.65
  flashLamp.intensity=0
- if(s.pulse&&!talk&&!title&&!ui.reduced&&s.pulse.age<7){
+ casing.visible=!!(!title&&!ui.reduced&&s.pulse&&[8,9,15,16].includes(s.pulse.id)&&s.pulse.age<18)
+ if(casing.visible){
+  const u=s.pulse.age/30
+  casing.position.copy(first).addScaledVector(right,.186+1.31*u).addScaledVector(forward,.42-.32*u)
+  casing.position.y+=-.21+1.46*u-4.91*u*u
+  casing.rotation.set(31*u,2.6,22*u)
+ }
+ if(s.pulse&&!talk&&!title&&!ui.reduced&&s.pulse.age<7&&(s.pulse.id<=3||casing.visible||s.pulse.id===14)){
   flashLamp.position.copy(first).addScaledVector(forward,.65)
-  flashLamp.color.setHex([0x64d6ba,0xffc578,0xa884ff,0xff8855][s.pulse.id])
-  flashLamp.intensity=(1-s.pulse.age/7)*(s.pulse.id===1?11:6)
+  flashLamp.color.setHex([0x64d6ba,0xffc578,0xa884ff,0xff8855][s.pulse.id]||0xffb364)
+  flashLamp.intensity=(1-s.pulse.age/7)*(ranged(s.pulse.id)?Math.max(0,15-s.pulse.age*7):s.pulse.id===1?11:6)
  }else flashLamp.color.setHex(0xbce5fd)
  if(!title&&!ui.reduced&&s.tick-s.printAt<5){
   spot.visible=true;spot.intensity=100*(1-(s.tick-s.printAt)/5)
@@ -369,8 +379,17 @@ export async function init(canvas,high,onLoad,quality='auto'){
   spill.color.setHex(pub?0xffad6a:0xd2effd)
   brightness+=.13
  }else spill.color.setHex(0xffb76d)
+ if(!s.room&&s.area==='A'&&!title){
+  spill.position.set(.59,.68,-1.91);spill.intensity=8+night*33;spill.color.setHex(0xff9d3b)
+ }
+ if(s.room?.front){
+  const c=s.room.field
+  lantern.position.set(517,4.71,-82)
+  lantern.intensity=c==='G'?39:c==='H'||c==='J'?61:c==='P'?23:0
+  lantern.color.setHex(c==='G'?0xffe0b9:c==='P'?0xffb675:0xd6f3ff)
+ }else lantern.color.setHex(0xffac49)
  if(!s.room&&s.area==='E'&&!title){
-  spill.position.set(181.4,4.22,-68.6);spill.intensity=night*12*lightCycle.power.value
+  spill.position.set(181.4,4.22,-68.6);spill.intensity=(7+night*18)*lightCycle.power.value
  }
  if(!s.room&&s.area==='F'&&!title){
   spill.position.set(238,4.14,-.29);spill.intensity=(3+11*night)*lightCycle.power.value
@@ -396,4 +415,3 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  return {inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
 }
-

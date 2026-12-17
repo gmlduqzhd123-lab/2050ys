@@ -1,8 +1,9 @@
+import {attackTicks} from './gear19.js'
 // Contact time feeds both attack poses and the HUD. World clocks count seconds,
 // street encounters count simulation ticks.
 const mix=(a,b,t)=>a+(b-a)*t
 const bound=t=>Math.max(0,Math.min(1,t))
-export const warning=(e,field)=>bound((e.reach||0)/(field?17:.8))
+export const warning=(e,field)=>bound((e.reach||0)/(field?.front?attackTicks[e.kind]||20:field?17:.8))
 export const tells=['팔을 뻗습니다','몸을 낮추고 뜁니다','소리를 따라 덮칩니다','몸을 일으킵니다','기습합니다','동시에 접근합니다','몸을 싣고 밀칩니다','옆으로 파고듭니다']
 export function gesture(p,s,t,m,phase,turn,dt){
  const {body,head,waist,blend,parts,style:k,dead}=p

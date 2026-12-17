@@ -1,3 +1,4 @@
+import {skyline19,wear19} from './shore19.js'
 import {T,group,box,beam,mesh,cyl,ball,label,pi,shadow,batch,prune} from './art.js'
 import {sectors,station18,exit18,rescue18,base18} from './district18.js'
 import {registerScenery,unloadDistrict} from './clearance.js'
@@ -101,7 +102,17 @@ function stall(g,w,d,n,kind){
 function sceneBlock(p,b,n,tree){
  const [x,z,w,d,kind]=b,g=group(p,x,0,z)
  shadow(g,0,.031,0,w*1.23,d*1.21)
- if(['bus','car','train'].includes(kind))vehicle(g,w,d,kind,n)
+ if(kind==='cold'){
+  box(g,'metal:c1c9c8',0,1.68,0,w,3.36,d,0,1)
+  box(g,'metal:456975',0,.66,0,w+.02,.824,d+.02)
+  if(w<1){
+   for(let n=-2;n<=2;n++)box(g,iron,0,1.69,n,.321,3.32,.036)
+  }else{
+   box(g,'metal:a6b8be',0,3.39,2.58,6.27,.182,5.57)
+   box(g,'lit:ebffff',0,3.26,2.55,2.9,.056,.15)
+   label(g,'저온 창고　 02',0,3.01,5.46,3.61,.651,'#173d52')
+  }
+ }else if(['bus','car','train'].includes(kind))vehicle(g,w,d,kind,n)
  else if(['tent','fish'].includes(kind))stall(g,w,d,n,kind)
  else if(kind==='grove'){
   box(g,'rock:686854',0,.41,0,w,.799,d,.26,1.2)
@@ -128,10 +139,10 @@ function sceneBlock(p,b,n,tree){
   if(kind==='beer')for(let j=0;j<5;j++)cyl(g,'metal:7f867f',-.98+j*.48,h+.285,.811,.199,.217,.574)
  }
 }
-function backdrop(p,c,tree){
+function backdrop(p,c,tree,wet){
  const k=sectors[c],bridge=c==='K',station=c==='H',forest=c==='L',strip=c==='P'
  const road=bridge
- box(p,road?'road:676460':forest?'dirt:786347':'stone:8e8275',0,-.242,0,28.495,.49,49,0,4.8).userData.walkSurface=true
+ box(p,forest?'dirt:786347':wet(road?'road:676460':'stone:9a9288'),0,-.242,0,28.495,.49,49,0,4.8).userData.walkSurface=true
  box(p,0x36515b,0,-3.18,0,168,.18,144).userData.walkSurface=true
  for(let d of [-1,1]){
   for(let n=-5;n<=5;n++){
@@ -157,13 +168,10 @@ function backdrop(p,c,tree){
     box(p,iron,x-.53*d,5.369,z,1.22,.097,.116)
     box(p,bulb,x-d,5.268,z,.62,.096,.34)
    }
-   if(bridge)beam(p,silver,[x,1,z],[x,16,-9],.052)
+
   }
-  if(bridge){
-   box(p,'wall:d5d4c7',d*14.19,8.4,-9,1.37,16.8,2.08)
-   box(p,red,d*14.19,17.07,-9,.54,.56,.54)
-  }
-  if(bridge||strip||c==='J')for(let n=0;n<11;n++){
+
+  if(bridge||strip&&d<0||c==='J'&&d<0)for(let n=0;n<11;n++){
    const h=3.56+Math.cos(n*7.93)*3
    box(p,'wall:767671',d*(31+n%4),h/2-1,n*5-26,5,h+2,4.4)
    for(let j=0;j<3;j++)box(p,j%2?glass:bulb,d*(28.41+n%4),h-1,n*5-27+j,.135,.47,.64)
@@ -175,16 +183,16 @@ function backdrop(p,c,tree){
    if(bridge)box(p,0xd9d6c7,j*11.78,.027,i*5.4,.124,.021,5.4)
   }
  }
- if(station)for(const i of [-1,1]){
+ if(station)for(let i of [-1]){
   const g=group(p,0,0,i*10)
   label(g,'여수EXPO　│　나가는 곳　↑',0,3.77,0,5.18,.862,'#16385b')
   for(let j of [-1,1])box(g,iron,j*1.92,6,0,.065,4.54,.071)
  }
- if(bridge)box(p,'wall:d5d4c7',0,14.3,-9,29,1.113,1.41)
+
  if(station||c==='G'){
   for(let a of [-1,1]){
-   box(p,'metal:767d76',a*7.36,8.4,0,15,.19,49).rotation.z=-a*.18
-   for(let j=-3;j<=3;j++){
+   box(p,'metal:767d76',a*7.36,8.4,-7,15,.19,34).rotation.z=-a*.18
+   for(let j=-3;j<=1;j++){
     box(p,iron,a*7.36,8.21,j*7,15,.29,.134).rotation.z=-a*.18
     box(p,bulb,a*5,7.11,j*7,3,.061,.206)
    }
@@ -211,22 +219,31 @@ function beacon(p,v,color,title){
  label(g,title,0,1.44,.11,1.531,.337,'#253638')
  return g
 }
-export function outskirts(scene,tree){
+export function outskirts(scene,tree,wet){
  let active=null
  function build(c){
   const root=group(scene,517,0,-95),fixed=group(root)
-  backdrop(fixed,c,tree)
+  backdrop(fixed,c,tree,wet)
+  skyline19(fixed,c)
   sectors[c].blocks.forEach((b,i)=>sceneBlock(fixed,b,i,tree))
   registerScenery(fixed,'18'+c)
   batch(fixed);prune(fixed)
-  const panel=beacon(root,station18(c),'lit:ffcf54','비상 전원')
+  const detail=group(root);wear19(detail,c);batch(detail);prune(detail)
+  const panel=beacon(root,station18(c),'lit:ffcf54','제어 장치')
   const exit=beacon(root,exit18,'lit:6be3ff','탈출')
   const home=beacon(root,{...base18,x:-1.89},'lit:84edad','안전지대')
   const rescue=beacon(root,rescue18,'lit:ff9853','구조 신호')
   const crates=[0,1].map(()=>beacon(root,{x:0,z:0},'lit:d4a7ed','보급'))
-  return {root,panel,exit,home,rescue,crates,c}
+  const shutter=group(root,6.88,0,-9.14)
+  if(c==='G'){
+   for(let j=0;j<13;j++)box(shutter,j===5?0xd18e38:'metal:65777c',0,.125+j*.207,0,5.49,.192,.109)
+   box(shutter,iron,0,.071,0,5.53,.124,.154)
+   label(shutter,'비상 전원 필요',0,1.57,.07,2.43,.467,'#742e20')
+   batch(shutter);prune(shutter)
+  }
+  return {root,panel,exit,home,rescue,crates,c,detail,shutter}
  }
- return (s,t)=>{
+ return (s,t,high)=>{
   const a=s.room?.front?s.expedition18:null
   if(active&&active.c!==a?.c){
    active.root.removeFromParent()
@@ -235,8 +252,12 @@ export function outskirts(scene,tree){
   }
   if(!a)return
   const q=active??=build(a.c)
-  q.root.visible=true;q.panel.visible=!a.cleared;q.rescue.visible=!a.aided
-  q.exit.visible=a.cleared
+  q.detail.visible=high||a.c==='L';q.root.visible=true;q.panel.visible=!a.cleared;q.rescue.visible=!a.aided
+  q.shutter.visible=!!a.cold19&&(!a.cleared||!!a.task19)
+   q.exit.visible=a.cleared&&!a.task19
+   q.panel.visible=!a.cleared||!!a.task19
+   const p=a.task19||station18(a.c)
+   q.panel.position.set(p.x,0,p.z)
   q.crates.forEach((g,i)=>{const p=a.crates[i];g.visible=!p.used;g.position.set(p.x,0,p.z)})
  }
 }

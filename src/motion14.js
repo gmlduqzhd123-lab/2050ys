@@ -1,3 +1,4 @@
+import {melee,ranged,contactTick,recoil19} from './gear19.js'
 import {warnPose} from './combat17.js'
 import {delta,clamp} from './rules.js'
 const smooth=(x,a,b)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u)}
@@ -62,13 +63,13 @@ export function express(p,state,t,phase,m,dt){
   r.arm.rotation.x+=.64*ready;r.elbow.rotation.x+=1.16*ready
   if(a){
    const push=beat(a.age,-2,3,13),palm=beat(a.age,0,2,9)
-   if(a.id>=4&&a.id<=7){
-    const back=beat(a.age,-1,1,5),cut=beat(a.age,1,5,14),mass=a.id===5?1.27:1
+   if(melee(a.id)){
+    const back=beat(a.age,-1,1,5),cut=beat(a.age,1,a.rebound||contactTick(a.id),a.rebound?a.rebound+4:16),mass=a.id===5||a.id===13?1.27:1
     r.arm.rotation.x+=mass*(.49*back+.63*cut);r.arm.rotation.z+=mass*(.73*back-.43*cut)
     r.elbow.rotation.x+=.42*back-.47*cut;body.rotation.y+=mass*(.41*back-.36*cut)
     waist.position.y-=mass*.047*cut;head.rotation.y-=.24*back
    }
-   if(a.id>=8){const k=a.id===9?1.25:a.id===8?.7:.38
+   if(ranged(a.id)){const k=recoil19(a.id)
     r.arm.rotation.x+=.62*push;r.elbow.rotation.x-=.39*push;body.rotation.x-=.133*k*push
     if(a.id!==8){l.arm.rotation.x+=.87*push;l.elbow.rotation.x+=.35*push;l.arm.rotation.z+=.26*push}
    }

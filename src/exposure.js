@@ -1,3 +1,4 @@
+import {attackTicks} from './gear19.js'
 import {inside18,line18,advance18} from './district18.js'
 import {targetPoint} from './target14.js'
 import {clearStep} from './clearance.js'
@@ -163,7 +164,7 @@ export function evasion(s,shove){
   s.shoveAt=s.tick
  }else{
   for(const e of population(s)){
-   if(!(e.reach>=(s.room?10:.47))||dist(p,e)>1.78||separated(s.room,p,e))continue
+   if(!(e.reach>=(s.room?.front?Math.ceil((attackTicks[e.kind]||20)*.57):s.room?10:.47))||dist(p,e)>1.78||separated(s.room,p,e))continue
    e.reach=0;e.stun=s.tick+26;e.openUntil=s.tick+36;e.missUntil=s.tick+26
    s.riposteAt=s.tick;s.saves=(s.saves||0)+1
   }

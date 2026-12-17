@@ -1,3 +1,4 @@
+import {line18} from './district18.js'
 import {segmentLimit} from './clearance.js'
 import {clearAcross} from './fieldSense.js'
 import {MathUtils as M,Vector3,Quaternion} from 'three'
@@ -126,6 +127,7 @@ export function frameCamera(p,state){
 // when the next step takes weight, after a vault, or on changing floors.
 export function footwork(p,root,state,m,run,low,phase,dt){
  const {parts,waist,blend,bag}=p
+ const floor19=state.field19?()=>({y:0}):surface
  const y=root.position.y
  const turn=state.twist||0
  const effort=Math.abs(turn)
@@ -154,7 +156,7 @@ export function footwork(p,root,state,m,run,low,phase,dt){
     leg.stance=null;leg.replant=.15
    }else if(!leg.stance){
     leg.stance=anchor
-    const sample=surface(anchor.x,anchor.z)
+    const sample=floor19(anchor.x,anchor.z)
     if(sample&&Math.abs(sample.y-root.position.y)<.47)leg.stance.y=sample.y+.014
    }
   }else leg.stance=null
@@ -165,7 +167,7 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   if(plant&&!leg.replant){
    if(!leg.lock){
     leg.lock=home.clone()
-    const floor=surface(home.x,home.z)
+    const floor=floor19(home.x,home.z)
     if(floor&&Math.abs(floor.y-y)<.47)leg.lock.y=floor.y+.014
    }
    const contact=leg.lock.clone().sub(root.position).applyQuaternion(root.quaternion.clone().invert()).sub(local)
@@ -184,25 +186,39 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   }
   const f=.435*Math.sin(hip.rotation.x)+.394*Math.sin(hip.rotation.x+knee.rotation.x)
   const probe=new Vector3(d*.103,0,-f).applyQuaternion(root.quaternion).add(root.position)
-  const terrain=surface(probe.x,probe.z)
+  const terrain=floor19(probe.x,probe.z)
   const raw=terrain?terrain.y-y+.014:0
   const dh=leg.slope=M.damp(leg.slope||0,Math.abs(raw)<.47?raw:0,32,dt)
   if(Math.abs(dh)>.056&&Math.abs(dh)<.47){
    const liftHip=Math.min(0,Math.hypot(.827,0)+.095+dh-local.y)
    if(liftHip<0)waist.position.y+=Math.max(-.095,liftHip)*.68
    const target=solveLeg(f,local.y-.095-dh+Math.max(-.095,liftHip)*.68)
-   const lead=surface(probe.x-.14*Math.sin(root.rotation.y),probe.z-.14*Math.cos(root.rotation.y))
+   const lead=floor19(probe.x-.14*Math.sin(root.rotation.y),probe.z-.14*Math.cos(root.rotation.y))
    const stepUp=clamp((lead?.y??terrain?.y??y)-(terrain?.y??y),0,.23)
    const lift=Math.max(0,Math.sin(phase)*d)*(.135+stepUp*.52)*m
    hip.rotation.x=target.hip+lift;knee.rotation.x=target.knee-2*lift
    ankle.rotation.x=-hip.rotation.x-knee.rotation.x
   }
  }
+ // Limit hip height to the reachable sphere of the planted ankle.
+ // A stair can raise the root by a full riser while the trailing foot is still loaded.
+ let lower=0
+ for(const leg of parts){
+  const target=leg.lock||leg.stance
+  if(!target)continue
+  const hip=leg.hip.position.clone().applyQuaternion(waist.quaternion).add(waist.position).applyQuaternion(root.quaternion).add(root.position)
+  const span=Math.hypot(hip.x-target.x,hip.z-target.z)
+  const rise=Math.sqrt(Math.max(.24,.824*.824-span*span))
+  const load=leg.lock?1:step(support(phase,leg.d,run,low).weight,.29,.74)
+  lower=Math.max(lower,load*Math.max(0,hip.y-target.y-.095-rise))
+ }
+ blend.riser19=Math.max(Math.min(.27,lower),M.damp(blend.riser19||0,0,16,dt))
+ waist.position.y-=blend.riser19
  // Correct both legs after the stair probe has settled the pelvis.
  for(const leg of parts){
   if(!leg.stance&&!leg.lock)continue
   const {hip,knee,ankle,d}=leg
-  const w=leg.lock?1:support(phase,d,run,low).weight*step(m,.48,.84)
+  const w=leg.lock?1:step(support(phase,d,run,low).weight,.25,.75)*step(m,.48,.84)
   const reach=(leg.lock||leg.stance).clone().sub(root.position).applyQuaternion(root.quaternion.clone().invert())
   reach.y+=.095
   const delta=reach.sub(waist.position).applyQuaternion(waist.quaternion.clone().invert()).sub(hip.position)
@@ -216,8 +232,8 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   ankle.rotation.x=mix(ankle.rotation.x,-legPose.hip-legPose.knee,w)
   ankle.rotation.z=mix(ankle.rotation.z,-hip.rotation.z-waist.rotation.z,w)
   const anchor=leg.lock||leg.stance
-  const toe=surface(anchor.x-.165*Math.sin(root.rotation.y),anchor.z-.165*Math.cos(root.rotation.y))
-  const heel=surface(anchor.x+.088*Math.sin(root.rotation.y),anchor.z+.088*Math.cos(root.rotation.y))
+  const toe=floor19(anchor.x-.165*Math.sin(root.rotation.y),anchor.z-.165*Math.cos(root.rotation.y))
+  const heel=floor19(anchor.x+.088*Math.sin(root.rotation.y),anchor.z+.088*Math.cos(root.rotation.y))
   const tilt=toe&&heel?clamp(Math.atan2(toe.y-heel.y,.253),-.34,.34):0
   leg.tilt=M.damp(leg.tilt||0,tilt,20,dt)
   ankle.rotation.x+=leg.tilt*w
@@ -227,6 +243,7 @@ export function landing(e,room){
  const test=a=>{
   let tip={x:e.x+Math.sin(a)*1.64,z:e.z-Math.cos(a)*1.64,y:e.y}
   if(segmentLimit(room,{x:e.x,y:e.y+.48,z:e.z},{...tip,y:e.y+.38},.23)<1)return null
+  if(room?.front)return line18(room.field,e,tip,.24)?0:null
   if(room)return room.field&&clearAcross(room.field,e,tip,false,true)&&Math.abs(tip.x)<10.6&&tip.z>-2.25&&tip.z<11.7&&!(Math.abs(tip.x)>6.6&&tip.z>1&&tip.z<3.7)?0:null
   const ground=surface(tip.x,tip.z)
   if(!ground||Math.abs(ground.y-e.y)>.52||!sight(e,tip,.4,.3,.21))return null

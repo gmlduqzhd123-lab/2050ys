@@ -37,6 +37,14 @@ export function registerScenery(root,zone='port'){
   const z=m[14]+mx*m[2]+my*m[6]+mz*m[10]+(zone==='port'?0:95)
   const w=Math.abs(a*c)+Math.abs(b*d)+.68,v=Math.abs(a*d)+Math.abs(b*c)+.68
   const piece={x,y,z,c,d,a,b,h}
+  // The vertical span of a diagonal stay is not filled below the cable.
+  // Project its cross-section at the query point, including the test radius.
+  if(i===4&&sy>.45&&Math.abs(m[5])>.001){
+   const slope=m[5]/norm
+   const section=j=>Math.abs(m[j+1]-slope*(c*m[j]+d*m[j+2]))
+   piece.slope=slope
+   piece.half=rx*section(0)+rz*section(8)
+  }
   for(let i=Math.floor((x-w)/3);i<=Math.floor((x+w)/3);i++)
    for(let j=Math.floor((z-v)/3);j<=Math.floor((z+v)/3);j++){
     const key=i*2048+j
@@ -54,9 +62,15 @@ function overlap(o,x,z,r){
 function clearance(r,x,z,low,high,radius){
  const near=bins.get(roomId(r))?.get(cell(x,z))
  let depth=0
+ if(r?.cold19&&Math.abs(x-6.88)<2.752+radius&&low<2.75)depth=Math.max(0,radius+.061-Math.abs(z+9.14))
  if(r?.field==='G'&&r.lock>0&&Math.abs(x)<2.15+radius)depth=Math.max(0,radius+.048-Math.abs(z+3.16))
  if(near)for(const o of near){
   if(low>o.y+o.h||high<o.y-o.h)continue
+  if(o.slope){
+   const centre=o.y+o.slope*((x-o.x)*o.c+(z-o.z)*o.d)
+   const half=o.half+radius*Math.abs(o.slope)
+   if(low>centre+half||high<centre-half)continue
+  }
   depth=Math.max(depth,overlap(o,x,z,radius))
  }
  return depth

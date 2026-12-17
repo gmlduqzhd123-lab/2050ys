@@ -1,3 +1,4 @@
+import {melee} from './gear19.js'
 import {prop18,worn18} from './models18.js'
 import {boatHook} from './resonance.js'
 import {T,group,mesh,box,cyl,ball} from './art.js'
@@ -33,7 +34,7 @@ function build(){
    for(let n=-2;n<3;n++)box(a,ink,n*.06,0,.253,.036,.08+.198*(1-Math.abs(n)*.49),.026)
   }else if(i>=4){
    const p=prop18(a,i,i===8?6:2.35)
-   if(i<8){p.position.y=-.52;p.rotation.z=-.29}
+   if(melee(i)){p.position.y=-.52;p.rotation.z=-.29}
    else{p.rotation.y=-1.04;p.position.x=i===8?-.27:-.34;p.rotation.z=.28}
   }else if(i===3)boatHook(a,1.17,ink)
   else{

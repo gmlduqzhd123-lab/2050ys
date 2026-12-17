@@ -1,3 +1,4 @@
+import {melee,ranged} from './gear19.js'
 import {prop18,worn18} from './models18.js'
 import {post17} from './operation17.js'
 import {T,group,box,mesh,ball,cyl} from './art.js'
@@ -37,7 +38,7 @@ export function resonance(scene,cam,hand){
   if(i>=4){
    a.visible=b.visible=false
    const p=prop18(core,i,i===8?1.8:1)
-   if(i<8)p.position.y=-.135
+   if(melee(i))p.position.y=-.135
    else p.rotation.y=1.21
   }else if(i===1)mesh(core,new T.OctahedronGeometry(.105),m)
   else if(i===3){a.visible=b.visible=false;boatHook(core,.36,m)}
@@ -121,10 +122,10 @@ export function resonance(scene,cam,hand){
     core.position.set(0,.91,0).lerp(emitter.sub(plinth.position),u);core.position.y+=.106*Math.sin(u*Math.PI);core.scale.setScalar(.85-.68*u)
    }
    const a=s.pulse
-  if(!a||a.place!==actionPlace(s))return
+  if(!a||a.windup||a.place!==actionPlace(s))return
   if(first)emitter.set(.16,-.136,-.52).applyMatrix4(cam.matrixWorld)
   else hand.getWorldPosition(emitter)
-  const m=tones[a.id],u=a.age/16
+  const m=tones[a.id],u=Math.min(1,(a.age-(a.touched||0))/16)
   if(a.id===2&&!s.room&&u<.75){
    ground.visible=true;ground.position.set(s.x,s.y+.079,s.z);ground.rotation.z=s.yaw
    ground.scale.setScalar(.38+5.62*Math.min(1,u*1.8))
@@ -136,7 +137,7 @@ export function resonance(scene,cam,hand){
    const len=v.subVectors(emitter,root.position).length()
    if(len<.01){root.visible=false;continue}
    line.position.copy(v).multiplyScalar(.5);line.quaternion.setFromUnitVectors(up,v.normalize())
-   line.scale.set(1-u,len,1-u);line.visible=(a.id<3||a.id>=7)&&u<(a.id===1?.29:.145)
+   line.scale.set(1-u,len,1-u);line.visible=(a.id<3||a.id===7||ranged(a.id))&&u<(a.id===1?.29:.145)
    ripple.quaternion.copy(cam.quaternion)
    ripple.scale.setScalar((.045+u*(reduced?.28:.65))*(a.hit?1:.5))
    ripple.visible=u<.46;ripple.material=line.material=m

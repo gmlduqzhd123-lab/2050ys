@@ -145,7 +145,8 @@ export function makeSurfaces(t,high){
   float rim18=1.-abs(dot(normalize(vViewPosition),normalize(vNormal)));
   diffuseColor.rgb+=vec3(.059,.016,.008)*rim18*rim18*(cheek+socket*.33)*closeup;
   float damp18=smoothstep(.33,.84,grain)*rain*closeup;
-  roughnessFactor=max(.19,roughnessFactor-.16*damp18);
+  float browSheen=smoothstep(1.54,1.59,anchor.y)*(1.-smoothstep(1.60,1.65,anchor.y))*(1.-temple*.55);
+  roughnessFactor=max(.19,roughnessFactor-.16*damp18-browSheen*(.10+.14*rain+.08*grain));
   diffuseColor.rgb+=vec3(.021,.009,.005)*pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),2.);
 
   float aof=1.-smoothstep(.013,.034,abs(anchor.y-1.483));

@@ -1,10 +1,21 @@
+import {melee,ranged,contactTick} from './gear19.js'
 import {T,group,box,cyl,mesh,beam} from './art.js'
 const steel='metal:828b89',rubber='leather:25282c',ash='metal:3e474a',copper='metal:c58449',oak='wood:98623f'
 export function prop18(parent,i,scale=1){
  const g=group(parent)
  g.scale.setScalar(scale)
- if(i<8){
-  const wood=i===6||i===5
+ if(i===11){
+  box(g,rubber,0,0,0,.037,.232,.046,.009)
+  for(let y of [-.068,.036,.092])cyl(g,copper,0,y,0,.009,.009,.049,8).rotation.z=1.57
+  const blade=new T.Shape()
+  blade.moveTo(-.023,.109);blade.lineTo(.042,.109);blade.quadraticCurveTo(.049,.326,-.022,.431);blade.closePath()
+  mesh(g,new T.ExtrudeGeometry(blade,{depth:.006,bevelSize:.002,bevelThickness:.002,bevelSegments:1}),steel,0,0,-.003)
+ }else if(i===12){
+  const bend=new T.CatmullRomCurve3([[.064,-.21],[0,-.18],[0,.499],[.039,.602],[.131,.573]].map(([x,y])=>new T.Vector3(x,y,0)))
+  mesh(g,new T.TubeGeometry(bend,28,.019,8,false),'metal:a84632')
+  box(g,steel,.139,.566,0,.053,.022,.045).rotation.z=-.42
+ }else if(melee(i)){
+  const wood=i===6||i===5||i===13
   cyl(g,wood?oak:steel,0,.22,0,i===6?.042:.024,.019,.74,14)
   cyl(g,rubber,0,-.024,0,.025,.028,.233,12)
   for(let j=0;j<7;j++)cyl(g,j===6?copper:ash,0,j*.033-.124,0,.027,.028,.009,12)
@@ -13,6 +24,12 @@ export function prop18(parent,i,scale=1){
    cyl(g,steel,0,.57,0,.035,.034,.09)
    for(let n=0;n<3;n++)cyl(g,ash,0,.535+.016*n,0,.036,.036,.006)
    cyl(g,0x192129,0,.616,0,.024,.024,.003)
+  }
+  if(i===13){
+   cyl(g,0xc9a865,0,.315,0,.029,.029,.55)
+   box(g,'metal:a24227',0,.577,0,.231,.127,.072,.012)
+   box(g,steel,.117,.582,0,.045,.189,.054,.01)
+   cyl(g,ash,-.151,.577,0,.005,.057,.159,5).rotation.z=1.57
   }
   if(i===5){
    const outline=new T.Shape()
@@ -29,14 +46,36 @@ export function prop18(parent,i,scale=1){
    for(let d of [-1,1])cyl(g,steel,d*.022,.59,0,.006,.009,.063)
   }
  }else{
-  const long=i!==8,bolt=i===10
+  const long=i!==8&&i!==14,bolt=i===10
   box(g,rubber,0,-.028,0,.05,.161,.078,.012).rotation.x=.31
   box(g,ash,0,.061,long?-.083:-.042,.064,.081,long?.296:.226,.011)
   for(let d of [-1,1]){
    for(let j=0;j<6;j++)box(g,steel,d*.033,.074,.03-j*.012,.003,.036,.004)
    box(g,steel,d*.027,.031,-.086,.006,.01,.089)
   }
-  const barrel=long?.51:.128
+  const barrel=i===16?.757:i===14?.242:i===15?.329:long?.51:.128
+  if(i===14){
+   beam(g,steel,[0,.052,-.129],[0,.052,-.043],.066,14)
+   box(g,oak,0,-.038,.027,.069,.128,.081,.016).rotation.x=-.17
+  }
+  if(i===16){
+   for(let z of [-.192,.01])box(g,steel,0,.137,z,.02,.055,.018)
+   beam(g,ash,[0,.171,-.247],[0,.171,.066],.038,12)
+   beam(g,steel,[0,.171,-.255],[0,.171,-.196],.049,12)
+  }
+  if(i===17){
+   beam(g,0xc59b44,[0,.144,-.137],[0,.144,-.811],.009)
+   for(const d of [-1,1]){
+    beam(g,steel,[0,.144,-.807],[d*.052,.144,-.72],.008)
+    beam(g,0x589b8b,[d*.025,.144,-.108],[d*.075,.144,-.54],.013)
+   }
+  }
+  if([8,15,16].includes(i)){
+   const mag=box(g,ash,0,i===15?-.084:-.037,i===8?.004:-.131,.054,i===15?.231:.13,.069,.005)
+   mag.name='magazine19';mag.rotation.x=i===15?-.23:0
+   mag.userData.high=mag.position.y
+   if(i===15)box(g,rubber,0,.014,-.292,.048,.18,.062)
+  }
   beam(g,steel,[0,.069,-.071],[0,.069,-.071-barrel],.021,14)
   box(g,copper,0,.108,-barrel-.045,.012,.012,.019)
   if(long){
@@ -71,8 +110,11 @@ export function worn18(p,first=false){
   held.visible=true
   const n=s.loading18,pulse=s.pulse?.age??30
   const reset=n?Math.sin(Math.PI*n.left/n.span):0
-  const jolt=pulse<8?Math.sin(Math.PI*pulse/8):0
+  const mag=held.getObjectByName('magazine19')
+  if(mag)mag.position.y=mag.userData.high-.182*reset
+  const span=melee(k)?Math.max(2,(s.pulse?.rebound||contactTick(k))*2):8
+  const jolt=pulse<span?Math.sin(Math.PI*pulse/span):0
   held.position.set(first?.121:.013,first?.038-.053*reset:-.112,first?-.105+.028*jolt:-.025)
-  held.rotation.set(k>=8?(first?.03:1.12)+.17*jolt-.53*reset:first?-.37-.72*jolt:1.9,k>=8?.1:0,k>=8?-.45*reset:-.32+.68*jolt)
+  held.rotation.set(ranged(k)?(first?.03:1.12)+.17*jolt-.53*reset:first?-.37-.72*jolt:1.9,ranged(k)?.1:0,ranged(k)?-.45*reset:-.32+.68*jolt)
  }
 }

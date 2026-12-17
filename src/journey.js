@@ -141,7 +141,10 @@ export function damage(s,emit){
  if(!s.contact||s.mode==='free')return
  const weakened=s.armGuard;s.armGuard=false
  if(dodgeActive(s)){s.contact=0;return}
- if(!s.hurt){s.hp=Math.max(0,s.hp-Math.round((weakened?.5:1)*(s.mode==='last'?65:s.mode==='hard'?53:36)));s.hurt=105;emit('hurt')}
+ if(!s.hurt){
+  const a=s.expedition18,guard=a?.plate>0
+  if(guard){a.plate--;a.protected19=s.tick}
+  s.hp=Math.max(0,s.hp-Math.round((guard?.45:1)*(weakened?.5:1)*(s.mode==='last'?65:s.mode==='hard'?53:36)));s.hurt=105;emit('hurt')}
  if(!s.hp&&s.gear?.includes('charm')&&!s.revived){s.revived=true;s.hp=30;emit('revived')}
  if(s.hp>0){s.contact=0;for(let e of s.enemies)e.reach=0}
 }

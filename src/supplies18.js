@@ -1,3 +1,4 @@
+import {salvage} from './gear19.js'
 // The first four indices are stable across 13–17 saves.
 export const tools18=[
  ['쇠파이프','#d8bc93',2.55,17,2,1,1.02,6,1.4,'짧은 휘두르기 · 가까운 적의 공격을 끊습니다.','M5 20 18 3l3 2L8 22Z'],
@@ -8,6 +9,7 @@ export const tools18=[
  ['산탄총','#e9ab83',10,31,3,4,.67,30,3.3,'근거리에서 강력한 산탄 · 6m 밖은 피해 감소 · 4발','M2 15 20 4l2 4-14 8-4 5zM9 12l3 5',4,49],
  ['석궁','#b0d392',19,18,4,1,.49,3,2.2,'발각을 줄이는 정밀 사격 · 한 발마다 재장전','M12 2v19M4 7q8 5 16 0L12 17Z',1,39]
 ].map(([name,tint,range,delay,power,max,arc,sound,kg,detail,shape,cap=0,load=0])=>({name,tint,range,delay,power,max,arc,sound,kg,detail,shape,cap,load}))
+tools18.push(...salvage)
 export const spec=id=>tools18[id-4]
 const natural=(n,d,limit=999)=>Number.isInteger(n)&&n>=0&&n<=limit?n:d
 export function provision(s,id){
@@ -22,7 +24,7 @@ export function stockUp(s){
  const old=s.stock||{}
  s.stock={}
  for(const id of s.loadout.owned)if(spec(id)){s.stock[id]=old[id];provision(s,id)}
- if(s.loading18&&(!spec(s.loading18.id)?.cap||!s.stock[s.loading18.id]||s.loading18.id!==s.loadout.selected||!natural(s.loading18.left,0,55)))delete s.loading18
+ if(s.loading18&&(!spec(s.loading18.id)?.cap||!s.stock[s.loading18.id]||s.loading18.id!==s.loadout.selected||!natural(s.loading18.left,0,66)))delete s.loading18
  if(s.loading18)s.loading18.span=spec(s.loading18.id).load
 }
 export function weight(s){
@@ -56,7 +58,7 @@ export function spend(s,id){
  if(!o||s.loading18||!o.wear)return false
  if(w.cap&&!o.ammo){service(s,id,'reload');return false}
  if(w.cap)o.ammo--
- o.wear=Math.max(0,o.wear-(id===5||id===9?5:w.cap?2:3))
+ o.wear=Math.max(0,o.wear-(id===5||id===9||id===13?5:w.cap?2:3))
  return true
 }
 export function loadText(s,id){

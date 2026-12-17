@@ -1,3 +1,4 @@
+import {balance19,seams19} from './cast19.js'
 import {portrait18,outfits18,weight18} from './cast18.js'
 import {cargo,details,ageFace} from './portrait17.js'
 import {sculpt,costume} from './portrait14.js'
@@ -380,6 +381,7 @@ export function actor(kind,high=true,style=0){
  jaw.userData.forehead=[group(head),group(head)]
  wardrobe(body,head,parts,kind,style,bag,curve)
  outfits18(body,head,parts,kind,style,curve)
+ seams19(parts,body,kind,style,curve)
  const tag14=costume(body,head,parts,kind,style,bag,curve)
  let skin=bindActor(rig,jaw)
  let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
@@ -547,6 +549,7 @@ export function actor(kind,high=true,style=0){
  articulation(puppet,state,t,phase,m,run,dt)
  express(puppet,state,t,phase,m,dt)
  weight18(puppet,state,t,phase,m,dt)
+ balance19(puppet,state,t,m,dt)
  if(!dead&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt)
  tag14.rotation.set(.17+.16*m*Math.sin(phase*2-.34)-.17*(state.grip?Math.sin(state.grip.age*.18):0),dead?-.28:.23,(dead?.28:.014)+.093*m*Math.sin(phase-.28)-turn*.09)
  }
