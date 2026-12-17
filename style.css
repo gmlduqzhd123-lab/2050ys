@@ -601,3 +601,73 @@ body.wearable #hud:before{content:"";position:absolute;inset:0;box-shadow:inset 
 #layer .route17 button{min-width:0;flex:1;padding:8px;font-size:.9rem;margin:4px 0}
 .bench18{display:grid;gap:8px;margin:10px 0;background:#18282b;border:1px solid #455856;border-radius:8px;padding:12px}.bench18 div{display:flex;gap:6px;flex-wrap:wrap}.bench18 button{padding:9px 11px;min-height:38px}.pane .showcase .carousel14{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}.pane .showcase .slots14{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}.armory .rack{grid-template-columns:repeat(auto-fit,minmax(min(128px,44%),1fr))}.armory .slot{min-width:0}.armory .slot strong{white-space:normal;word-break:keep-all}
 .routes18{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(176px,100%),1fr));gap:7px;margin:10px 0}.routes18 button{margin:0}.map18{display:flex;justify-content:center;gap:24px;align-items:center}.map18 svg{height:min(48dvh,385px);max-width:58%}.map18 p{font-size:13px;line-height:1.85;color:white}.bench18 div button{width:auto;flex:1 1 92px}.showcase .handle14{white-space:normal}
+
+/* 20.6 · menus and school mode share the same touch and type settings */
+#layer:not([hidden]),#layer .pane,#layer main{touch-action:pan-y pinch-zoom}
+#layer .pane :is(button,summary,label,p,textarea){font-size:calc(15px * var(--font20,1));line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+#layer .pane :is(em,small){font-size:calc(13px * var(--font20,1));line-height:1.48}
+#layer .pane :is(.handle14,canvas){touch-action:none}
+#layer button:focus-visible,#layer summary:focus-visible{outline:3px solid #ffcd89;outline-offset:-3px}
+#layer .pane button:not(.plain){min-height:44px}
+.home main{max-height:80dvh;overflow-y:auto;scrollbar-width:thin}
+#layer.home .menu20{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:440px}
+#layer.home .menu20 button{min-height:44px;margin:0;border:1px solid #d6ece72e;background:#0a161bc4;border-radius:7px;padding:5px 7px;font-size:calc(15px * var(--font20,1));text-align:center;word-break:keep-all}
+#layer.home .menu20 button:hover,.chart20 button[aria-pressed=true]{background:#30505b;border-color:#95d1ca}
+.home .notice20{max-width:410px;color:#ffdcad;font-size:14px;padding:6px;background:#162224}
+.catalog20 summary,.upload20,.write20{display:block;margin:12px 0;padding:13px;background:#28373a;border-radius:9px;color:#e8f0ed;cursor:pointer}
+.catalog20 summary:before{content:"＋  "}.catalog20[open] summary:before{content:"−  "}
+.upload20 input,.write20 textarea{display:block;width:100%;margin-top:10px;font:inherit}
+.write20 textarea{min-height:96px;padding:9px;border-radius:5px;background:#f3f3ec;color:#122022;user-select:text}
+#layer .pack16 .showcase .carousel14{display:flex;flex-wrap:wrap;gap:5px}
+#layer .pack16 .carousel14 button{flex:auto;width:auto;margin:0;padding:6px 10px}
+#layer .pack16 .bench18 small{color:#c0d0cb}
+.chart20{display:grid;grid-template-columns:minmax(112px,41%) 1fr;gap:12px;align-items:start}
+.chart20 svg{width:100%;position:sticky;top:8px;max-height:58dvh;background:#0c1b21;border-radius:12px}
+.chart20 svg [data-action]{cursor:pointer}
+.chart20 button{margin:4px 0;padding:6px 8px}
+.chart20 small,.legend20,.work20 p{color:#cbdcd9}
+#layer.field:has(.chart20) .pane{width:min(95vw,770px)}
+.tourMode20 #hud>*:not(#touch,#tourBar20),.tourMode20 #support,.tourMode20 #upgrade15,.tourMode20 #touch #use,.tourMode20 #grain{display:none!important}
+.tourMode20 #hud #tourBar20{position:absolute;display:grid;gap:5px;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(94vw,560px);text-align:center;pointer-events:auto;padding:12px;background:#0a262ceb;color:#fcfffb;border:1px solid #accfca61;border-radius:14px}
+#tourBar20 b{color:#a1eddb;font-size:18px}#tourBar20 nav{display:flex;gap:6px}#tourBar20 button{flex:1;min-height:44px;border-radius:7px;background:#325257;color:white;padding:6px}
+#tourBar20 em{margin-left:5px}
+.tourMode20 #layer:not([hidden]){background:linear-gradient(130deg,#0e3138fa,#112327f5)}
+#layer .schoolCard20,.sheet20.pane{width:min(94vw,850px)}
+.stops20{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,41%),1fr));gap:8px}
+#layer .stops20 label{display:grid;gap:6px;padding:6px;min-width:0;color:#eefaf8;background:#173d42;border-radius:9px;cursor:pointer;align-content:start}
+.stops20 img,.compare20 img{display:block;width:100%;border-radius:5px}
+.stops20 img{aspect-ratio:1.54;object-fit:cover}.stops20 input{width:20px;height:20px;margin:0 5px 0 0;vertical-align:middle;accent-color:#77d2bd}
+.stops20 label:has(input:checked){box-shadow:inset 0 0 0 2px #84d6be}
+.compare20{display:grid;gap:16px;align-items:center}
+#worksheet20 section{border-top:1px solid #7dafaf;break-inside:avoid}#worksheet20 p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(min-width:700px){
+ #layer .pack16{width:min(92vw,940px)}
+ .packGrid20,.compare20{grid-template-columns:1.2fr 1fr;display:grid;gap:16px;align-items:start}
+ .packGrid20>*{min-width:0}
+ #layer .packGrid20 .rack{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .chart20>div{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ .chart20 small{grid-column:span 2}
+ .chart20 button{height:100%;margin:0}
+}
+@media(max-width:600px){#layer.home .menu20{grid-template-columns:repeat(2,1fr);gap:4px}#layer.home main{bottom:10%;max-height:80dvh}
+ #layer.home .menu20 button{font-size:calc(14px * var(--font20,1))}
+ #layer.home .menu20 button:last-child{grid-column:span 2}
+ .chart20{gap:6px}
+}
+@media(max-height:520px){
+ #layer.home .story,.home .brand{display:none}
+ #layer.home main{max-height:80dvh;bottom:10%}
+ #layer.home .menu20{grid-template-columns:repeat(3,1fr)}
+ .tourMode20 #hud #tourBar20{grid-template-columns:1fr 1fr;align-items:center;padding:4px;top:4px}.tourMode20 #tourBar20 span{display:none}
+}
+@media print{
+ html:has(#worksheet20),body:has(#worksheet20),body:has(#worksheet20) #game,body:has(#worksheet20) #layer,#layer .sheet20{position:static!important;overflow:visible!important;display:block!important;height:auto!important;max-height:none!important;width:100%!important;background:white!important;color:black!important;transform:none!important;padding:0!important;box-shadow:none!important;border:none!important}
+ body:has(#worksheet20)>:not(#game),body:has(#worksheet20) #game>:not(#layer),.pane.sheet20>:not(#worksheet20){display:none!important}
+ body:has(#worksheet20) #layer #worksheet20 *{color:black!important;text-shadow:none!important;line-height:1.35!important;font-size:11pt!important;margin:5pt!important}
+ body:has(#worksheet20) #layer #worksheet20 h2{font-size:17pt!important}
+}
+
+#classLink20{width:100%;font-size:16px;padding:10px;border-radius:6px;color:#1c343b;background:#e4f4f0;user-select:text}
+.past20{display:grid;gap:12px}.past20 figure{margin:0;text-align:center}.past20 img{height:min(24dvh,215px);object-fit:contain;background:#07191e}.past20 figcaption{font-size:14px;margin-top:5px;color:#d4e9df}
+@media(max-width:699px){.past20{grid-template-columns:1fr 1fr;gap:6px}.past20 img{height:19dvh}.past20 figcaption{font-size:12px}}
+@media(min-width:760px){.home main:has(.resume){max-height:78dvh}}

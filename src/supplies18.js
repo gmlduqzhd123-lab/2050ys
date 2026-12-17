@@ -39,7 +39,7 @@ export function service(s,id,job){
   return w.name+' 재장전'
  }
  if(!s.parts18)return ''
- if(job==='repair'&&o.wear<100){s.parts18--;o.wear=Math.min(100,o.wear+55);return '내구도 '+o.wear+'%'}
+ if(job==='repair'&&o.wear<100){s.parts18--;o.wear=Math.min(100,o.wear+(s.expedition18?.base20?.bench?85:55));return '내구도 '+o.wear+'%'}
  if(job==='supply'&&w.cap){s.parts18--;o.spare+=id===10?4:w.cap;return '예비 탄약 '+o.spare+'발'}
  return ''
 }
@@ -58,7 +58,7 @@ export function spend(s,id){
  if(!o||s.loading18||!o.wear)return false
  if(w.cap&&!o.ammo){service(s,id,'reload');return false}
  if(w.cap)o.ammo--
- o.wear=Math.max(0,o.wear-(id===5||id===9||id===13?5:w.cap?2:3))
+ o.wear=Math.max(0,o.wear-Math.ceil((id===5||id===9||id===13?5:w.cap?2:3)*(s.expedition18?.mods20?.[id]==='edge'?.5:1)))
  return true
 }
 export function loadText(s,id){
@@ -74,9 +74,8 @@ export function bench(s,i){
  (w.cap&&i===s.loadout.selected&&o.ammo<w.cap&&o.spare?b('reload','재장전'):'')+(o.wear<100?b('repair','수리 · 부품 1개'):'')+(w.cap?b('supply','탄약 제작 · 부품 1개'):'')+'</div></section>'
 }
 export function kitOrder(s){
- const ids=[0,1,2,...(s.loadout?.owned||[]).filter(x=>x>=3)]
+ const ids=[...new Set([0,...(s.loadout?.owned||[])])]
  const slots=Array.isArray(s.slots)?[...new Set(s.slots.filter(x=>ids.includes(x)))]:[]
- if(slots.length<(s.slots?.length||0))return ids
  return [...slots,...ids.filter(x=>!slots.includes(x))]
 }
 export const streetGear={A:[[4,-4.2,6.1],[8,5.4,4.1]],B:[[5,-3,5]],C:[[10,-2.5,5.2]],D:[[6,-4.6,7.4],[8,4.9,5.6]],E:[[7,-4,5.3]],F:[[9,-3,7.9]]}

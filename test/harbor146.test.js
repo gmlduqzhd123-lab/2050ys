@@ -68,14 +68,14 @@ test('14.4 무기 전환과 고속 충전의 기준 시간 일치',()=>{
 })
 test('14.5 무기 슬롯과 재료 추적 복구, 잘못된 저장값 복원',()=>{
  const s=base();s.z=8.1;collectWeapon(s,1);s.tracking=2
- assert.ok(swapSlots(s,0,2));assert.ok(!swapSlots(s,3,0))
+ assert.ok(swapSlots(s,0,1));assert.ok(!swapSlots(s,3,0))
  s.foundAt.rubber='D';s.attunement[1]='heart';const saved=hydrate(JSON.parse(JSON.stringify(s)))
  arm(saved);restoreKit(saved)
- assert.deepEqual(saved.slots,[2,1,0]);assert.equal(saved.attunement[1],'heart')
+ assert.deepEqual(saved.slots,[1,0]);assert.equal(saved.attunement[1],'heart')
  assert.match(trailItem(saved),/종포/);assert.match(makeLab(saved),/방수 덧신/)
  assert.match(gearLab(saved),/model14/)
  saved.slots=[0,0,1];saved.tracking=40;saved.pocket='abc';restoreKit(saved)
- assert.deepEqual(saved.slots,[0,1,2]);assert.equal(saved.tracking,null);assert.equal(saved.pocket,null)
+ assert.deepEqual(saved.slots,[0,1]);assert.equal(saved.tracking,null);assert.equal(saved.pocket,null)
 })
 test('14.5 보조 사용 칸 소진 후 지우기',()=>{
  const s=base()

@@ -71,7 +71,8 @@ test('secondary stagger transfers to the closest clear neighbour without damage 
 })
 test('existing slot order survives collecting a fourth weapon and a round trip through save data',()=>{
  const s=sortie('shop')
- swapSlots(s,0,1)
+ s.loadout.owned=[0,1,2];restoreKit(s)
+ assert.ok(swapSlots(s,0,1))
  const p=pickups(s).find(p=>p.id===3)
  s.x=p.x;s.z=p.z+1
  assert.ok(collectWeapon(s,3));assert.equal(collectWeapon(s,3),false)

@@ -104,6 +104,15 @@ export function rotate(s,list){
  return [copy,...list.filter(x=>x.area!==s.area&&viable(x))].slice(0,3)
 }
 export function hydrate(v){
+ try{return validateSave(v)}catch{return null}
+}
+function validateSave(v){
+ const pt=p=>p&&[p.x,p.z].every(Number.isFinite)
+ if(!pt(v)||!Object.hasOwn(sites,v.area)&&!roads.some(r=>r.id===v.area)||!Number.isFinite(v.yaw)||!Number.isFinite(v.pitch))return null
+ if(v.mode&&!Object.hasOwn(modes,v.mode)||v.chapter&&!Object.hasOwn(sites,v.chapter))return null
+ for(const [field,list] of Object.entries(v.fields||{}))if(!/^[GKLPHJ]$/.test(field)||!Array.isArray(list)||!list.every(pt))return null
+ if(v.room&&!pt(v.room)||v.enemies?.some(e=>!pt(e))||v.trail?.some(p=>!pt(p)))return null
+ for(const k of ['events','killLog','friendTalk','notes','loot','evidence'])if(v[k]!=null&&!Array.isArray(v[k]))return null
  if(!v||v.version!==3||!Number.isInteger(v.tick)||v.tick<(v.mode==='saga'?-54000:0)||(!unlimited(v)&&v.tick>=18000)||v.finish||v.contact)return null
  if(!Array.isArray(v.enemies)||!Array.isArray(v.team)||!Array.isArray(v.history)||!Array.isArray(v.echoes)||!Array.isArray(v.seen)||!Array.isArray(v.trail)||!Array.isArray(v.spoken)||!Array.isArray(v.doors)||v.team.some(x=>!names[x])||v.enemies.some(e=>!roads.some(r=>r.id===e?.id))||!surface(v.x,v.z)&&!(v.area==='F'&&dist(v,center('F'))<=15.41)||v.mode&&!modes[v.mode])return null
  // v3 did not carry an inventory or annex ids. Reject invalid new fields before opening the bag.

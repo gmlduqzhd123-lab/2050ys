@@ -1,3 +1,4 @@
+import {harbor20} from './visual20.js'
 import {port19} from './shore19.js'
 import {portDetails,fishShutter} from './coast18.js'
 import {outskirts} from './scenery18.js'
@@ -423,7 +424,7 @@ function pad(g,k){
  if(k==='D'){shell(g);for(let i=0;i<5;i++)palm(g,10,-13+i*6.5,4.83+i*.35)}
  if(k==='E')exhibition(g)
  if(k==='F')tower(g)
- district14(g,k);waterfront17(g,k);portDetails(g,k);port19(g,k)
+ district14(g,k);waterfront17(g,k);portDetails(g,k);port19(g,k);harbor20(g,k)
  shapePort(g,k,tree);coastDetail(g,k);coastalLanes(g,k)
  if(lamps[k]){
  const p=group(g,lamps[k].x-sites[k][0],0,lamps[k].z-sites[k][1])

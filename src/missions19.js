@@ -100,6 +100,6 @@ export function fieldBag19(s,b,weapons){
  const stuff=Object.entries(a.items||{}).filter(([k,v])=>v&&supplyNames[k]).map(([k,v])=>k==='key'?'<small>비상 키 × '+v+' · 장치에서 사용</small>':b('item19:'+k,supplyNames[k]+' × '+v)).join('')
  const locked=Object.keys(a.case19||{}).filter(k=>weapons[k])
  return '<section class="bench18"><strong>보급품 · 방호 '+(a.plate||0)+'회</strong><div>'+stuff+'</div><small>장총을 들면 보급함에서 부품을 1개 적게 가져갑니다.</small></section>'+
- (Math.hypot(s.room.x,s.room.z-21)<2.65?'<section class="bench18"><strong>거점 보관함</strong><div>'+s.loadout.owned.filter(k=>k>0).map(k=>b('deposit19:'+k,weapons[k].name+' 맡기기')).join('')+locked.map(k=>b('return19:'+k,weapons[k].name+' 찾기')).join('')+'</div></section>':'<small>출발 거점에서 장비 보관과 회수 가능 · 보관 '+locked.length+'개</small>')
+ (!locked.length&&s.loadout.owned.length===1?'':Math.hypot(s.room.x,s.room.z-21)<2.65?'<section class="bench18"><strong>거점 보관함</strong><div>'+s.loadout.owned.filter(k=>k>0).map(k=>b('deposit19:'+k,weapons[k].name+' 맡기기')).join('')+locked.map(k=>b('return19:'+k,weapons[k].name+' 찾기')).join('')+'</div></section>':'<small>출발 거점에서 장비 보관과 회수 가능 · 보관 '+locked.length+'개</small>')
 }
 export function goal19(a){return a.task19||exit18}

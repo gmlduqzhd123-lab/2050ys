@@ -62,7 +62,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let o=actor('dead',high,style)
  o.style=style;o.rig.visible=false;foes.push(o);scene.add(o.rig);return o
  }
- for(let i=0;i<8;i++)spawn(i)
+ for(let i=0;i<2;i++)spawn(i)
  let spot=new T.SpotLight(0xffeacd,38,17,.46,.7,1.35)
  scene.add(spot,spot.target)
  let soft=new T.PointLight(0xffd2aa,5.5,7,1.75),rim=new T.PointLight(0x8dbbcc,4.4,4,1.85);scene.add(soft,rim)
@@ -97,7 +97,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  effects.update(s,title,ui.reduced)
  if(studio)dt=0
  // At night the directional key is weak. Share its map across frames.
- renderer.shadowMap.needsUpdate=wasTitle!==title||owner!==s||talk||!!studio||(++shadowFrame%(throttle?4:night>.62||wearable?3:stressed?2:1)===0)
+ renderer.shadowMap.needsUpdate=wasTitle!==title||owner!==s||talk||!!studio||(++shadowFrame%(throttle?5:night>.62||wearable?3:stressed||title||quality==='auto'?2:1)===0)
  wasTitle=title
  let t=title?titleTime:freeze?poseTime:tick
  if(!freeze){poseTime=t;tick+=dt;titleTime+=dt}
@@ -299,9 +299,9 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  const push=e.pushed?1-T.MathUtils.smoothstep(s.tick-e.pushedAt,0,9):0
 
- const roll=T.MathUtils.smoothstep(drop,.1,1)
- o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
- o.rig.rotation.set((-1.55+land.incline)*roll,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
+ const roll=T.MathUtils.smoothstep(drop,.1,1),settle20=drop>.73?.032*Math.sin((drop-.73)*Math.PI/.27):0
+ o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll+settle20,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
+ o.rig.rotation.set((-1.55+land.incline)*roll+settle20,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
  let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?.36+.64*warning(e,s.room):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
  o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{brace19:kind===0&&s.room?.front&&!inside18(s.room.field,e.x-.76,e.z,.22),tell19:warning(e,s.room),recover19:clamp(((e.missUntil||0)-s.tick)/14,0,1),limp18:e.limpUntil>s.tick,weakArm18:e.numbUntil>s.tick,zone:e.zone,stumble:e.offBalance!=null&&s.tick-e.offBalance<14?Math.sin(Math.PI*(s.tick-e.offBalance)/14):0,evade:e.elite&&e.dodgeAt?e.dodgeSide*clamp(1-Math.abs(s.tick-e.dodgeAt-1)/13,0,1):0,hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  }
@@ -385,7 +385,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  if(s.room?.front){
   const c=s.room.field
   lantern.position.set(517,4.71,-82)
-  lantern.intensity=c==='G'?39:c==='H'||c==='J'?61:c==='P'?23:0
+  lantern.intensity=(c==='G'?39:c==='H'||c==='J'?61:c==='P'?23:0)+(s.expedition18.base20?.light||s.expedition18.powered?42:0)
   lantern.color.setHex(c==='G'?0xffe0b9:c==='P'?0xffb675:0xd6f3ff)
  }else lantern.color.setHex(0xffac49)
  if(!s.room&&s.area==='E'&&!title){

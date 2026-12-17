@@ -1,3 +1,4 @@
+import {district20,changes20,distress20} from './visual20.js'
 import {skyline19,wear19} from './shore19.js'
 import {T,group,box,beam,mesh,cyl,ball,label,pi,shadow,batch,prune} from './art.js'
 import {sectors,station18,exit18,rescue18,base18} from './district18.js'
@@ -8,6 +9,7 @@ function vehicle(p,w,d,kind,n){
  const g=group(p);g.scale.set(w/(bus?2.86:2.23),1,d/(bus?8.9:4.87))
  const paint=train?'metal:d4d7d2':['metal:8c9496','metal:cabdb2','metal:555a5e','metal:5c7782'][n%4]
  const half=bus?4.33:2.31,wide=bus?1.35:1.06,h=bus?3:1.62
+ distress20(g,wide,half,bus,n)
  for(const a of [-1,1]){
   if(bus){
    for(let j=0;j<6;j++){
@@ -224,7 +226,7 @@ export function outskirts(scene,tree,wet){
  function build(c){
   const root=group(scene,517,0,-95),fixed=group(root)
   backdrop(fixed,c,tree,wet)
-  skyline19(fixed,c)
+  skyline19(fixed,c);district20(fixed,c)
   sectors[c].blocks.forEach((b,i)=>sceneBlock(fixed,b,i,tree))
   registerScenery(fixed,'18'+c)
   batch(fixed);prune(fixed)
@@ -241,7 +243,7 @@ export function outskirts(scene,tree,wet){
    label(shutter,'비상 전원 필요',0,1.57,.07,2.43,.467,'#742e20')
    batch(shutter);prune(shutter)
   }
-  return {root,panel,exit,home,rescue,crates,c,detail,shutter}
+  return {update20:changes20(root,c),root,panel,exit,home,rescue,crates,c,detail,shutter}
  }
  return (s,t,high)=>{
   const a=s.room?.front?s.expedition18:null
@@ -252,7 +254,7 @@ export function outskirts(scene,tree,wet){
   }
   if(!a)return
   const q=active??=build(a.c)
-  q.detail.visible=high||a.c==='L';q.root.visible=true;q.panel.visible=!a.cleared;q.rescue.visible=!a.aided
+  q.update20(a);q.detail.visible=high||a.c==='L';q.root.visible=true;q.panel.visible=!a.cleared;q.rescue.visible=!a.aided
   q.shutter.visible=!!a.cold19&&(!a.cleared||!!a.task19)
    q.exit.visible=a.cleared&&!a.task19
    q.panel.visible=!a.cleared||!!a.task19

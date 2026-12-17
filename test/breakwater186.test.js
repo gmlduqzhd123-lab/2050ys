@@ -78,7 +78,7 @@ test('Saved empty ammo and broken tools stay empty, slots and weight preserved',
  s.stock[8].ammo=s.stock[5].wear=0
  arm(s)
  assert.equal(s.stock[8].ammo,0);assert.equal(s.stock[5].wear,0)
- assert.deepEqual(kitOrder(s),s.slots);assert(weight(s)>4)
+ assert.deepEqual(kitOrder(s),s.slots.filter(i=>s.loadout.owned.includes(i)));assert(weight(s)>4)
 })
 test('Wave setup is idempotent, tougher infected survive initial hit',()=>{
  const s=fresh(),e=enemy(s,0,3)

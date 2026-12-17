@@ -7,8 +7,8 @@ import {angle,dist,delta,sites} from './rules.js'
 import {population,walker,prepare,clearFrame,damageEcho,actionPlace,waveSpace} from './exposure.js'
 import {segmentLimit} from './clearance.js'
 
-const chargeTicks=(w,perk)=>perk==='fast'?Math.round(w.delay*.8):w.delay
-export const chargeText=(w,perk)=>Math.round(chargeTicks(w,perk)*100/30)/100
+const chargeTicks=(w,perk,mod)=>Math.ceil((perk==='fast'?Math.round(w.delay*.8):w.delay)*(mod==='speed'?.85:1))
+export const chargeText=(w,perk,mod)=>Math.round(chargeTicks(w,perk,mod)*100/30)/100
 export const weapons=[
  {name:'파동 장갑',tint:'#7df2d6',shape:'M3 12h4l3-9 4 18 3-9h4',range:9,delay:15,power:1,max:1,arc:.84,detail:'사거리 9m · 5m 안에서 명중하면 소음이 줄어듭니다.'},
  {name:'번개 구슬',tint:'#ffcf77',shape:'M14 2 4 14h7l-1 8L20 9h-7Z',range:15,delay:30,power:2,max:1,arc:.68,detail:'먼 거리의 감염자에게 피해 2를 주고 7초 동안 장비 위치를 밝힙니다.'},
@@ -97,7 +97,7 @@ export function attack(s,emit){
  prepare(s)
  const id=s.loadout.selected,w=weapons[id],targets=lockList(s),p=walker(s)
  if(!spend(s,id))return null
- s.exposure=null;s.recharge=s.loadout.cooldown=chargeTicks(w,s.attunement[id])
+ s.exposure=null;s.recharge=s.loadout.cooldown=chargeTicks(w,s.attunement[id],s.expedition18?.mods20?.[id])
  if(melee(id)){
   const lag=contactTick(id)
   s.swing19={id,lag,yaw:s.yaw,landed:[],place:actionPlace(s)}
@@ -158,7 +158,7 @@ function resolve19(s,targets,emit,contact=false){
  if(contact){s.pulse.points.push(...points);s.pulse.windup=0;s.pulse.hit=true;s.pulse.touched=s.pulse.age}
  else s.pulse={age:0,points,id,hit:!!target,place:actionPlace(s)}
  if((id===10||id===17)&&target&&s.expedition18)s.expedition18.bolt={x:target.x,z:target.z,id}
- reportSound(s,w.sound??(id===0?(targets[0]?.d<=5?5:10):[0,17,12,7][id]),[8,18,13,9,9,13,13,10,26,35,6,6,11,17,22,14,30,8][id])
+ reportSound(s,s.expedition18?.mods20?.[id]==='quiet'?w.sound*.6:w.sound??(id===0?(targets[0]?.d<=5?5:10):[0,17,12,7][id]),[8,18,13,9,9,13,13,10,26,35,6,6,11,17,22,14,30,8][id])
  if(target&&s.attunement[id]==='heart')s.energy=Math.min(100,s.energy+5)
  if(id===1)s.revealUntil=Math.max(s.revealUntil||0,s.tick+210)
  s.pulse.counter=!!counter
@@ -168,7 +168,8 @@ function resolve19(s,targets,emit,contact=false){
   if(e.zone==='arm')e.numbUntil=s.tick+113
   if(id===2)transferForce(s,p,e,population(s),(u,v)=>segmentLimit(s.room,{...u,y:u.y+.88},{...v,y:v.y+.88},.08)===1)
   if(id===3){e.offBalance=s.tick;e.openUntil=s.tick+44;e.reach=0}
-  if(e.zone==='leg')e.limpUntil=s.tick+92
+  if(e.zone==='leg'){e.limpUntil=s.tick+92;if(counter)e.stun=s.tick+48}
+  if(contact&&e===target){s.chain20=s.until20>s.tick?(s.chain20||0)%3+1:1;s.until20=s.tick+47;if(s.chain20===3){e.stun=s.tick+32;e.reach=0;s.pulse.chain20=true}}
   const weak=id===1&&e.zone==='shoulder'&&e.openUntil>s.tick
   if(weak)s.pulse.weak=true
   if(id===4||id===12)e.reach=0
@@ -189,6 +190,6 @@ export function weaponPanel(s,interact='S'){
  return '<section class="armory"><div class="rackHead"><strong>무기</strong><span>필름 소모 없음</span></div><div class="rack">'+[...new Set([...kitOrder(s),...list.map(p=>p.id)])].map((i,n)=>{
    const w=weapons[i],own=s.loadout.owned.includes(i),here=close.some(p=>p.id===i),sel=used===i,p=list.find(p=>p.id===i)
    const label=sel?loadText(s,i)||'장착 중':own?'교체':here?'줍고 장착':p?'바닥 장비 · '+Math.ceil(dist(walker(s),p))+' m':i===3?'광장 · 종포 · 등대':'광장과 거리에서 획득'
-   return '<button class="slot" style="--tint:'+w.tint+'" '+(sel?'aria-pressed="true" ':'')+(own||here?'data-action="'+(own?'equip:':'pickup:')+i+'"':'disabled')+'><span class="glyph">'+emblem(w)+'</span><strong><kbd>'+(n<4&&s.slots?.[n]===i?n+1:'')+'</kbd> '+w.name+'</strong><small>'+w.range+' m · '+chargeText(w,s.attunement?.[i])+'초</small><em>'+label+'</em></button>'
- }).join('')+'</div><p>'+weapons[used].detail+'<span class="pcHint">　'+(s.loadout.owned.includes(3)?'1·2·3·4':'1·2·3')+'으로 교체 · '+interact+'로 줍기</span></p></section>'
+   return '<button class="slot" style="--tint:'+w.tint+'" '+(sel?'aria-pressed="true" ':'')+(own||here?'data-action="'+(own?'equip:':'pickup:')+i+'"':'disabled')+'><span class="glyph">'+emblem(w)+'</span><strong><kbd>'+(n<4&&own?n+1:'')+'</kbd> '+w.name+'</strong><small>'+w.range+' m · '+chargeText(w,s.attunement?.[i],s.expedition18?.mods20?.[i])+'초</small><em>'+label+'</em></button>'
+ }).join('')+'</div><p>'+weapons[used].detail+'<span class="pcHint">　'+(kitOrder(s).slice(0,4).map((_,i)=>i+1).join('·'))+'으로 교체 · '+interact+'로 줍기</span></p></section>'
 }

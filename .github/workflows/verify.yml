@@ -1,0 +1,25 @@
+name: Verify game
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:routes
+      - run: node build.cjs --offline
+      - run: git diff --exit-code -- game.js sw.js
+      - run: node build.cjs --offline --class
+      - run: test -s offline.html && test -s classroom.html
