@@ -20,9 +20,14 @@ const paths={
 export const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[id]||paths.interact)+'</svg>'
 
 const short={look:'바라보기',photo:'사진 대조',enter:'들어가기',supply:'보급함 열기',scan:'기억 복원',return:'나가기',memory:'필름 줍기',landing:'암실 이동',maydayRelay:'신호 확인',collectWeapon:'무기 줍기',hop:'넘기',out:'나오기',hide:'숨기',window:'창문 넘기',relayCall:'구조 무전'}
+const pickupNames={'구조용 갈고리':'갈고리','구조용 도끼':'도끼','전기 충격봉':'충격봉','쇠파이프':'파이프','야구방망이':'방망이','권총':'권총','산탄총':'산탄총','석궁':'석궁'}
 export function actionText(code,label){
  const first=label.split(' · ')[0]
- if(code==='collectWeapon'&&first.startsWith('구조용'))return '갈고리 줍기'
+ if(code==='collectWeapon'){
+  const item=first.replace(/\s*줍기$/,'')
+  const name=pickupNames[item]
+  if(name)return name+' 줍기'
+ }
  if(short[code])return short[code]
  if(first.endsWith(' 합류'))return '합류'
  if(first.startsWith('탑승하기'))return '탑승하기'

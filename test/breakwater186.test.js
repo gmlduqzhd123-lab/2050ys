@@ -1,3 +1,4 @@
+import {actionText} from '../src/field16.js'
 import {restoreKit} from '../src/kit14.js'
 import {bagPanel} from '../src/panels.js'
 import test from 'node:test'
@@ -174,5 +175,11 @@ test('Inventory uses three companions in the port and six rescues on the expedit
  for(let tab of [0,1,2,3,4]){
   s.bagTab=tab
   assert.match(bagPanel(s),/구조 1\/6<\/span>/)
+ }
+})
+test('Touch pickup labels distinguish the hook from the axe and identify all seven new weapons',()=>{
+ assert.equal(actionText('collectWeapon','구조용 갈고리 줍기'),'갈고리 줍기')
+ for(const [i,word] of ['파이프','도끼','방망이','충격봉','권총','산탄총','석궁'].entries()){
+  assert.equal(actionText('collectWeapon',spec(4+i).name+' 줍기'),word+' 줍기')
  }
 })
