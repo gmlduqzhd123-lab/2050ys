@@ -1,3 +1,4 @@
+import {portrait18,outfits18,weight18} from './cast18.js'
 import {cargo,details,ageFace} from './portrait17.js'
 import {sculpt,costume} from './portrait14.js'
 import {express} from './motion14.js'
@@ -106,7 +107,7 @@ function face(p,infected,k,style=0){
   attrs.setXYZ(i,x*(1+.125*jaw*shape+.025*cheek*shape),y+shape*jaw*.003,z+.004*shape*cheek-.004*shape*jaw)
  }
  sculpt(base,heads[sex+'Eye'],infected,style)
- ageFace(base,infected,style)
+ ageFace(base,infected,style);portrait18(base,infected,style)
  base.computeVertexNormals()
  let m=new T.MeshStandardMaterial({map:sex==='male'?textures.male:textures.face,vertexColors:true,roughness:.84})
  mesh(groupHead,base,m)
@@ -378,6 +379,7 @@ export function actor(kind,high=true,style=0){
  jaw.userData.cheeks=[group(head),group(head)]
  jaw.userData.forehead=[group(head),group(head)]
  wardrobe(body,head,parts,kind,style,bag,curve)
+ outfits18(body,head,parts,kind,style,curve)
  const tag14=costume(body,head,parts,kind,style,bag,curve)
  let skin=bindActor(rig,jaw)
  let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
@@ -544,6 +546,7 @@ export function actor(kind,high=true,style=0){
  else if(state.talk!=null)passPrint(puppet,rig,state.talk)
  articulation(puppet,state,t,phase,m,run,dt)
  express(puppet,state,t,phase,m,dt)
+ weight18(puppet,state,t,phase,m,dt)
  if(!dead&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt)
  tag14.rotation.set(.17+.16*m*Math.sin(phase*2-.34)-.17*(state.grip?Math.sin(state.grip.age*.18):0),dead?-.28:.23,(dead?.28:.014)+.093*m*Math.sin(phase-.28)-turn*.09)
  }

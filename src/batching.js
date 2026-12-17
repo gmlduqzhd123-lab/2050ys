@@ -142,6 +142,10 @@ export function makeSurfaces(t,high){
   diffuseColor.rgb+=vec3(.127,.071,.044)*lowerLid*closeup;
   roughnessFactor=clamp(roughnessFactor-.22*lowerLid-.063*cheek,.19,.93);
   diffuseColor.rgb*=.977+.046*grain+.012*micro;
+  float rim18=1.-abs(dot(normalize(vViewPosition),normalize(vNormal)));
+  diffuseColor.rgb+=vec3(.059,.016,.008)*rim18*rim18*(cheek+socket*.33)*closeup;
+  float damp18=smoothstep(.33,.84,grain)*rain*closeup;
+  roughnessFactor=max(.19,roughnessFactor-.16*damp18);
   diffuseColor.rgb+=vec3(.021,.009,.005)*pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),2.);
 
   float aof=1.-smoothstep(.013,.034,abs(anchor.y-1.483));
@@ -173,7 +177,9 @@ export function makeSurfaces(t,high){
  float crease17=sin(anchor.y*151.+sin(anchor.x*34.+anchor.z*14.)*2.2+anchor.z*7.);
   float elbowMask=smoothstep(.155,.24,abs(anchor.x))*exp(-abs(anchor.y-1.02)*11.);
   float scuff=smoothstep(.65,.91,dirt)*smoothstep(.45,.92,crease17);
-  dye*=1.+elbowMask*crease17*.19;
+  float seam18=sin(dot(anchor.xy,vec2(841.,-416.)))*sin(dot(anchor.yz,vec2(803.,472.)));
+  float threads18=1.-smoothstep(.69,2.49,length(vViewPosition));
+  dye*=1.+elbowMask*crease17*.19+threads18*seam18*.092;
   dye+=vec3(.074,.069,.049)*scuff*(.4+elbowMask);
   dye*=vec3(1.)-soak*vec3(.31,.27,.22);
  float thread=abs(fract(st.x*2.+.5)-.5);

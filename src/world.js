@@ -1,3 +1,5 @@
+import {portDetails,fishShutter} from './coast18.js'
+import {outskirts} from './scenery18.js'
 import {waterfront17} from './yeosu17.js'
 import {district14,ties} from './city14.js'
 import {registerScenery} from './clearance.js'
@@ -420,7 +422,7 @@ function pad(g,k){
  if(k==='D'){shell(g);for(let i=0;i<5;i++)palm(g,10,-13+i*6.5,4.83+i*.35)}
  if(k==='E')exhibition(g)
  if(k==='F')tower(g)
- district14(g,k);waterfront17(g,k)
+ district14(g,k);waterfront17(g,k);portDetails(g,k)
  shapePort(g,k,tree);coastDetail(g,k);coastalLanes(g,k)
  if(lamps[k]){
  const p=group(g,lamps[k].x-sites[k][0],0,lamps[k].z-sites[k][1])
@@ -434,6 +436,7 @@ function pad(g,k){
 export function world(scene){
  let fleet=fishBoats(scene),beamSweep=lighthouseBeam(scene)
  const power=poweredWindow(scene)
+ const outer=outskirts(scene,tree),shutter=fishShutter(scene)
  let annex=makeAnnex(scene,tree),chunks=[],gates=[],ripple=group(scene,106,.039,1.45)
  let strips=[]
  for(let i=0;i<26;i++){
@@ -538,7 +541,7 @@ export function world(scene){
  }
  let departing=0
  return (s,cam,high,t,title,talk)=>{
- power(s);wind.value=t;annex(s.room,t,s);fleet(t,cam,s.room);beamSweep(t,cam,s.room,s.beacon,s.rewind)
+ power(s);wind.value=t;annex(s.room?.front?null:s.room,t,s);outer(s,t);shutter(s);fleet(t,cam,s.room);beamSweep(t,cam,s.room,s.beacon,s.rewind)
  if(!s.room&&pending.length){
  // Stream independent districts from the bundled geometry definitions.
  pending=pending.filter(part=>{

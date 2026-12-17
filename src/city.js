@@ -1,3 +1,4 @@
+import {chaseRate,nearMiss,hitContact} from './combat17.js'
 import {separated} from './shutters.js'
 import {senseField,steer,clearAcross} from './fieldSense.js'
 import {goalPost,ready,allowed} from './errands.js'
@@ -109,7 +110,7 @@ export function fieldAI(s,pace,emit){
   if(e.kind===1&&chasing&&Math.abs(delta(a,e.face))>.9)a=e.face+Math.sign(delta(a,e.face))*.42
   e.face+=clamp(delta(a,e.face),-.19,.19)
   const speed=chasing?(e.kind===7?2.4+.44*Math.sin(e.local*.65):e.kind===1?2.61:e.kind===6?1:1.66):search?1.17:.51
-  e.pace=(e.windup>s.tick||dist(target,e)<(chasing?.92:.11))?0:speed*e.tempo*(s.mode==='story'||activeBuff(s,'slow')?.55:1)
+  e.pace=(e.windup>s.tick||dist(target,e)<(chasing?.92:.11))?0:speed*e.tempo*chaseRate(e,s.tick)*(s.mode==='story'||activeBuff(s,'slow')?.55:1)
   const oldX=e.x,oldZ=e.z
   e.x+=Math.sin(a)*e.pace/30;e.z-=Math.cos(a)*e.pace/30
   if(e.z>1.04&&e.z<3.67)e.x=clamp(e.x,-6.66,6.66)
@@ -121,9 +122,10 @@ export function fieldAI(s,pace,emit){
   }
   separateCrowd(r,s.fields[r.field],e,oldX,oldZ)
   e.pace=30*Math.hypot(e.x-oldX,e.z-oldZ);e.local+=e.pace*3/30
-  if(d<1.38&&!separated(r,r,e)&&chasing&&!s.hurt&&clearAcross(r.field,r,e,false,true)){
+  if(e.reach>7&&(!chasing||d>=1.38))nearMiss(e,s.tick)
+  if(!(e.missUntil>s.tick)&&d<1.38&&!separated(r,r,e)&&chasing&&!s.hurt&&clearAcross(r.field,r,e,false,true)){
    if(!e.reach)emit('reach')
-   if(++e.reach>16){s.contact=1;e.reach=0}
+   if(++e.reach>16){hitContact(s,e);e.reach=0}
   }else e.reach=0
  }
  return {alert,pursuer,near,which,audible:audible.sort((a,b)=>b.priority-a.priority||a.distance-b.distance)}

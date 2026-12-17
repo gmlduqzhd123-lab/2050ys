@@ -1,3 +1,7 @@
+import {newTrip,arrive,collect18,sectorMenu,action18,work18,focus18,patrol18,chart18,expeditionTick} from './campaign18.js'
+import {inside18,line18,advance18,sectors,exit18,ids18,types18} from './district18.js'
+import {service,loadText,spec} from './supplies18.js'
+import {prepareWave,zones} from './combat17.js'
 import {operation17,reroute17,setupCard17,switchCard17,corridors,post17,near17,operationTick17,hint17,restorePrint17,usePost17,flooded17} from './operation17.js'
 import {icon,actionText,fieldTimers,fieldStatus} from './field16.js'
 import {evening} from './evening.js'
@@ -89,7 +93,7 @@ function checkpoint(){
  if(!chapterRun&&safe)save('backup',{current:safe,points})
  checkpointCountdown=0
 }
-function suspend(){if((s.started||s.loadout?.owned.length>1||s.killLog?.length)&&!s.finish&&!chapterRun&&ui.mode!=='home')persist(snap())}
+function suspend(){if(s.expedition18&&!s.finish){save('outpost18',snap());return}if((s.started||s.loadout?.owned.length>1||s.killLog?.length)&&!s.finish&&!chapterRun&&ui.mode!=='home')persist(snap())}
 function photoSet(show){
  if(show&&s.room)return
  lockTime=0;ui.photo=!!show;ui.zoom=false
@@ -158,14 +162,14 @@ function menuOpen(mode,html){
 }
 function showObjective(){
  const summary=layer.querySelector('[data-objective]')
- if(summary&&s.op17){summary.hidden=true;return}
+ if(summary&&(s.op17||s.expedition18)){summary.hidden=true;return}
  if(summary)summary.textContent=$('mission').textContent||sites[goal(s)][5]
 }
 function home(){chapterRun=false;points=[];safe=null;audio.stop();backStack=[];active='A';s=fresh();ui.photo=false;action=null;menuOpen('home',menu(previous(),level));speed=0}
 function pause(){
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('17.6.0　 /　 '+stamp(s),'일시 정지','<p>'+sites[goal(s)][4]+' 방면　·　동행 '+s.team.length+'명</p>'+button('resume','계속하기','ESC','primary')+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('18.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.room.field].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 function start(slot=null,chapter=null,trip=null){
@@ -183,6 +187,7 @@ function start(slot=null,chapter=null,trip=null){
  }
  if(trip!==null)s.room={trip,x:0,z:8,origin:0}
  points=slot?.points?.slice()||[];if(!points.length&&slot&&s.started){let fallback=setup(s.mode,s.seed,s.chapter,s.weather);fallback.started=true;fallback.seen=['A'];fallback.history=['A'];points=[fallback]}safe=points[0]||null
+ if(!slot&&!chapterRun)s.live18=true
  if(!slot&&!chapterRun){save('slot',null);save('backup',null)}
  if(s.started&&!slot&&!s.room)checkpoint()
  sceneTime=0;insight='';holdLook=0;suggestion=null
@@ -197,6 +202,7 @@ function start(slot=null,chapter=null,trip=null){
  text('clock',s.started?duration(remaining(s)):duration(modes[s.mode][1]||Infinity))
  if(!slot)audio.horn()
  if(!storage)say('브라우저 저장을 사용할 수 없습니다. 이 탭을 열어 두세요.',6)
+ else if(s.expedition18)say(sectors[s.room.field].name+' · '+focus18(s).name,2.6)
  else if(s.room)say(s.room.field?buildingHint(s):s.room.trip>=0?'가운데 등불 앞에서 기록 사진을 복원하세요.':'탁자의 보급품을 확인하고 문이나 창문으로 돌아가세요.',4)
  else if(!slot&&s.started)say(s.mode==='free'?'자유 탐험　·　지도에서 원하는 장소를 정하세요.':sites[s.area][4]+'에서 시작합니다. 지도로 동료를 찾으세요.',4)
 }
@@ -218,6 +224,7 @@ function canUse(k){
  return f.visible&&f.d<=2.25&&f.aim
 }
 function interact(){
+ if(s.expedition18&&walking()){interact18();return}
  if(!walking())return
  if(ui.zoom){cmd('zoom');return}
  if(s.drill){say('사용 연습 중입니다. 정지 메뉴에서 제목 화면으로 돌아가세요.');return}
@@ -346,6 +353,7 @@ function baseWaypoint(){
  return r.point(r.a===s.area?r.ra+4:r.L-r.rb-4)
 }
 function align(){
+ if(s.expedition18){const {dest}=focus18(s);s.yaw=s.facing=angle(dest.x-s.room.x,dest.z-s.room.z);s.pitch=-.095;return}
  if(s.room){
   const room=s.room,p=detours[detourId(room)],q15=s.hunt15&&tracked(s)
   if(q15){
@@ -470,7 +478,7 @@ function cmd(c){
 function gameEvent(type,x){
  if(type==='exposed'||type==='stagger'){
   const dropped=type==='exposed'
-  if(touch&&!opts.reduced&&navigator.vibrate)navigator.vibrate(x.lastEffect==='print'?28:[dropped?32:17,[19,27,22],48,[12,22,16]][s.loadout?.selected||0])
+  if(touch&&!opts.reduced&&navigator.vibrate)navigator.vibrate(x.lastEffect==='print'?28:[dropped?32:17,[19,27,22],48,[12,22,16],22,46,26,36,30,50,12][s.loadout?.selected||0])
   s.lastHit=s.tick;s.confirmed=dropped;s.hitLeft=x.life
   audio.note(0,.18,.27,0,3800);audio.note(dropped?416:177,.59,.13,.08)
   const photo=dropped&&x.lastEffect==='print'
@@ -481,8 +489,8 @@ function gameEvent(type,x){
   if(x.elite&&!dropped&&x.dodgeAt>s.tick){
    audio.note(127,.27,.14,.06);audio.note(189,.16,.12,.25)
   }
-  if(dropped&&s.killLog.length%2===0)acquire(s,'crystal')
-  say(path||(x.elite&&!dropped&&x.dodgeAt>s.tick?'파수꾼 · 옆걸음 준비 · 시선을 따라 움직이세요':special+enemyNames[x.kind]+'　·　'+(dropped?'처치 '+s.killLog.length+'　·　+'+((x.kind>=6?38:24)+(x.elite?40:0))+' XP'+chain:'휘청거림　·　남은 체력 '+x.life)),path?3:1.5)
+  if(dropped&&s.killLog.length%2===0){acquire(s,'crystal');s.parts18=(s.parts18||0)+1}
+  say(path||(x.elite&&!dropped&&x.dodgeAt>s.tick?'파수꾼 · 옆걸음 준비 · 시선을 따라 움직이세요':special+(!photo&&zones[x.zone]?zones[x.zone]+' · ':'')+(s.expedition18?types18:enemyNames)[x.kind]+'　·　'+(dropped?'처치 '+s.killLog.length+'　·　+'+((x.kind>=6?38:24)+(x.elite?40:0))+' XP'+chain:'휘청거림　·　남은 체력 '+x.life)),path?3:1.5)
   if(s.drill&&!s.enemies.length)say('처치 연습 완료　·　정지 메뉴에서 제목 화면으로 돌아가세요.',7)
   suspend()
  }
@@ -502,6 +510,124 @@ function gameEvent(type,x){
  if(type==='chase')audio.danger()
  if(type==='reach'){flash=.8;audio.danger()}
 }
+let pending18='normal'
+function readable18(v){
+ if(!v?.room?.front||!Array.isArray(v.expedition18?.crew)||!Array.isArray(v.expedition18.crates)||!Array.isArray(v.fields?.[v.room.field])||!ids18.includes(v.room.field)||v.expedition18?.c!==v.room.field||v.finish||!v.fields?.[v.room.field]||!Array.isArray(v.expedition18.record)||!Array.isArray(v.expedition18.drops)||!inside18(v.room.field,v.room.x,v.room.z,.32))return null
+ return hydrate(v)
+}
+function options18(){
+ const saved=readable18(get('outpost18',null))
+ menuOpen('brief18',pane('외곽 수색　/　6개 지역','여수 봉쇄선',
+ (saved?button('resume18','수색 이어하기',sectors[saved.room.field].name+' · '+saved.expedition18.record.length+'/6 구역 완료','primary'):'')+
+ '<p>시장에서 해상케이블카까지 지역을 골라 출발하세요. 각 구역에서 발전기를 켠 뒤 파란 탈출 표지까지 이동합니다. 감염이 60%에 이르면 체력이 감소합니다. 안전지대와 치료제를 이용하세요.</p><div class="routes18">'+
+ ['free','story','normal','hard','last'].map((m,i)=>button('difficulty18:'+m,['탐험','쉬움','보통','어려움','악몽'][i],['전투 없이 산책','자동 회복 · 시간 제한 없음','10분 · 표준 보급','7분 · 감염자 증가','5분 · 희소 보급'][i])).join('')+'</div>'+button('chapters','돌아가기')))
+}
+function enter18(c){
+ const a=s.expedition18
+ if(!arrive(s,c))return
+ menuOpen('play');speed=0;clearKeys();danger={near:99,alert:0};lastSave=s.tick;sceneTime=0;flash=0;captionTime=0;prompt=''
+ save('start18',snap());suspend()
+ say(sectors[c].name+' · '+(s.mode==='free'?'노란 장치에서 조사하세요.':'앞쪽 장비를 주운 뒤 노란 장치로 이동하세요.'),3.5)
+}
+function restore18(id){
+ const v=readable18(get(id,null))
+ if(!v){options18();return}
+ start({training:true,current:v,points:[]})
+ if(id==='start18')suspend()
+ if(v.expedition18.record.includes(v.room.field))menuOpen('transfer18',pane('수색 완료　/　'+v.expedition18.record.length+'·6','다음 목적지',sectorMenu(s,button)))
+}
+function result18(win){
+ speed=0;clearKeys();action=null;s.finish=win?'escape':'lost'
+ const a=s.expedition18,score=a.crew.length
+ const headline=win?(s.mode==='free'?'여섯 곳의 기억':score===6&&a.gridCount>=3?'여수의 불빛':score>=4?'새벽 구조선':score?'마지막 구조 신호':'적막한 항구'):s.hp?'봉쇄 시각 경과':'수색 중단'
+ if(win){save('outpost18',null);save('start18',null);audio.success()}else audio.danger()
+ menuOpen('result18',pane('여수 봉쇄선　/　'+a.record.length+'구역',headline,
+ '<p>'+ (win?(score===6&&a.gridCount>=3?'여섯 생존자가 송신탑을 잇고 항구의 조명이 돌아왔다.':score>=4?'구조 신호를 따라 첫 배가 돌아왔다.':'마지막 신호가 사라졌다. 골목에 남은 흔적을 다시 찾아보자.'):'출발 지점의 장비와 시간으로 다시 시작할 수 있습니다.')+'</p><p>구조 '+score+' / 6　·　처치 '+s.killLog.length+'　·　전원 연결 '+(a.gridCount||0)+'곳</p>'+
+ (win?'':button('again18','이 구역 다시 시작','','primary'))+button('operation18','수색 메뉴')+button('home','제목 화면')))
+}
+function map18(){
+ menuOpen('field',pane('여수 봉쇄선 / '+s.expedition18.record.length+'곳 완료',sectors[s.room.field].name,chart18(s)+button('close','지도 닫기')+button('face18','목표 방향 보기')))
+}
+function command18(key,id){
+ const a=s.expedition18
+ if(key==='operation18'){options18();return true}
+ if(key==='difficulty18'&&['free','story','normal','hard','last'].includes(id)){
+  pending18=id
+  menuOpen('select18',pane('출발할 구역 선택','첫 수색',sectorMenu(null,button)+(get('outpost18',null)?'<p>출발하면 이전 봉쇄선 수색 기록을 교체합니다.</p>':'')+button('operation18','돌아가기')))
+  return true
+ }
+ if(key==='resume18'||key==='again18'){restore18(key==='resume18'?'outpost18':'start18');return true}
+ if(key==='visit18'&&ids18.includes(id)){
+  if(ui.mode==='select18'){
+   const prev=level;level=pending18;start(null,'D');level=prev;newTrip(s)
+  }else if(ui.mode!=='transfer18')return true
+  enter18(id);return true
+ }
+ if(!a||s.finish)return false
+ if(key==='map'||key==='fieldHelp'){
+  if(ui.mode==='field')menuOpen('play')
+  else if(walking())map18()
+  return true
+ }
+ if(key==='face18'){menuOpen('play');align();return true}
+ if(key==='restore18'||key==='cure18'){
+  const msg=collect18(s,key==='restore18'?'rest':'cure')
+  menuOpen('play');say(msg||'사용 조건을 확인하세요.');suspend();return true
+ }
+ if(key==='work18'){
+  const msg=work18(s,id);menuOpen('play');say(msg||'발전기에 더 가까이 가세요.');clearKeys();suspend()
+  if(a.cleared)align()
+  return true
+ }
+ if(key==='move18'){
+  if(!a.cleared||dist(s.room,exit18)>=2.9)return true
+  if(!a.record.includes(a.c)){a.record.push(a.c);if(a.powered)a.gridCount=(a.gridCount||0)+1}
+  if(a.record.length===6){result18(true);return true}
+  suspend()
+  menuOpen('transfer18',pane('수색 완료　/　'+a.record.length+'·6','다음 목적지',sectorMenu(s,button)))
+  return true
+ }
+ return false
+}
+function interact18(){
+ const a=s.expedition18,[key,name,id]=action18(s)||['align']
+ if(key==='align'){align();return}
+ if(key==='collectWeapon'){takeWeapon(id);return}
+ if(key==='panel'){
+  menuOpen('field',pane('발전기　/　'+sectors[a.c].name,sectors[a.c].job,
+  (a.cells?button('work18:cell','전원 연결','즉시 복구 · 남은 전원 '+a.cells+'개'):'')+
+  (s.stock[5]?.wear>=10?button('work18:axe','도끼로 잠금 해제','내구도 10 사용 · 큰 소음'):'')+
+  button('work18:manual','수동 복구','3초간 장치 근처에 머물기')+button('close','나가기')))
+ }else if(key==='evacuate'){
+  menuOpen('field',pane('구역 철수',sectors[a.c].name,'<p>'+(a.aided?'생존자 이송을 마쳤습니다.':'주황색 신호에서 생존자를 구조할 수 있습니다. 떠나면 이번 수색에서는 돌아올 수 없습니다.')+'</p>'+button('move18','구역 탈출','','primary')+button('close','더 수색하기')))
+ }else if(key==='camp'){
+  menuOpen('field',pane('감염 '+a.infection+'%','안전지대',button('restore18','치료 및 휴식','수리 부품 1개 사용 · 보유 '+s.parts18+'개')+button('face18','목표 방향 보기')+button('close','나가기')))
+ }else if(key!=='work'){
+  const message=collect18(s,key);if(message){say(message);audio.success();suspend()}
+ }
+}
+function hud18(){
+ const a=s.expedition18,r=s.room,f=focus18(s),ex=action18(s)
+ const purpose=(a.busy?'수동 복구 '+Math.ceil((a.busy-s.tick)/30)+'초':f.name+' · '+Math.ceil(dist(r,f.goal))+'m')+(a.infection?' · 감염 '+a.infection+'%':'')
+ text('area',sectors[a.c].name);text('mission',purpose);text('clock',duration(remaining(s)))
+ $('watch').hidden=unlimited(s);$('names').hidden=true;text('names','구조 '+a.crew.length+'/6')
+ $('vitals').hidden=s.mode==='free';$('hp').max=maxLife(s)
+ for(let k of ['hp','energy','charge'])$(k).value=s[k]
+ text('echo','');$('direction').hidden=$('mark').hidden=$('shutter').hidden=true
+ if(opts.guidance&&!ex?.includes('panel')){
+  const m=view.project(f.goal.x+517,2.32,f.goal.z-95)
+  if(m.inside&&m.left>16&&m.left<84&&m.top>19&&m.top<75&&line18(r.field,r,f.goal)){
+   const mark=$('mark');mark.hidden=false;mark.className='';mark.style.left=m.left+'%';mark.style.top=m.top+'%'
+   text('mark',f.name+' '+Math.ceil(dist(r,f.goal))+'m')
+  }else if(!ex&&!danger.alert){
+   const nav=$('direction');if(!nav.firstElementChild)nav.innerHTML='<i></i><span></span>'
+   nav.hidden=false;nav.firstElementChild.style.transform='rotate('+delta(angle(f.dest.x-r.x,f.dest.z-r.z),s.yaw)+'rad)'
+   nav.lastElementChild.textContent=f.name
+  }
+ }
+ prompt18(purpose,ex?.[1]||'','interact',ex,false)
+}
+
 function tick(){
  if(!timed())return
  const horizontal=key('ArrowRight')-key('ArrowLeft'),forward=key('ArrowUp')-key('ArrowDown')
@@ -551,6 +677,7 @@ function tick(){
  }else speed=0
  footTime-=1/30
  if(!s.started)return
+ prepareWave(s)
  recordLeg(s)
  if(s.hunt15){
   const next=tracked(s)
@@ -561,6 +688,19 @@ function tick(){
   s.detour15=true;say('잔교 폐쇄 · 전시관 앞 수신기로 변경했습니다.',4)
  }
  s.tick++;survival(s,speed,gameEvent)
+ if(s.expedition18){
+  const message=expeditionTick(s)
+  if(message){say(message);if(s.expedition18.cleared)align()}
+  combatTick(s,gameEvent);danger=patrol18(s,speed,gameEvent)
+  const hp=s.hp
+  damage(s,gameEvent)
+  if(s.hp<hp){s.expedition18.infection=Math.min(100,s.expedition18.infection+25);say('감염 '+s.expedition18.infection+'% · 거점에서 치료하세요.')}
+  audio.ambience(s,danger.near,speed,remaining(s),danger.audible)
+  if(danger.audible.length&&s.tick>=nextMoan){const f=danger.audible[0];audio.note(95+f.enemy.kind*11,.42,.082,0,69,f.pan);nextMoan=s.tick+69}
+  if(s.hp<=0||!unlimited(s)&&remaining(s)<=0){result18(false);return}
+  if(s.tick-lastSave>=150){lastSave=s.tick;suspend()}
+  return
+ }
  if(s.op17?.busy){
   const msg=operationTick17(s)
   if(msg){clearKeys();say(msg,3);if(!s.room)align()}
@@ -628,6 +768,7 @@ function hudUpdate(){
  if(ui.mode==='choose'&&$('desttime'))text('desttime',unlimited(s)?'합류 완료 후 45초 뒤 집결':clock(s.tick)+'　 /　 지금 방송하면 '+clock(s.tick+53*30)+'부터 집결')
  if(!walking())return
  updateCombat()
+ if(s.expedition18){hud18();return}
  text('area',s.room?.field?town(s.room.field):s.room?.unit?venues[s.room.unit]?.[0]||'실내':s.room?.trip>=0?places[s.room.trip]:at?sites[k][4]:sites[k[0]][4]+' – '+sites[k[1]][4])
  let close=at&&approach(s,k),usable=at&&canUse(k),needed=at&&!s.team.includes(k)&&!s.seen.includes(k)
  let purpose=!s.started?'거북선 앞 등불에서 기록 사진 대조':(s.team.length>=2?'등대에서 탑승 또는 한 명 더 구조':people[target]?who(s,target)+' 찾기　·　'+sites[target][4]:'두 사람과 함께 등대로 이동')
@@ -735,6 +876,9 @@ function hudUpdate(){
   text('match',match)
   $('frame').hidden=!matching;$('frame').style.setProperty('--focus',lockTime)
  }
+ prompt18(purpose,label,code,ex,capture)
+}
+function prompt18(purpose,label,code,ex,capture){
  suggestion=code
  const cue=$('cue'),use=$('use'),kind=ex?.[0]||code
  const tag=[label,kind,ui.photo,displayKeys(opts,'KeyS')].join('|')
@@ -749,7 +893,7 @@ function hudUpdate(){
  cue.hidden=touch||!label||capture||ui.zoom
  text('caption',captionTime>0?caption:'')
  let threat='',first=danger.audible?.[0],ear=$('listen')
- ear.hidden=!opts.hearing||!first||s.hide||!!s.room||ui.photo
+ ear.hidden=!opts.hearing||!first||s.hide||!!s.room&&!s.room.front||ui.photo
  if(!ear.hidden){
  for(let i=0;i<3;i++){
   let el=ear.children[i],o=danger.audible[i]
@@ -776,7 +920,7 @@ function updateField(purpose,hasAction,heard){
  const urgent=$('threat').classList.contains('imminent')
  const hot=urgent||!!s.exposure||s.drill||danger.near<6||danger.pursuer<10||$('weaponControls').classList.contains('ready')&&!$('weaponControls').hidden
  const flags=timers(s,sceneTime,purpose,hot,captionTime>0||urgent)
- const dark=s.nightRun||!!s.room||evening(s,false,opts.time)>.61||(!s.grid&&s.eventId===0&&s.tick<s.eventUntil)
+ const dark=s.expedition18?s.expedition18.shift===2:s.nightRun||!!s.room||evening(s,false,opts.time)>.61||(!s.grid&&s.eventId===0&&s.tick<s.eventUntil)
  const v=fieldStatus(s,{combat:flags.combat,running:speed>2.6,dark,maxHP:maxLife(s),photo:ui.photo})
  hud.classList.toggle('arrived',flags.arrived)
  hud.classList.toggle('fighting',flags.combat)
@@ -861,14 +1005,19 @@ function updateCombat(){
 }
 function firePulse(){
  if(!walking()||ui.photo||s.exposure||!canAttack(s))return
+ const n=s.loadout.selected,o=s.stock?.[n]
+ if(o&&!o.wear){say('내구도 소진 · 가방 → 장비에서 수리하거나 장갑으로 교체하세요.');strikeHeld=false;return}
+ if(spec(n)?.cap&&!o?.ammo&&!o?.spare){say('탄약 소진 · 가방 → 장비에서 탄약을 제작하세요.');strikeHeld=false;return}
  const hit=attack(s,gameEvent)
  if(!hit)return
  queuedStrike=0
  const w=weapons[s.loadout.selected]
  const id=s.pulse.id
- audio.note([274,498,133,213][id],[.14,.23,.32,.15][id],.1,0,[165,1130,59,82][id])
+ audio.note([274,498,133,213,114,81,94,733,0,0,319][id],[.14,.23,.32,.15,.12,.2,.16,.19,.12,.26,.11][id],.1,0,[165,1130,59,82][id])
+ if(id>=8)audio.note(id===10?628:id===8?107:65,.14,.17,.018,54)
  if(id===1||id===3)audio.note(id===3?930:0,.12,.065,.052,id===3?650:5200)
- if(hit.count)audio.note([108,163,69,149][id],.16,.105,.064,56)
+ if(hit.count)audio.note([108,163,69,149,119,72,84,330,132,62,247][id],.16,.105,.064,56)
+ if(s.pulse.zone==='head')audio.note(880,.12,.046)
  if(s.pulse.weak)say('약점 명중 · 추가 피해',1)
  if(!hit.count){
    const p=walker(s),e=population(s).find(o=>dist(o,p)<=w.range&&Math.abs(delta(angle(o.x-p.x,o.z-p.z),s.yaw))<w.arc)
@@ -881,9 +1030,11 @@ function firePulse(){
 }
 function triggerPulse(hold){
  if(!walking()||ui.photo||!canAttack(s))return
- if(s.loadout.cooldown>5)say('재충전 중 · '+(s.loadout.cooldown/30).toFixed(1)+'초',.43)
+ if(s.loading18)say('재장전 중 · '+(s.loading18.left/30).toFixed(1)+'초',.5)
+ else if(s.loadout.cooldown>5)say('재충전 중 · '+(s.loadout.cooldown/30).toFixed(1)+'초',.43)
  s.exposure=null;strikeHeld=hold
- queuedStrike=(s.loadout.cooldown>0&&s.loadout.cooldown<=5)?6:0
+ const gap=Math.max(s.loadout.cooldown,s.loading18?.left||0)
+ queuedStrike=gap>0&&gap<=5?6:0
  firePulse()
 }
 function takeWeapon(id){
@@ -916,10 +1067,13 @@ function updateWeaponUI(){
  dot.hidden=false;dot.classList.toggle('locked',!!target)
  dot.classList.toggle('impact',!!(s.pulse?.hit&&s.pulse.age<8))
  holder.classList.toggle('ready',!!target)
- holder.style.setProperty('--fill',100*(1-Math.min(cooldown/(s.recharge||w.delay),1))+'%')
- $('strike').classList.toggle('charging',!!cooldown)
+ const remain=s.loading18?s.loading18.left/s.loading18.span:cooldown/(s.recharge||w.delay)
+ holder.style.setProperty('--fill',100*(1-Math.min(remain,1))+'%')
+ $('strike').classList.toggle('charging',!!cooldown||!!s.loading18)
  text('hotA',displayKeys(opts,'KeyA'))
- text('armState',cooldown?(cooldown/30).toFixed(1)+'초':'공격')
+ const desc=loadText(s,id)
+ text('armState',cooldown&&!s.loading18?(cooldown/30).toFixed(1)+'초':id>=4&&id<8&&s.stock[id].wear>20?'공격':desc||'공격')
+ $('strike').setAttribute('aria-label',w.name+' 공격 '+desc)
  if(target){
   let e=target.e,q=target.marker||view.project(e.x+(s.room?517:0),target.at.y,e.z-(s.room?95:0))
   dot.style.left=(q.inside?q.left:50)+'%';dot.style.top=(q.inside?q.top:50)+'%'
@@ -935,7 +1089,19 @@ function release(){
 }
 function extraCommand(c){
  let [key,id]=c.split(':')
+ if(command18(key,id))return true
  switch(key){
+ case 'repair':case 'supply':case 'reload':{
+  if(!walking()&&ui.mode!=='bag')break
+  let msg=service(s,+id,key)
+  if(key==='reload'){menuOpen('play');say(msg||'현재 장전할 수 없습니다.',1.2)}
+  else if(ui.mode==='bag'){
+   const top=layer.querySelector('.pane').scrollTop
+   menuOpen('bag',bagPanel(s,opts));layer.querySelector('.pane').scrollTop=top
+   if(!msg)text('sortNote','수리 부품이 필요합니다. 두 명을 처치하면 획득합니다.')
+  }
+  if(msg){audio.note(390,.088,.15);suspend()}
+  break}
  case 'operation17':menuOpen('plan17',pane('종포 탈출　/　90초','한 개의 전원',setupCard17(button)));break
  case 'run17':{
   if(!Object.hasOwn(corridors,id))break
@@ -963,7 +1129,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=['home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('17.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('18.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -1237,6 +1403,12 @@ function walkRoom(dx,fw,n,running=false){
  if(!speed)return
  const ox=r.x,oz=r.z
  speed=travelPose(s,a,speed,previousSpeed)
+ if(r.front){
+  advance18(r.field,r,Math.sin(a)*speed/30,-Math.cos(a)*speed/30,.41,s.expedition18)
+  speed=Math.hypot(r.x-ox,r.z-oz)*30
+  if(speed>.12&&footTime<=0){audio.note(0,.23,s.crouch?.025:.074,0,580);footTime=running?.285:.41}
+  return
+ }
  let x=clamp(r.x+Math.sin(a)*speed/30,-b,b),z=clamp(r.z-Math.cos(a)*speed/30,r.field==='G'?-10.96:trip?-4:-3.8,trip?13:4)
  if(r.field){
  if(r.field==='L'&&!s.stamps.includes('L')&&!ready(s,'L')&&s.tick%47===0){
@@ -1299,7 +1471,10 @@ function textMap(){
 function cancel(){
  let m=ui.mode
  if(m==='studio'){pause();return}
- if(m==='plan17'){cmd('chapters');return}
+ if(m==='transfer18')return
+ if(m==='result18'){home();return}
+ if(m==='select18'){options18();return}
+ if(m==='brief18'||m==='plan17'){cmd('chapters');return}
  if(['device17','localMap','field','supply','stairs','mail','bag','swap','memory'].includes(m)){cmd('close');return}
  if(walking()){if(ui.photo)photoSet(false);else pause()}
  else if(m==='pause')cmd('resume')
@@ -1353,6 +1528,7 @@ addEventListener('keydown',e=>{
  if(ui.mode==='act'&&c.startsWith('Arrow')){e.preventDefault();cmd('cancelAct');return}
  if(!walking())return
  if(c==='Space')return
+ if(c==='KeyE'){cmd('reload:'+s.loadout.selected);return}
  if(c==='KeyN'){say(useItem(s,s.pocket),2);suspend();return}
  if(c==='KeyU'){cmd('reverse');return}
  if(c==='KeyB'){cmd('perspective');return}
@@ -1403,7 +1579,12 @@ joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);stickInput(e)}
 joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))stickInput(e)}
 joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=()=>{delete joy.dataset.gait;stick={x:0,z:0};joy.firstElementChild.style.transform=''}
 addEventListener('wheel',e=>{if(walking()&&ui.photo&&((e.deltaY<0)!==ui.zoom))cmd('zoom')})
+let nextDraw=0
 function loop(now){
+ if(opts.quality==='eco'&&!restorePending){
+  if(now<nextDraw-1){requestAnimationFrame(loop);return}
+  nextDraw=(now-nextDraw>30?now:nextDraw)+1000/30
+ }
  let dt=last?Math.min(.5,(now-last)/1e3):.016;last=now
  if(document.hidden){requestAnimationFrame(loop);return}
  if(timed()&&!restorePending){acc+=dt;while(acc>=1/30){tick();acc-=1/30}}
@@ -1414,7 +1595,7 @@ function loop(now){
   ui.studio.dirty=false;view.draw(s,ui,0,speed)
  }
  if(['home','play','act','talk','end','map','choose','pass','inspect'].includes(ui.mode)){
- ui.talkTime=4.9-talk;ui.alert=!!danger.alert;ui.reduced=opts.reduced;ui.time=s.nightRun?'night':opts.time;ui.lens=opts.lens
+ ui.talkTime=4.9-talk;ui.alert=!!danger.alert;ui.reduced=opts.reduced;ui.time=s.expedition18?['day','dusk','night'][s.expedition18.shift]:s.nightRun?'night':opts.time;ui.lens=opts.lens
  document.body.classList.toggle('lowMotion',opts.reduced)
  view.draw(s,ui,dt,speed)
  if(restorePending){recoverFooting(s);restorePending=false}
@@ -1514,7 +1695,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   previousWorker=workers.controller
   previousWorker?.postMessage('version')
  })
- workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='17.6.0')notifyUpdate()})
+ workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='18.6.0')notifyUpdate()})
  addEventListener('load',async()=>{
   try{
    const reg=await workers.register('./sw.js',{updateViaCache:'none'})

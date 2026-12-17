@@ -2,7 +2,7 @@
 // Room coordinates stay local. The port uses world coordinates.
 const bins=new Map()
 const cell=(x,z)=>Math.floor(x/3)*2048+Math.floor(z/3)
-const roomId=r=>r?(r.field??(r.trip<0?r.unit:r.trip)):'port'
+const roomId=r=>r?(r.front?'18'+r.field:r.field??(r.trip<0?r.unit:r.trip)):'port'
 export function resetGeometry(){bins.clear()}
 export function registerScenery(root,zone='port'){
  const index=bins.get(zone)||new Map()
@@ -97,3 +97,4 @@ export function cameraLimit(room,from,to){
  return segmentLimit(room,from,to,.16)
 }
 export const hasPort=()=>bins.has('port')
+export function unloadDistrict(c){bins.delete('18'+c)}

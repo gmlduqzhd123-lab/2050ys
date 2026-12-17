@@ -23,7 +23,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  await self.skipWaiting()
 })()))
 self.addEventListener('message',e=>{
- if(e.data==='version')e.source?.postMessage({release:'17.6.0',cache:VERSION})
+ if(e.data==='version')e.source?.postMessage({release:'18.6.0',cache:VERSION})
 })
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(let key of await caches.keys())if(key.startsWith('ys2050-')&&key!==VERSION)await caches.delete(key)

@@ -1,5 +1,5 @@
 import {acquire,consume,useItem,earn} from './satchel.js'
-import {reportSound} from './combat17.js'
+import {reportSound,prepareWave} from './combat17.js'
 import {segmentLimit} from './clearance.js'
 
 // Each route has a physical first objective and shares the last transmitter.
@@ -11,10 +11,12 @@ export const corridors={
 const finalPost={x:229,y:0,z:-1.8,area:'F',name:'등대 송신기'}
 export function operation17(s,route){
  if(!Object.hasOwn(corridors,route))return false
+ s.live18=true
  s.op17={route,start:route,stage:0,log:[],saved:0}
  for(const key of ['sole','tide','power','solution'])acquire(s,key)
  s.quick='sole';s.pocket='solution'
  s.pin=route==='museum'?'E':route==='shop'?'D':'F'
+ prepareWave(s)
  s.siren=false
  return true
 }

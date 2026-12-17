@@ -1,3 +1,4 @@
+import {weight} from './supplies18.js'
 import {allowed} from './errands.js'
 import {boardSeconds} from './crossing.js'
 import {equipment,goods,skills,activeBuff,maxLife} from './satchel.js'
@@ -65,9 +66,9 @@ export function restore(old){
   const door=entryPoint(base.area)
   if(dist(door,base)<4)Object.assign(base,door,{z:door.z+.94})
  }
- if(base.room?.field&&!allowed(base.room.field,base.room.x,base.room.z))Object.assign(base.room,{x:0,z:8})
+ if(base.room?.field&&!base.room.front&&!allowed(base.room.field,base.room.x,base.room.z))Object.assign(base.room,{x:0,z:8})
  for(const [c,crowd] of Object.entries(base.fields||{}))if(Array.isArray(crowd))for(const e of crowd){
-  if(!allowed(c,e.x,e.z)){e.x=e.start||0;e.z=-1.5}
+  if(!base.room?.front&&!allowed(c,e.x,e.z)){e.x=e.start||0;e.z=-1.5}
  }
  for(let room=base.room;room;room=room.parent){
   if(!Number.isInteger(room.scan)||room.scan>45||room.scan<1)delete room.scan
@@ -131,15 +132,16 @@ export function survival(s,pace,emit){
  s.charge=Math.max(0,s.charge-1/(s.gear?.includes('bulb')?84:42))
  if(!s.charge){s.lamp=false;emit('empty')}
  }
- if(pace>3&&!activeBuff(s,'stamina')){s.energy=Math.max(0,s.energy-(s.mode==='last'?.184:.115)*(s.area==='C'&&s.y>9?1.36:1)*(s.skills?.stamina?.76:1)*(s.gear?.includes('coat')&&['rain','storm'].includes(s.weather)?.72:1));if(s.energy<.2)s.tired=true}
+ if(pace>3&&!activeBuff(s,'stamina')){s.energy=Math.max(0,s.energy-(s.mode==='last'?.184:.115)*(1+Math.min(.34,Math.max(0,weight(s)-4)*.05))*(s.area==='C'&&s.y>9?1.36:1)*(s.skills?.stamina?.76:1)*(s.gear?.includes('coat')&&['rain','storm'].includes(s.weather)?.72:1));if(s.energy<.2)s.tired=true}
  else{s.energy=clamp(s.energy+(s.gear?.includes('heron')?.28:.19),0,100);if(s.energy>24)s.tired=false}
  if(s.mode==='story'&&!s.hurt)s.hp=Math.min(maxLife(s),s.hp+.1)
  if(s.mode!=='free'&&s.tick-s.begin>=s.eventAt&&!s.events.length){s.events.push(s.eventId);s.eventUntil=s.tick+540;emit('event',s.eventId)}
 }
 export function damage(s,emit){
  if(!s.contact||s.mode==='free')return
+ const weakened=s.armGuard;s.armGuard=false
  if(dodgeActive(s)){s.contact=0;return}
- if(!s.hurt){s.hp=Math.max(0,s.hp-(s.mode==='last'?65:s.mode==='hard'?53:36));s.hurt=105;emit('hurt')}
+ if(!s.hurt){s.hp=Math.max(0,s.hp-Math.round((weakened?.5:1)*(s.mode==='last'?65:s.mode==='hard'?53:36)));s.hurt=105;emit('hurt')}
  if(!s.hp&&s.gear?.includes('charm')&&!s.revived){s.revived=true;s.hp=30;emit('revived')}
  if(s.hp>0){s.contact=0;for(let e of s.enemies)e.reach=0}
 }

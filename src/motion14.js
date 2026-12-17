@@ -62,6 +62,16 @@ export function express(p,state,t,phase,m,dt){
   r.arm.rotation.x+=.64*ready;r.elbow.rotation.x+=1.16*ready
   if(a){
    const push=beat(a.age,-2,3,13),palm=beat(a.age,0,2,9)
+   if(a.id>=4&&a.id<=7){
+    const back=beat(a.age,-1,1,5),cut=beat(a.age,1,5,14),mass=a.id===5?1.27:1
+    r.arm.rotation.x+=mass*(.49*back+.63*cut);r.arm.rotation.z+=mass*(.73*back-.43*cut)
+    r.elbow.rotation.x+=.42*back-.47*cut;body.rotation.y+=mass*(.41*back-.36*cut)
+    waist.position.y-=mass*.047*cut;head.rotation.y-=.24*back
+   }
+   if(a.id>=8){const k=a.id===9?1.25:a.id===8?.7:.38
+    r.arm.rotation.x+=.62*push;r.elbow.rotation.x-=.39*push;body.rotation.x-=.133*k*push
+    if(a.id!==8){l.arm.rotation.x+=.87*push;l.elbow.rotation.x+=.35*push;l.arm.rotation.z+=.26*push}
+   }
    if(a.id===1){r.arm.rotation.x+=.66*push;r.elbow.rotation.x-=.44*push;body.rotation.y+=.25*push}
    if(a.id===2){l.arm.rotation.z-=.6*push;r.arm.rotation.z+=.62*push;l.arm.rotation.x+=push;waist.position.y-=.059*push}
    r.wrist.rotation.x-=.18*palm

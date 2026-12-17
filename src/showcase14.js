@@ -1,3 +1,4 @@
+import {prop18,worn18} from './models18.js'
 import {boatHook} from './resonance.js'
 import {T,group,mesh,box,cyl,ball} from './art.js'
 import {weapons} from './armory.js'
@@ -30,6 +31,10 @@ function build(){
    for(let k of [-1,1])cyl(glove,brass,0,-.443+.181*k,0,.549,.541,.043,24).scale.z=.67
    ring(.294,.057,shell,.226);ring(.207,.016,ink,.233)
    for(let n=-2;n<3;n++)box(a,ink,n*.06,0,.253,.036,.08+.198*(1-Math.abs(n)*.49),.026)
+  }else if(i>=4){
+   const p=prop18(a,i,i===8?6:2.35)
+   if(i<8){p.position.y=-.52;p.rotation.z=-.29}
+   else{p.rotation.y=-1.04;p.position.x=i===8?-.27:-.34;p.rotation.z=.28}
   }else if(i===3)boatHook(a,1.17,ink)
   else{
    ring(.84,.033,brass,0);ring(.73,.078,shell,0)

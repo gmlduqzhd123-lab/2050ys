@@ -4,6 +4,8 @@ const unit=x=>Math.max(0,Math.min(1,x))
 export function evening(state,title=false,override='auto'){
  if(state.room?.trip<0)return 0
  if(title)return .23
+ if(override==='day')return .06
+ if(override==='dusk')return .48
  if(override==='night')return 1
  if(override==='sunset')return 0
  const f=unit(state.mode==='saga'?(state.tick-state.begin)/68000:(state.tick-900)/15600)

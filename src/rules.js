@@ -1,5 +1,5 @@
 import {post17} from './operation17.js'
-import {heardRadius,nearMiss} from './combat17.js'
+import {heardRadius,nearMiss,chaseRate,hitContact} from './combat17.js'
 import {clearStep,bodyClearance} from './clearance.js'
 import {activeBuff} from './satchel.js'
 import {rangeOf,sunsetStep} from './climate.js'
@@ -323,8 +323,7 @@ export function ai(s,pace,event){
     }
    }
   }
-  if(e.limpUntil>s.tick)sp*=.63
-  if(e.missUntil>s.tick)sp*=.09
+  sp*=chaseRate(e,s.tick)
   if(e.ai==='chase'&&e.elite&&e.life<=2&&s.tick>=(e.surgeAt||0)&&d>2.4&&d<8&&aware){
    e.surgeAt=s.tick+112;e.windup=s.tick+15
   }
@@ -372,7 +371,7 @@ export function ai(s,pace,event){
    move(e,-Math.sin(head)*gap,Math.cos(head)*gap,t,true)
   }
   if(e.reach>.32&&(!aware||d>=1.18)&&e.ai==='chase')nearMiss(e,s.tick)
-  if(e.ai==='chase'&&d<1.18&&aware&&!(e.missUntil>s.tick)){e.reach+=dt;if(e.reach===dt)event('reach',e);if(e.reach>=.8)s.contact=1}
+  if(e.ai==='chase'&&d<1.18&&aware&&!(e.missUntil>s.tick)){e.reach+=dt;if(e.reach===dt)event('reach',e);if(e.reach>=.8)hitContact(s,e)}
   else e.reach=0
  }
  s.enemies=s.enemies.filter(e=>!e.room||s.tick<e.until||e.ai!=='walk')

@@ -1,3 +1,4 @@
+import {inside18,line18,advance18} from './district18.js'
 import {targetPoint} from './target14.js'
 import {clearStep} from './clearance.js'
 import {indoorAlly} from './followRoom.js'
@@ -30,7 +31,7 @@ export function obstruction(s,e,request=false){
    const person=indoorAlly(s,i)
    if(person&&between(person,.3))return '동료가 가립니다'
   }
-  if(separated(s.room,p,e)||!clearAcross(s.room.field,p,e,s.crouch||e.kind===3))return '지형에 가려졌습니다'
+  if(s.room.front?!line18(s.room.field,p,e):separated(s.room,p,e)||!clearAcross(s.room.field,p,e,s.crouch||e.kind===3))return '지형에 가려졌습니다'
  }else{
   if(!sight(p,e,s.crouch?.98:1.5,e.awake===false?.68:1.19,.08))return '지형에 가려졌습니다'
   for(const k of 'BDE'){
@@ -106,7 +107,7 @@ export function damageEcho(s,e,power,emit,method='wave'){
     e.windup=e.dodgeAt
    }
    e.ai='chase';e.last=e.since=s.tick/30;e.tx=s.x;e.tz=s.z
-  }else e.stun=Math.max(e.stun||0,s.tick+63)
+  }else e.stun=Math.max(e.stun||0,s.tick+(e.trained&&method==='wave'?(e.kind===6?5:12):63))
   emit('stagger',e);return
  }
  list.splice(list.indexOf(e),1)
@@ -129,7 +130,7 @@ export function waveSpace(s,e){
   const to={x:e.x+dx,z:e.z+dz}
   if(population(s).some(o=>o!==e&&dist(o,to)<.64))break
   if(s.room){
-   if(!allowed(s.room.field,to.x,to.z)||separated(s.room,e,to))break
+   if(s.room.front?!inside18(s.room.field,to.x,to.z):!allowed(s.room.field,to.x,to.z)||separated(s.room,e,to))break
    Object.assign(e,to)
   }else move(e,dx,dz,s.tick/30,true)
  }
@@ -141,7 +142,7 @@ export function evasion(s,shove){
  if(s.energy<(s.gear.includes('grip')?14:18)||(s.readyAt??-Infinity)>s.tick)return '잠시 숨을 고르세요.'
  const p=walker(s)
  if(shove){
-  const enemies=population(s).filter(e=>dist(p,e)<2.46&&Math.abs(delta(angle(e.x-p.x,e.z-p.z),p.yaw))<1.22&&(s.room?!separated(s.room,p,e)&&clearAcross(s.room.field,p,e,false,true):sight(p,e)))
+  const enemies=population(s).filter(e=>dist(p,e)<2.46&&Math.abs(delta(angle(e.x-p.x,e.z-p.z),p.yaw))<1.22&&(s.room?.front?line18(s.room.field,p,e):s.room?!separated(s.room,p,e)&&clearAcross(s.room.field,p,e,false,true):sight(p,e)))
   if(!enemies.length)return '가까이 다가온 감염자가 없습니다.'
   for(const e of enemies){
    const a=angle(e.x-p.x,e.z-p.z)
@@ -149,7 +150,7 @@ export function evasion(s,shove){
    e.reach=0;e.stun=s.tick+(e.kind===6?22:46);e.pace=0;e.awake=true
    for(let i=0;i<(e.kind===6?5:12);i++){
     const x=.114*Math.sin(a),z=-.114*Math.cos(a)
-    if(s.room){
+    if(s.room?.front){advance18(s.room.field,e,x,z)}else if(s.room){
      let nx=clamp(e.x+x,-10.45,10.45),nz=clamp(e.z+z,s.room.field==='G'?-10.96:-2.24,11.7)
      if(!allowed(s.room.field,nx,nz)||separated(s.room,e,{z:nz}))break
      e.x=nx;e.z=nz
@@ -176,7 +177,7 @@ export function combatTick(s,emit){
  if(s.exposure)shutter(s,emit)
  if(s.tick-(s.dodgeAt??-Infinity)<9&&!s.hide&&!s.hop){
   const a=s.dodgeYaw,x=.188*Math.sin(a),z=-.188*Math.cos(a)
-  if(s.room?.field){
+  if(s.room?.front){advance18(s.room.field,s.room,x,z,.41,s.expedition18)}else if(s.room?.field){
    const nx=clamp(s.room.x+x,-10.45,10.45),nz=clamp(s.room.z+z,s.room.field==='G'?-10.96:-2.24,11.7)
    if(allowed(s.room.field,nx,nz)&&clearStep(s,nx,nz,0)&&!separated(s.room,s.room,{z:nz})){s.room.x=nx;s.room.z=nz}
   }else if(!s.room)move(s,x,z,s.tick/30)

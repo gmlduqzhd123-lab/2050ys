@@ -1,3 +1,4 @@
+import {prop18,worn18} from './models18.js'
 import {post17} from './operation17.js'
 import {T,group,box,mesh,ball,cyl} from './art.js'
 import {weapons,pickups,nearby} from './armory.js'
@@ -33,7 +34,12 @@ export function resonance(scene,cam,hand){
   ring(plinth,m,.407,.008).rotation.x=Math.PI/2;plinth.children.at(-1).position.y=.035
   const a=ring(core,m,.21,.013),b=ring(core,m,.14,.012)
   b.rotation.y=i===1?1.43:.22
-  if(i===1)mesh(core,new T.OctahedronGeometry(.105),m)
+  if(i>=4){
+   a.visible=b.visible=false
+   const p=prop18(core,i,i===8?1.8:1)
+   if(i<8)p.position.y=-.135
+   else p.rotation.y=1.21
+  }else if(i===1)mesh(core,new T.OctahedronGeometry(.105),m)
   else if(i===3){a.visible=b.visible=false;boatHook(core,.36,m)}
   else {a.scale.y=.71;b.scale.y=.64;ring(core,m,.078,.012)}
   return {plinth,core,b}
@@ -50,6 +56,7 @@ export function resonance(scene,cam,hand){
  const cap=group(cuff,0,.008,.057)
  box(cap,'metal:55595c',0,0,0,.084,.088,.024,.009)
  const socket=group(cap,0,0,.015)
+ const portable=worn18(cuff)
  const rescueHook=boatHook(cuff,.31,tones[3]);rescueHook.position.set(.062,-.12,.016);rescueHook.rotation.z=2.82
  const sphere=mesh(socket,new T.IcosahedronGeometry(.027,1),tones[1])
  const crest=ring(socket,tones[2],.03,.004)
@@ -90,26 +97,27 @@ export function resonance(scene,cam,hand){
   if(!on||!s.loadout)return
   cuff.children[1].material=cuff.children[2].material=tones[s.loadout.selected]
   const selected=s.loadout.selected
+  portable(s,!s.exposure)
   rescueHook.visible=selected===3
   sphere.visible=selected===1;crest.visible=rim.visible=selected===2;charge.visible=selected===0
   socket.rotation.z=reduced?0:t*.81
   const sites=pickups(s),pick=nearby(s)[0]?.id
   for(let p of sites){
    const {plinth,core,b}=relics[p.id]
-   let near=Math.hypot(p.x-s.x,p.z-s.z)
-   const scale=p.id===pick?.87:near<2.3?.46:s.revealUntil>s.tick?.76:s.started?.5:.74
-   core.visible=p.id===pick||s.revealUntil>s.tick||(!s.started&&near<3&&s.aimedDrop===p.id)
-   core.scale.setScalar(scale);plinth.visible=true;plinth.position.set(p.x,p.y,p.z)
+   let q=s.room||s,near=Math.hypot(p.x-q.x,p.z-q.z)
+   const scale=p.id===pick?1:near<6&&p.id>=4?.88:near<2.3?.46:s.revealUntil>s.tick?.76:s.started?.5:.74
+   core.visible=p.id>=4&&near<6||p.id===pick||s.revealUntil>s.tick||(!s.started&&near<3&&s.aimedDrop===p.id)
+   core.scale.setScalar(scale);plinth.visible=true;plinth.position.set(p.x+(s.room?517:0),p.y,p.z-(s.room?95:0))
    core.position.x=core.position.z=0;core.position.y=.91+(reduced?0:Math.sin(t*2.68)*.053)
    core.rotation.set(.18,reduced?0:t*1.35,.25)
    if(p.id===1)b.rotation.x=t
   }
    const grip=s.handPose
-   if(grip?.loot&&grip.age<9&&!s.room){
+   if(grip?.loot&&grip.age<9&&(!s.room||s.room.front)){
     const {core,plinth}=relics[grip.id],u=T.MathUtils.smoothstep(grip.age,0,8)
     if(first)emitter.set(.19,-.2,-.44).applyMatrix4(cam.matrixWorld)
     else hand.getWorldPosition(emitter)
-    core.visible=true;plinth.visible=true;plinth.position.set(grip.x,grip.y-.91,grip.z)
+    core.visible=true;plinth.visible=true;plinth.position.set(grip.x+(s.room?517:0),grip.y-.91,grip.z-(s.room?95:0))
     core.position.set(0,.91,0).lerp(emitter.sub(plinth.position),u);core.position.y+=.106*Math.sin(u*Math.PI);core.scale.setScalar(.85-.68*u)
    }
    const a=s.pulse
@@ -126,8 +134,9 @@ export function resonance(scene,cam,hand){
    const {root,line,ripple,burst}=arcs[i]
    root.visible=true;root.position.set(p.x+(s.room?517:0),p.y,p.z-(s.room?95:0))
    const len=v.subVectors(emitter,root.position).length()
+   if(len<.01){root.visible=false;continue}
    line.position.copy(v).multiplyScalar(.5);line.quaternion.setFromUnitVectors(up,v.normalize())
-   line.scale.set(1-u,len,1-u);line.visible=a.id!==3&&u<(a.id===1?.29:.145)
+   line.scale.set(1-u,len,1-u);line.visible=(a.id<3||a.id>=7)&&u<(a.id===1?.29:.145)
    ripple.quaternion.copy(cam.quaternion)
    ripple.scale.setScalar((.045+u*(reduced?.28:.65))*(a.hit?1:.5))
    ripple.visible=u<.46;ripple.material=line.material=m
