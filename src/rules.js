@@ -1,4 +1,4 @@
-import {clearStep} from './clearance.js'
+import {clearStep,bodyClearance} from './clearance.js'
 import {activeBuff} from './satchel.js'
 import {rangeOf,sunsetStep} from './climate.js'
 import {advancePressure,radioTick,drawnByRadio,sensors} from './listening.js'
@@ -17,6 +17,9 @@ export const len=(x,z)=>Math.hypot(x,z),dist=(a,b)=>len(a.x-b.x,a.z-b.z),angle=(
 export const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
 export const center=k=>({x:sites[k][0],z:sites[k][1],y:sites[k][2]})
 export const targets=Object.fromEntries(ids.map((k,i)=>[k,{...center(k),x:sites[k][0]+[0,0,0,0,0,1][i],z:sites[k][1]+[1,-3,-3,0,-3,4][i]}]))
+// The route ends in front of the display. Its solid support is further back.
+export const lamps=Object.fromEntries(['A','D','F'].map(k=>[k,{...targets[k],z:targets[k].z-1.41}]))
+export const turtleZ=-6
 export const roads=routes.map((id,i)=>{
  let [a,b]=id,A=center(a),B=center(b),dx=B.x-A.x,dz=B.z-A.z,L=len(dx,dz),w=[5,4,6,4,4.6,4.5,5,3.4,4][i]
  let ux=dx/L,uz=dz/L,ra=sites[a][3]-2,rb=sites[b][3]-2
@@ -30,14 +33,20 @@ export function box(x,z,rx,rz,h=3,y=0){blocks.push({x,z,rx,rz,h,y})}
 for(const k of ids){let {x,z,y}=center(k)
  const door=entryPoint(k)
  box(door.x,door.z-1.51,2.31,1.125,'BC'.includes(k)?6:3,y)
- if(k==='A')box(x,z-6,8.35,3.83,6,y)
+ // Keep these solid even on the first tick, before scenery has streamed in.
+ if(lamps[k])box(lamps[k].x,lamps[k].z,.51,.53,2.06,y)
+ if(k==='A'){
+  box(x,z+turtleZ,8.4,3.83,6,y)
+  // The row of projecting oars extends past both sides of the hull.
+  for(let side of [-1,1])box(x,z+turtleZ+side*4.19,6.14,.49,2.46,y)
+ }
  if(k==='B'){box(x,z-9,12.2,3.6,8,y);for(let i=-2;i<=2;i++)box(x+i*4,z-4.6,.36,.36,5,y)}
  if(k==='C'){
   for(let j=1;j<7;j++)box(x-7.99-j*.63,z-4.995+j*.299+.08*j*j,.47,.61,3.58-j*.315,y)
   box(x+7.94,z-3.75,.104,2.88,4.77,y)
   box(x+9.34,z-9.56,2.585,2.56,7.99,y)
   box(x-.12,z-5,7.86,.65,4,y);box(x+10.07,z-3.9,.124,3.21,4.75,y);box(x+4.1,z-8.6,3.78,2,6,y)}
- if(k==='D'){box(x+7.6,z-6.36,2.32,1.58,5.4,y);box(x-4,z-5,5.4,2,2.4,y);box(x,z-1.65,.5,.48,3,y)}
+ if(k==='D'){box(x+7.6,z-6.36,2.32,1.58,5.4,y);box(x-4,z-5,5.4,2,2.4,y)}
  if(k==='E')box(x,z-9,10,4.6,8,y)
  if(k==='D')box(x-9.6,z+11.19,3.88,1.02,.92,y)
  if(k==='F'){
@@ -86,13 +95,42 @@ export function surface(x,z){
   best=span;found={area:r.id,y:r.point(t).y}
  }return found
 }
+// A player saved inside a newly solid object must be able to resume on foot.
+export function recoverFooting(s){
+ if(s.room||s.hop||!s.area)return false
+ function safe(x,z){
+  const b=surface(x,z)
+  return b&&b.area===s.area&&Math.abs(s.y-b.y)<.85&&!blocked(x,z)&&!bodyClearance(null,x,z,b.y,s.crouch)&&b
+ }
+ if(!blocked(s.x,s.z)&&!bodyClearance(null,s.x,s.z,s.y,s.crouch))return false
+ for(let r=.1;r<=4;r+=.1)for(let j=0;j<32;j++){
+  const x=s.x+r*Math.sin(j*Math.PI/16),z=s.z+r*Math.cos(j*Math.PI/16)
+  const b=safe(x,z)
+  if(b){Object.assign(s,b,{x,z,trail:[]});return true}
+ }
+ return false
+}
 export function move(p,dx,dz,t,skip=false){
+ // A long displacement must cross the same obstacles as an ordinary 30 Hz step.
+ const n=Math.ceil(len(dx,dz)/.18)
+ if(!Number.isFinite(n))return false
+ if(n<=1)return step(p,dx,dz,t,skip)
+ let gate=false
+ for(let i=0;i<n;i++){
+  const {x,z}=p
+  if(step(p,dx/n,dz/n,t,skip))gate=true
+  if(p.x===x&&p.z===z)break
+ }
+ return gate
+}
+function step(p,dx,dz,t,skip){
  let gate=false
  for(let [i,j] of [[dx,dz],[dx,0],[0,dz]]){
   if(!i&&!j)continue
   let x=p.x+i,z=p.z+j,b=surface(x,z)
   if(!b||blocked(x,z)||Math.abs(p.y-b.y)>.85)continue
-  if(p.version===3&&!skip&&!clearStep(p,x,z,b.y))continue
+  // Enemies ignore route gates, but not physical scenery. Their room is a district ID.
+  if(!clearStep(p,x,z,b.y,null,skip ? .31 : .395))continue
   if(!skip&&p.closed===b.area&&p.area!==b.area)continue
   if(b.area==='DF'&&p.area!=='DF'&&!passageOpen(p,t)&&!skip&&!['story','free'].includes(p.mode)){gate=true;continue}
   Object.assign(p,b,{x,z});return gate
@@ -115,9 +153,16 @@ export function goal(s){
  if(s.area.length===1&&options.includes(s.area))return s.area
  return options.sort((a,b)=>dist(s,targets[a])-dist(s,targets[b]))[0]
 }
+export function cluePoint(s,k){
+ const lamp=lamps[k]
+ return lamp&&dist(s,targets[k])<3.4?lamp:targets[k]
+}
 export function approach(s,k){
  const d=dist(s,targets[k]),o=targets[k]
- return {d,visible:d<=3.1&&sight(s,o,1.4,1.3),aim:Math.abs(delta(s.yaw,angle(o.x-s.x,o.z-s.z)))<.37||d<.72}
+ // A close approach can carry the player past the floor marker, still looking at the lamp.
+ const error=p=>Math.abs(delta(s.yaw,angle(p.x-s.x,p.z-s.z)))
+ const offset=lamps[k]?Math.min(error(o),error(lamps[k])):error(o)
+ return {d,visible:d<=3.1&&sight(s,o,1.4,1.3),aim:offset<.37||d<.72,offset}
 }
 export function routeTo(s,dest){
  const score={},prev={},pool=new Set(ids)

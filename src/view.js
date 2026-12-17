@@ -1,7 +1,7 @@
 import {inspectModel} from './showcase14.js'
 import {rememberCamera} from './target14.js'
 import {resonance} from './resonance.js'
-import {resetGeometry,cameraLimit} from './clearance.js'
+import {resetGeometry,cameraLimit,bodyClearance} from './clearance.js'
 import {fieldCamera,bodyPose} from './bodycam.js'
 import {nearbyWall} from './motion11.js'
 import {warning} from './gestures.js'
@@ -242,7 +242,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
   const side=index%2?-1:1
   a.offset=dam(a.offset||0,obscure?.82*side:0,9)
   const p=a.rig.position,q=p.clone().addScaledVector(right,a.offset)
-  if(surface(q.x,q.z)&&!blocked(q.x,q.z,.29)&&sight(p,q,.52,.52,.19))p.copy(q)
+  if(surface(q.x,q.z)&&!blocked(q.x,q.z,.29)&&!bodyClearance(null,q.x,q.z,p.y,false,.29)&&sight(p,q,.52,.52,.19))p.copy(q)
   if(cam.position.distanceTo(p)>67||Math.hypot(cam.position.x-p.x,cam.position.z-p.z)<.32)a.rig.visible=false
  }
  if(talk&&k!==anchor)a.rig.visible=false

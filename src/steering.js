@@ -1,4 +1,4 @@
-import {roomClearance,hasPort} from './clearance.js'
+import {bodyClearance,hasPort} from './clearance.js'
 import {surface,blocked,dist} from './rules.js'
 
 // Keep routes through the street graph, adding a local detour when a streamed
@@ -6,7 +6,7 @@ import {surface,blocked,dist} from './rules.js'
 const memo=new WeakMap(),step=.56
 function point(x,z){
  const ground=surface(x,z)
- if(!ground||blocked(x,z,.34)||roomClearance(null,x,z,ground.y+1.5,.411))return null
+ if(!ground||blocked(x,z,.34)||bodyClearance(null,x,z,ground.y,false,.411))return null
  return {x,z,y:ground.y}
 }
 function straight(a,b){

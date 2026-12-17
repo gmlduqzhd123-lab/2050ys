@@ -15,7 +15,7 @@ import {packScenery,farModel} from './batching.js'
 import {findBox,doorAt,journalSpot,safeField,unlimited} from './journey.js'
 import {outpost,makeAnnex} from './district.js'
 import {T,V,pi,mat,mesh,box,group,ball,cyl,beam,flare,shadow,label,batch,prune,rand,jitter,canvas,textures} from './art.js'
-import {center,sites,roads,ids,targets,obstructions,clamp} from './rules.js'
+import {center,sites,roads,ids,lamps,turtleZ,obstructions,clamp} from './rules.js'
 const iron='rust:6c706a',red='rust:d73420',grey='rock:b4b4ae',wood='wood:937152',warm='lit:ffdda0',steel=0x434a49
 const frontNames=['바다  슈퍼','동백식당','돌산 민박','파도 세탁','남해 수산','서울 약국','종포 건어물','여수사진관','여객선 매표소','갓김치','구항 상회']
 let wetMaterials={}
@@ -176,7 +176,8 @@ function street(p,r){
  g.rotation.y=Math.atan2(-r.uz,r.ux)
  let road=group(g),slope=(r.B.y-r.A.y)/L,W=r.w
  road.rotation.z=Math.atan(slope);let l=L*Math.sqrt(1+slope*slope),wharf=r.id==='DF'||r.id==='EF',alley=['BC','CE','AC','AB'].includes(r.id),coast=['AD','DF','EF'].includes(r.id)
- box(road,wet(r.id==='AD'?'quay':wharf?'rock:b0a690':alley?'stone:aea798':'road:b8b5ad'),l/2,-.314,0,l+.43,.6,W*2+.2,0,wharf?3:r.id==='AD'?3.5:5)
+ // The walkable slope and foundations use surface() instead of vertical walls.
+ box(road,wet(r.id==='AD'?'quay':wharf?'rock:b0a690':alley?'stone:aea798':'road:b8b5ad'),l/2,-.314,0,l+.43,.6,W*2+.2,0,wharf?3:r.id==='AD'?3.5:5).userData.walkSurface=true
  ties(road,W,l,r.id)
  if(r.id==='DF')tideMarks(road,l,W)
  if(r.id==='AC')descent(road,l,W)
@@ -226,11 +227,11 @@ function street(p,r){
  box(road,i%3?'sand:8e887f':'brick:7e6447',a+jitter()*2,.39*size,z+jitter(),size,size*.63,size*.51).rotation.set(jitter(),rand()*pi,jitter())
  }}
  }
- if(wharf)for(let i=4;i<L;i+=8)box(road,grey,i,-2.2,0,1.06,4,W*1.47,0,3)
- else box(road,'rock:57574c',l/2,-5.4,0,L+2,10.22,W*2+6,0,6)
+ if(wharf)for(let i=4;i<L;i+=8)box(road,grey,i,-2.2,0,1.06,4,W*1.47,0,3).userData.walkSurface=true
+ else box(road,'rock:57574c',l/2,-5.4,0,L+2,10.22,W*2+6,0,6).userData.walkSurface=true
 }
 function turtle(g){
- let p=group(g,0,.57,-6)
+ let p=group(g,0,.57,turtleZ)
  box(p,grey,0,-.31,0,16.8,.61,7.53,0,2)
  for(let i=-7;i<=7;i+=2.35){
  box(p,'lit:f6b24b',i,.16,3.72,.38,.093,.15)
@@ -378,7 +379,7 @@ function pad(g,k){
  if(k==='F')a.setZ(j,Math.min(a.getZ(j),9.28))
  uv.setXY(j,a.getX(j)/4.87,a.getZ(j)/4.87)
  }
- mesh(g,ground,wet(k==='F'?'rock:baa790':k==='B'?'dirt:c5bdb0':'stone:c1b9b0'),0,-1-h*.5,0)
+ mesh(g,ground,wet(k==='F'?'rock:baa790':k==='B'?'dirt:c5bdb0':'stone:c1b9b0'),0,-1-h*.5,0).userData.walkSurface=true
  let open=a=>roads.some(r=>{
  if(!r.id.includes(k))return false
  let {v,t}=r.project(sites[k][0]+Math.sin(a)*R,sites[k][1]+Math.cos(a)*R)
@@ -411,9 +412,8 @@ function pad(g,k){
  if(k==='F')tower(g)
  district14(g,k)
  shapePort(g,k,tree);coastDetail(g,k);coastalLanes(g,k)
- if(k==='A'||k==='D'||k==='F'){
- let x=k==='F'?1:0,z=targets[k].z-sites[k][1]-1.41
- let p=group(g,x,0,z)
+ if(lamps[k]){
+ const p=group(g,lamps[k].x-sites[k][0],0,lamps[k].z-sites[k][1])
  cyl(p,iron,0,.76,0,.064,.11,1.52);box(p,steel,0,1.24,0,.68,.63,.37)
  label(p,k==='F'?'승선':'04',0,1.26,.193,.57,.226)
  cyl(p,k==='D'?'lit:c5fbff':warm,0,1.75,0,.122,.121,.32)

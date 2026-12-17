@@ -1,4 +1,5 @@
 import {blocked,sight,surface,dist,angle,clamp} from './rules.js'
+import {bodyClearance,clearStep} from './clearance.js'
 import {advance} from './gait.js'
 
 // Cache only static terrain, never a saved route. A changed destination invalidates the last leg.
@@ -17,8 +18,8 @@ function clear(a,b){
  if(n>1&&!surface(a.x+dx*.24/n,a.z+dz*.24/n))return false
  let h=a.y
  for(let j=1;j<=n;j++){
-  const t=j/n,g=surface(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)
-  if(!g||Math.abs(g.y-h)>.75)return false
+  const t=j/n,x=a.x+dx*t,z=a.z+dz*t,g=surface(x,z)
+  if(!g||Math.abs(g.y-h)>.75||bodyClearance(null,x,z,g.y,false,.25))return false
   h=g.y
  }
  return true
@@ -79,7 +80,7 @@ export function follow(p,goal,s,index){
  if(step<.001){if(dist(s,p)<4)p.face=angle(s.x-p.x,s.z-p.z);return}
  let x=p.x+(q.x-p.x)*step/d,z=p.z+(q.z-p.z)*step/d,h=surface(x,z)
  if(!h){if(surface(p.x,z)){x=p.x}else z=p.z;h=surface(x,z);plans.delete(p)}
- if(!h||Math.abs(h.y-p.y)>.74||blocked(x,z,.18)){plans.delete(p);return}
+ if(!h||Math.abs(h.y-p.y)>.74||blocked(x,z,.18)||!clearStep(p,x,z,h.y,null,.18)){plans.delete(p);return}
  const moved=Math.hypot(x-p.x,z-p.z)
  p.face=angle(x-p.x,z-p.z);p.x=x;p.z=z;p.y=h.y;p.pace=moved*30
  p.travel=(p.travel||0)+moved

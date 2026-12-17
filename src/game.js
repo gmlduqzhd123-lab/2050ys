@@ -6,7 +6,7 @@ import {rearThreat} from './target14.js'
 import {population,obstruction} from './exposure.js'
 import {steer} from './steering.js'
 import {weapons,emblem,arm,attack,equip,canAttack,nearby,collectWeapon,weaponTick,lockList} from './armory.js'
-import {clearStep} from './clearance.js'
+import {clearStep,bodyClearance,canStand} from './clearance.js'
 import {detours,detourId,needsSurvey,survey} from './sideways.js'
 import {pauseAtRadio,guidance} from './approach.js'
 import {closed,separated} from './shutters.js'
@@ -18,7 +18,7 @@ import {gathering,eta} from './escort.js'
 import {districtChart,fieldBrief} from './fieldmap.js'
 import {allowed,advanceRide,crossingWater,goalPost,ready} from './errands.js'
 import {accompany,startTrial,order,routeChoice,opportunity,crossingTick,boardSeconds,checked,confirmBoarding,retreatText,pathHint,switchBox} from './crossing.js'
-import {passageOpen} from './rules.js'
+import {passageOpen,cluePoint,recoverFooting} from './rules.js'
 import {training,subject,beginExposure,combatTick,evasion,walker} from './exposure.js'
 import {maxLife,filmLimit,goods,useItem,earn,acquire} from './satchel.js'
 import {layouts,interiors as venues,terminal,line,town,objective,trips,fieldAI} from './city.js'
@@ -151,8 +151,9 @@ function home(){chapterRun=false;points=[];safe=null;audio.stop();backStack=[];a
 function pause(){
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('15.6.1　 /　 '+stamp(s),'일시 정지','<p>'+sites[goal(s)][4]+' 방면　·　동행 '+s.team.length+'명</p>'+button('resume','계속하기','ESC','primary')+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('15.6.2　 /　 '+stamp(s),'일시 정지','<p>'+sites[goal(s)][4]+' 방면　·　동행 '+s.team.length+'명</p>'+button('resume','계속하기','ESC','primary')+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
+let restorePending=false
 function start(slot=null,chapter=null,trip=null){
  $('lens').style.boxShadow=''
  audio.sound(opts);clearKeys()
@@ -160,6 +161,8 @@ function start(slot=null,chapter=null,trip=null){
  let mode=trip!==null?'free':level
  s=slot?hydrate(slot.current):setup(mode,Math.floor(Math.random()*65535),chapter||'A',opts.weather)
  if(!s){home();return}
+ // Wait for the saved district to register its props before accepting movement.
+ restorePending=!!slot&&!s.room
  arm(s);restoreKit(s);recordLeg(s)
  if(!slot&&!s.started&&s.mode!=='free'&&!chapter&&trip===null){
   s.enemies.push({x:.22,y:0,z:4.82,id:'AD',area:'A',kind:0,face:Math.PI,awake:true,ai:'walk',dir:1,reach:0,local:0,suspicion:0,last:0,pace:0,life:1})
@@ -275,7 +278,10 @@ function end(result){
  menuOpen('end',endPane(s,chapterRun))
  audio.voiceover($('finaltext').textContent)
 }
-function faceTarget(p){s.yaw=angle(p.x-s.x,p.z-s.z);s.pitch=-.078;s.facing=s.yaw}
+function faceTarget(p){
+ if(p===targets[s.area])p=cluePoint(s,s.area)
+ s.yaw=angle(p.x-s.x,p.z-s.z);s.pitch=-.078;s.facing=s.yaw
+}
 function waypoint(){
  const goal=baseWaypoint()
  return steer(s,goal,around(s,goal))
@@ -425,7 +431,10 @@ function cmd(c){
   }else if(r.state!=='ready')say(r.state==='cool'?'재사용까지 '+r.seconds+'초':'이미 녹음기를 놓았습니다.',1.3)
   else say('출발 후 실외에서 사용할 수 있습니다.',1.8)
  }
- if(c==='low'){s.crouch=!s.crouch;walkLock=runHeld=false}
+ if(c==='low'){
+  if(s.crouch&&!canStand(s)){say('천장이 낮아 일어설 수 없습니다.',2);return}
+  s.crouch=!s.crouch;walkLock=runHeld=false
+ }
  if(c==='light'){if(s.charge>0)s.lamp=!s.lamp;else say('전지가 비었습니다. 배낭에서 교체하세요.')}
  if(c==='align')align()
 }
@@ -662,10 +671,11 @@ function hudUpdate(){
  let entrance=(s.archivist||!needed)&&(!needed||k!=='F')&&!s.evidence.includes(k)&&dist(doorAt(k),s)<(s.archivist?19:10)&&!nearbyDoor
  let stop=s.job&&trips[s.job][0]===k
  let p=stop?terminal(k):entrance?doorAt(k):nearbyDoor?{x:sites[k][0]-7,y:sites[k][2],z:sites[k][1]+4}:targets[k]
- let o=view.project(p.x,p.y+1.87,p.z)
+ const focus=p===targets[k]?cluePoint(s,k):p
+ let o=view.project(focus.x,focus.y+1.87,focus.z)
  if(o.inside&&(stop||entrance||nearbyDoor||needed||k==='F'||rescue.includes(k)&&!s.team.includes(k)||!s.started)&&sight(s,p)){
   mark.hidden=false;mark.style.left=o.left+'%';mark.style.top=o.top+'%';mark.className=usable?'ready':''
-  text('mark',stop?town(s.job)+'행':entrance?venues[k][0]:nearbyDoor?'샛길':(k==='F'?'승선대':(hint>=25||s.archivist)?sites[k][5]:(s.mode==='free'?null:who(s,k))||'조사')+'　'+distanceText(dist(s,p)))
+  text('mark',stop?town(s.job)+'행':entrance?venues[k][0]:nearbyDoor?'샛길':(k==='F'?'승선대':(hint>=25||s.archivist)?sites[k][5]:(s.mode==='free'?null:who(s,k))||'조사')+'　'+distanceText(dist(s,focus)))
  }}
  let label='',code='interact',hk='KeyS'
  let ex=extraAction()
@@ -862,7 +872,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=['home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('15.6.1　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('15.6.2　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -953,7 +963,12 @@ function extraCommand(c){
  case 'backups':
  backStack=[ui.mode];menuOpen('backups',pane('자동 저장　 /　 최근 3개 구역','돌아갈 지점',points.map((p,i)=>button('recover:'+i,sites[p.area][4]+' · '+p.team.length+'명',duration(remaining(p))+' 남음')).join('')+button('back','뒤로')));break
  case 'recover':start({current:points[+id],points:points.slice(+id),training:chapterRun});break
- case 'sprint':if(walking()){runHeld=!runHeld;if(runHeld)s.crouch=false}break
+ case 'sprint':
+  if(walking()){
+   if(s.crouch&&!canStand(s)){say('천장이 낮아 일어설 수 없습니다.',2);break}
+   runHeld=!runHeld;if(runHeld)s.crouch=false
+  }
+  break
  case 'equip':if(ui.mode==='bag')switchWeapon(+id);break
  case 'pickup':if(ui.mode==='bag')takeWeapon(+id);break
  case 'cycle':if(walking()&&s.loadout){
@@ -1034,7 +1049,7 @@ function vault(){
  let dx=Math.sin(s.yaw),dz=-Math.cos(s.yaw),through=false,height=0
  for(let f=.3;f<5.9;f+=.14){
  let x=s.x+dx*f,z=s.z+dz*f,b=surface(x,z)
- if(!b||b.area!==s.area)break
+ if(!b||b.area!==s.area||bodyClearance(null,x,z,b.y+1.14,false,.32))break
  if(blocked(x,z)){if(f>1.65&&!through)break;through=true
   for(const o of blocks)if(Math.abs(x-o.x)<o.rx+.32&&Math.abs(z-o.z)<o.rz+.32)height=Math.max(height,o.y+o.h-s.y)
   continue}
@@ -1295,7 +1310,7 @@ addEventListener('wheel',e=>{if(walking()&&ui.photo&&((e.deltaY<0)!==ui.zoom))cm
 function loop(now){
  let dt=last?Math.min(.5,(now-last)/1e3):.016;last=now
  if(document.hidden){requestAnimationFrame(loop);return}
- if(timed()){acc+=dt;while(acc>=1/30){tick();acc-=1/30}}
+ if(timed()&&!restorePending){acc+=dt;while(acc>=1/30){tick();acc-=1/30}}
  else acc=0
  if(ui.mode==='talk'){talk-=dt;if(talk<=0)cmd('skip')}
  if(walking()){captionTime-=dt;flash-=dt}
@@ -1306,6 +1321,7 @@ function loop(now){
  ui.talkTime=4.9-talk;ui.alert=!!danger.alert;ui.reduced=opts.reduced;ui.time=s.nightRun?'night':opts.time;ui.lens=opts.lens
  document.body.classList.toggle('lowMotion',opts.reduced)
  view.draw(s,ui,dt,speed)
+ if(restorePending){recoverFooting(s);restorePending=false}
  const meter=$('stats')
  meter.hidden=!opts.stats||!walking()
  if(!meter.hidden){
@@ -1401,7 +1417,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   previousWorker=workers.controller
   previousWorker?.postMessage('version')
  })
- workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='15.6.1')notifyUpdate()})
+ workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='15.6.2')notifyUpdate()})
  addEventListener('load',async()=>{
   try{
    const reg=await workers.register('./sw.js',{updateViaCache:'none'})

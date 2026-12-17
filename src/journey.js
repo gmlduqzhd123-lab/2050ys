@@ -4,7 +4,7 @@ import {equipment,goods,skills,activeBuff,maxLife} from './satchel.js'
 import {dodgeActive} from './exposure.js'
 import {onboard} from './story.js'
 // Simulation values are integral 30 Hz ticks. Timed chapters share the 20:50 departure.
-import {sites,ids,targets,roads,center,dist,clamp,clock,routeTo,angle,delta,fresh,approach,surface,entryPoint,blocked} from './rules.js'
+import {sites,ids,targets,roads,center,dist,clamp,clock,routeTo,fresh,approach,surface,entryPoint,blocked} from './rules.js'
 export const modes={
  story:['이야기',0,'시간 제한 없이 단서를 찾습니다. 위협이 느려지고 자동 회복합니다.'],
  saga:['항구 원정',2400,'40분간 여섯 외곽 구역에서 신호를 되찾고 세 동료와 승선하세요.'],
@@ -145,7 +145,7 @@ export function damage(s,emit){
 }
 export const clueAngles={A:'등불 아래 물웅덩이',B:'가운데 기둥의 발치',C:'거꾸로 된 날개',D:'물결 위의 흰 빛',E:'창에 들어온 붉은 형상',F:'난간 끝의 승선대'}
 export function alignClue(s,k){
- const t=targets[k],d=dist(s,t),v=angle(t.x-s.x,t.z-s.z)
- return d<=3.4&&approach(s,k).visible&&(Math.abs(delta(v,s.yaw))<.26||d<.74)&&Math.abs(s.pitch+.11)<.34
+ const {d,visible,offset}=approach(s,k)
+ return visible&&(offset<.26||d<.74)&&Math.abs(s.pitch+.11)<.34
 }
 export const boxIds='ABCDEF'
