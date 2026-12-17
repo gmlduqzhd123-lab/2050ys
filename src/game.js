@@ -1,3 +1,4 @@
+import {displayUI,pauseDisplay,screenButton} from './display.js'
 import {annexName,goals20,today20,need20,weather20,improve20,meets20,best20,mod20,useSide20} from './survival20.js'
 import {explorer20,stops,lessons,teacher20,placeBar20,mapClass20,compare20,feedback20,worksheet20,sheet20} from './explore20.js'
 import {prefix,makeStore,read20,readMain,download20,readArchive} from './storage20.js'
@@ -74,7 +75,9 @@ const archive=Object.fromEntries(ids.map(k=>{
 const layer=$('layer'),hud=$('hud'),photo=$('photo'),viewEl=$('world'),snap=()=>JSON.parse(JSON.stringify(s)),gtime=()=>s.tick/30
 const key=c=>held[c]||0
 const timers=fieldTimers()
+let display
 function drawTools(){
+ $('pauseBtn').insertAdjacentHTML('beforebegin',screenButton())
  for(const [id,name] of Object.entries({bagBtn:'bag',pauseBtn:'pause',placePin:'pin'}))$(id).innerHTML=icon(name)
  $('torch').innerHTML=icon('light')
  $('healNow').innerHTML=icon('heal')+'회복'
@@ -184,6 +187,7 @@ function menuOpen(mode,html){
  if(mode==='map')mapSignature='';if(mode!=='play'){clearKeys();photoSet(false)}
  layer.hidden=mode==='play';hud.hidden=!['play'].includes(mode)
  layer.className=mode==='map'?'mapView':mode;layer.innerHTML=html||''
+ display?.update(mode)
  if(mode==='bag'&&s.bagTab===1)mountGear()
  if(!timed()&&mode!=='talk'&&mode!=='end')audio.stop()
  if(walking()){audio.volume(1);hint=0;prompt='';$('cue').innerHTML=''}
@@ -205,7 +209,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('20.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('20.7.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 function start(slot=null,chapter=null,trip=null){
@@ -436,7 +440,7 @@ function schoolSite(k){
  s.school20=true;s.weather='sun';s.loadout=null;s.enemies=[];s.fields={}
  s.pitch=.026;s.team=[];s.bodyCam=false
  $('tourBar20')?.remove()
- hud.insertAdjacentHTML('beforeend',placeBar20(school))
+ hud.insertAdjacentHTML('beforeend',placeBar20(school));display?.tour()
 }
 function classCommand(key,id){
  if(key==='school20'||key==='gallery20'){openSchool(key==='school20');return true}
@@ -496,8 +500,9 @@ function classCommand(key,id){
   x.selection=['F'];x.index=0
   {const prev=level;level='free';start(null,'F');level=prev;s.school20=true;s.weather='sun';s.pitch=.12}
   $('tourBar20')?.remove()
-  hud.insertAdjacentHTML('beforeend','<aside id="tourBar20"><b>다섯 기억 · 하멜등대 전망 산책</b>'+button('exitClass20','산책 마치기')+'</aside>');break
+  hud.insertAdjacentHTML('beforeend','<aside id="tourBar20"><b>다섯 기억 · 하멜등대 전망 산책</b>'+button('exitClass20','산책 마치기')+'</aside>');display?.tour();break
  case 'exitClass20':
+  display?.restoreTip()
   $('tourBar20')?.remove()
   if(schoolLink){openSchool(true);break}
   school=null;document.body.classList.remove('tourMode20');home();break
@@ -546,6 +551,7 @@ function menuCommand20(key,id){
 
 function cmd(c){
  if(loading)return
+ if(c==='fullscreen'||c==='landscape'){display?.toggle(c==='landscape');return}
  if(extraCommand(c))return
  if(c==='studio'&&ui.mode==='pause'&&!s.hide){
  ui.studio=cameraSetup(s);menuOpen('studio')
@@ -1362,7 +1368,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=['home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('20.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('20.7.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -1743,7 +1749,7 @@ function remapped(c){
 }
 addEventListener('keydown',e=>{
  if(e.target?.tagName==='TEXTAREA'&&e.code!=='Escape'||loading||e.ctrlKey||e.metaKey||e.altKey)return
- if(e.code==='Escape'){if(!e.repeat)cancel();e.preventDefault();return}
+ if(e.code==='Escape'){if(!e.repeat){if(display?.active())display.toggle();else cancel()}e.preventDefault();return}
  if(ui.mode==='studio'){ui.studio.keys(e);return}
  if(binding){
   if(!/^Key[A-Z]$/.test(e.code)||['KeyI','KeyH'].includes(e.code))return
@@ -1889,6 +1895,7 @@ layer.addEventListener('pointerover',e=>{ui.focus=e.target.closest('button')?.da
 layer.addEventListener('focusin',e=>{ui.focus=e.target.dataset.action||''})
 async function boot(){
  drawTools()
+ display=displayUI(touch,clearKeys)
  applyPrefs()
  let c=document.createElement('canvas');c.width=c.height=180;let ctx=c.getContext('2d');let buf=ctx.createImageData(180,180)
  for(let i=0;i<buf.data.length;i+=4){let a=Math.random()*255;buf.data.set([a,a,a,255],i)}
@@ -1938,7 +1945,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   previousWorker=workers.controller
   previousWorker?.postMessage('version')
  })
- workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='20.6.0')notifyUpdate()})
+ workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='20.7.0')notifyUpdate()})
  addEventListener('load',async()=>{
   try{
    const reg=await workers.register('./sw.js',{updateViaCache:'none'})

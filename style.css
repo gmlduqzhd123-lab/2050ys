@@ -671,3 +671,42 @@ body.wearable #hud:before{content:"";position:absolute;inset:0;box-shadow:inset 
 .past20{display:grid;gap:12px}.past20 figure{margin:0;text-align:center}.past20 img{height:min(24dvh,215px);object-fit:contain;background:#07191e}.past20 figcaption{font-size:14px;margin-top:5px;color:#d4e9df}
 @media(max-width:699px){.past20{grid-template-columns:1fr 1fr;gap:6px}.past20 img{height:19dvh}.past20 figcaption{font-size:12px}}
 @media(min-width:760px){.home main:has(.resume){max-height:78dvh}}
+
+/* Screen controls stay inside the same display surface as the 3D scene. */
+html:fullscreen,html:-webkit-full-screen{background:#090e11}
+#hud .screenButton[aria-pressed=true]{color:#ffdb9e;background:#10202cdb;border-color:#ffda9b94}
+#hud .screenButton:focus-visible,#rotateTip button:focus-visible{outline:2px solid #ffdb9e;outline-offset:1px}
+#layer .displayOptions{display:flex;gap:8px}
+#layer .displayOptions button{flex:1;justify-content:center;align-items:center;text-align:center;background:#274347;color:#d4f4ed;border-radius:9px;padding:10px}
+#layer .displayOptions button:hover{background:#36585b}
+#hud #rotateTip{display:flex;gap:8px;align-items:center;justify-content:center;border:1px solid #ffdd9d5e;border-radius:24px;font-size:13px;line-height:1.35;background:#101c22ed;color:#ffe4b2;padding:0 0 0 14px;box-shadow:0 3px 12px #0003;pointer-events:none;word-break:keep-all}
+#hud #rotateTip>svg{flex:none;color:#ffca78}
+#hud #rotateTip svg path,#hud #rotateTip svg rect{display:inline}
+#hud #rotateTip button{padding:0;border:0;box-shadow:none;background:transparent;min-width:44px;min-height:44px;color:#eee}
+#hud #notices:has(#threat:not([hidden]):not(:empty)) #rotateTip{display:none}
+#displayStatus{position:absolute;top:calc(env(safe-area-inset-top) + 68px);left:50%;transform:translateX(-50%);z-index:30;width:max-content;max-width:88vw;border-radius:12px;padding:10px 16px;pointer-events:none;color:#f8ecd8;background:#101d23fa;box-shadow:0 4px 18px #0005;font-size:14px;text-align:center;word-break:keep-all}
+#tourBar20 .screenButton{flex:0 0 44px;width:44px;padding:0}
+#tourBar20 #rotateTip{justify-self:center;grid-column:1/-1}
+#tourBar20:not(:has(nav)){grid-template-columns:1fr auto auto;align-items:center}
+@media(orientation:portrait) and (max-width:430px){
+ #hud #horizon{gap:6px}
+ #tools{gap:4px}
+ #area,.arrived #area{font-size:14px}
+ #tourBar20 nav button{font-size:13px;padding:4px}
+ #tourBar20 nav em{display:none}
+}
+@media(max-width:360px){
+ #hud #placePin{display:none}
+ #hud #location{padding-left:0}
+ #hud #area{font-size:12px}
+ #hud #rotateTip{font-size:12px;gap:5px;padding-left:10px}
+}
+@media(orientation:landscape) and (max-height:560px) and (min-width:751px){
+ #hud #notices{width:min(39vw,calc(100vw - 2 * var(--pad) - 438px))}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .tourMode20 #hud #tourBar20:has(nav){width:min(94vw,640px);grid-template-columns:2fr 3fr}
+ #tourBar20 nav button{font-size:13px;padding:4px}
+ #tourBar20 nav em{display:none}
+}
+@media(orientation:landscape){#hud #rotateTip{display:none}}
