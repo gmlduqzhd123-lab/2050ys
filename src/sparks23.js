@@ -1,0 +1,71 @@
+import {T,V,group,mesh,canvas} from './art.js'
+import {actionPlace} from './exposure.js'
+const tints={wood:0xc19260,water:0xaff2ff,metal:0xffb64a,glass:0x9cd5d3,stone:0xd7c6af,brick:0xdb9166}
+export function sparks23(scene){
+ const tex=canvas(96,96,c=>{
+  const g=c.createRadialGradient(48,48,1,48,48,47)
+  for(const [p,col] of [[0,'#fff'],[.27,'#ffffffbd'],[.65,'#ffffff28'],[1,'#ffffff00']])g.addColorStop(p,col)
+  c.fillStyle=g;c.fillRect(0,0,96,96)
+ })
+ const root=group(scene)
+ const sprite=(c,add=false)=>{
+  const m=new T.SpriteMaterial({map:tex,color:c,transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending})
+  const p=new T.Sprite(m);root.add(p);return p
+ }
+ const fire=sprite(0xff912b,true),star=sprite(0xffffbc,true)
+ const smoke=Array.from({length:5},()=>sprite(0xb6c3ca))
+ const chips=Array.from({length:14},()=>mesh(root,new T.OctahedronGeometry(1),new T.MeshBasicMaterial()))
+ const ring=mesh(root,new T.RingGeometry(.91,1,32),new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false}))
+ const line=new V(),mark=new V()
+ let old,age=0
+ return (s,enabled,muzzle,forward,cam,simple,light)=>{
+  const a=s.pulse
+  root.visible=!!(enabled&&a&&a.place===actionPlace(s)&&!a.windup&&a.points?.length)
+  if(!root.visible)return
+  const gun=[8,9,14,15,16].includes(a.id)&&!a.blocked
+  const clock=a.age-(a.touched??a.rebound??0)
+  if(old!==a){
+   old=a;age=clock;line.copy(muzzle)
+   const p=a.points.at(-1)
+   mark.set(p.x+(s.room?517:0),p.y,p.z-(s.room?95:0))
+  }
+  const life=Math.max(0,clock-age),u=Math.min(1,life/17)
+  fire.visible=star.visible=gun&&clock<3
+  if(fire.visible){
+   light.position.copy(muzzle)
+   fire.position.copy(muzzle).addScaledVector(forward,.044)
+   star.position.copy(fire.position)
+   fire.scale.setScalar((a.id===9?.39:.23)*(1-clock*.27))
+   star.scale.set(.082,.19,.1)
+   star.material.rotation=s.tick*1.42
+  }
+  for(let j=0;j<smoke.length;j++){
+   const p=smoke[j]
+   p.visible=gun&&(!simple||j<2)&&u<1
+   if(!p.visible)continue
+   p.position.copy(line).addScaledVector(forward,(.04+j*.043)+u*.14)
+   p.position.y+=u*(.24+j*.056);p.position.x+=u*.12*Math.sin(j*8.1)
+   p.scale.setScalar(.056+u*.23);p.material.opacity=.24*(1-u)
+  }
+  const kind=a.material,water=kind==='water',hard=kind==='metal'
+  const tint=tints[kind]||tints.stone
+  ring.visible=!!kind
+  if(kind){
+   ring.position.copy(mark);ring.quaternion.copy(cam.quaternion)
+   if(water||Math.abs(mark.y-(s.room?0:s.y))<.08)ring.rotation.set(-Math.PI/2,0,0)
+   ring.scale.setScalar(water?.12+u*.63:.066)
+   ring.material.opacity=(1-u)*.76;ring.material.color.setHex(water?tint:0x201a16)
+  }
+  for(let j=0;j<chips.length;j++){
+   const p=chips[j];p.visible=!!kind&&u<1&&(!simple||j<5)
+   if(!p.visible)continue
+   const a=j*2.4,v=u*(.3+j*.034)
+   p.material.color.setHex(hard&&j%2?0xffedaf:tint)
+   p.position.copy(mark).addScaledVector(forward,-.38*v)
+   p.position.x+=Math.cos(a)*v;p.position.z+=Math.sin(a)*v
+   p.position.y+=v*(1.1+.53*Math.cos(j))-u*u*.94
+   p.scale.set(.006,hard?.065:.018,.012).multiplyScalar(1-u)
+   p.rotation.set(a+u*4,j*.3,a)
+  }
+ }
+}

@@ -1,0 +1,128 @@
+import {T,group,box,cyl,beam,ball,mesh,mat,batch} from './art.js'
+import {melee} from './gear19.js'
+const rim='metal:c0b6a2:.32',dark='metal:394041:.42',bronze='metal:b7834d:.38',grip='leather:302c29',stripe='metal:c6622d'
+const axis=(g,c,y,z,r,l,x=0)=>cyl(g,c,x,y,z,r,r,l,16).rotateX(Math.PI/2)
+const ring=(g,c,x,y,z,r,w)=>mesh(g,new T.TorusGeometry(r,w,6,20),c,x,y,z)
+export function device23(p,i,scale=1){
+ const g=group(p);g.scale.setScalar(scale)
+ const glow=['lit:84ffdf','lit:ffd164','lit:bfa0ff','lit:f79052'][i]
+ ring(g,dark,0,0,0,1,.132);ring(g,bronze,0,0,.079,.924,.05)
+ for(let j=0;j<12;j++){
+  const k=group(g);k.rotation.z=j*Math.PI/6
+  box(k,j%3?rim:bronze,0,.986,0,.18,.29,.32,.036)
+  box(k,j%2?dark:glow,0,.86,.164,.086,.24,.04)
+ }
+ if(i===1){
+  mesh(g,new T.IcosahedronGeometry(.53,1),glow)
+  for(let d of [-1,1])ring(g,bronze,0,0,0,.71,.054).rotation.y=d*.87
+ }else if(i===2){
+  for(let j=-1;j<=1;j++)ring(g,glow,0,j*.22,.123,.54,.065).scale.y=.3
+ }else for(let i=-2;i<=2;i++)box(g,glow,i*.23,0,.125,.13,1.18-.38*Math.abs(i),.17)
+ batch(g);return g
+}
+const muzzle={8:.199,9:.581,10:.603,14:.313,15:.4,16:.828,17:.81}
+export function machine23(g,i){
+ const blade=melee(i),accent=i===9||i===16?'wood:b87744':i===17?'metal:508e87':i===15?'metal:ac6332':bronze
+ const slides=group(g),wear=group(g)
+ const worn=()=>{for(let n=0;n<10;n++){
+  const q=(n%5)*.013
+  if(blade)box(wear,n%2?rim:stripe,.003,.16+q+(n>4?.18:0),.023,.022,.003,.002).rotation.z=.32
+  else box(wear,n%3?rim:stripe,.012-.009*(n%4),.102,-q-(n>4?.048:0),.014,.001,.002).rotation.y=.42*n
+ }}
+ worn()
+ if(blade){
+  for(let d of [-1,1]){
+   for(let j=0;j<6;j++)box(g,j===0?bronze:'cloth:70594a',0,-.083+j*.027,d*.026,.033,.009,.005,.002).rotation.z=d*.33
+   for(let j=0;j<2;j++)axis(g,rim,.033-j*.103,d*.029,.005,.004)
+  }
+  if(i===4){
+   for(let j=0;j<3;j++)cyl(g,j===1?stripe:dark,0,.49-j*.028,0,.031,.031,.025,8)
+   for(let j=0;j<7;j++)cyl(g,j%2?bronze:rim,0,.58+.006*j,0,.036,.036,.003)
+  }else if(i===7){
+   for(let d of [-1,1])cyl(g,'lit:89faff',d*.023,.595,0,.008,.008,.033)
+   for(let j=0;j<7;j++)cyl(g,dark,0,.267+j*.021,0,.043,.043,.01)
+  }else if(i===6){
+   for(let j=0;j<9;j++)cyl(g,j%3?grip:stripe,0,.542-j*.009,0,.042,.042,.006)
+  }else if(i===5||i===13){
+   for(let d of [-1,1])for(let j=-1;j<=1;j++)axis(g,bronze,.556,d*(i===5?.024:.038),.009,.004,j*.032)
+   for(let j=0;j<5;j++)cyl(g,j===2?stripe:dark,0,.38-j*.017,0,.033,.032,.012)
+  }else if(i===11)box(g,bronze,0,.099,0,.091,.022,.061,.009)
+  else for(let j=0;j<4;j++)cyl(g,stripe,0,.32-j*.036,0,.022,.022,.012)
+ }else{
+  const end=muzzle[i],pistol=i===8||i===14
+  if(i!==10&&i!==17){
+   for(let j=0;j<3;j++)axis(g,j===1?accent:dark,.069,-end+j*.017,.026,.016)
+   axis(g,0x090e11,.069,-end-.01,.016,.006)
+   box(g,dark,0,.107,-end+.029,.019,.035,.014)
+   box(g,'lit:ffb947',0,.121,-end+.037,.007,.006,.004)
+  }
+  if(i!==16){
+   for(let d of [-1,1]){
+    box(g,dark,d*.023,.116,.034,.015,.03,.024,.003)
+    axis(g,'lit:9fffd3',.119,.047,.003,.002,d*.023)
+   }
+  }
+  for(let d of [-1,1]){
+   box(g,accent,d*.033,.049,-.053,.005,.013,.069,.002)
+   for(let j of [-1,1])cyl(g,rim,d*.036,.049,-.053+j*.029,.004,.004,.004,6).rotation.z=1.571
+  }
+  const trigger=ring(g,dark,0,-.014,-.066,.036,.005)
+  trigger.rotation.y=1.57;trigger.scale.x=1.21
+  box(g,bronze,0,-.007,-.052,.012,.047,.008,.003).rotation.x=.24
+  if([8,15].includes(i)){
+   box(slides,dark,0,.092,-.047,.069,.029,.195,.005)
+   box(slides,rim,0,.107,-.058,.054,.003,.05)
+   axis(slides,bronze,.104,-.056,.009,.035,.019)
+   for(let j=0;j<8;j++)box(slides,0x20272b,0,.095,.028-j*.008,.072,.024,.003).rotation.x=.23
+  }
+  if(i===14){
+   slides.position.set(0,.052,-.085)
+   for(let n=0;n<6;n++){const a=n*Math.PI/3;axis(slides,bronze,.048*Math.sin(a),0,.017,.102,.048*Math.cos(a))}
+   box(g,dark,0,.122,.037,.024,.052,.024,.005).rotation.x=.48
+  }
+  if(i===9)for(let j=0;j<12;j++)box(slides,j%4?accent:dark,0,.02,-.245-.015*j,.088,.095,.014,.006)
+  if(i===16){
+   for(let j=0;j<6;j++)axis(g,j===2?bronze:dark,.171,.058-j*.013,.045,.01)
+   axis(g,'metal:478d92:.18',.171,.067,.033,.006)
+   cyl(g,dark,0,.219,-.116,.026,.026,.036,16)
+   beam(slides,rim,[0,.075,0],[.077,.032,-.014],.009);ball(slides,accent,.077,.032,-.014,.021,.021,.021)
+  }
+  if(i===17||i===10){
+   for(let d of [-1,1]){
+    if(i===10){cyl(g,dark,d*.368,.08,-.25,.053,.053,.03,18);cyl(g,bronze,d*.368,.08,-.25,.029,.029,.038,10)}
+    else axis(g,'metal:60908a',.03,-.38,.042,.38,.043*d)
+   }
+   axis(slides,bronze,i===17?.144:.11,-.36,.011,.38)
+  }
+  if(!pistol)for(let j=0;j<9;j++)box(g,j===8?accent:dark,0,.106,-.08-j*.016,.057,.013,.008)
+ }
+ // Keep independent mechanisms movable and combine their static siblings.
+ for(const piece of [slides,wear]){
+  if(piece.children.length)batch(piece)
+  for(const o of piece.children)o.userData.keep=true
+ }
+ const mag=g.getObjectByName('magazine19')
+ if(mag)mag.userData.keep=true
+ batch(g)
+ const metal=new Map()
+ g.traverse(o=>{
+  if(!o.isMesh||!o.material.map)return
+  const m=o.material
+  if(m.map!==mat(dark).map)return
+  if(!metal.has(m)){
+   const clone=m.clone();clone.metalness=.45;clone.roughness=.43
+   clone.emissive.copy(clone.color).multiplyScalar(.13);metal.set(m,clone)
+  }
+  o.material=metal.get(m)
+ })
+ const tip=group(g,0,blade?(i===11?.41:.58):i===17?.144:.069,blade?0:-muzzle[i])
+ return {tip,mag,update(age,reload,wearValue,rain,reduced){
+  wear.visible=wearValue<65
+  const cycle=age>=0&&age<12?age:12
+  const recoil=reduced?0:Math.sin(Math.min(1,cycle/5)*Math.PI)
+  if(i===14)slides.rotation.z=reload*2.1+recoil*1.04
+  else slides.position.z=(i===9?.105*Math.sin(cycle/12*Math.PI):i===16?.068*Math.sin(cycle/12*Math.PI):recoil*.033)+reload*.017
+  if(mag)mag.position.y=mag.userData.high-.179*reload
+  for(const m of metal.values())m.roughness=(rain?.23:.42)+(100-wearValue)*.002
+ }}
+}

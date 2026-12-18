@@ -36,7 +36,7 @@ export function registerScenery(root,zone='port'){
   const x=m[12]+mx*m[0]+my*m[4]+mz*m[8]-(zone==='port'?0:517)
   const z=m[14]+mx*m[2]+my*m[6]+mz*m[10]+(zone==='port'?0:95)
   const w=Math.abs(a*c)+Math.abs(b*d)+.68,v=Math.abs(a*d)+Math.abs(b*c)+.68
-  const piece={x,y,z,c,d,a,b,h}
+  const piece={x,y,z,c,d,a,b,h,finish:o.material?.userData?.finish||'stone'}
   // The vertical span of a diagonal stay is not filled below the cable.
   // Project its cross-section at the query point, including the test radius.
   if(i===4&&sy>.45&&Math.abs(m[5])>.001){
@@ -112,3 +112,9 @@ export function cameraLimit(room,from,to){
 }
 export const hasPort=()=>bins.has('port')
 export function unloadDistrict(c){bins.delete('18'+c)}
+
+export function materialAt23(room,p){
+ if(room?.cold19&&Math.abs(p.z+9.14)<.4&&Math.abs(p.x-6.88)<3)return 'metal'
+ const list=bins.get(roomId(room))?.get(cell(p.x,p.z))
+ return list?.find(o=>Math.abs(o.y-p.y)<=o.h+.27&&overlap(o,p.x,p.z,.27)>0)?.finish
+}

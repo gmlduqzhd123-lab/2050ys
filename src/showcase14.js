@@ -9,6 +9,8 @@ function build(){
  cam.position.set(0,.28,3.6);cam.lookAt(0,0,0)
  const key=new T.DirectionalLight(0xffddb6,3.5),strip=new T.DirectionalLight(0xc1edff,3.1)
  key.position.set(-2,4,2);strip.position.set(2,1,-1)
+ const fill=new T.DirectionalLight(0xf1f4ff,2.35)
+ fill.position.set(.67,.28,2.8);g.add(fill)
  g.add(new T.HemisphereLight(0xf7ffff,0x829097,1.48),key,strip)
  const reels=[]
  for(let [i,w] of weapons.entries()){
@@ -33,9 +35,9 @@ function build(){
    ring(.294,.057,shell,.226);ring(.207,.016,ink,.233)
    for(let n=-2;n<3;n++)box(a,ink,n*.06,0,.253,.036,.08+.198*(1-Math.abs(n)*.49),.026)
   }else if(i>=4){
-   const p=prop18(a,i,i===8?6:2.35)
+   const p=prop18(a,i,i===8?6:i===14?4.68:i===11?3.3:i===16?1.95:2.35,true)
    if(melee(i)){p.position.y=-.52;p.rotation.z=-.29}
-   else{p.rotation.y=-1.04;p.position.x=i===8?-.27:-.34;p.rotation.z=.28}
+   else{p.rotation.y=-1.24;p.rotation.z=.15}
   }else if(i===3)boatHook(a,1.17,ink)
   else{
    ring(.84,.033,brass,0);ring(.73,.078,shell,0)
@@ -53,21 +55,32 @@ function build(){
    }
   }
  }
+ for(const a of reels){
+  const bounds=new T.Box3().setFromObject(a)
+  const center=bounds.getCenter(new T.Vector3())
+  for(const child of a.children)child.position.sub(center)
+  a.scale.setScalar(1.96/Math.max(...bounds.getSize(new T.Vector3()).toArray()))
+ }
  const canvas=document.createElement('canvas')
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true})
- renderer.setSize(400,340,false)
- return (target,id,x,y)=>{
+ renderer.setSize(600,510,false)
+ return (target,id,x,y,zoom)=>{
+  root.scale.setScalar(zoom)
   root.rotation.set(y,x,-.074)
   reels.forEach((r,i)=>r.visible=i===id)
   renderer.render(g,cam)
-  const ctx=target.getContext('2d');ctx.clearRect(0,0,400,340);ctx.drawImage(canvas,0,0)
+  const ctx=target.getContext('2d');ctx.clearRect(0,0,400,340);ctx.drawImage(canvas,0,0,400,340)
  }
 }
 export function inspectModel(canvas,id){
  if(!canvas)return
- let x=-.32,y=.08,grab
- const paint=()=>{housing??=build();housing(canvas,id,x,y)}
+ let x=-.24,y=.08,grab,zoom=1
+ const paint=()=>{housing??=build();housing(canvas,id,x,y,zoom)}
  paint()
+ const size=d=>{zoom=T.MathUtils.clamp(zoom+d,.56,2.7);paint()}
+ canvas.onwheel=e=>{if(e.ctrlKey)return;e.preventDefault();e.stopPropagation();size(-Math.sign(e.deltaY)*.15)}
+ canvas.onkeydown=e=>{if(['Minus','Equal'].includes(e.code)){e.preventDefault();e.stopPropagation();size(e.code==='Minus'?-.15:.15);return}if(!/^Arrow/.test(e.code))return;e.stopPropagation();e.preventDefault();if(e.code==='ArrowUp'||e.code==='ArrowDown')y=T.MathUtils.clamp(y+(e.code==='ArrowUp'?-.24:.24),-1.28,1.28);else x+=e.code==='ArrowLeft'?-.26:.26;paint()}
+ for(const b of canvas.parentElement.querySelectorAll('[data-lens]'))b.onclick=()=>size(Number(b.dataset.lens))
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);grab=e}
  canvas.onpointermove=e=>{
   if(!grab||e.pointerId!==grab.pointerId)return
@@ -75,5 +88,4 @@ export function inspectModel(canvas,id){
   grab=e;paint()
  }
  canvas.onlostpointercapture=()=>grab=null
- canvas.onkeydown=e=>{if(!/^Arrow/.test(e.code))return;e.stopPropagation();e.preventDefault();x+=e.code==='ArrowLeft'?-.26:.26;paint()}
 }

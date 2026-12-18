@@ -1,7 +1,8 @@
+import {machine23} from './finish23.js'
 import {melee,ranged,contactTick} from './gear19.js'
 import {T,group,box,cyl,mesh,beam} from './art.js'
 const steel='metal:828b89',rubber='leather:25282c',ash='metal:3e474a',copper='metal:c58449',oak='wood:98623f'
-export function prop18(parent,i,scale=1){
+export function prop18(parent,i,scale=1,detailed=false){
  const g=group(parent)
  g.scale.setScalar(scale)
  if(i===11){
@@ -94,27 +95,28 @@ export function prop18(parent,i,scale=1){
    beam(g,copper,[0,.11,.01],[0,.111,-.602],.006)
   }
  }
+ if(detailed)g.mechanism=machine23(g,i)
  return g
 }
 // Only build held accessories when actually selected.
 export function worn18(p,first=false){
  const collection=new Map();let held,id
- return (s,on)=>{
+ return (s,on,reduced=false)=>{
   const k=s.loadout?.selected||0
   if(held)held.visible=false
   if(!on||k<4)return
   if(k!==id){
-   if(!collection.has(k))collection.set(k,prop18(p,k,first?.61:1))
+   if(!collection.has(k))collection.set(k,prop18(p,k,first?(melee(k)?.85:k===8||k===14?1.08:.91):1,true))
    held=collection.get(k);id=k
   }
   held.visible=true
   const n=s.loading18,pulse=s.pulse?.age??30
   const reset=n?Math.sin(Math.PI*n.left/n.span):0
-  const mag=held.getObjectByName('magazine19')
-  if(mag)mag.position.y=mag.userData.high-.182*reset
+  held.mechanism.update(s.pulse?.blocked?99:pulse,reset,s.stock?.[k]?.wear??100,['rain','storm'].includes(s.weather),reduced)
   const span=melee(k)?Math.max(2,(s.pulse?.rebound||contactTick(k))*2):8
   const jolt=pulse<span?Math.sin(Math.PI*pulse/span):0
-  held.position.set(first?.121:.013,first?.038-.053*reset:-.112,first?-.105+.028*jolt:-.025)
-  held.rotation.set(ranged(k)?(first?.03:1.12)+.17*jolt-.53*reset:first?-.37-.72*jolt:1.9,ranged(k)?.1:0,ranged(k)?-.45*reset:-.32+.68*jolt)
+  held.position.set(first?.098:.013,first?.011-.053*reset:-.112,first?-.043+.028*jolt:-.025)
+  held.rotation.set(ranged(k)?(first?.095:1.12)+.17*jolt-.53*reset:first?-.79-.92*jolt:1.9,ranged(k)?.1:0,ranged(k)?-.45*reset:-.32+.68*jolt)
+  return held.mechanism.tip
  }
 }

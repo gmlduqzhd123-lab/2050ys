@@ -1,7 +1,8 @@
+import {validCoast} from './drive23.js'
 import {hydrate} from './journey.js'
 import {inside18,ids18,relocate19} from './district18.js'
 export const prefix='ys2050.v3.'
-export const keys20=['slot','backup','outpost18','outpostBackup','start18','level','best','intro16','prefs','daily20','tutorial20','restored20']
+export const keys20=['slot','backup','outpost18','outpostBackup','start18','level','best','intro16','prefs','daily20','tutorial20','restored20','harbor23']
 const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)
 const object=p=>p&&typeof p==='object'&&!Array.isArray(p)
 export function safeTree(v,depth=0){
@@ -44,7 +45,7 @@ export function readMain(slot){
  const list=Array.isArray(slot.points)?slot.points:[slot.safe]
  return {current,points:list.slice(0,3).map(v=>read20(v)).filter(Boolean)}
 }
-const limits={sub:[85,150],type20:[100,140],sens:[.35,2.1],inset:[0,40],buttons:[85,120],opacity:[25,100]}
+const limits={distance23:[.8,6],sub:[85,150],type20:[100,140],sens:[.35,2.1],inset:[0,40],buttons:[85,120],opacity:[25,100]}
 const choices={weather:['auto','sun','mist','rain','storm'],time:['auto','sunset','night'],quality:['auto','high','balanced','low','eco']}
 const flags='radioStop coach mute tap continuous voice invert toggle reduced lens stats read guidance hearing cinema assist left swap tight'.split(' ')
 export function validPrefs(v){
@@ -93,6 +94,7 @@ export function valid20(k,v){
    object(run)&&safeTree(run)&&['best','count','quiet','bonus'].every(f=>count(run[f])))
  }
  if(!safeTree(v))return false
+ if(k==='harbor23')return validCoast(v)
  if(k==='level')return ['story','normal','hard','free','last','saga'].includes(v)
  if(k==='intro16')return typeof v==='boolean'
  if(k==='restored20')return unique(v)&&v.every(c=>/^[A-E]$/.test(c))

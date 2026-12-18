@@ -34,7 +34,7 @@ export function mat(c){
  let [k,tint,rough]=typeof c==='string'?c.split(':'):['',null],m
  if(k==='lit')m=new T.MeshBasicMaterial({color:'#'+tint})
  else if(k){m=new T.MeshStandardMaterial({map:textures[k],normalMap:textures[k+'N']||null,color:'#'+(tint||'ffffff'),roughness:+rough||.83})
- m.normalScale.setScalar(k==='cloth'?.36:.75)}
+ m.userData.finish=k;m.normalScale.setScalar(k==='cloth'?.36:.75)}
  else m=new T.MeshStandardMaterial({color:c})
  common.set(c,m)
  }return common.get(c)
@@ -204,7 +204,7 @@ export function skySea(scene,high){
  mountains.push([range,range.color.clone(),new T.Color([0x293c58,0x1b2c44,0x111e2d][layer])])
  mesh(ridge,g,range).renderOrder=-5+layer
  }
- const coast=horizon(scene,high)
+ const coast=scene.userData.rescueBay?()=>{}:horizon(scene,high)
  for(let j of [0,1]){
  let x=108+j*85,z=78
  for(let b of [-1,1]){

@@ -1,3 +1,4 @@
+import {device23} from './finish23.js'
 import {melee,ranged} from './gear19.js'
 import {prop18,worn18} from './models18.js'
 import {post17} from './operation17.js'
@@ -57,6 +58,7 @@ export function resonance(scene,cam,hand){
  const cap=group(cuff,0,.008,.057)
  box(cap,'metal:55595c',0,0,0,.084,.088,.024,.009)
  const socket=group(cap,0,0,.015)
+ const discs=[0,1,2,3].map(i=>device23(socket,i,.041))
  const portable=worn18(cuff)
  const rescueHook=boatHook(cuff,.31,tones[3]);rescueHook.position.set(.062,-.12,.016);rescueHook.rotation.z=2.82
  const sphere=mesh(socket,new T.IcosahedronGeometry(.027,1),tones[1])
@@ -98,7 +100,8 @@ export function resonance(scene,cam,hand){
   if(!on||!s.loadout)return
   cuff.children[1].material=cuff.children[2].material=tones[s.loadout.selected]
   const selected=s.loadout.selected
-  portable(s,!s.exposure)
+  const tip=portable(s,!s.exposure&&!first,reduced)
+  discs.forEach((d,i)=>d.visible=selected===i)
   rescueHook.visible=selected===3
   sphere.visible=selected===1;crest.visible=rim.visible=selected===2;charge.visible=selected===0
   socket.rotation.z=reduced?0:t*.81
@@ -124,7 +127,7 @@ export function resonance(scene,cam,hand){
    const a=s.pulse
   if(!a||a.windup||a.place!==actionPlace(s))return
   if(first)emitter.set(.16,-.136,-.52).applyMatrix4(cam.matrixWorld)
-  else hand.getWorldPosition(emitter)
+  else (tip||hand).getWorldPosition(emitter)
   const m=tones[a.id],u=Math.min(1,(a.age-(a.touched||0))/16)
   if(a.id===2&&!s.room&&u<.75){
    ground.visible=true;ground.position.set(s.x,s.y+.079,s.z);ground.rotation.z=s.yaw
@@ -149,5 +152,6 @@ export function resonance(scene,cam,hand){
     bit.scale.setScalar((ranged(a.id)?.016:.036)*(1-u))
    })
   }
+  return tip
  }
 }

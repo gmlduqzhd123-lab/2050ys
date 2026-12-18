@@ -1,3 +1,4 @@
+import {materialAt23} from './clearance.js'
 import {across22} from './crowd22.js'
 import {melee,ranged,contactTick} from './gear19.js'
 import {line18} from './district18.js'
@@ -142,6 +143,8 @@ function sweep19(s,emit){
    live=live.filter(q=>!a.landed.includes(q.e.uid))
   }
   if(u<1||s.room?.front&&!line18(s.room.field,p,tip,.07)){
+   const wall={x:src.x+(tip.x-src.x)*u,y:src.y,z:src.z+(tip.z-src.z)*u}
+   f.material=materialAt23(s.room,wall)||'metal';f.points.push(wall)
    f.blocked=true;f.rebound=f.age;f.windup=0
    emit('clang19',a.id);reportSound(s,w.sound,12);delete s.swing19;break
   }
@@ -157,18 +160,22 @@ function resolve19(s,targets,emit,contact=false){
  if(counter)s.counterSpent=s.riposteAt
  if(!contact)s.exposure=null
  const points=targets.map(({at})=>at)
+ let material
  if(!points.length){
   const origin={x:p.x,y:p.y+1.26,z:p.z},range=w.range*Math.cos(s.pitch)
   const end={x:p.x+Math.sin(s.yaw)*range,z:p.z-Math.cos(s.yaw)*range,y:origin.y+Math.sin(s.pitch)*w.range}
-  const u=segmentLimit(s.room,origin,end)
+  let u=segmentLimit(s.room,origin,end)
+  const floor=p.y+.02
+  if(end.y<floor&&(origin.y-floor)/(origin.y-end.y)<u){u=(origin.y-floor)/(origin.y-end.y);material=!s.room&&['rain','storm'].includes(s.weather)?'water':'stone'}
   for(let key of ['x','y','z'])end[key]=origin[key]+(end[key]-origin[key])*u
+  if(u<1)material??=materialAt23(s.room,end)||'stone'
   points.push(end)
  }
  const before=s.killLog.length
  const target=targets[0]?.e
  s.facing=target?angle(target.x-p.x,target.z-p.z):s.yaw
  if(contact){s.pulse.points.push(...points);s.pulse.windup=0;s.pulse.hit=true;s.pulse.touched=s.pulse.age}
- else s.pulse={age:0,points,id,hit:!!target,place:actionPlace(s)}
+ else s.pulse={age:0,points,id,hit:!!target,place:actionPlace(s),material}
  if((id===10||id===17)&&target&&s.expedition18){
   const q=points[0]
   s.expedition18.bolt={x:q.x,z:q.z,id,y:Math.max(.08,Math.min(2,q.y)),yaw:s.yaw}

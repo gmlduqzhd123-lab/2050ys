@@ -1,3 +1,4 @@
+import {device23} from './finish23.js'
 import {melee,recoil19,contactTick} from './gear19.js'
 import {prop18,worn18} from './models18.js'
 import {boatHook} from './resonance.js'
@@ -22,10 +23,10 @@ export function fieldCamera(cam){
  for(let j=0;j<12;j++)box(body,0x232627,.055+.015*Math.sin(j*.524),.063,.015*Math.cos(j*.524),.003,.01,.003)
  for(let j=0;j<3;j++)cyl(body,edge,.058,.009-j*.018,.037,.005,.005,.004,12).rotation.x=Math.PI/2
  const led=ball(body,'lit:e6b457',.063,.033,.036,.0026,.0026,.002)
- const fingers=[]
+ const fingers=[],palms=[]
  for(let side of [-1,1]){
   const hand=group(rig,.091*side,-.014,.014)
-  hand.rotation.z=side*.15
+  hand.rotation.z=side*.15;palms.push(hand)
   beam(hand,brown,[.092*side,-.17,.19],[.021*side,-.038,.02],.053,14)
   beam(hand,black,[.043*side,-.066,.067],[.024*side,-.037,.029],.047,16)
   ball(hand,black,.006*side,-.013,.009,.033,.057,.034,14)
@@ -45,18 +46,32 @@ export function fieldCamera(cam){
  box(device,edge,0,0,0,.036,.038,.022,.003)
  const core=ball(device,'lit:96e6cb',0,0,.012,.013,.013,.008,10)
  const disc=mesh(device,new T.TorusGeometry(.014,.002,5,20),0x7e8a7b,0,0,.014)
+ const coils=[0,1,2,3].map(i=>device23(device,i,.026))
  let blend=0
  rig.visible=false
  return function update(on,s,ui,dt,step,run){
   rig.visible=!!on
   if(!on)return
-  blend=T.MathUtils.damp(blend,s.exposure||ui.photo?1:s.pulse?.age<9?.54:0,13,dt)
+  blend=T.MathUtils.damp(blend,s.exposure||ui.photo||ui.aim23?1:s.pulse?.age<9?.54:0,13,dt)
   const w=ui.reduced?0:1,h=Math.tan(cam.fov*Math.PI/360)*.36
   const swim=w*(.004+.007*run)*(1-blend*.8)
   rig.position.set(Math.min(.126,h*cam.aspect*.43)*(1-blend)+swim*Math.sin(step),-h+.034+h*.31*blend+swim*Math.cos(step*2),-.36)
   rig.rotation.set(-.23+blend*.15,.145*(1-blend),-.092*(1-blend)+swim*2*Math.sin(step))
   const selected=s.loadout?.selected||0
-  portable(s,!s.exposure&&s.mode!=='free')
+  const tool=selected>=4&&!s.exposure&&s.mode!=='free'
+  const long=tool&&!melee(selected)&&selected!==8&&selected!==14
+  if(tool){
+   rig.position.x-=.062*blend
+   rig.position.y+=.021-.027*blend
+   rig.rotation.x+=.13*(1-blend)
+  }
+  body.visible=!tool
+  palms[1].position.set(.091,-.014,.014)
+  palms[0].visible=!tool||long
+  palms[0].position.set(long?.08:-.091,long?-.007:-.014,long?-.29:.014)
+  if(tool&&s.loading18)palms[0].position.lerp(palms[1].position,.75*Math.sin(Math.PI*s.loading18.left/s.loading18.span))
+  coils.forEach((c,i)=>{c.visible=selected===i;if(c.visible)c.rotation.z=s.tick*.014*w})
+  const tip=portable(s,tool,ui.reduced)
   hook.visible=selected===3&&!s.exposure;hook.rotation.z=-.28+(s.pulse?.id===3?.82*Math.sin(Math.PI*s.pulse.age/16):0)
   device.visible=!!s.loadout&&selected<4&&s.mode!=='free'
   const tint=['lit:96e6cb','lit:e3ae48','lit:977add','lit:ff9367'][selected]||'lit:ebd39b'
@@ -79,6 +94,7 @@ export function fieldCamera(cam){
   led.visible=!s.exposure||s.tick%9<5
   fingers[0].position.y=.066-.005*blend
   fingers[0].position.x=-.016
+  return tip
  }
 }
 export function bodyPose(cam,first,forward,yaw,pitch,step,run,speed,twist,reduced,time,spring){

@@ -1,3 +1,5 @@
+import {bayScene} from './bay23.js'
+import {sparks23} from './sparks23.js'
 import {across22,movingLimit} from './crowd22.js'
 import {rescuePoint} from './passage22.js'
 import {recordPose} from './hits22.js'
@@ -60,6 +62,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  })
  const dialogue=group(scene),paper=photoObject(dialogue,true)
  const hero=actor('hero',high),friends={},foes=[]
+ const impact23=sparks23(scene)
  const weaponsFX=resonance(scene,cam,hero.hand)
  scene.add(hero.rig)
  for(let k of 'BDE'){let a=actor(k,high);friends[k]=a;scene.add(a.rig)}
@@ -82,16 +85,32 @@ export async function init(canvas,high,onLoad,quality='auto'){
  renderer.setSize(w,h,false)
  }
  resize();window.addEventListener('resize',resize)
+ let zoom23=2.5,aim23=0
  let dangerZoom=0,inspection=0,tick=0,step=0,low=0,fov=52,run=0,follow=1.66,lastArea='',lastFrame=0,slow=0,fast=0
  let owner,anglePrev=0,twist=0,exertion=0,lastX,lastZ,accTravel=0,travel=0
  let lampGain,shoulder=1,shoulderGoal=1
  let spring=0,prevSpeed=0,boom=0,floorY=null,titleTime=0,focus=0,poseTime=0
+ let bay
  function draw(s,ui,dt,speed){
  let title=ui.mode==='home',ending=ui.mode==='end',talk=ui.mode==='talk'
  let studio=ui.mode==='studio'?ui.studio:null
  textures.hairWet=+(s.weather==='rain'||s.weather==='storm')
  const wearable=!!(s.bodyCam&&!s.room?.ride&&!s.hide&&!title&&!ending&&!studio&&!talk)
  let night=lightState(s,title?titleTime:tick,title,s.rehearsal&&!studio?'night':studio&&studio.time!=='auto'?studio.time:ui.time)
+ if(!title&&!studio&&ui.mode==='play'&&dt>0){
+ slow=dt>(high?.023:.041)?slow+dt:Math.max(0,slow-dt*.45)
+ fast=dt<(high?.019:.029)?fast+dt:0
+ if(slow>.52)throttle=true
+ if(fast>3.8)throttle=false
+ if(slow>1.18&&detail>minimum){detail=Math.max(minimum,detail-.12);slow=0;resize()}
+ if(fast>6&&detail<maximum){detail=Math.min(maximum,detail+.09);fast=0;resize()}
+ }
+ if(s.harbor23){
+  bay??=bayScene(renderer,high)
+  bay(s,ui,dt,speed,cam.aspect,throttle||eco||balanced||!high)
+  document.body.classList.toggle('raining',s.weather==='rain')
+  return
+ }
  let freeze=!!studio||['pause','help','credits','settings','mapPause','ask'].includes(ui.mode)
  const stressed=throttle||detail<=minimum+.05||balanced||eco||quality==='low'
  lightCycle.reflections.value=+(!eco&&!omit.has('reflection')&&(!throttle||title||!!studio))
@@ -105,14 +124,6 @@ export async function init(canvas,high,onLoad,quality='auto'){
  wasTitle=title
  let t=title?titleTime:freeze?poseTime:tick
  if(!freeze){poseTime=t;tick+=dt;titleTime+=dt}
- if(!freeze&&!title&&dt>0){
- slow=dt>(high?.023:.041)?slow+dt:Math.max(0,slow-dt*.45)
- fast=dt<(high?.019:.029)?fast+dt:0
- if(slow>.52)throttle=true
- if(fast>3.8)throttle=false
- if(slow>1.18&&detail>minimum){detail=Math.max(minimum,detail-.12);slow=0;resize()}
- if(fast>6&&detail<maximum){detail=Math.min(maximum,detail+.09);fast=0;resize()}
- }
  let dam=(a,b,c=8)=>T.MathUtils.damp(a,b,c,dt)
  low=dam(low,s.crouch?1:0,13);run=dam(run,clamp((speed-2.3)/2,0,1));
  let hands=s.exposure||ui.photo||ui.mode==='act'||talk?1:s.recorder&&s.tick-s.recorder.at<17?.83:0
@@ -153,7 +164,12 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let a=Math.sin(yaw),c=Math.cos(yaw)
  inspection=dam(inspection,s.exposure?.68:ui.photo?1:ui.mode==='act'?.68:0,7)
  dangerZoom=dam(dangerZoom,ui.alert&&!ui.reduced&&!s.room?1:0,3.4)
- let dest=1.88+run*.38-low*.23-inspection*.42+dangerZoom*.26,side=Math.min(.57,cam.aspect*.3*dest)
+ const freeCam=!title&&!studio&&!talk&&!ending&&!ui.photo&&!s.room?.ride
+ zoom23=dam(zoom23,freeCam?(ui.distance23??2.5):1.88,14)
+ aim23=dam(aim23,freeCam&&ui.aim23?1:0,16)
+ let dest=Math.max(.72,zoom23+run*.38-low*.23-inspection*.42+dangerZoom*.26)
+ dest+=(Math.min(1.28,dest)-dest)*aim23
+ let side=Math.min(.57,cam.aspect*.3*dest)
  if(!ui.reduced){side+=boom;dest-=spring}
  let first=new V(posX,h,posZ),right=new V(c,0,a),forward=new V(a*Math.cos(pitch),Math.sin(pitch),-c*Math.cos(pitch))
  const shoulderFree=sign=>{
@@ -320,8 +336,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
   const safe=limitView(s,first,cam.position)
   if(safe<1)cam.position.lerp(first,1-safe)
  }
- cam.fov=(wearable?74+run*4-inspection*12:fov)+(cam.aspect<1?12:0)
- handsView(wearable,s,ui,dt,step,run)
+ cam.fov=(wearable?74+run*4-inspection*12-(2.5-zoom23)*7:fov)+(cam.aspect<1?12:0)-aim23*(wearable?17:12)
+ const gunTip=handsView(wearable,s,ui,dt,step,run)
  let focusRange=studio?positionCamera(studio,s,cam,hero,new V()):talk?2.34:0
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  if(!title&&!talk&&!ending&&!studio){
@@ -366,7 +382,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  if(casing.visible){
   const u=s.pulse.age/30
   casing.position.copy(first).addScaledVector(right,.186+1.31*u).addScaledVector(forward,.42-.32*u)
-  casing.position.y+=-.21+1.46*u-4.91*u*u
+  casing.position.y=Math.max(fy+.026,casing.position.y-.21+1.46*u-7.7*u*u)
   casing.rotation.set(31*u,2.6,22*u)
  }
  if(s.pulse&&!s.pulse.blocked&&!talk&&!title&&!ui.reduced&&s.pulse.age<7&&(s.pulse.id<=3||casing.visible||s.pulse.id===14)){
@@ -424,7 +440,9 @@ export async function init(canvas,high,onLoad,quality='auto'){
  if(omit.has('light'))for(const l of [soft,spot,rim,spill,lantern,flashLamp])l.visible=false
  renderer.toneMappingExposure=dam(renderer.toneMappingExposure,brightness,s.room?.trip<0?1.29:2)
  sky(cam,t,s,title,s.room?.trip<0,ui.reduced,stressed);chunks(s,cam,high&&!stressed,t,title,talk)
- weaponsFX(s,t,!title&&!talk&&!studio&&!ending&&!ui.photo&&!s.hide,wearable,ui.reduced)
+ const end23=weaponsFX(s,t,!title&&!talk&&!studio&&!ending&&!ui.photo&&!s.hide,wearable,ui.reduced)
+ if(s.pulse)impact23(s,!title&&!ending&&!talk&&!studio&&!ui.reduced&&!ui.photo,(gunTip||end23)?.getWorldPosition(new V())||flashLamp.position,forward,cam,stressed,flashLamp)
+ else impact23(s,false)
  document.body.classList.toggle('raining',!s.room&&(s.weather==='rain'||s.weather==='storm'))
  present(night,focusRange,ui.lens!==false,wearable?(ui.reduced?.28:1):0,ui.reduced?0:t)
  }
