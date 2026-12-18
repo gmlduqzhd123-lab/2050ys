@@ -1,3 +1,4 @@
+import {bodyDistance,frameWeight,roomFov,clearPlayerView} from './camera23.js'
 import {bayScene} from './bay23.js'
 import {sparks23} from './sparks23.js'
 import {across22,movingLimit} from './crowd22.js'
@@ -130,7 +131,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let hands=s.exposure||ui.photo||ui.mode==='act'||talk?1:s.recorder&&s.tick-s.recorder.at<17?.83:0
  let posX=s.room?517+s.room.x:s.x,posZ=s.room?-95+s.room.z:s.z,jump=(s.hop||0)/19,lift=Math.sin(pi*jump),arc=((s.vaultHeight||1.4)-.36)*lift
  posX+=(s.vaultX||0)*jump;posZ+=(s.vaultZ||0)*jump
- if(owner!==s){lampGain=null;floorY=null;spring=boom=prevSpeed=0;owner=s;anglePrev=s.facing;twist=0;exertion=0;lastX=posX;lastZ=posZ;travel=accTravel=0;step=0}
+ const entered=owner!==s
+ if(entered){lampGain=null;floorY=null;spring=boom=prevSpeed=0;owner=s;anglePrev=s.facing;twist=0;exertion=0;lastX=posX;lastZ=posZ;travel=accTravel=0;step=0}
  if(!freeze&&!title){
   let moved=Math.hypot(posX-lastX,posZ-lastZ)
   if(moved<2.39&&!jump)accTravel+=moved
@@ -166,12 +168,18 @@ export async function init(canvas,high,onLoad,quality='auto'){
  inspection=dam(inspection,s.exposure?.68:ui.photo?1:ui.mode==='act'?.68:0,7)
  dangerZoom=dam(dangerZoom,ui.alert&&!ui.reduced&&!s.room?1:0,3.4)
  const freeCam=!title&&!studio&&!talk&&!ending&&!ui.photo&&!s.room?.ride
- zoom23=dam(zoom23,freeCam?(ui.distance23??2.5):1.88,14)
+ const desiredZoom=freeCam?(ui.distance23??2.5):1.88
+ zoom23=entered?desiredZoom:dam(zoom23,desiredZoom,14)
  aim23=dam(aim23,freeCam&&ui.aim23?1:0,16)
- let dest=Math.max(.72,zoom23+run*.38-low*.23-inspection*.42+dangerZoom*.26)
+ const walkView=freeCam&&!wearable
+ const framing=walkView?(1-aim23)*(1-inspection):0
+ // Pivot below the shoulders in the normal view so a whole stride fits.
+ h-=(cam.aspect<1?.59:.44)*framing*frameWeight(zoom23)*(1-.34*low)
+ let dest=Math.max(.72,zoom23+(bodyDistance(zoom23)-zoom23)*framing+run*.38-low*.23-inspection*.42+dangerZoom*.26)
  dest+=(Math.min(1.28,dest)-dest)*aim23
  let side=Math.min(.57,cam.aspect*.3*dest)
  if(!ui.reduced){side+=boom;dest-=spring}
+ const requested=dest
  let first=new V(posX,h,posZ),right=new V(c,0,a),forward=new V(a*Math.cos(pitch),Math.sin(pitch),-c*Math.cos(pitch))
  const shoulderFree=sign=>{
   const eye=first.clone().addScaledVector(right,sign*side).addScaledVector(forward,-dest)
@@ -189,7 +197,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  dest*=.78;side*=.83
  pos=first.clone().addScaledVector(right,side).addScaledVector(forward,-dest)
  }
- follow=Math.min(dest,dam(follow,dest,10));if(follow<.57)hero.rig.visible=false
+ follow=entered?dest:Math.min(dest,dam(follow,dest,10));if(follow<.57)hero.rig.visible=false
  cam.position.copy(first).addScaledVector(right,side).addScaledVector(forward,-follow)
  if(!ui.reduced)cam.position.y+=Math.sin(step*2)*.012*Math.min(1,speed*.5)-spring*.14
  if(!talk&&!studio&&!title&&!ending&&!s.room?.ride){
@@ -340,6 +348,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const scoped24=!!(wearable&&s.loadout?.selected===16&&ui.aim23&&!s.loading18)
  document.body.classList.toggle('scope24',scoped24)
  cam.fov=(wearable?74+run*4-inspection*12-(2.5-zoom23)*7:fov)+(cam.aspect<1?12:0)-aim23*(scoped24?42:wearable?17:12)
+ if(framing>0&&hero.rig.visible)cam.fov+=(roomFov(cam.fov,requested,follow)-cam.fov)*framing
  const gunTip=handsView(wearable&&!scoped24,s,ui,dt,step,run)
  let focusRange=studio?positionCamera(studio,s,cam,hero,new V()):talk?2.34:0
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
@@ -447,6 +456,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  if(s.pulse)impact23(s,!title&&!ending&&!talk&&!studio&&!ui.reduced&&!ui.photo,(gunTip||end23)?.getWorldPosition(new V())||flashLamp.position,forward,cam,stressed,flashLamp)
  else impact23(s,false)
  document.body.classList.toggle('raining',!s.room&&(s.weather==='rain'||s.weather==='storm'))
+ clearPlayerView(foes,hero.rig,cam.position,walkView&&hero.rig.visible)
  present(night,focusRange,ui.lens!==false,wearable?(ui.reduced?.28:1):0,ui.reduced?0:t)
  }
  function project(x,y,z){

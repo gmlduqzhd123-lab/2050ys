@@ -1,4 +1,5 @@
 import {T,V,group,mesh,box,cyl,ball,beam,label,batch,flare,skySea} from './art.js'
+import {bodyDistance,frameWeight,roomFov,clearPlayerView} from './camera23.js'
 import {lightCycle} from './evening.js'
 import {conditions25} from './tide25.js'
 import {facade25,shop25,debris25} from './street25.js'
@@ -240,7 +241,7 @@ export function bayScene(renderer,high){
   const jump=d.jump25?Math.sin(Math.PI*(d.clock-d.jump25.at)/24):0
   const step=!riding?floor25(d.x,d.z):0
   const indoor=!!shopAt25(d.x,d.z)||arcade24(d.x,d.z,.1)
-  zoom=T.MathUtils.damp(zoom,Math.min(!riding&&indoor?1.62:6,ui.distance23??2.5),12,dt)
+  zoom=T.MathUtils.damp(zoom,ui.distance23??2.5,12,dt)
   focus25=T.MathUtils.damp(focus25,ui.aim23&&!riding?1:0,15,dt)
   offset25=T.MathUtils.damp(offset25,d.left25?-1:1,13,dt)
   const reversing=riding&&!water&&v.v<-.3
@@ -351,22 +352,29 @@ export function bayScene(renderer,high){
    const tell=!e.down&&range<2?1-range*.48:0
    o.pose(t+n,(e.phase||0)+n,walk||0,n===4?.78:0,e.turn||0,tell,0,{limp18:e.leg,weakArm18:e.arm,corner:T.MathUtils.clamp(e.turn||0,-1,1),search:!!e.target&&!walk,tell19:tell,hitAge:d.clock-(e.hit??-99),zone:e.zone})
   }
+  const footDistance=bodyDistance(zoom,weapon.id?3.85:3.55)
+  const frame=(1-focus25)*frameWeight(zoom)
+  let available=footDistance
   if(interior){
    cam.position.set(v.x,riding?cab.height:1.61,v.z)
    if(riding)cam.position.addScaledVector(forward,-cab.z).addScaledVector(new V(-forward.z,0,forward.x),cab.x)
   }else{
-   let dist=riding?(water?6.2:4.45)+zoom+Math.min(2.7,Math.abs(v.v)*.16):zoom
+   let dist=riding?(water?6.2:4.45)+zoom+Math.min(2.7,Math.abs(v.v)*.16):Math.min(indoor?2.64:6,footDistance)
    if(reversing)dist+=1.2
    for(let k=.15;k<dist;k+=.14){
     const x=v.x-dx*k,z=v.z-dz*k
     const offset=z-curve24(x,z)
     if((offset< -11.32&&!arcade24(x,offset,.11)&&!shopAt25(x,Math.min(-12.01,offset),.11))||(!riding&&offset<9&&!walkable(d,x,offset))){dist=Math.max(.08,k-.19);break}
    }
+   available=dist
    if(!riding&&dist<.67)hero.rig.visible=false
-   cam.position.set(v.x-dx*dist,water?3.16:riding?3.41:1.89,v.z-dz*dist)
+   // Leave a strip below the soles for the boarding / search button on phones.
+   const compact=1-T.MathUtils.smoothstep(innerHeight,320,590)
+   const footHeight=1.89-(weapon.id?.41+.41*compact:.23+.12*compact)*frame
+   cam.position.set(v.x-dx*dist,water?3.16:riding?3.41:footHeight,v.z-dz*dist)
    cam.position.y-=Math.sin(s.pitch)*dist*.75
    if(!riding&&weapon.id){
-    const shoulder=Math.min(.57,dist*.24)*offset25
+    const shoulder=Math.min(aspect<1?.4:.57,dist*.24)*offset25
     const x=cam.position.x-dz*shoulder,z=cam.position.z+dx*shoulder
     if(walkable(d,x,z-curve24(x,z))){cam.position.x=x;cam.position.z=z}
     else if(dist<1.2)hero.rig.visible=false
@@ -394,6 +402,8 @@ export function bayScene(renderer,high){
    cam.rotateX(breath+Math.sin(recovery*Math.PI)*(1-recovery)*(weapon.id===9?.081:weapon.id===16?.054:weapon.cap?.026:.012))
   }
   const combat={tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{left:d.kit.reload,span:weapon.load}:null}
+  if(interior)cam.fov+=(zoom-2.5)*7
+  else if(!riding&&hero.rig.visible)cam.fov+=(roomFov(cam.fov,footDistance,available)-cam.fov)*(1-focus25)
   if(armed)cam.fov-=focus25*(interior?(weapon.id===16?39:16):weapon.id===16?21:10)
   const scope=d.field25?.optic||d.field25?.roof
   if(scope){
@@ -401,11 +411,11 @@ export function bayScene(renderer,high){
    if(d.field25.roof){
     cam.position.set(-76,16,curve24(-76)-9)
     cam.rotation.set(-.5+s.pitch,Math.PI-v.yaw,0,'YXZ')
-    cam.fov=65
+    cam.fov=65+(zoom-2.5)*9
    }else{
     cam.position.set(v.x,1.65+step,v.z)
     cam.rotation.set(s.pitch,-v.yaw,0,'YXZ')
-    cam.fov=22
+    cam.fov=22+(zoom-2.5)*5
    }
   }
   cam.updateProjectionMatrix()
@@ -429,6 +439,7 @@ export function bayScene(renderer,high){
    cab.mirror.scale.setScalar(reversing?1.55:1)
    mirror(cab.mirror,v,t,fleet[i][4]+.28)
   }
+  clearPlayerView(enemies,hero.rig,cam.position,!riding&&hero.rig.visible)
   renderer.render(scene,cam)
  }
 }
