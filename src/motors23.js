@@ -275,6 +275,6 @@ export function boat23(scene,id){
     o.scale.set(.09+u*.23,.017+.058*(1-u),.37+.39*u)
    })
   }
-  return {hull,height:hull.position.y+1.68,z:.5,x:-.36,roll:hull.rotation.z,pitch:hull.rotation.x}
+  return {hull,heave:motion.y,height:hull.position.y+1.68,z:.5,x:-.36,roll:hull.rotation.z,pitch:hull.rotation.x}
  }
 }

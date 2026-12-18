@@ -547,11 +547,16 @@ export function world(scene){
  power(s);wind.value=t;annex(s.room?.front?null:s.room,t,s);outer(s,t,high);shutter(s);fleet(t,cam,s.room);beamSweep(t,cam,s.room,s.beacon,s.rewind)
  if(!s.room&&pending.length){
  // Stream independent districts from the bundled geometry definitions.
+ // Nearby colliders must exist immediately, including after restoring a save.
+ // Spread the expensive batching of distant scenery over successive frames.
+ let next,nearest=high?116:95
  pending=pending.filter(part=>{
- let d=Math.hypot(part.c.x-cam.position.x,part.c.z-cam.position.z)-part.r
- if(d>(high?116:95))return true
- part.build();return false
+  const d=Math.min(Math.hypot(part.c.x-cam.position.x,part.c.z-cam.position.z),Math.hypot(part.c.x-s.x,part.c.z-s.z))-part.r
+  if(d<18||title&&d<=(high?116:95)){part.build();return false}
+  if(d<nearest){nearest=d;next=part}
+  return true
  })
+ if(next){next.build();pending.splice(pending.indexOf(next),1)}
  }
  if(boat){
  if(s.finish!=='escape')departing=0

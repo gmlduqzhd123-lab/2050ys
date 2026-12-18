@@ -2,6 +2,7 @@ import {nightShift24,debrief24} from './handover24.js'
 import {arms24,ready24,reload24} from './arsenal24.js'
 import {prepare25,cover25,vault25,supplies24,wave23,newCoast,coastTick,action23,use23,tow23,item23,position23,docks,nearestDock,towns,fleet} from './drive23.js'
 import {deck23,sailingMenu,engineUI} from './bridge23.js'
+import {fixedStep,frameDelta} from './motionFrame.js'
 import {cameraInput} from './camera23.js'
 import {displayUI,pauseDisplay,screenButton} from './display.js'
 import {annexName,goals20,today20,need20,weather20,improve20,meets20,best20,mod20,useSide20} from './survival20.js'
@@ -219,7 +220,11 @@ function openAlbum(){
  restoreMenu('album')
 }
 function menuOpen(mode,html){
- if(ui.mode!==mode)rememberMenu()
+ if(ui.mode!==mode){
+  rememberMenu()
+  view?.motion?.reset()
+  if(mode==='play'){acc=0;last=0}
+ }
  if(mode!=='play'){prevFrame=perfSince=0;frameTimes.length=0}
  if(mode!=='studio'){ui.studio?.dispose?.();ui.studio=null}
  ui.mode=mode
@@ -272,7 +277,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('25.6.1　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('25.6.2　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 function start(slot=null,chapter=null,trip=null){
@@ -993,7 +998,8 @@ function coastCommand(c){
  }
  if(c==='coast23'){
   const warm=()=>{if(ui.mode==='sailStart')view?.prepareCoast?.()}
-  if(typeof requestIdleCallback==='function')requestIdleCallback(warm,{timeout:550})
+  if(typeof requestIdleCallback==='function')requestIdleCallback(warm,{timeout:250})
+  else requestAnimationFrame(warm)
   menuOpen('sailStart',pane('특별 임무　/　육상과 해상','여수 해안 구조대',sailingMenu(button,a,touch,get('handover24'))));return}
  if(!d&&(night||['start23','boat23','resume23','launchCar23','launchBoat23'].includes(c))){
   const resume=c==='resume23'||c==='continue24'
@@ -1678,7 +1684,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('25.6.1　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('25.6.2　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2230,16 +2236,27 @@ function loop(now){
   if(now<nextDraw-1){requestAnimationFrame(loop);return}
   nextDraw=(now-nextDraw>30?now:nextDraw)+1000/30
  }
- let dt=last?Math.min(.5,(now-last)/1e3):.016;last=now
- if(document.hidden){requestAnimationFrame(loop);return}
+ const dt=last?frameDelta(now-last):1/60;last=now
+ if(document.hidden){last=acc=0;requestAnimationFrame(loop);return}
  if(ui.mode==='wheel25'&&opts.slow25&&s.harbor23){
   const h=s.harbor23
   acc+=dt*.16
-  while(acc>=1/30){const msg=coastTick(h,0,0,false,h.weather==='rain');s.tick=h.clock;acc-=1/30
+  while(acc>=fixedStep){acc-=fixedStep
+   view.motion.capture(s,0)
+   const msg=coastTick(h,0,0,false,h.weather==='rain');s.tick=h.clock
+   view.motion.finish(s)
    if(msg){menuOpen('play');say(msg,2);break}
   }
-  view.draw(s,ui,dt,0)
- }else if(timed()&&!restorePending){acc+=dt;while(acc>=1/30){tick();acc-=1/30}}
+  view.draw(s,ui,dt,0,acc/fixedStep)
+ }else if(timed()&&!restorePending){
+  acc+=dt
+  while(acc>=fixedStep&&timed()){
+   acc-=fixedStep
+   view.motion.capture(s,speed)
+   tick()
+   view.motion.finish(s)
+  }
+ }
  else acc=0
  if(ui.mode==='talk'){talk-=dt;if(talk<=0)cmd('skip')}
  if(walking()){captionTime-=dt;flash-=dt}
@@ -2249,7 +2266,7 @@ function loop(now){
  if(['home','play','act','talk','end','map','choose','pass','inspect'].includes(ui.mode)){
  ui.talkTime=4.9-talk;ui.alert=!!danger.alert;ui.reduced=opts.reduced;ui.time=s.harbor23?(s.harbor23.night?'night':'day'):school?'day':s.expedition18?['day','dusk','night'][s.expedition18.shift]:s.nightRun?'night':opts.time;ui.lens=opts.lens
  document.body.classList.toggle('lowMotion',opts.reduced)
- view.draw(s,ui,dt,speed)
+ view.draw(s,ui,dt,speed,walking()?acc/fixedStep:1)
  if(restorePending){recoverFooting(s);restorePending=false}
  const meter=$('stats')
  meter.hidden=!opts.stats||!walking()
@@ -2349,7 +2366,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='25.6.1')notifyUpdate()
+  if(e.data.release!=='25.6.2')notifyUpdate()
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

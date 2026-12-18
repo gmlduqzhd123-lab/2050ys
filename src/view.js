@@ -12,7 +12,7 @@ import {wind} from './combat17.js'
 import {inspectModel} from './showcase14.js'
 import {rememberCamera} from './target14.js'
 import {resonance} from './resonance.js'
-import {resetGeometry,cameraLimit,bodyClearance} from './clearance.js'
+import {resetGeometry,cameraLimit,bodyClearance,clearFraction} from './clearance.js'
 import {fieldCamera,bodyPose} from './bodycam.js'
 import {nearbyWall} from './motion11.js'
 import {warning} from './gestures.js'
@@ -30,7 +30,8 @@ import {contactEffects} from './contact.js'
 import {positionCamera} from './studio.js'
 import {makeLens} from './lens.js'
 import {lightState,lightCycle} from './evening.js'
-import {advance,footPhase} from './gait.js'
+import {advance} from './gait.js'
+import {motionFrames,followLimit} from './motionFrame.js'
 import {homeOf,remaining} from './journey.js'
 import {textures,T,V,skySea,loadTextures,group,pi} from './art.js'
 import {actor} from './actors.js'
@@ -82,34 +83,39 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const minimum=high?.62:.57,maximum=detail
  function resize(){
  let w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix()
- renderer.setPixelRatio(Math.min(devicePixelRatio,eco?1.17:1.65,(eco?1080:balanced?1536:high?1920:1280)/Math.max(w,h))*detail)
- renderer.setSize(w,h,false)
+ const pixelRatio=Math.min(devicePixelRatio,eco?1.17:1.65,(eco?1080:balanced?1536:high?1920:1280)/Math.max(w,h))*detail
+ // Avoid clearing and reallocating the canvas twice on a quality change.
+ if(canvas.width!==Math.floor(w*pixelRatio)||canvas.height!==Math.floor(h*pixelRatio)||renderer.getPixelRatio()!==pixelRatio)
+  renderer.setDrawingBufferSize(w,h,pixelRatio)
  }
  resize();window.addEventListener('resize',resize)
  let zoom23=2.5,aim23=0
- let dangerZoom=0,inspection=0,tick=0,step=0,low=0,fov=52,run=0,follow=1.66,lastArea='',lastFrame=0,slow=0,fast=0
+ let dangerZoom=0,inspection=0,tick=0,step=0,low=0,fov=52,run=0,follow=1.66,widen=0,lastRoom,slow=0,fast=0
  let owner,anglePrev=0,twist=0,exertion=0,lastX,lastZ,accTravel=0,travel=0
- let lampGain,shoulder=1,shoulderGoal=1
+ let lampGain,shoulder=1,shoulderGoal=1,clearTime=0
  let spring=0,prevSpeed=0,boom=0,floorY=null,titleTime=0,focus=0,poseTime=0
+ const motion=motionFrames()
  let bay
- function draw(s,ui,dt,speed){
+ function draw(s,ui,dt,speed,fraction=1){
+ motion.begin(s,fraction)
+ speed=motion.pace(speed)
  let title=ui.mode==='home',ending=ui.mode==='end',talk=ui.mode==='talk'
  let studio=ui.mode==='studio'?ui.studio:null
  textures.hairWet=+(s.weather==='rain'||s.weather==='storm')
  const wearable=!!(s.bodyCam&&!s.room?.ride&&!s.hide&&!title&&!ending&&!studio&&!talk)
  let night=lightState(s,title?titleTime:tick,title,s.rehearsal&&!studio?'night':studio&&studio.time!=='auto'?studio.time:ui.time)
  if(!title&&!studio&&ui.mode==='play'&&dt>0){
- slow=dt>(high?.023:.041)?slow+dt:Math.max(0,slow-dt*.45)
- fast=dt<(high?.019:.029)?fast+dt:0
+ slow=dt>(high?.023:eco?.041:.034)?slow+dt:Math.max(0,slow-dt*.45)
+ fast=dt<(high?.019:eco?.036:.023)?fast+dt:0
  if(slow>.52)throttle=true
  if(fast>3.8)throttle=false
  if(slow>1.18&&detail>minimum){detail=Math.max(minimum,detail-.12);slow=0;resize()}
- if(fast>6&&detail<maximum){detail=Math.min(maximum,detail+.09);fast=0;resize()}
+ if(fast>9&&detail<maximum){detail=Math.min(maximum,detail+.09);fast=0;resize()}
  }
  if(s.harbor23){
  document.body.classList.remove("scope24")
   bay??=bayScene(renderer,high)
-  bay(s,ui,dt,speed,cam.aspect,throttle||eco||balanced||!high)
+  bay(s,ui,dt,speed,cam.aspect,throttle||eco||balanced||!high,motion)
   document.body.classList.toggle('raining',s.weather==='rain')
   return
  }
@@ -129,17 +135,19 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let dam=(a,b,c=8)=>T.MathUtils.damp(a,b,c,dt)
  low=dam(low,s.crouch?1:0,13);run=dam(run,clamp((speed-2.3)/2,0,1));
  let hands=s.exposure||ui.photo||ui.mode==='act'||talk?1:s.recorder&&s.tick-s.recorder.at<17?.83:0
- let posX=s.room?517+s.room.x:s.x,posZ=s.room?-95+s.room.z:s.z,jump=(s.hop||0)/19,lift=Math.sin(pi*jump),arc=((s.vaultHeight||1.4)-.36)*lift
+ const point=motion.pose(s.room||s),fy=s.room?0:point.y
+ let posX=point.x+(s.room?517:0),posZ=point.z-(s.room?95:0),jump=motion.jump(s.hop||0)/19,lift=Math.sin(pi*jump),arc=((s.vaultHeight||1.4)-.36)*lift
  posX+=(s.vaultX||0)*jump;posZ+=(s.vaultZ||0)*jump
- const entered=owner!==s
- if(entered){lampGain=null;floorY=null;spring=boom=prevSpeed=0;owner=s;anglePrev=s.facing;twist=0;exertion=0;lastX=posX;lastZ=posZ;travel=accTravel=0;step=0}
+ const entered=owner!==s||lastRoom!==s.room
+ if(entered){lastRoom=s.room;widen=0;lampGain=null;floorY=null;spring=boom=prevSpeed=clearTime=0;shoulder=shoulderGoal=1;owner=s;anglePrev=s.facing;twist=0;exertion=0;lastX=posX;lastZ=posZ;travel=accTravel=0;step=0}
  if(!freeze&&!title){
   let moved=Math.hypot(posX-lastX,posZ-lastZ)
   if(moved<2.39&&!jump)accTravel+=moved
   const prev=travel
   travel=dam(travel,accTravel,34);step+=(s.backstep?-1:1)*advance(travel-prev,run,low)
   lastX=posX;lastZ=posZ
-  if((!s.room||s.room.front)&&footPhase(s)!=null)step=footPhase(s)
+  const stride=motion.stride(s)
+  if((!s.room||s.room.front)&&stride!=null)step=stride
   twist=dam(twist,clamp(delta(s.facing,anglePrev)/Math.max(.006,dt)*.117,-1,1),9)
   anglePrev=motionLead(anglePrev,s.facing,dt)
   exertion=dam(exertion,Math.max(1-s.energy/100,run*.62),2.8)
@@ -149,21 +157,20 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const pass=talk?T.MathUtils.smoothstep(exchangeTime,.35,1.6)*(1-T.MathUtils.smoothstep(exchangeTime,2.95,3.8)):0
  dialogue.visible=talk&&exchangeTime<4.09
  hero.photo(!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
- hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
- const handX=(s.room||s).x+.78*Math.sin(s.facing),handZ=(s.room||s).z-.78*Math.cos(s.facing)
+ hero.rig.position.set(posX,fy+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
+ const handX=point.x+.78*Math.sin(s.facing),handZ=point.z-.78*Math.cos(s.facing)
  const wall18=!title&&(s.room?.front?!inside18(s.room.field,handX,handZ,.21)||!across22(s.expedition18,s.room,{x:handX,z:handZ},.2):!!bodyClearance(s.room,handX,handZ,s.room?0:s.y,false,.18)||!s.room&&blocked(handX,handZ,.17))
  if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{indoor24:!!s.room,wet24:s.weather==='rain',wall18,kg22:weapons[s.loadout?.selected]?.kg,tool19:s.loadout?.selected||0,ranged18:ranged(s.loadout?.selected),reload18:s.loading18?Math.sin(Math.PI*s.loading18.left/s.loading18.span):0,plant:s.plant,grip:s.handPose,aimReady:s.loadout&&s.mode!=='free'&&population(s).some(e=>dist(e,walker(s))<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,field19:!!s.room?.front,world:(!s.room||!!s.room.front)&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
- const fy=s.room?0:s.y
  if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
  floorY=dam(floorY,fy,17)
  if(!freeze){
-  const impulse=clamp(prevSpeed-speed,-2,2)*.045
+  const impulse=clamp(prevSpeed-speed,-2,2)*.012
   spring=dam(spring,0,12)+impulse;prevSpeed=speed
-  boom=dam(boom,clamp(twist*.075,-.09,.09),5)
+  boom=dam(boom,clamp(twist*.024,-.03,.03),5)
  }
  let h=Math.max(fy-.13,floorY)+1.58-.34*low+arc*(ui.reduced?.18:.62)
- const yaw=s.yaw,pitch=s.pitch
+ const yaw=motion.yaw(s.yaw),pitch=motion.pitch(s.pitch)
  let a=Math.sin(yaw),c=Math.cos(yaw)
  inspection=dam(inspection,s.exposure?.68:ui.photo?1:ui.mode==='act'?.68:0,7)
  dangerZoom=dam(dangerZoom,ui.alert&&!ui.reduced&&!s.room?1:0,3.4)
@@ -175,7 +182,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const framing=walkView?(1-aim23)*(1-inspection):0
  // Pivot below the shoulders in the normal view so a whole stride fits.
  h-=(cam.aspect<1?.59:.44)*framing*frameWeight(zoom23)*(1-.34*low)
- let dest=Math.max(.72,zoom23+(bodyDistance(zoom23)-zoom23)*framing+run*.38-low*.23-inspection*.42+dangerZoom*.26)
+ let dest=Math.max(.72,zoom23+(bodyDistance(zoom23)-zoom23)*framing+(ui.reduced?0:run*.13)-low*.23-inspection*.42+dangerZoom*.12)
  dest+=(Math.min(1.28,dest)-dest)*aim23
  let side=Math.min(.57,cam.aspect*.3*dest)
  if(!ui.reduced){side+=boom;dest-=spring}
@@ -186,30 +193,32 @@ export async function init(canvas,high,onLoad,quality='auto'){
   return sight(s,eye,h-s.y,0,.25)&&cameraLimit(null,first,eye)===1
  }
  if(!ui.reduced&&!s.room&&!talk&&!title){
-  if(!shoulderFree(shoulderGoal)&&shoulderFree(-shoulderGoal))shoulderGoal=-shoulderGoal
-  if(shoulderGoal<0&&shoulderFree(1.65)&&!ui.alert)shoulderGoal=1
- }else shoulderGoal=1
+  if(!shoulderFree(shoulderGoal)&&shoulderFree(-shoulderGoal)){
+   shoulderGoal=-shoulderGoal;clearTime=0
+  }else if(shoulderGoal<0&&shoulderFree(1)&&shoulderFree(1.65)&&!ui.alert){
+   clearTime+=dt
+   if(clearTime>.4)shoulderGoal=1
+  }else clearTime=0
+ }else{shoulderGoal=1;clearTime=0}
  shoulder=dam(shoulder,shoulderGoal,10);side*=shoulder
- let pivot=first.clone().addScaledVector(right,side),pos=pivot.clone().addScaledVector(forward,-dest)
- for(let k=0;k<10;k++){
- let groundOffset=pos.y-fy
- if(s.room?(s.room.trip>=0||Math.abs(pos.x-517)<4.59&&Math.abs(pos.z+95)<4.56):sight(s,pos,h-s.y,0,.23)&&groundOffset>.24)break
- dest*=.78;side*=.83
- pos=first.clone().addScaledVector(right,side).addScaledVector(forward,-dest)
- }
- follow=entered?dest:Math.min(dest,dam(follow,dest,10));if(follow<.57)hero.rig.visible=false
- cam.position.copy(first).addScaledVector(right,side).addScaledVector(forward,-follow)
- if(!ui.reduced)cam.position.y+=Math.sin(step*2)*.012*Math.min(1,speed*.5)-spring*.14
- if(!talk&&!studio&&!title&&!ending&&!s.room?.ride){
-  const length=limitView(s,first,cam.position)
-  if(length<1){
-   cam.position.lerp(first,1-length)
-   follow*=length
-  }
-  if(cam.position.distanceTo(first)<.64)hero.rig.visible=false
- }
- cam.rotation.set(pitch,-yaw,ui.reduced||talk?0:-boom*.088,'YXZ')
- fov=dam(fov,52+run*4-inspection*6+dangerZoom*3,12)
+ const probe=new V()
+ const free=clearFraction(ratio=>{
+  probe.copy(first).addScaledVector(right,side*ratio).addScaledVector(forward,-requested*ratio)
+  if(s.room)return s.room.trip>=0||Math.abs(probe.x-517)<4.59&&Math.abs(probe.z+95)<4.56
+  return probe.y-fy>.24&&sight(s,probe,h-s.y,0,.23)
+ })
+ // Test the entire requested boom before easing. A shortened boom must
+ // not repeatedly cross the contact boundary while the player stands still.
+ probe.copy(first).addScaledVector(right,side).addScaledVector(forward,-requested)
+ if(!ui.reduced)probe.y+=Math.sin(step*2)*.002*Math.min(1,speed*.5)-spring*.05
+ probe.lerp(first,1-free)
+ const checkWall=!talk&&!studio&&!title&&!ending&&!s.room?.ride
+ dest=requested*free*(checkWall?limitView(s,first,probe):1)
+ follow=followLimit(entered?null:follow,dest,dt)
+ cam.position.copy(first).lerp(probe,free?follow/(requested*free):0)
+ if(follow<.57||checkWall&&cam.position.distanceTo(first)<.64)hero.rig.visible=false
+ cam.rotation.set(pitch,-yaw,0,'YXZ')
+ fov=dam(fov,52+(ui.reduced?0:run*1.3)-inspection*6+dangerZoom,9)
  if(title){
  const extra=ui.reduced?0:Math.sin(t*.087)*.039
  focus=dam(focus,ui.focus==='album'?1:ui.focus==='settings'?-.65:ui.focus==='chapters'?.48:0,2.5)
@@ -220,7 +229,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  fov=48
  }
  if(s.room?.ride&&!studio){
-  const c=ridePoint(s.room.ride,s.tick)
+  const c=ridePoint(s.room.ride,motion.time(s.tick))
   hero.rig.visible=false
   cam.position.set(517+c.x-2.82*Math.sign(s.room.ride.to),c.y+1.19,-95+c.z+3.42)
   cam.lookAt(517+c.x,c.y-.21,-95+c.z-.55)
@@ -332,10 +341,11 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const push=e.pushed?1-T.MathUtils.smoothstep(s.tick-e.pushedAt,0,9):0
 
  const roll=T.MathUtils.smoothstep(drop,.1,1),settle20=drop>.73?.032*Math.sin((drop-.73)*Math.PI/.27):0
- o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll+settle20,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
- o.rig.rotation.set((-1.55+land.incline)*roll+settle20,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
+ const enemy=motion.pose(e)
+ o.rig.position.set(enemy.x+(s.room?517:0)+(e.pushed?.x||0)*push,enemy.y+.013+.192*roll+settle20,enemy.z-(s.room?95:0)+(e.pushed?.z||0)*push)
+ o.rig.rotation.set((-1.55+land.incline)*roll+settle20,-enemy.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
  let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?.36+.64*warning(e,s.room):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
- o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{lit22:s.lamp&&dist(e,viewer)<7&&Math.abs(delta(s.yaw,angle(e.x-viewer.x,e.z-viewer.z)))<.34,brace22:e.brace22,struck22:e.struck22,brace19:kind===0&&s.room?.front&&!inside18(s.room.field,e.x-.76,e.z,.22),tell19:warning(e,s.room),recover19:clamp(((e.missUntil||0)-s.tick)/14,0,1),limp18:e.limpUntil>s.tick,weakArm18:e.numbUntil>s.tick,zone:e.zone,stumble:e.offBalance!=null&&s.tick-e.offBalance<14?Math.sin(Math.PI*(s.tick-e.offBalance)/14):0,evade:e.elite&&e.dodgeAt?e.dodgeSide*clamp(1-Math.abs(s.tick-e.dodgeAt-1)/13,0,1):0,hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
+ o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(enemy.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{lit22:s.lamp&&dist(e,viewer)<7&&Math.abs(delta(s.yaw,angle(e.x-viewer.x,e.z-viewer.z)))<.34,brace22:e.brace22,struck22:e.struck22,brace19:kind===0&&s.room?.front&&!inside18(s.room.field,e.x-.76,e.z,.22),tell19:warning(e,s.room),recover19:clamp(((e.missUntil||0)-s.tick)/14,0,1),limp18:e.limpUntil>s.tick,weakArm18:e.numbUntil>s.tick,zone:e.zone,stumble:e.offBalance!=null&&s.tick-e.offBalance<14?Math.sin(Math.PI*(s.tick-e.offBalance)/14):0,evade:e.elite&&e.dodgeAt?e.dodgeSide*clamp(1-Math.abs(s.tick-e.dodgeAt-1)/13,0,1):0,hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
  if(dist(e,viewer)<(stressed?8:12)&&!sleep&&e.fell===undefined&&(dist(e,viewer)<2.5||Math.abs(delta(angle(e.x-viewer.x,e.z-viewer.z),s.yaw))<1.58))recordPose(s,e,o)
  }
  }
@@ -347,8 +357,11 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  const scoped24=!!(wearable&&s.loadout?.selected===16&&ui.aim23&&!s.loading18)
  document.body.classList.toggle('scope24',scoped24)
- cam.fov=(wearable?74+run*4-inspection*12-(2.5-zoom23)*7:fov)+(cam.aspect<1?12:0)-aim23*(scoped24?42:wearable?17:12)
- if(framing>0&&hero.rig.visible)cam.fov+=(roomFov(cam.fov,requested,follow)-cam.fov)*framing
+ cam.fov=(wearable?74+(ui.reduced?0:run*1.3)-inspection*12-(2.5-zoom23)*7:fov)+(cam.aspect<1?12:0)-aim23*(scoped24?42:wearable?17:12)
+ // Widen only for real obstructions, not the lag in the zoom spring.
+ const correction=framing>0&&hero.rig.visible?(roomFov(cam.fov,requested,dest)-cam.fov)*framing:0
+ widen=entered?correction:dam(widen,correction,13)
+ if(framing>0&&hero.rig.visible)cam.fov+=widen
  const gunTip=handsView(wearable&&!scoped24,s,ui,dt,step,run)
  let focusRange=studio?positionCamera(studio,s,cam,hero,new V()):talk?2.34:0
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
@@ -449,6 +462,9 @@ export async function init(canvas,high,onLoad,quality='auto'){
  if(!s.room&&s.area==='F'&&!title){
   spill.position.set(238,4.14,-.29);spill.intensity=(3+11*night)*lightCycle.power.value
  }
+ // Keep shader light counts stable through flashlight switches and gun flashes.
+ if(!spot.visible)spot.intensity=0
+ spot.visible=true
  if(omit.has('light'))for(const l of [soft,spot,rim,spill,lantern,flashLamp])l.visible=false
  renderer.toneMappingExposure=dam(renderer.toneMappingExposure,brightness,s.room?.trip<0?1.29:2)
  sky(cam,t,s,title,s.room?.trip<0,ui.reduced,stressed);chunks(s,cam,high&&!stressed,t,title,talk)
@@ -471,8 +487,12 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  return {left:(p.x+1)*50,top:(1-p.y)*50,inside:p.z<1&&p.z>0&&Math.abs(p.x)<.95&&Math.abs(p.y)<.9}
  }
- const prepareCoast=()=>{bay??=bayScene(renderer,high)}
- return {prepareCoast,inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
+ const prepareCoast=()=>{
+  if(bay)return
+  bay=bayScene(renderer,high)
+  bay.warm()
+ }
+ return {motion,prepareCoast,inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
 }
 
 function limitView(s,from,to){

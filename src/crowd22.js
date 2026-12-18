@@ -1,3 +1,4 @@
+import {cameraSweep} from './clearance.js'
 import {inside18,line18} from './district18.js'
 
 // The moving shutter and temporary cover do not live in the static scenery index.
@@ -46,10 +47,10 @@ export function movingLimit(a,from,to){
  if(!door&&!rail)return 1
  const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z
  const n=Math.ceil(Math.hypot(dx,dy,dz)/.12)
- for(let i=1;i<=n;i++){
-  const u=i/n,x=from.x-517+dx*u,y=from.y+dy*u,z=from.z+95+dz*u
-  if(door&&y<2.87&&Math.abs(x-6.88)<2.94&&Math.abs(z+9.14)<.25)return (i-1)/n
-  if(rail&&y<1.18&&Math.abs(x-rail.x)<.74&&Math.abs(z-rail.z)<.5)return (i-1)/n
- }
- return 1
+ return cameraSweep(n,u=>{
+  const x=from.x-517+dx*u,y=from.y+dy*u,z=from.z+95+dz*u
+  if(door&&y<2.87&&Math.abs(x-6.88)<2.94&&Math.abs(z+9.14)<.25)return false
+  if(rail&&y<1.18&&Math.abs(x-rail.x)<.74&&Math.abs(z-rail.z)<.5)return false
+  return true
+ })
 }

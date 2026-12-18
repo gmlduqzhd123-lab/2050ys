@@ -103,12 +103,36 @@ export function segmentLimit(r,a,b,rad=.13){
  }
  return 1
 }
+export function clearFraction(clear,steps=8){
+ if(clear(1))return 1
+ let lo=0,hi=1
+ for(let n=0;n<steps;n++){
+  const mid=(lo+hi)*.5
+  if(clear(mid))lo=mid
+  else hi=mid
+ }
+ return lo
+}
+
+// Only refine the first blocked interval. Returning the previous sample
+// made the camera jump a full 12–16 cm while moving along a flat wall.
+export function cameraSweep(count,clear){
+ for(let i=1;i<=count;i++){
+  if(clear(i/count))continue
+  if(i===1&&!clear(0))return 0
+  const fraction=clearFraction(t=>clear((i-1+t)/count),7)
+  return (i-1+fraction)/count
+ }
+ return 1
+}
 export function cameraLimit(room,from,to){
  if(room){
   from={x:from.x-517,y:from.y,z:from.z+95}
   to={x:to.x-517,y:to.y,z:to.z+95}
  }
- return segmentLimit(room,from,to,.16)
+ const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z
+ return cameraSweep(Math.ceil(Math.hypot(dx,dy,dz)/.16),u=>
+  roomClearance(room,from.x+dx*u,from.z+dz*u,from.y+dy*u,.16)<=0)
 }
 export const hasPort=()=>bins.has('port')
 export function unloadDistrict(c){bins.delete('18'+c)}

@@ -108,7 +108,7 @@ export function bodyPose(cam,first,forward,yaw,pitch,step,run,speed,twist,reduce
  const turn=reduced?0:T.MathUtils.clamp(twist,-1,1)
  cam.position.copy(first).addScaledVector(forward,.057)
  cam.position.y-=.12
- cam.position.y+=m*(.013+.007*run)*bob+(reduced?0:.0025*Math.sin(time*1.64)-spring*.16)
- cam.position.x+=m*.021*Math.cos(yaw)*walk;cam.position.z+=m*.021*Math.sin(yaw)*walk
- cam.rotation.set(pitch+(.006+.004*run)*bob*m-(reduced?0:spring*.153),-yaw+.008*walk*m,turn*.033+.012*walk*m,'YXZ')
+ cam.position.y+=m*(.003+.001*run)*bob+(reduced?0:.001*Math.sin(time*1.64)-spring*.07)
+ cam.position.x+=m*.006*Math.cos(yaw)*walk;cam.position.z+=m*.006*Math.sin(yaw)*walk
+ cam.rotation.set(pitch+.0015*bob*m-(reduced?0:spring*.055),-yaw+.0018*walk*m,turn*.006,'YXZ')
 }

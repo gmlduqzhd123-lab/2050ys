@@ -10,7 +10,7 @@ export function gait24(p,v,dt){
  if(!dt||!(distance<1.2)){p.stride=0;p.speed=0;return {turn:0,pace:0}}
  const speed=Math.min(5.1,distance/dt)
  p.speed=damp(p.speed,speed,16,dt)
- p.stride+=advance(distance,clamp((p.speed-2.3)/2,0,1),0)*(dx*Math.sin(v.yaw)-dz*Math.cos(v.yaw)<0?-1:1)
+ p.stride+=advance(distance,clamp((p.speed-2.3)/2,0,1),0)*(dx*Math.sin(v.yaw)-dz*Math.cos(v.yaw)<-distance*.15?-1:1)
  return {turn:clamp(turn/Math.max(.02,dt)*.24,-1,1),pace:p.speed}
 }
 

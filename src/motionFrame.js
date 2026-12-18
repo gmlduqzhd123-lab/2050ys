@@ -1,0 +1,77 @@
+import {footPhase} from './gait.js'
+import {population} from './exposure.js'
+
+export const fixedStep=1/30
+// Do not replay a long stall as a burst of movement or attacks.
+export const frameDelta=ms=>Number.isFinite(ms)?Math.min(fixedStep*3,Math.max(0,ms)*.001):0
+const mix=(a,b,t)=>a+(b-a)*t
+const angle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
+const vehicleKeys=['spin','v','tilt','steer']
+
+// Snapshot only transforms. The simulation, hit tests and saved data always
+// retain their real objects. History is valid for a single fixed step.
+export function motionFrames(){
+ const cache=new WeakMap()
+ let sequence=0,owner=null,place,seat,phase,hop,speed,weight=1
+ const input={yaw:0,pitch:0,look:0},turn={yaw:0,pitch:0,look:0}
+ function remember(p){
+  let last=cache.get(p)
+  if(!last){last={out:{}};cache.set(p,last)}
+  last.seq=sequence
+  last.x=p.x;last.y=p.y;last.z=p.z
+  last.yaw=p.yaw;last.face=p.face;last.phase=p.phase;last.local=p.local
+  if(p.spin!=null)for(const key of vehicleKeys)last[key]=p[key]
+ }
+ function capture(s,pace){
+  sequence++
+  const d=s.harbor23
+  owner=s;place=d||s.room;seat=d?.seat
+  speed=pace;phase=footPhase(s);hop=s.hop||0
+  input.yaw=(d||s).yaw;input.pitch=s.pitch;input.look=d?.look||0
+  remember(d?d.cars[d.seat]||d:s.room||s)
+  for(const p of d?d.foes:population(s))remember(p)
+ }
+ // Only interpolate the rotation applied by a simulation tick. Pointer
+ // deltas received later go directly to the camera.
+ function finish(s){
+  turn.yaw=(s.harbor23||s).yaw-input.yaw
+  turn.pitch=s.pitch-input.pitch
+  turn.look=(s.harbor23?.look||0)-input.look
+ }
+ const rotation=(value,delta)=>!delta||Math.abs(delta)>.14?value:value-delta*(1-weight)
+ function begin(s,fraction){
+  const d=s.harbor23
+  weight=owner===s&&place===(d||s.room)&&seat===d?.seat?Math.max(0,Math.min(1,fraction)):1
+ }
+ function pose(p){
+  if(weight===1)return p
+  const a=cache.get(p)
+  if(!a||a.seq!==sequence||(p.x-a.x)**2+(p.z-a.z)**2>2.25)return p
+  const o=a.out
+  o.x=mix(a.x,p.x,weight);o.z=mix(a.z,p.z,weight)
+  o.y=a.y==null||p.y==null?p.y:mix(a.y,p.y,weight)
+  o.yaw=p.yaw==null||Math.abs(p.yaw-a.yaw)>.12?p.yaw:mix(a.yaw,p.yaw,weight)
+  o.face=p.face==null||a.face==null?p.face:angle(a.face,p.face,weight)
+  o.phase=mix(a.phase||0,p.phase||0,weight)
+  o.local=mix(a.local||0,p.local||0,weight)
+  if(p.spin!=null)for(const key of vehicleKeys)o[key]=mix(a[key],p[key],weight)
+  return o
+ }
+ return {capture,finish,begin,pose,
+  reset(){owner=null;weight=1},
+  pace:v=>weight===1?v:mix(speed,v,weight),
+  stride:s=>{
+   const next=footPhase(s)
+   return weight===1||phase==null||next==null?next:mix(phase,next,weight)
+  },
+  jump:n=>weight===1||Math.abs(n-hop)>1?n:mix(hop,n,weight),
+  time:n=>Math.max(0,n-(1-weight)),
+  yaw:v=>rotation(v,turn.yaw),pitch:v=>rotation(v,turn.pitch),glance:v=>rotation(v,turn.look)
+ }
+}
+
+// Retraction is immediate at a wall, release is eased to avoid a snap back.
+export function followLimit(current,limit,dt){
+ if(current==null||limit<=current)return limit
+ return mix(current,limit,1-Math.exp(-10*dt))
+}
