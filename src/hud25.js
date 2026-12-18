@@ -44,7 +44,7 @@ export function options25(o,b,pane){
  const toggle=(key,name)=>'<label><input type="checkbox" data-setting="'+key+'" '+(o[key]?'checked':'')+'>'+name+'</label>'
  return pane('해안 구조대','조작과 화면', '<div class="controls25">'+
   slider('stick25','이동 스틱 크기',80,135)+slider('rise25','스틱 높이',0,65)+slider('alpha25','버튼 불투명도',50,100)+slider('buttons','터치 버튼 크기',85,120)+
-  toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+
+  toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+toggle('mouseLook','마우스 이동으로 좌우 보기')+'</div>'+
   b('resume','게임으로 돌아가기','','primary')+b('pause','일시 정지 메뉴'))
 }
 

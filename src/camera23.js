@@ -23,7 +23,14 @@ export function roomFov(fov,requested,actual){
 
 export function cameraInput(el,ui,opts,active,save,photo){
  const pointers=new Map()
- let timer,pinch=null,aimId=null
+ let timer,pinch=null,aimId=null,mouseX=null
+ // Ignore travel outside the canvas, including across the HUD and browser tabs.
+ el.addEventListener('pointerenter',e=>{
+  if(e.pointerType==='mouse')mouseX=e.clientX
+ })
+ el.addEventListener('pointerleave',e=>{
+  if(e.pointerType==='mouse')mouseX=null
+ })
  ui.distance23=distance23(opts.distance23)
  function flush(){
   if(!timer)return
@@ -47,7 +54,15 @@ export function cameraInput(el,ui,opts,active,save,photo){
  el.addEventListener('auxclick',e=>{if(active())e.preventDefault()})
  window.addEventListener('pagehide',flush)
  return {
+  hover(e){
+   if(e.pointerType!=='mouse')return 0
+   const dx=mouseX===null?e.movementX:e.clientX-mouseX
+   mouseX=e.clientX
+   if(!active()||opts.mouseLook===false||e.buttons||e.ctrlKey||e.metaKey||pointers.size)return 0
+   return Number.isFinite(dx)?dx:0
+  },
   down(e){
+   if(e.pointerType==='mouse')mouseX=e.clientX
    if(e.pointerType==='touch'){
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
     if(pointers.size===2)anchor()
@@ -68,10 +83,11 @@ export function cameraInput(el,ui,opts,active,save,photo){
    return true
   },
   up(e){
+   if(e.pointerType==='mouse')mouseX=e.clientX
    if(pointers.delete(e.pointerId))anchor()
    if(aimId===e.pointerId){aimId=null;ui.aim23=false}
   },
-  cancel(){ui.aim23=false;aimId=null;pinch=null;pointers.clear();flush()},
+  cancel(){mouseX=null;ui.aim23=false;aimId=null;pinch=null;pointers.clear();flush()},
   key(c){set(c==='Digit0'?2.5:stepZoom23(ui.distance23,c==='Minus'?100:-100))}
  }
 }

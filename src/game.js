@@ -70,7 +70,7 @@ function save(k,v){
 }
 let lockTime=0,points=[],chapterRun=false,sceneTime=0,mapSignature='',insight='',suggestion=null,holdLook=0,level=get('level','normal'),s=setup(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,stick={x:0,z:0},binding='',walkLock=false
 if(!modes[level])level="normal"
-let opts=Object.assign({stick25:100,rise25:0,alpha25:90,slow25:false,type20:100,radioStop:true,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,sens:1,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record={wins:0,max:0,...get('best',{})}
+let opts=Object.assign({stick25:100,rise25:0,alpha25:90,slow25:false,mouseLook:true,type20:100,radioStop:true,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,sens:1,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record={wins:0,max:0,...get('best',{})}
 // Claim A and S before importing shortcuts saved under the previous layout.
 // Explicit remaps in the new layout still take precedence over the defaults.
 opts.keys=mergeBindings(keyLabels,{KeyA:'KeyA',KeyS:'KeyS',...opts.keys})
@@ -99,8 +99,8 @@ function say(line,seconds=3.9,read=false){
  caption=line;captionTime=seconds
  if(read)audio.voiceover(line)
 }
-let strikeHeld=false,queuedStrike=0,pressAt=null
-function clearKeys(){cameraControls?.cancel();strikeHeld=false;queuedStrike=0;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick={x:0,z:0};drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
+let strikeHeld=false,queuedStrike=0,pressAt=null,vehicleLookTicks=0
+function clearKeys(){cameraControls?.cancel();vehicleLookTicks=0;strikeHeld=false;queuedStrike=0;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick={x:0,z:0};drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
 function walking(){return ui.mode==='play'}
 function timed(){return ['play','act','map','inspect','choose','pass'].includes(ui.mode)&&!(opts.read&&ui.zoom)}
 function previous(){
@@ -277,7 +277,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('25.6.2　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('25.6.3　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 function start(slot=null,chapter=null,trip=null){
@@ -1126,7 +1126,11 @@ function tick(){
  const lateral=horizontal+stick.x,fw=forward-stick.z
  if(s.harbor23){
   const d=s.harbor23,v=d.cars[d.seat],turn=key('BracketRight')-key('BracketLeft')
-  if(v){d.look=clamp(d.look+turn*.052,-2.74,2.74);if(!drag&&!turn)d.look*=.95}
+  if(v){
+   d.look=clamp(d.look+turn*.052,-2.74,2.74)
+   if(vehicleLookTicks>0)vehicleLookTicks--
+   else if(!drag&&!turn)d.look*=.95
+  }
   else d.yaw+=turn*.056
   const active24=d.hoist24
   const msg=coastTick(d,clamp(lateral,-1,1),clamp(fw,-1,1),key('Space'),s.weather==='rain')
@@ -1684,7 +1688,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('25.6.2　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('25.6.3　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2197,18 +2201,26 @@ viewEl.onpointerdown=e=>{
  if(!drag){drag=e;pressAt=e.button===0?e:null}
 }
 viewEl.onpointermove=e=>{
- if(cameraControls.move(e))return
- if(e.pointerId===drag?.pointerId){
- if(pressAt&&Math.hypot(e.clientX-pressAt.clientX,e.clientY-pressAt.clientY)>6)pressAt=null
- let mx=e.clientX-drag.clientX,my=e.clientY-drag.clientY
- let rate=(touch?.0064:.0047)*opts.sens*(ui.aim23?.48:1)
- if(s.harbor23){
-  if(s.harbor23.seat>=0)s.harbor23.look=clamp(s.harbor23.look+mx*rate,-2.74,2.74)
-  else s.harbor23.yaw+=mx*rate
-  s.pitch=clamp(s.pitch-my*rate,-.36,.22);drag=e;return
+ if(!walking()||cameraControls.move(e))return
+ let mx,my=0
+ if(drag){
+  if(e.pointerId!==drag.pointerId)return
+  if(pressAt&&Math.hypot(e.clientX-pressAt.clientX,e.clientY-pressAt.clientY)>6)pressAt=null
+  mx=e.clientX-drag.clientX;my=e.clientY-drag.clientY;drag=e
+ }else{
+  mx=cameraControls.hover(e)
+  if(!mx)return
  }
- s.yaw+=mx*rate;s.pitch=clamp(s.pitch-my*rate*(opts.invert?-1:1),-.61,.61);drag=e
- }}
+ const rate=(e.pointerType==='mouse'?.0047:.0064)*opts.sens*(ui.aim23?.48:1)
+ const d=s.harbor23
+ if(d?.seat>=0){
+  d.look=clamp(d.look+mx*rate,-2.74,2.74)
+  // Keep the view where the mouse turned before easing back to the road.
+  if(!drag)vehicleLookTicks=30
+ }else if(d)d.yaw+=mx*rate
+ else s.yaw+=mx*rate
+ if(my)s.pitch=d?clamp(s.pitch-my*rate,-.36,.22):clamp(s.pitch-my*rate*(opts.invert?-1:1),-.61,.61)
+}
 viewEl.oncontextmenu=e=>e.preventDefault()
 viewEl.onlostpointercapture=viewEl.onpointercancel=viewEl.onpointerup=e=>{
  cameraControls.up(e)
@@ -2366,7 +2378,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='25.6.2')notifyUpdate()
+  if(e.data.release!=='25.6.3')notifyUpdate()
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{
