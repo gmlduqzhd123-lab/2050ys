@@ -51,7 +51,8 @@ export function strike24(d,pitch,obstruction){
    const height=1.27+Math.tan(pitch)*r,hit=obstruction(x,z)
    if(hit||height<0){
     shot.points.push({x,y:Math.max(.02,height),z});shot.material=hit?'metal':'stone'
-    if(hit&&melee){d.sound24.radius=17;result='금속 충격 · 소음 발생'}
+    if(hit&&typeof hit==='string')shot.material=hit
+    if(hit&&melee){d.sound24.radius=17;result=shot.material==='metal'?'금속 충격 · 소음 발생':'충격 · 소음 발생'}
     break
    }
    const e=d.foes.find(q=>!q.down&&Math.hypot(q.x-x,q.z-z)<.42+r*.013)
@@ -63,6 +64,9 @@ export function strike24(d,pitch,obstruction){
     if(zone==='arm')e.arm=true
     if(zone==='leg')e.leg=true
     e.life=(e.life??(d.foes.indexOf(e)===2?4:3))-(zone==='head'||[9,13,16].includes(w.id)?4:zone==='leg'||zone==='arm'?1:2)
+    const guarded=e.kind25===2&&zone==='chest'&&Math.cos((e.face??yaw+Math.PI)-yaw)<-.32
+    if(guarded){e.life+=w.id===9||w.id===16||w.id===13?3:1;shot.material='metal'}
+    e.push25=yaw
     if(e.life<=0)e.down=1
     shot.points.push({x,y:height,z})
     result=e.down?'감염자 처치':zone==='leg'?'다리 부상 · 감속':zone==='arm'?'팔 부상 · 공격 약화':'명중 · 휘청거림'

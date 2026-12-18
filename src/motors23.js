@@ -111,6 +111,12 @@ export function auto23(scene,id){
  box(skin,rubber,.055,1.117,front+.007,.315,.168,.093,.012)
  box(skin,'lit:286579',.055,1.117,front+.064,.26,.114,.008)
  for(let j=0;j<4;j++)box(skin,'lit:89c9b3',.027,1.145-j*.021,front+.069,.14+j*.019,.004,.007)
+ for(let j=0;j<6;j++){
+  box(skin,trim,.28+j*.075,1.12,front+.047,.046,.091,.051,.008)
+  box(skin,rubber,.28+j*.075,1.12,front+.083,.036,.061,.021)
+ }
+ for(const x of [-.71,-.174,.24,.526])cyl(skin,rubber,x,1.074,front+.093,.033,.033,.061,12).rotation.x=1.57
+ for(let j=0;j<9;j++)box(skin,rubber,-.62+j*.05,1.187,front+.012,.031,.009,.055)
  box(skin,iron,.05,roof-.15,front+.04,.286,.085,.06,.017)
  box(skin,'metal:91b4bb',.05,roof-.15,front+.074,.252,.064,.011)
  const crack=group(frame,.22,1.279,front-.126)
@@ -128,6 +134,12 @@ export function auto23(scene,id){
   box(reverse,white,d*(w-.39),.78,h+.072,.066,.094,.036)
  }
  batch(skin)
+ const scars=group(frame)
+ for(let i=0;i<10;i++){
+  const u=.36*Math.sin(i*11)
+  box(scars,i%3?0x423c37:0x878072,u,.71+.128*Math.cos(i*7),.003*i,.055+.035*(i%4),.027,.035).rotation.z=i*.29
+ }
+ batch(scars)
  const door=group(frame,-w,.7,front)
  box(door,m,0,.01,.5,.052,.562,1.02,.023)
  box(door,trim,-.034,.192,.806,.035,.039,.193)
@@ -138,6 +150,12 @@ export function auto23(scene,id){
  for(const d of [-1,1])box(luggage,rubber,.29*d,0,0,.066,.43,.76)
  batch(luggage)
  return (v,t,lit,pilot,reduce,cab=false,rain=false,entry=1)=>{
+  scars.visible=!!v.damage25&&v.hp<100
+  if(scars.visible){
+   const side=v.damage25==='left'?-1:v.damage25==='right'?1:0
+   scars.position.set(side*(w+.021),0,side?0:(h+.029)*(v.damage25==='rear'?1:-1))
+   scars.rotation.y=side*1.57
+  }
   door.rotation.y=-1.15*Math.sin(Math.PI*entry)
   const mirror=dashboard(t,rain,cab)
   hands(cab,v.steer)
@@ -226,18 +244,26 @@ export function boat23(scene,id){
  batch(skin)
  const wake=group(scene)
  const foam=new T.MeshBasicMaterial({transparent:true,opacity:.52,color:0xb4e9ef,depthWrite:false})
+ const spray=Array.from({length:20},()=>ball(wake,foam,0,0,0,.036,.028,.078,5))
  const trail=Array.from({length:34},()=>ball(wake,foam,0,0,0,1,1,1,6))
  return (v,t,lit,pilot,reduce,cab=false,wet=false)=>{
   const speed=Math.abs(v.v),motion=trim24(v,t,wet,h)
   helm.rotation.z=-v.steer*1.23;hands(cab,v.steer)
   winch.visible=v.loaded24||id===5
-  hull.position.set(v.x,-1.27+motion.y-.018*v.cargo,v.z)
+  hull.position.set(v.x,-1.27+motion.y-.018*v.cargo-(v.loaded24?.046:0)+Math.min(.082,speed*.005),v.z)
   hull.rotation.set(motion.pitch+v.v*.004,-v.yaw,motion.roll-v.steer*v.v*.011,'YXZ')
   trail24(history,v,t)
   nav.visible=lit;beacon.visible=lit&&(id!==5||Math.sin(7*t)>0)
   wake.visible=pilot&&speed>.18
   if(wake.visible){
    wake.position.set(0,0,0);wake.rotation.y=0
+   spray.forEach((p,n)=>{
+    p.visible=speed>3&&(!reduce||n<8)
+    if(!p.visible)return
+    const u=(n*.27+t*1.78)%1,a=v.yaw,r=(n%2?1:-1)*(.91+1.27*u),f=h*.48-u*speed*.27
+    p.position.set(v.x+r*Math.cos(a)+f*Math.sin(a),-1.33+u*(1-u)*Math.min(3.5,speed*.28),v.z+r*Math.sin(a)-f*Math.cos(a))
+    p.rotation.set(1-u*3,-a,0)
+   })
    trail.forEach((o,n)=>{
     o.visible=!reduce||n<14
     const u=n/34,side=n%2?1:-1,q=history[Math.min(n,history.length-1)]

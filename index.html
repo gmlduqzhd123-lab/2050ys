@@ -47,8 +47,10 @@
  <div id="focusTarget" hidden><b id="focusLabel"></b><progress max="1" value="0" id="shotProgress"></progress></div>
  <div id="cue"></div>
  <div id="deck23" hidden>
-  <span id="meters23"></span><div id="target23"></div><div id="line23" role="status"></div>
-  <div id="pilot23"><button data-action="map" aria-label="운항 지도와 가방">지도</button><button data-action="perspective">시점</button><button data-action="light">조명</button><button id="wave23" data-action="wave23">파동</button><button id="stop23">제동</button></div>
+  <span id="meters23"></span><button type="button" id="weapon25" data-action="wheel25" aria-label="무기 선택"></button><button type="button" id="load25" data-action="reload24" aria-label="재장전">장전</button>
+  <div id="vitals25"><b>체력</b><meter min="0" max="100" value="100" aria-label="체력"></meter><b>기력</b><meter min="0" max="100" value="100" aria-label="기력"></meter></div>
+  <i id="hurt25" hidden></i><i id="confirm25" aria-hidden="true"></i><div id="target23"></div><div id="line23" role="status"></div>
+  <div id="pilot23"><button data-action="map" aria-label="해안 지도">지도</button><button data-action="perspective">시점</button><button data-action="light">조명</button><button id="wave23" data-action="wave23">파동</button><button id="stop23">제동</button></div>
   <button id="use23" data-action="actNow"></button>
  </div>
  <div id="foot">

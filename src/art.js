@@ -242,10 +242,10 @@ export function skySea(scene,high){
  back.intensity=.45-.31*night
  scene.fog.density=room?.013:mist?.027:storm?.024:wet?.017:.0107
  scene.fog.color.set(mist?0x9fadb0:wet?0x778c96:0x948c84).lerp(new T.Color(mist?0x475d6f:0x233652),night)
- rain.visible=wet&&!room
+ rain.visible=wet&&!room&&!(s.harbor23?.seat<0&&s.harbor23.z< -12&&Math.abs(s.harbor23.x+76)>3)
  if(rain.visible){
  rain.position.copy(cam.position)
- rain.material.opacity=storm?.35:.21
+ rain.material.opacity=s.harbor23?.09+.21*lightCycle.wet.value:storm?.35:.21
  const lines=stressed?(high?480:240):rainPos.length/6
  rainGeo.setDrawRange(0,lines*2)
  for(let i=0;i<lines*6;i+=6){
@@ -259,6 +259,6 @@ export function skySea(scene,high){
 
  coast(time,room);uniforms.uTime.value=time;sky.position.copy(cam.position);ridge.position.set(cam.position.x,0,cam.position.z)
  motes.position.set(Math.round(cam.position.x/20)*20+Math.sin(time*.56)*4,cam.position.y+Math.sin(time*.5),Math.round(cam.position.z/20)*20+Math.cos(time*.29)*1.4)
- sun.target.position.copy(cam.position);sun.position.copy(cam.position).add(new V(42,22-night*12,15))
+ sun.target.position.copy(cam.position);sun.position.copy(cam.position).add(new V(s.harbor23?39*Math.cos(time*.008):42,22-night*12,s.harbor23?20+14*Math.sin(time*.008):15))
  }
 }

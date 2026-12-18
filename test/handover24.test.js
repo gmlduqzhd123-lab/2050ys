@@ -204,3 +204,6 @@ function travel24(d,prepared){
  assert.deepEqual(restore(d),d)
 }
 for(const equipped of [false,true])test('24.6 출발부터 인계까지 실제 보행과 조향으로 완주 · '+(equipped?'시장·SUV·구조정':'기본 어선'),()=>travel24(night(),equipped))
+
+import {prepare25} from '../src/drive23.js'
+for(const equipped of [false,true])test('25.6 새 이동·감염자 동작으로 실제 경로 완주 · '+(equipped?'시장과 구조정':'광장과 어선'),()=>travel24(prepare25(night()),equipped))

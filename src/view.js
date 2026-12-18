@@ -461,7 +461,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  return {left:(p.x+1)*50,top:(1-p.y)*50,inside:p.z<1&&p.z>0&&Math.abs(p.x)<.95&&Math.abs(p.y)<.9}
  }
- return {inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
+ const prepareCoast=()=>{bay??=bayScene(renderer,high)}
+ return {prepareCoast,inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
 }
 
 function limitView(s,from,to){

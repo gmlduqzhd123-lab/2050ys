@@ -1,0 +1,57 @@
+import {arms24} from './arsenal24.js'
+import {towns,nearestDock} from './drive23.js'
+export function drawHud25(d,o,$,text){
+ const foot=d.seat<0,k=d.kit,w=arms24[k?.slot||0],a=d.run24
+ const hud=$('deck23'),v=$('vitals25'),hit=$('hurt25')
+ hud.classList.toggle('pilot25',!foot)
+ text('area',foot?towns[nearestDock(d)]:o.where)
+ text('target23',o.goal)
+ text('use23',o.action)
+ $('use23').hidden=!o.action
+ $('meters23').hidden=foot
+ if(!foot){
+  const car=d.cars[d.seat],speed=Math.round(Math.abs(car.v)*3.6)
+  text('meters23',(car.v<-.1?'후진 ':'')+speed+' km/h'+(car.fuel<30||speed<1?'  연료 '+Math.ceil(car.fuel)+'%':'')+(car.hp<55||speed<1?'  내구 '+car.hp+'%':''))
+ }
+ v.hidden=!a||!foot
+ if(!v.hidden){
+  const life=v.children[1],energy=v.children[3]
+  if(life.value!==a.health)life.value=a.health
+  const e=Math.round(d.stamina25??100)
+  if(energy.value!==e)energy.value=e
+  v.classList.toggle('safe25',a.health>65&&e>=98&&!d.moving24&&!(a.hurt>d.clock))
+  v.classList.toggle('warn25',a.health<35)
+ }
+ hit.hidden=!foot||!(a?.hurt>d.clock)
+ if(!hit.hidden)hit.style.transform='rotate('+((d.incoming25||0)-d.yaw)+'rad)'
+ const mark=$('confirm25')
+ mark.hidden=!(d.marker25>d.clock)&&!(d.shot24?.at>d.clock-4)
+ if(!mark.hidden)mark.className=d.marker25>d.clock?d.kill25?'down25':'hit25':'fire25'
+ const survey=d.field25.roof||d.field25.optic
+ $('weapon25').hidden=!foot||!!survey
+ $('stick').hidden=!!survey
+ $('load25').hidden=!!survey||!foot||!w.cap||!!k.reload||k.clip[k.slot]===w.cap||!k.reserve[k.slot]
+ if(foot){
+  const label=w.name+(w.cap?k.reload?' · 장전 중':'  '+k.clip[k.slot]+' / '+k.reserve[k.slot]:'')
+  text('weapon25',label)
+  const el=$('weapon25')
+  if(el.getAttribute('aria-label')!==label+' · 무기 선택')el.setAttribute('aria-label',label+' · 무기 선택')
+  el.classList.toggle('empty25',!!w.cap&&!k.clip[k.slot])
+ }
+}
+export function options25(o,b,pane){
+ const slider=(key,name,min,max)=>'<label>'+name+'<input type="range" min="'+min+'" max="'+max+'" data-setting="'+key+'" value="'+o[key]+'"></label>'
+ const toggle=(key,name)=>'<label><input type="checkbox" data-setting="'+key+'" '+(o[key]?'checked':'')+'>'+name+'</label>'
+ return pane('해안 구조대','조작과 화면', '<div class="controls25">'+
+  slider('stick25','이동 스틱 크기',80,135)+slider('rise25','스틱 높이',0,65)+slider('alpha25','버튼 불투명도',50,100)+slider('buttons','터치 버튼 크기',85,120)+
+  toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+
+  b('resume','게임으로 돌아가기','','primary')+b('pause','일시 정지 메뉴'))
+}
+
+export function wheel25(d,b,slow){
+ const k=d.kit,slot=k?.slot||0
+ return '<div class="ring25" role="group" aria-label="무기 선택">'+arms24.map((w,i)=>{
+  const count=w.cap?(k?k.clip[i]+' / '+k.reserve[i]:'기본 탄약'):i?'근접':'밀어내기'
+  return b('kit24:'+i,(i+1)+' '+w.name,i===slot?'장착 · '+count:count,i===slot?'chosen25':'')
+ }).join('')+b('resume','닫기',slow?'느린 진행':'일시 정지')+'</div>'
+}

@@ -93,6 +93,15 @@ export function weight24(p,state,speed,t,dt){
   p.bag.rotation.x+=force*.18
   p.bag.position.x+=.013*look
  }
+ if(state.hurt25){
+  p.body.rotation.z+=.08+.06*Math.sin(t*4.8)
+  p.body.rotation.x-=.11+.033*Math.cos(t*5)
+  p.waist.position.y-=.043*Math.max(0,Math.sin(t*6))
+ }
+ if(state.stair25>0)for(const {knee,d,ankle} of p.parts){
+  const lift=Math.max(0,d*Math.cos(t*7))*Math.min(1,speed*.72)
+  knee.rotation.x-=.34*lift;ankle.rotation.x+=.13*lift
+ }
  const pick=state.grip
  const reach=state.reach24||(pick?.loot&&pick.distance<1.2&&Number.isFinite(pick.y)?{progress:pick.age/18,target:new V(pick.x+(state.indoor24?517:0),pick.y,pick.z-(state.indoor24?95:0))}:null)
  if(reach){

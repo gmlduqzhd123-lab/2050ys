@@ -1,9 +1,13 @@
 import {T,V,group,mesh,box,cyl,ball,beam,label,batch,flare,skySea} from './art.js'
+import {lightCycle} from './evening.js'
+import {conditions25} from './tide25.js'
+import {facade25,shop25,debris25} from './street25.js'
+import {floor25,stores25,shopAt25} from './blocks25.js'
 import {pickup24} from './handover24.js'
 import {local24,street24,signs24} from './quay24.js'
 import {position24,curve24,arcade24} from './shore24.js'
 import {auto23,boat23} from './motors23.js'
-import {docks,towns,fleet,roadblocks,islands,supplies23,position23,gap,seaWork,walkable} from './drive23.js'
+import {nearestDock,docks,towns,fleet,roadblocks,islands,supplies23,position23,gap,seaWork,walkable} from './drive23.js'
 import {reverseView24} from './cockpit24.js'
 import {shrub} from './foliage.js'
 import {arms24} from './arsenal24.js'
@@ -14,7 +18,7 @@ import {gait24} from './life24.js'
 import {actor} from './actors.js'
 const stone='stone:8d9190',iron='metal:33413f',glow='lit:ffca7d',wood='wood:886140',cyan='lit:63efd9'
 function waterfront(scene){
- local24(scene)
+ local24(scene);debris25(scene)
  const palette=['#254c53','#974932','#3b6256','#345073']
  const segments=[]
  for(let j=0;j<12;j++){
@@ -36,6 +40,9 @@ function waterfront(scene){
    const u0=x+a
    if(Math.abs(u0+132)<12||u0===-56||Math.abs(u0-110)<14)continue
    const wall=['stone:b6a583','stone:6b807d','brick:8b5947','stone:c5bfb3'][idx%4]
+   const store=stores25.find(p=>p.x===u0)
+   if(store){shop25(g,store,a,h,wall);continue}
+   facade25(g,a,h,idx)
    box(g,wall,a,h*.5,-16.12,9.885,h,8.12,0,4)
    box(g,iron,a,h,-16.12,10.08,.27,8.41)
    box(g,stone,a+2,h+.56,-16,2.12,1.12,2.26)
@@ -193,6 +200,7 @@ export function bayScene(renderer,high){
  scene.userData.rescueBay=true
  const sky=skySea(scene,high),segments=waterfront(scene),updateMarkers=markers(scene)
  const mirror=reverseView24(renderer,scene)
+ const live25=weather25(scene,segments)
  const models=fleet.map((_,i)=>(i<3?auto23:boat23)(scene,i))
  const beamLight=new T.SpotLight(0xffe2a5,127,28,.51,.618,1.48)
  const flareLight=new T.PointLight(0xff6a3d,0,37,1.52)
@@ -203,6 +211,16 @@ export function bayScene(renderer,high){
  scene.add(beamLight,beamLight.target,flareLight,cabinLight,fill)
  const hero=actor('hero',high),enemies=[]
  const passengers=[]
+ const berth=group(scene)
+ for(const sign of [-1,1])for(let n=0;n<6;n++)box(berth,cyan,sign*1.76,0,-3+n*1.2,.082,.051,.76)
+ batch(berth)
+ const flotsam=group(scene)
+ for(let j=0;j<29;j++){
+  const x=-150+j*12.57,z=32+(j%6)*22.12
+  if(j%3===0)cyl(flotsam,j%2?0xb28232:0xb45d39,x,-1.44,z,.22,.22,.79,9).rotation.z=1.3
+  else box(flotsam,wood,x,-1.44,z,.24,.14,.8+.7*Math.sin(j)).rotation.y=j
+ }
+ batch(flotsam)
  const rope=group(scene)
  const line=cyl(rope,'cloth:efd28e',0,0,0,.021,.021,1,6)
  const buoy=mesh(rope,new T.TorusGeometry(.46,.087,8,24),0xff7822)
@@ -215,17 +233,28 @@ export function bayScene(renderer,high){
  scene.add(flash)
  const wave=mesh(scene,new T.TorusGeometry(.46,.018,5,32),new T.MeshBasicMaterial({color:0x85fbdf,transparent:true}))
  const stride={}
- let zoom=2.5,frames=0
+ let zoom=2.5,frames=0,offset25=.5,focus25=0
  return (s,ui,dt,speed,aspect,stressed)=>{
   const d=s.harbor23,loc=position23(d),v=position24(loc),i=d.seat,water=i>=3,riding=i>=0
   const t=d.clock/30,yaw=v.yaw+(riding?d.look:0),dx=Math.sin(yaw),dz=-Math.cos(yaw)
-  zoom=T.MathUtils.damp(zoom,ui.distance23??2.5,12,dt)
+  const jump=d.jump25?Math.sin(Math.PI*(d.clock-d.jump25.at)/24):0
+  const step=!riding?floor25(d.x,d.z):0
+  const indoor=!!shopAt25(d.x,d.z)||arcade24(d.x,d.z,.1)
+  zoom=T.MathUtils.damp(zoom,Math.min(!riding&&indoor?1.62:6,ui.distance23??2.5),12,dt)
+  focus25=T.MathUtils.damp(focus25,ui.aim23&&!riding?1:0,15,dt)
+  offset25=T.MathUtils.damp(offset25,d.left25?-1:1,13,dt)
+  const reversing=riding&&!water&&v.v<-.3
   const interior=riding?d.cab:s.bodyCam
+  const dock=docks[nearestDock(loc)]
+  berth.visible=water&&Math.abs(loc.x-dock)<22&&loc.z<34
+  if(berth.visible)berth.position.set(dock+(loc.x>dock?4.1:-4.1),-1.26+.043*Math.sin(t*2),16+curve24(dock))
+  flotsam.position.y=.092*Math.sin(t*1.4)
+  const exit=d.exit25,leaving=!riding&&exit&&d.clock-exit.at<18&&gap(d,exit)<.8&&!ui.reduced
   let cab
   const entry=!water&&riding&&d.entry24&&!ui.reduced?Math.min(1,(d.clock-d.entry24.at)/21):1
   models.forEach((update,j)=>{
    const car=position24(d.cars[j]);car.loaded24=d.run24?.winch===j
-   const q=update(car,t,d.lights&&i===j,i===j,stressed,i===j&&interior,d.weather==='rain',i===j?entry:1)
+   const q=update(car,t,d.lights&&i===j,i===j,stressed,i===j&&interior,d.weather==='rain',i===j?entry:leaving&&exit.i===j?1-(d.clock-exit.at)/18:1)
    if(i===j)cab=q
   })
   updateMarkers(d,t)
@@ -252,10 +281,10 @@ export function bayScene(renderer,high){
    if(p.rig.parent!==cab.hull)cab.hull.add(p.rig)
    p.rig.visible=true
    const u=ui.reduced?1:T.MathUtils.smoothstep(d.clock-d.rescued24,0,32)
-   p.rig.position.set((j?.32:-.32)*(2.9-1.9*u),-.7+.92*u,1.52)
-   p.rig.rotation.y=j?.73:-.73
+   p.rig.position.set((j?.423:-.423)*(2.42-1.42*u),-.7+1.012*u,1.72)
+   p.rig.rotation.y=j?.16:-.16
    p.pose(t+j,0,0,.7,0,.6*(1-u),0,{waiting:true})
-   p.puppet.body.rotation.x-=.22+.034*Math.sin(t*3+j)
+   p.puppet.body.rotation.x=-.082+.034*Math.sin(t*3+j)
    for(const part of p.puppet.parts){part.hip.rotation.x=1.45;part.knee.rotation.x=-1.5}
   }
   const forward=new V(Math.sin(v.yaw),0,-Math.cos(v.yaw)),pos=new V(v.x,water?-.22:1.08,v.z)
@@ -270,7 +299,7 @@ export function bayScene(renderer,high){
   for(const g of segments)g.visible=Math.abs(v.x-g.position.x)<(stressed?86:147)
   cabinLight.position.copy(pos).addScaledVector(forward,-.58);cabinLight.position.y+=1.16
   cabinLight.intensity=riding?(water?5.4:d.cab?.78:2.4):2.75
-  beamLight.intensity=d.lights?(riding?(i===5?680:335):73)*(d.run24?.power?1.7:1):0
+  beamLight.intensity=d.lights?(riding?(i===5?680:335):73)*(d.run24?.power||d.field25?.light>d.clock?1.7:1):0
   beamLight.position.copy(pos).addScaledVector(forward,riding?fleet[i][4]+.18:.27)
   beamLight.target.position.copy(beamLight.position).addScaledVector(forward,10);beamLight.target.position.y-=1.12
   signal.visible=d.flare>0
@@ -287,11 +316,15 @@ export function bayScene(renderer,high){
     hero.pose(t,entry*6,1.22,.29*w,0,0,0,{reach24:{progress:entry,target:h}})
    }else if(riding){stride.x=NaN;steerPose(hero,v,cab,forward,t)}
    else{
-    hero.rig.position.set(v.x,.018,v.z)
+    hero.rig.position.set(v.x,.018+step+1.08*jump,v.z)
+    if(leaving){
+     const from=position24(d.cars[exit.i]),u=1-T.MathUtils.smoothstep(d.clock-exit.at,0,18)
+     hero.rig.position.lerp(new V(from.x,.08,from.z),u*.67)
+    }
     const {turn,pace}=gait24(stride,v,dt)
     const reach=d.reach24,progress=reach?(d.clock-reach.start)/18:2
     const reach24=progress<1?{progress,target:new V(reach.x,.97,reach.z+curve24(reach.x,reach.z))}:null
-    hero.pose(t,stride.stride,pace,0,turn,wave.visible?.9:0,0,{world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
+    hero.pose(t,stride.stride,pace,d.cover25?.83:0,turn,wave.visible?.9:0,jump,{hurt25:(d.run24?.health??100)<35,stair25:step,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
    }
   }
   threat.rig.visible=!d.done.includes('폐선')&&!d.flare&&gap(v,seaWork[2][2])<32
@@ -301,47 +334,51 @@ export function bayScene(renderer,high){
    threat.pose(t,0,0,0,0,.7,0,{})
   }
   for(const [n,e] of d.foes.entries()){
-   const range=gap(v,e)
-   if(range>(stressed?22:42)){if(enemies[n])enemies[n].rig.visible=false;continue}
+   const range=gap(loc,e)
+   if(range>42){if(enemies[n])enemies[n].rig.visible=false;continue}
    if(!enemies[n]){
     const o=enemies[n]=actor('dead',high,n)
     o.rig.scale.set(1+(n%3-1)*.084,.93+(n*5%8)*.021,1)
     scene.add(o.rig)
    }
    const o=enemies[n],walk=!e.down&&e.pace
-   o.rig.visible=true;o.lod(gap(v,e),high)
-   o.rig.position.set(e.x,.008+e.down*.006,e.z+curve24(e.x,e.z))
-   o.rig.rotation.set(-Math.min(1,e.down/14)*1.54,-(e.face??Math.atan2(v.x-e.x,e.z-v.z)),0,'YXZ')
+   o.rig.visible=true;o.lod(range,high,stressed&&range>17)
+   if(range>19&&frames%3!==n%3&&e.hit!==d.clock&&o.rig.userData.last25===e)continue
+   o.rig.userData.last25=e
+   o.rig.position.set(e.x,.008+floor25(e.x,e.z)+e.down*.006,e.z+curve24(e.x,e.z))
+   const fall=Math.min(1,e.down/14)
+   o.rig.rotation.set(-fall*1.54,-(e.down&&e.push25!=null?e.push25:e.face??Math.atan2(v.x-e.x,e.z-v.z)),0,'YXZ')
    const tell=!e.down&&range<2?1-range*.48:0
-   o.pose(t+n,(e.phase||0)+n,walk||0,0,e.turn||0,tell,0,{limp18:e.leg,weakArm18:e.arm,corner:T.MathUtils.clamp(e.turn||0,-1,1),search:!!e.target&&!walk,tell19:tell,hitAge:d.clock-(e.hit??-99),zone:e.zone})
+   o.pose(t+n,(e.phase||0)+n,walk||0,n===4?.78:0,e.turn||0,tell,0,{limp18:e.leg,weakArm18:e.arm,corner:T.MathUtils.clamp(e.turn||0,-1,1),search:!!e.target&&!walk,tell19:tell,hitAge:d.clock-(e.hit??-99),zone:e.zone})
   }
   if(interior){
    cam.position.set(v.x,riding?cab.height:1.61,v.z)
    if(riding)cam.position.addScaledVector(forward,-cab.z).addScaledVector(new V(-forward.z,0,forward.x),cab.x)
   }else{
-   let dist=riding?(water?6.2:4.45)+zoom:zoom
+   let dist=riding?(water?6.2:4.45)+zoom+Math.min(2.7,Math.abs(v.v)*.16):zoom
+   if(reversing)dist+=1.2
    for(let k=.15;k<dist;k+=.14){
     const x=v.x-dx*k,z=v.z-dz*k
     const offset=z-curve24(x,z)
-    if((offset< -11.32&&!arcade24(x,offset,.11))||(!riding&&offset<9&&!walkable(d,x,offset))){dist=Math.max(.08,k-.19);break}
+    if((offset< -11.32&&!arcade24(x,offset,.11)&&!shopAt25(x,Math.min(-12.01,offset),.11))||(!riding&&offset<9&&!walkable(d,x,offset))){dist=Math.max(.08,k-.19);break}
    }
    if(!riding&&dist<.67)hero.rig.visible=false
    cam.position.set(v.x-dx*dist,water?3.16:riding?3.41:1.89,v.z-dz*dist)
    cam.position.y-=Math.sin(s.pitch)*dist*.75
    if(!riding&&weapon.id){
-    const shoulder=Math.min(.57,dist*.24)
+    const shoulder=Math.min(.57,dist*.24)*offset25
     const x=cam.position.x-dz*shoulder,z=cam.position.z+dx*shoulder
     if(walkable(d,x,z-curve24(x,z))){cam.position.x=x;cam.position.z=z}
     else if(dist<1.2)hero.rig.visible=false
    }
   }
-  cam.position.y=Math.max(water?-.37:.33,cam.position.y)
-  cam.rotation.set((interior?-.063:water?-.275:riding?-.244:-.134)+s.pitch,-yaw,0,'YXZ')
+  cam.position.y=Math.max(water?-.37:.33,cam.position.y)+step+jump*.61-(d.cover25&&!riding?.36:0)
+  cam.rotation.set((interior?-.063:water?-.275:riding?(reversing?-.374:-.244):-.134)+s.pitch,-yaw,0,'YXZ')
   if(!riding&&weapon.id){
    // Converge on the live ray, including the curved shoreline projection.
    const r=weapon.cap?8:1.8
    const x=loc.x+Math.sin(loc.yaw)*r,z=loc.z-Math.cos(loc.yaw)*r
-   cam.lookAt(x,1.27+Math.tan(s.pitch)*r,z+curve24(x,z))
+   cam.lookAt(x,1.27+Math.tan(s.pitch)*r+step,z+curve24(x,z))
   }
   if(water&&interior&&!ui.reduced&&!d.steady24){
    cam.rotation.z+=cab.roll*.29;cam.rotation.x+=cab.pitch*.34
@@ -350,18 +387,97 @@ export function bayScene(renderer,high){
   const armed=!riding&&!!weapon.id
   const shot=d.shot24,clock=shot?d.clock-shot.at:90
   const pulse=clock<22&&shot.id===weapon.id?{...shot,age:clock,place:'port',points:shot.points.map(p=>({...p,z:p.z+curve24(p.x,p.z)}))}:null
+  if(pulse){pulse.material=shot.material;pulse.firedAt=shot.at}
+  const recovery=Math.min(1,clock/9)
+  if(armed&&!ui.reduced){
+   const breath=focus25>0&&weapon.id===16?.0019*Math.sin(t*2.24):0
+   cam.rotateX(breath+Math.sin(recovery*Math.PI)*(1-recovery)*(weapon.id===9?.081:weapon.id===16?.054:weapon.cap?.026:.012))
+  }
   const combat={tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{left:d.kit.reload,span:weapon.load}:null}
-  if(armed&&interior&&ui.aim23)cam.fov-=weapon.id===16?39:16
+  if(armed)cam.fov-=focus25*(interior?(weapon.id===16?39:16):weapon.id===16?21:10)
+  const scope=d.field25?.optic||d.field25?.roof
+  if(scope){
+   hero.rig.visible=false
+   if(d.field25.roof){
+    cam.position.set(-76,16,curve24(-76)-9)
+    cam.rotation.set(-.5+s.pitch,Math.PI-v.yaw,0,'YXZ')
+    cam.fov=65
+   }else{
+    cam.position.set(v.x,1.65+step,v.z)
+    cam.rotation.set(s.pitch,-v.yaw,0,'YXZ')
+    cam.fov=22
+   }
+  }
   cam.updateProjectionMatrix()
-  const carried=handTool(combat,!interior&&armed,ui.reduced)
-  const tip=firstTool(interior&&armed,combat,ui,dt,stride.stride||0,Math.min(1,speed/5))||carried
+  const carried=handTool(combat,!scope&&!interior&&armed,ui.reduced)
+  const tip=firstTool(!scope&&interior&&armed,combat,ui,dt,stride.stride||0,Math.min(1,speed/5))||carried
   flash.intensity=armed&&weapon.cap&&clock<3&&!ui.reduced?17*(1-clock/3):0
   fx(combat,armed&&!!tip&&!ui.reduced,tip?.getWorldPosition(new V())||pos,forward,cam,stressed,flash)
+  const sky25=conditions25(d)
+  const shop=shopAt25(loc.x,loc.z)
+  if(shop&&shop.kind!=='roof'&&!riding){
+   cabinLight.position.set(shop.x,2.64,curve24(shop.x)-15.76)
+   cabinLight.intensity=sky25.cut&&!d.run24?.power?2.4:13
+  }
+  lightCycle.dusk.value=sky25.sky;lightCycle.power.value=sky25.cut?.11:1;lightCycle.wet.value=.18+.82*sky25.rain
+  live25(sky25,v,t,stressed,ui.reduced)
   sky(cam,t,s,false,false,ui.reduced,stressed)
-  scene.fog.density=Math.min(scene.fog.density,water?.0084:.0103)
+  scene.fog.density=Math.min(scene.fog.density,water?.0084:.0103)+sky25.mist
   renderer.shadowMap.needsUpdate=frames++%(stressed?4:2)===0
   renderer.toneMappingExposure=1.19
-  if(interior&&riding&&!water)mirror(cab.mirror,v,t,fleet[i][4]+.28)
+  if(interior&&riding&&!water){
+   cab.mirror.scale.setScalar(reversing?1.55:1)
+   mirror(cab.mirror,v,t,fleet[i][4]+.28)
+  }
   renderer.render(scene,cam)
+ }
+}
+
+function weather25(scene,segments){
+ const lamps=[],cloth=[],objects=[]
+ const road=new T.MeshStandardMaterial({color:0x444949,roughness:.57})
+ for(const [idx,g] of segments.entries()){
+  for(const o of g.children)if(o.isMesh&&o.material.userData.finish==='rock'){
+   road.map=o.material.map;road.normalMap=o.material.normalMap
+   o.material=road
+  }
+  const x=g.position.x+([0,3,8].includes(idx)?-13:3),z=curve24(x)-8.26
+  const glow=flare(scene,x,7.12,z,3.65,0xffcf89)
+  const pool=flare(scene,x,.09,z,3.79,0xffd197)
+  lamps.push({x,z,glow,pool})
+  if(idx%2===1){
+   const flag=group(scene,x,5.94,z-3.12)
+   box(flag,idx%3?0xc37943:0x66766c,.77,0,0,1.51,.48,.024)
+   for(let k=0;k<6;k++)box(flag,0xf0d5a6,.19+k*.23,0,.021,.11,.48,.014).rotation.z=-.36
+   batch(flag);cloth.push(flag)
+  }
+ }
+ const head=group(scene,202,11.33,curve24(202))
+ for(let i=0;i<2;i++){
+  const shaft=mesh(head,new T.ConeGeometry(2.45,49,14,1,true),new T.MeshBasicMaterial({color:0xffdfa0,transparent:true,opacity:.061,depthWrite:false,side:T.DoubleSide}),0,0,i?24.5:-24.5)
+  shaft.rotation.x=i?-Math.PI/2:Math.PI/2
+ }
+ for(let j=0;j<2;j++){
+  const light=new T.PointLight(0xffc479,0,15,1.74);scene.add(light);objects.push(light)
+ }
+ return ({sky,rain,cut},v,t,low,still)=>{
+  road.roughness=.78-.57*rain
+  head.visible=sky>.39;head.rotation.y=still?1.15:t*.61
+  let slot=0
+  for(const [j,p] of lamps.entries()){
+   const near=Math.abs(v.x-p.x)
+   const lit=sky>.27&&near<105&&(!cut||j%3===0)
+   p.pool.visible=lit&&near<38;p.glow.visible=lit
+   if(!lit)continue
+   const feel=still?.9:.91+.074*Math.sin(t*3.6+j)+.014*Math.cos(t*7.2)
+   p.glow.material.opacity=sky*feel*.77
+   p.pool.material.opacity=rain*sky*.099
+   if(near<24&&slot<(low?1:2)){
+    const light=objects[slot++];light.position.set(p.x,5.3,p.z)
+    light.intensity=61*feel*sky
+   }
+  }
+  for(;slot<objects.length;slot++)objects[slot].intensity=0
+  for(const [j,g] of cloth.entries())g.rotation.y=still?-.29:-.35+.19*Math.sin(t*2.6+j)
  }
 }

@@ -16,7 +16,8 @@ export function sparks23(scene){
  const smoke=Array.from({length:5},()=>sprite(0xb6c3ca))
  const chips=Array.from({length:14},()=>mesh(root,new T.OctahedronGeometry(1),new T.MeshBasicMaterial()))
  const ring=mesh(root,new T.RingGeometry(.91,1,32),new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false}))
- const line=new V(),mark=new V()
+ const brass=mesh(root,new T.CylinderGeometry(.009,.009,.033,8),new T.MeshStandardMaterial({color:0xe5b457,roughness:.3,metalness:.42}))
+ const line=new V(),mark=new V(),right=new V()
  let old,age=0
  return (s,enabled,muzzle,forward,cam,simple,light)=>{
   const a=s.pulse
@@ -24,12 +25,21 @@ export function sparks23(scene){
   if(!root.visible)return
   const gun=[8,9,14,15,16].includes(a.id)&&!a.blocked
   const clock=a.age-(a.touched??a.rebound??0)
-  if(old!==a){
-   old=a;age=clock;line.copy(muzzle)
+  const ticket=a.firedAt??a
+  if(old!==ticket){
+   old=ticket;age=clock;line.copy(muzzle)
+   right.set(-forward.z,0,forward.x)
    const p=a.points.at(-1)
    mark.set(p.x+(s.room?517:0),p.y,p.z-(s.room?95:0))
   }
   const life=Math.max(0,clock-age),u=Math.min(1,life/17)
+  brass.visible=gun&&life<19
+  if(brass.visible){
+   const t=life/30
+   brass.position.copy(line).addScaledVector(forward,-.19).addScaledVector(right,1.75*t+.047)
+   brass.position.y+=t*(1.3-4.9*t)
+   brass.rotation.set(t*31,t*27,t*13)
+  }
   fire.visible=star.visible=gun&&clock<3
   if(fire.visible){
    light.position.copy(muzzle)

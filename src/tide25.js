@@ -1,0 +1,54 @@
+import {shopAt25,stores25} from './blocks25.js'
+import {arcade24} from './shore24.js'
+const limit=n=>Math.max(0,Math.min(1,n))
+export function conditions25(d){
+ const f=d.field25,t=(d.clock-(f?.start||0))/30
+ const wave=Math.sin(t*.027)
+ const auto=f?.auto!==false
+ const dusk=auto?limit((t%480-52)/132)*limit((480-t%480)/94):0
+ const sky=d.night?1-dusk*.87:.06+dusk*.94
+ const rain=d.weather==='rain'?(auto?.64+.32*wave:.75):0
+ const mist=auto?Math.max(0,Math.sin(t*.032-.7))*.008:0
+ const cut=auto&&!d.run24?.power&&t%120>85&&t%120<105
+ return {sky,rain,mist,cut}
+}
+export function radio25(d){
+ const f=d.field25
+ if(!f||d.finish||f.signal||d.clock-(f.start||0)<1050||d.seat>=3||d.hoist24)return ''
+ const remaining=stores25.filter(s=>s.kind!=='roof'&&!f.taken.includes(s.id))
+ if(!remaining.length)return ''
+ const spot=remaining[f.sos%remaining.length]
+ f.signal=spot.id+1
+ return '구조 무전 · '+spot.name+'에서 비상 신호 확인'
+}
+export function hear25(d,note,danger){
+ const t=d.clock,v=d.cars[d.seat]||d,yaw=v.yaw+(d.look||0)
+ const market=arcade24(v.x,v.z,.1),shop=shopAt25(v.x,v.z),sea=d.seat>=3,dock=v.z>8
+ if(d.howl25===t)danger(Math.sin(d.foes[5].face-yaw))
+ if(t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof){
+  const pan=t%20?.21:-.21
+  note(0,.106,d.cover25?.025:.071,0,dock?515:market?1500:shop?920:d.weather==='rain'?2020:784,pan)
+  note(dock?153:82,.123,.038,.01,46,pan)
+  if(shop||market)note(0,.12,.026,.094,1340,-pan)
+ }
+ if(t%45===0){
+  const close=d.foes.filter(e=>!e.down&&Math.hypot(e.x-v.x,e.z-v.z)<16)
+  if(close.length){
+   const e=close[Math.floor(t/45)%close.length],x=e.x-v.x,z=e.z-v.z
+   const strength=1-Math.hypot(x,z)/17,pan=Math.sin(Math.atan2(x,-z)-yaw)
+   note(111,.49,.136*strength,0,52,pan);note(0,.52,.168*strength,.12,710,pan)
+  }
+ }
+ if(t%60===23){
+  if(market||shop){
+   note(market?841:120,.34,.025,0,market?457:119,-.58)
+   note(0,.16,.041,.28,1230,.75)
+  }else{
+   note(0,1.67,sea?.13:dock?.097:.048,0,410,Math.cos(yaw)*.65)
+   if(dock&&!sea)note(227,.43,.03,.26,142,-.61)
+   if(t%480===23){note(128,1.42,.044,0,125,.8);note(189,1.45,.023,.04,186,.8)}
+   if(d.weather==='rain')note(0,2.1,.024,0,2710)
+  }
+ }
+ if(!sea&&d.seat>=0&&v.hp<60&&t%26===0&&Math.abs(v.v)>2)note(41,.16,.116,0,28)
+}
