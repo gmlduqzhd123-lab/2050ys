@@ -137,15 +137,16 @@ export function resonance(scene,cam,hand){
    const len=v.subVectors(emitter,root.position).length()
    if(len<.01){root.visible=false;continue}
    line.position.copy(v).multiplyScalar(.5);line.quaternion.setFromUnitVectors(up,v.normalize())
-   line.scale.set(1-u,len,1-u);line.visible=(a.id<3||a.id===7||ranged(a.id))&&u<(a.id===1?.29:.145)
+   const width=ranged(a.id)?.29:1
+   line.scale.set(width*(1-u),len,width*(1-u));line.visible=(a.id<3||a.id===7||ranged(a.id))&&u<(a.id===1?.29:.145)
    ripple.quaternion.copy(cam.quaternion)
    ripple.scale.setScalar((.045+u*(reduced?.28:.65))*(a.hit?1:.5))
-   ripple.visible=u<.46;ripple.material=line.material=m
+   ripple.visible=u<(ranged(a.id)?.14:.46);ripple.material=line.material=m
    burst.forEach((bit,j)=>{
     bit.material=m;bit.visible=!reduced&&a.hit
     const angle=j*2.4,r=(.15+u*.7)*(.63+(j%3)*.2)
     bit.position.set(r*Math.sin(angle),r*Math.cos(angle)-u*u*.62,r*.6*Math.sin(j*4))
-    bit.scale.setScalar(.036*(1-u))
+    bit.scale.setScalar((ranged(a.id)?.016:.036)*(1-u))
    })
   }
  }

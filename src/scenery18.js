@@ -1,3 +1,5 @@
+import {fixtures22} from './fixtures22.js'
+import {arcade22,coldMist} from './coast22.js'
 import {district20,changes20,distress20} from './visual20.js'
 import {skyline19,wear19} from './shore19.js'
 import {T,group,box,beam,mesh,cyl,ball,label,pi,shadow,batch,prune} from './art.js'
@@ -227,6 +229,7 @@ export function outskirts(scene,tree,wet){
   const root=group(scene,517,0,-95),fixed=group(root)
   backdrop(fixed,c,tree,wet)
   skyline19(fixed,c);district20(fixed,c)
+  if(c==='G')arcade22(fixed)
   sectors[c].blocks.forEach((b,i)=>sceneBlock(fixed,b,i,tree))
   registerScenery(fixed,'18'+c)
   batch(fixed);prune(fixed)
@@ -243,18 +246,18 @@ export function outskirts(scene,tree,wet){
    label(shutter,'비상 전원 필요',0,1.57,.07,2.43,.467,'#742e20')
    batch(shutter);prune(shutter)
   }
-  return {update20:changes20(root,c),root,panel,exit,home,rescue,crates,c,detail,shutter}
+  return {fixtures:fixtures22(root,c),mist:c==='G'?coldMist(root):null,update20:changes20(root,c),root,panel,exit,home,rescue,crates,c,detail,shutter}
  }
  return (s,t,high)=>{
   const a=s.room?.front?s.expedition18:null
   if(active&&active.c!==a?.c){
    active.root.removeFromParent()
-   active.root.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()})
+   active.root.traverse(o=>{if(o.isPoints){o.material.dispose();o.geometry.dispose()}if(o.isMesh&&!o.userData.keep)o.geometry.dispose()})
    unloadDistrict(active.c);active=null
   }
   if(!a)return
   const q=active??=build(a.c)
-  q.update20(a);q.detail.visible=high||a.c==='L';q.root.visible=true;q.panel.visible=!a.cleared;q.rescue.visible=!a.aided
+  q.fixtures(a,q);q.mist?.(s,t,high);q.update20(a);q.detail.visible=high||a.c==='L';q.root.visible=true;q.panel.visible=!a.cleared;q.rescue.visible=!a.aided
   q.shutter.visible=!!a.cold19&&(!a.cleared||!!a.task19)
    q.exit.visible=a.cleared&&!a.task19
    q.panel.visible=!a.cleared||!!a.task19

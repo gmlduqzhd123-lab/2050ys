@@ -1,3 +1,4 @@
+import {tailoring,dynamics} from './performance22.js'
 import {skin20,stitching20,motion20} from './motion20.js'
 import {balance19,seams19} from './cast19.js'
 import {portrait18,outfits18,weight18} from './cast18.js'
@@ -146,7 +147,8 @@ function face(p,infected,k,style=0){
   ball(eye,infected?0x655744:j%3?0x38241e:0x80583f,r*Math.cos(q),-.00035+r*Math.sin(q),-.00112,.00094,.00021,.00021,5).rotation.z=q
  }
  ball(eye,0x111416,0,-.00035,-.00135,.0026,.0026,.00071)
- ball(eye,infected?'lit:b58968':'lit:fcf3e1',.00174,.00104,-.00204,.00084,.00074,.00038)
+ ball(eye,infected?'lit:b58968':'lit:fcf3e1',.00174,.00104,-.00204,.00112,.00087,.00038)
+ ball(eye,0xb4b7a3,-.0021,-.00173,-.00183,.0005,.00043,.00025,5)
  const brow=group(groupHead)
  brows.push(brow)
  for(let i=0;i<7;i++){
@@ -384,6 +386,7 @@ export function actor(kind,high=true,style=0){
  outfits18(body,head,parts,kind,style,curve)
  seams19(parts,body,kind,style,curve);stitching20(parts,body,head,kind,style,curve)
  const tag14=costume(body,head,parts,kind,style,bag,curve)
+ tailoring(kind,style,head,body,parts,curve)
  let skin=bindActor(rig,jaw)
  let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
  let chest=group(cheap,0,.91,0)
@@ -398,8 +401,8 @@ export function actor(kind,high=true,style=0){
  }
  let simpleSkin=bindActor(cheap,group(cheap))
  cheap.visible=false
- function lod(d,high){
- let far=!hero&&d>(high?24:14)+(cheap.visible?-1.4:1.4)
+ function lod(d,high,budget=false){
+ let far=!hero&&d>(budget?9:high?24:14)+(cheap.visible?-1.4:1.4)
  cheap.visible=simpleSkin.visible=far;waist.visible=skin.visible=!far;shade.visible=!far
  }
  const photo=hero?photoObject(parts[1].wrist,false,body):null
@@ -551,10 +554,11 @@ export function actor(kind,high=true,style=0){
  express(puppet,state,t,phase,m,dt)
  weight18(puppet,state,t,phase,m,dt)
  balance19(puppet,state,t,m,dt);motion20(puppet,state,t,m,phase,dt)
+ dynamics(puppet,state,t,speed,phase,dt)
  if(!dead&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt)
  tag14.rotation.set(.17+.16*m*Math.sin(phase*2-.34)-.17*(state.grip?Math.sin(state.grip.age*.18):0),dead?-.28:.23,(dead?.28:.014)+.093*m*Math.sin(phase-.28)-turn*.09)
  }
- return {rig,pose,shade,lod,skin,photo,hand:parts[1].wrist}
+ return {rig,pose,puppet,shade,lod,skin,photo,hand:parts[1].wrist}
 }
 // Fold amplitudes remain in model space so creases deform with elbow skin weights.
 const clothCache=new WeakMap()

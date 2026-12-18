@@ -3,11 +3,12 @@ import {annexName,goals20,today20,need20,weather20,improve20,meets20,best20,mod2
 import {studentCheck,selectedStops,refreshStops,markAnswer,explorer20,stops,teacher20,placeBar20,mapClass20,compare20,feedback20,worksheet20,sheet20} from './explore20.js'
 import {archiveLimit,prefix,makeStore,read20,readMain,download20,readArchive} from './storage20.js'
 import {group20,manage20} from './menus20.js'
-import {instant19,kit19,stow19,use19} from './gear19.js'
+import {canLeave,log22,exitPoint} from './passage22.js'
+import {instant19,supplyNames,kit19,stow19,use19} from './gear19.js'
 import {choices19,resolveTask19,missionPanel19} from './missions19.js'
 import {melee,ranged,attackTicks} from './gear19.js'
 import {newTrip,arrive,collect18,sectorMenu,action18,work18,focus18,patrol18,chart18,expeditionTick} from './campaign18.js'
-import {relocate19,inside18,line18,advance18,sectors,exit18,ids18,types18} from './district18.js'
+import {relocate19,inside18,line18,advance18,sectors,ids18,types18} from './district18.js'
 import {service,loadText,spec,kitOrder} from './supplies18.js'
 import {prepareWave,zones} from './combat17.js'
 import {operation17,reroute17,setupCard17,switchCard17,corridors,post17,near17,operationTick17,hint17,restorePrint17,usePost17,flooded17} from './operation17.js'
@@ -45,7 +46,7 @@ import {cameraSetup,studioControls,saveFrame} from './studio.js'
 import {signal,deploy} from './listening.js'
 import {localPlan} from './atlas.js'
 import {channel,calls,setChannel,contactRadio,relay,aid,locker,witness,logbook,inFlood} from './rescue.js'
-import {strideLength} from './gait.js'
+import {contactStep} from './gait.js'
 import {modes,setup,hydrate,stamp,who,homeOf,duration,remaining,unlimited,routeInfo,distanceText,rotate,viable,survival,damage,safeField,findBox,doorAt,journalSpot,places,verses,memories,enemyNames,alignClue,clueAngles} from './journey.js'
 import {levels,chapters,album,showPhotos,results,bagPanel} from './panels.js'
 import {sites,center,targets,roads,ids,dist,angle,delta,clamp,goal,approach,routeTo,move,ai,echoTick,rescue,echo,arrival,fresh,actionTicks,resolve,clock,surface,sight,blocked,blocks,around} from './rules.js'
@@ -248,7 +249,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('21.0.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('22.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 function start(slot=null,chapter=null,trip=null){
@@ -767,7 +768,7 @@ function options18(){
  const saved=outpost20()
  menuOpen('brief18',pane('외곽 수색　/　6개 지역','여수 봉쇄선',
  (saved?button('resume18','수색 이어하기',sectors[saved.room.field].name+' · '+saved.expedition18.record.length+'/6 구역 완료','primary'):'')+
- '<p>시장에서 해상케이블카까지 지역을 골라 출발하세요. 노란 장치에서 임무를 확인하고 파란 표지로 탈출하세요. 주황 신호의 생존자는 다음 지역에서 지름길을 열어 줍니다. 감염이 60%에 이르면 체력이 감소합니다. 안전지대와 치료제를 이용하세요.</p><div class="routes18">'+
+ '<p>노란 장치에서 임무를 확인하고 파란 표지로 탈출하세요. 주황 신호의 생존자를 구하면 다음 지역에 지름길이 열립니다. 감염 60%부터는 안전지대나 치료제가 필요합니다.</p><p>처음이라면 여수수산시장을 추천합니다. 가방에서 조명과 바리케이드를 꺼내 쓰고, 냉동창고를 열어 생존자와 함께 빠져나오세요.</p><div class="routes18">'+
  ['free','story','normal','hard','last'].map((m,i)=>button('difficulty18:'+m,['탐험','쉬움','보통','어려움','악몽'][i],['전투 없이 산책','자동 회복 · 시간 제한 없음','10분 · 표준 보급','7분 · 감염자 증가','5분 · 희소 보급'][i])).join('')+'</div>'+button(groupId==='exp'?'group20:exp':'chapters','돌아가기')))
 }
 let dailyPlan
@@ -786,7 +787,7 @@ function dailyResult20(win){
  const d=s.daily20,records=best20(get('daily20',{}),s)
  if(win)save('daily20',records)
  menuOpen('result18',pane(d.date+'　/　'+sectors[d.c].name,win?'오늘의 수색 완료':'수색 중단',
- '<p>'+need20[d.goal]+' · '+(meets20(s)?'달성':'미달성')+'</p>'+(win?'<p>소요 '+duration((s.tick-s.begin)/30)+' · 개인 최고 '+duration(records[d.date]/30)+'</p>':'')+button('runDaily20','같은 조건으로 다시 도전')+button('home','제목 화면')))
+ log22(s.expedition18,supplyNames)+'<p>'+need20[d.goal]+' · '+(meets20(s)?'달성':'미달성')+'</p>'+(win?'<p>소요 '+duration((s.tick-s.begin)/30)+' · 개인 최고 '+duration(records[d.date]/30)+'</p>':'')+button('runDaily20','같은 조건으로 다시 도전')+button('home','제목 화면')))
 }
 function step20(topic,msg){
  if(!opts.coach||school||s.mode==='free')return
@@ -799,14 +800,14 @@ function enter18(c,newTripStarted=false){
  menuOpen('play');speed=0;clearKeys();danger={near:99,alert:0};lastSave=s.tick;sceneTime=0;flash=0;captionTime=0;prompt=''
  if(!s.daily20)save('start18',snap())
  suspend(newTripStarted)
- say(sectors[c].name+' · '+(s.mode==='free'?'노란 장치에서 조사하세요.':'앞의 무기를 주운 뒤 노란 장치로 이동하세요.'),3.5)
+ say(sectors[c].name+' · '+(s.expedition18.blackout22?'입구 정전 · 보급품에서 휴대용 조명을 설치하세요.':s.mode==='free'?'노란 장치에서 조사하세요.':'앞의 무기를 주운 뒤 노란 장치로 이동하세요.'),3.5)
 }
 function restore18(id){
  const v=id==='outpost18'?outpost20():readable18(get(id,null))
  if(!v){options18();return}
  start({training:true,current:v,points:[]})
  if(id==='start18')suspend()
- if(v.expedition18.record.includes(v.room.field))menuOpen('transfer18',pane('수색 완료　/　'+v.expedition18.record.length+'·6','다음 목적지',sectorMenu(s,button)))
+ if(v.expedition18.record.includes(v.room.field))menuOpen('transfer18',pane('수색 완료　/　'+v.expedition18.record.length+'·6','다음 목적지',log22(v.expedition18,supplyNames)+sectorMenu(s,button)))
 }
 function result18(win){
  speed=0;clearKeys();action=null;s.finish=win?'escape':'lost'
@@ -816,7 +817,7 @@ function result18(win){
  if(win){save('outpost18',null);save('outpostBackup',null);save('start18',null);audio.success()}else audio.danger()
  menuOpen('result18',pane('여수 봉쇄선　/　'+a.record.length+'구역',headline,
  '<p>'+ (win?(score===6&&a.gridCount>=3?'여섯 생존자가 송신탑을 잇고 항구의 조명이 돌아왔다.':score>=4?'구조 신호를 따라 첫 배가 돌아왔다.':'마지막 신호가 사라졌다. 골목에 남은 흔적을 다시 찾아보자.'):'출발 지점의 장비와 시간으로 다시 시작할 수 있습니다.')+'</p><p>구조 '+score+' / 6　·　처치 '+s.killLog.length+'　·　전원 연결 '+(a.gridCount||0)+'곳</p>'+
- (win?'':button('again18','이 구역 다시 시작','','primary'))+button('operation18','수색 메뉴')+button('home','제목 화면')))
+ log22(a,supplyNames)+(win?'':button('again18','이 구역 다시 시작','','primary'))+button('operation18','수색 메뉴')+button('home','제목 화면')))
 }
 function map18(){
  if(s.room.side20){menuOpen('field',pane('별실',annexName(s.expedition18.c),'<p>입구에서 바로 돌아가거나 중앙에서 물자를 찾고 반대편 출구로 이동하세요. 저장 시 별실 입구에서 이어집니다.</p>'+button('face18','목표 보기')+button('close','닫기')));return}
@@ -888,12 +889,14 @@ function command18(key,id){
   return true
  }
  if(key==='move18'){
-  if(!a.cleared||a.task19||dist(s.room,exit18)>=2.9)return true
-  if(s.daily20){if(!meets20(s)){menuOpen('play');say('추가 조건 · '+need20[s.daily20.goal]);return true}result18(true);return true}
+  if(!a.cleared||a.task19||!canLeave(s))return true
+  if(s.daily20&&!meets20(s)){menuOpen('play');say('추가 조건 · '+need20[s.daily20.goal]);return true}
+  if(a.route22&&dist(s.room,exitPoint(a))>=2.9)a.route22='center'
+  if(s.daily20){result18(true);return true}
   if(!a.record.includes(a.c)){a.record.push(a.c);if(a.powered)a.gridCount=(a.gridCount||0)+1}
   if(a.record.length===6){result18(true);return true}
   suspend()
-  menuOpen('transfer18',pane('수색 완료　/　'+a.record.length+'·6','다음 목적지',sectorMenu(s,button)))
+  menuOpen('transfer18',pane('수색 완료　/　'+a.record.length+'·6','다음 목적지',log22(a,supplyNames)+sectorMenu(s,button)))
   return true
  }
  return false
@@ -974,10 +977,10 @@ function tick(){
    speed=Math.hypot(s.x-x,s.z-z)*30
    if(speed>0){
     if(!s.trail.length||dist(s,s.trail[0])>=.16){s.trail.unshift({x:s.x,z:s.z,y:s.y});s.trail.length=Math.min(56,s.trail.length)}
-    if(footTime<=0){
+    if(contactStep(s,speed)){
       view.foot(s,opts.reduced)
       if(s.weather==='rain'||s.weather==='storm')audio.note(0,.317,s.crouch?.036:.109,.028,2370)
-      audio.note(0,.213,s.crouch?.062:.145,0,450+speed*91);audio.note(100,.12,s.crouch?.015:.041,0,41);footTime=strideLength(run&&!s.crouch?1:0,+!!s.crouch)/(2*Math.max(.6,speed))}
+      audio.note(0,.213,s.crouch?.062:.145,0,450+speed*91);audio.note(100,.12,s.crouch?.015:.041,0,41)}
    }
    if(old!==s.area){
     hint=0;photoSet(false)
@@ -1339,6 +1342,7 @@ function firePulse(){
  queuedStrike=0
  const w=weapons[s.loadout.selected]
  const id=s.pulse.id
+ if(hit.blocked){strikeHeld=false;say('총구 앞이 막혔습니다. 한 걸음 물러나세요.',1);return}
  if(hit.pending){audio.note(0,.11,.09,0,420);return}
  audio.note([274,498,133,213,114,81,94,733,0,0,319,0,0,0,71,106,52,276][id],[.14,.23,.32,.15,.12,.2,.16,.19,.12,.26,.11,.12,.14,.17,.19,.08,.24,.12][id],.1,0,[165,1130,59,82][id])
  if(id>=8)audio.note(id===10?628:id===8?107:65,.14,.17,.018,54)
@@ -1406,7 +1410,11 @@ function updateWeaponUI(){
  const desc=loadText(s,id)
  text('armState',cooldown&&!s.loading18?(cooldown/30).toFixed(1)+'초':melee(id)&&s.stock[id].wear>20?'공격':desc||'공격')
  $('strike').setAttribute('aria-label',w.name+' 공격 '+desc)
- if(target){
+ const hit=s.pulse?.at22
+ if(hit&&s.pulse.age-(s.pulse.touched||0)<6){
+  const mark=view.project(hit.x+(s.room?517:0),hit.y,hit.z-(s.room?95:0))
+  dot.style.left=(mark.inside?mark.left:50)+'%';dot.style.top=(mark.inside?mark.top:50)+'%'
+ }else if(target){
   let e=target.e,q=target.marker||view.project(e.x+(s.room?517:0),target.at.y,e.z-(s.room?95:0))
   dot.style.left=(q.inside?q.left:50)+'%';dot.style.top=(q.inside?q.top:50)+'%'
  }else{dot.style.left='50%';dot.style.top='50%'}
@@ -1463,7 +1471,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('21.0.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('22.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -1741,12 +1749,12 @@ function walkRoom(dx,fw,n,running=false){
  if(r.front){
   advance18(r.field,r,Math.sin(a)*speed/30,-Math.cos(a)*speed/30,.41,s.expedition18)
   speed=Math.hypot(r.x-ox,r.z-oz)*30
-  if(speed>.12&&footTime<=0){
+  if(speed>.12&&contactStep(s,speed)){
     const wet=s.weather==='rain',leaf=r.field==='L'&&Math.abs(r.x)>2,metal=r.field==='K'||r.field==='J'
     const pan=Math.sin(s.tick*.31)*.18,vol=s.crouch?.025:.074
     audio.note(0,.23,vol,0,leaf?1640:metal?840:580,pan)
     if(wet||metal||leaf)audio.note(metal?241:0,leaf?.32:.14,vol*.54,.041,wet?2710:leaf?3820:144,pan)
-    footTime=running?.285:.41
+
    }
   return
  }
@@ -2058,10 +2066,12 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   previousWorker=workers.controller
   previousWorker?.postMessage('version')
  })
- workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='21.0.0')notifyUpdate()})
+ workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='22.6.0')notifyUpdate()})
  addEventListener('load',async()=>{
   try{
    const reg=await workers.register('./sw.js',{updateViaCache:'none'})
+   // Some in-app browsers expose the API but decline to create a registration.
+   if(typeof reg?.update!=='function')return
    const check=()=>{if(!document.hidden&&navigator.onLine&&!reg.installing)reg.update().catch(()=>{})}
    workers.controller?.postMessage('version')
    addEventListener('online',check)

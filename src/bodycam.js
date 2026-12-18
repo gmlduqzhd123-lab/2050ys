@@ -69,9 +69,9 @@ export function fieldCamera(cam){
   if(s.handPose){const dip=Math.sin(s.handPose.age*Math.PI/18);rig.position.y-=dip*.047;rig.rotation.z+=dip*.31}
   if(s.pulse){
    const {id,age,rebound}=s.pulse
-   const arc=Math.sin(Math.PI*Math.min(1,age/(melee(id)?2*(rebound||contactTick(id)):9)))
-   const push=recoil19(id)
-   const response=push?push*Math.sin(Math.min(1,age/8)*Math.PI)*Math.exp(-age*.12):arc
+   const arc=Math.sin(Math.PI*Math.min(1,age/(melee(id)?2*(rebound||(s.pulse.narrow?3:contactTick(id))):9)))
+   const push=s.pulse.blocked?0:recoil19(id)
+   const response=s.pulse.blocked?-.36*arc:push?push*Math.sin(Math.min(1,age/8)*Math.PI)*Math.exp(-age*.12):arc
    rig.position.z+=response*.029*w
    rig.rotation.x-=response*.164*w
    rig.rotation.y+=response*.035*w

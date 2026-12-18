@@ -29,7 +29,7 @@ function bench(g,x,z,a){
  shadow(b,0,.027,.01,3.47,1.4)
 }
 export function enrich(g,k){
- service(g,7,4,town(line(k))+'행')
+ service(g,k==='B'?12.7:7,k==='B'?1.72:4,town(line(k))+'행',k==='B'?.83:1)
  if(k==='A'){
   for(let d of [-1,1]){
    for(let j=0;j<2;j++)bench(g,d*11.37,2.15+j*3.2,-d*pi/2)

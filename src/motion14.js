@@ -64,8 +64,9 @@ export function express(p,state,t,phase,m,dt){
   if(a){
    const push=beat(a.age,-2,3,13),palm=beat(a.age,0,2,9)
    if(melee(a.id)){
-    const back=beat(a.age,-1,1,5),cut=beat(a.age,1,a.rebound||contactTick(a.id),a.rebound?a.rebound+4:16),mass=a.id===5||a.id===13?1.27:1
-    r.arm.rotation.x+=mass*(.49*back+.63*cut);r.arm.rotation.z+=mass*(.73*back-.43*cut)
+    const back=beat(a.age,-1,1,5),cut=beat(a.age,1,a.rebound||(a.narrow?3:contactTick(a.id)),a.rebound?a.rebound+4:16),mass=a.id===5||a.id===13?1.27:1
+    r.arm.rotation.x+=mass*(.49*back+.63*cut);r.arm.rotation.z+=mass*(a.narrow?.24:1)*(.73*back-.43*cut)
+     if(a.narrow)r.elbow.rotation.x+=.38*cut
     r.elbow.rotation.x+=.42*back-.47*cut;body.rotation.y+=mass*(.41*back-.36*cut)
     waist.position.y-=mass*.047*cut;head.rotation.y-=.24*back
    }

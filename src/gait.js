@@ -15,6 +15,18 @@ export function support(phase,side,running,crouching){
  let w=saturate((half+.06-Math.abs(u))/.095)
  return {weight:w*w*(3-2*w),forward:-u*strideLength(running,crouching)}
 }
+// One odometer for rendered footsteps and audio, including slow ramps and reversals.
+const strides=new WeakMap()
+export const footPhase=s=>strides.get(s)?.phase
+export function contactStep(s,speed){
+ const run=s.crouch?0:saturate((speed-2.3)/2), room=s.room||null
+ let sample=strides.get(s)
+ if(!sample||sample.room!==room){sample={room,phase:0};strides.set(s,sample)}
+ const prior=sample.phase
+ sample.phase+=(s.backstep?-1:1)*advance(speed/30,run,+!!s.crouch)
+ const contact=(.24+.21*run-(.24-.107*run))*period
+ return Math.floor((prior-contact)/Math.PI)!==Math.floor((sample.phase-contact)/Math.PI)
+}
 export function solveLeg(forward,drop){
  let length=Math.max(.05,Math.min(Math.hypot(forward,drop),thigh+shin-.0005))
  let knee=-Math.acos((length*length-thigh*thigh-shin*shin)/(2*thigh*shin))

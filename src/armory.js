@@ -1,8 +1,9 @@
+import {across22} from './crowd22.js'
 import {melee,ranged,contactTick} from './gear19.js'
 import {line18} from './district18.js'
 import {tools18,spec,kitOrder,provision,stockUp,loadText,spend,tickMagazine,streetGear} from './supplies18.js'
 import {reportSound,strikeZone,transferForce} from './combat17.js'
-import {targetPoint} from './target14.js'
+import {targetPoint,muzzleBlocked} from './target14.js'
 import {angle,dist,delta,sites} from './rules.js'
 import {population,walker,prepare,clearFrame,damageEcho,actionPlace,waveSpace} from './exposure.js'
 import {segmentLimit} from './clearance.js'
@@ -96,12 +97,22 @@ export function attack(s,emit){
  if(!canAttack(s)||s.loadout.cooldown)return null
  prepare(s)
  const id=s.loadout.selected,w=weapons[id],targets=lockList(s),p=walker(s)
+ if(ranged(id)&&muzzleBlocked(s,p)){
+  s.pulse={age:0,id,points:[],blocked:true,hit:false,place:actionPlace(s)}
+  s.recharge=s.loadout.cooldown=5;return {count:0,kills:0,blocked:true}
+ }
  if(!spend(s,id))return null
  s.exposure=null;s.recharge=s.loadout.cooldown=chargeTicks(w,s.attunement[id],s.expedition18?.mods20?.[id])
  if(melee(id)){
-  const lag=contactTick(id)
-  s.swing19={id,lag,yaw:s.yaw,landed:[],place:actionPlace(s)}
-  s.pulse={age:0,points:[],id,hit:false,place:actionPlace(s),windup:lag}
+  const h=p.y+(s.crouch?.97:1.25)
+  const narrow=id===4&&[-1,1].some(side=>{
+   const angle=s.yaw+side*.82
+   const tip={x:p.x+Math.sin(angle)*1.38,y:h,z:p.z-Math.cos(angle)*1.38}
+   return segmentLimit(s.room,{x:p.x,y:h,z:p.z},tip,.09)<1||s.room?.front&&!line18(s.room.field,p,tip,.07)
+  })
+  const lag=narrow?3:contactTick(id)
+  s.swing19={id,lag,narrow,yaw:s.yaw,landed:[],place:actionPlace(s)}
+  s.pulse={age:0,points:[],id,narrow,hit:false,place:actionPlace(s),windup:lag}
   return {pending:true,count:0,kills:0}
  }
  return resolve19(s,targets,emit)
@@ -112,16 +123,17 @@ function sweep19(s,emit){
  const t=f.age-a.lag,w=weapons[a.id]
  if(t< -1)return
  const p=walker(s),src={x:p.x,y:p.y+(s.crouch?.97:1.25),z:p.z}
- const arc=w.arc*(a.id===11?.39:.92)
+ const arc=w.arc*(a.narrow?.26:a.id===11?.39:.92)
+ const reach=a.narrow?Math.min(1.54,w.range):w.range
  let live=lockList(s).filter(q=>!a.landed.includes(q.e.uid))
  for(let i=0;i<=10;i++){
   const a0=a.yaw+arc*((t+1+i/10)/1.5-1)
-  const tip={x:p.x+Math.sin(a0)*w.range,y:src.y-.088,z:p.z-Math.cos(a0)*w.range}
+  const tip={x:p.x+Math.sin(a0)*reach,y:src.y-.088,z:p.z-Math.cos(a0)*reach}
   const u=segmentLimit(s.room,src,tip,.068)
   const contact=live.filter(({e,d})=>{
    const along=Math.cos(a0)*(p.z-e.z)+Math.sin(a0)*(e.x-p.x)
    const side=Math.abs(Math.cos(a0)*(e.x-p.x)+Math.sin(a0)*(e.z-p.z))
-   return along>0&&side<.355&&d<=u*w.range+.035
+   return along>0&&side<.355&&d<=u*reach+.035&&(!s.room?.front||across22(s.expedition18,p,e))
   }).sort((x,y)=>x.d-y.d).slice(0,w.max-a.landed.length)
   if(contact.length){
    for(const q of contact)a.landed.push(q.e.uid)
@@ -157,12 +169,17 @@ function resolve19(s,targets,emit,contact=false){
  s.facing=target?angle(target.x-p.x,target.z-p.z):s.yaw
  if(contact){s.pulse.points.push(...points);s.pulse.windup=0;s.pulse.hit=true;s.pulse.touched=s.pulse.age}
  else s.pulse={age:0,points,id,hit:!!target,place:actionPlace(s)}
- if((id===10||id===17)&&target&&s.expedition18)s.expedition18.bolt={x:target.x,z:target.z,id}
+ if((id===10||id===17)&&target&&s.expedition18){
+  const q=points[0]
+  s.expedition18.bolt={x:q.x,z:q.z,id,y:Math.max(.08,Math.min(2,q.y)),yaw:s.yaw}
+ }
+ if(target)s.pulse.at22=targets[0].at
  reportSound(s,s.expedition18?.mods20?.[id]==='quiet'?w.sound*.6:w.sound??(id===0?(targets[0]?.d<=5?5:10):[0,17,12,7][id]),[8,18,13,9,9,13,13,10,26,35,6,6,11,17,22,14,30,8][id])
  if(target&&s.attunement[id]==='heart')s.energy=Math.min(100,s.energy+5)
  if(id===1)s.revealUntil=Math.max(s.revealUntil||0,s.tick+210)
  s.pulse.counter=!!counter
- for(let {e,d,zone,cover} of targets){
+ for(let {e,d,zone,cover,side} of targets){
+  e.struck22=side||0
   e.zone=zone||strikeZone(s,p,e,d)
   if(e===target)s.pulse.zone=e.zone
   if(e.zone==='arm')e.numbUntil=s.tick+113

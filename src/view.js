@@ -1,3 +1,8 @@
+import {across22,movingLimit} from './crowd22.js'
+import {rescuePoint} from './passage22.js'
+import {recordPose} from './hits22.js'
+import {beamGain,exposureGain} from './atmosphere22.js'
+import {weapons} from './armory.js'
 import {ranged} from './gear19.js'
 import {inside18} from './district18.js'
 import {wind} from './combat17.js'
@@ -22,7 +27,7 @@ import {contactEffects} from './contact.js'
 import {positionCamera} from './studio.js'
 import {makeLens} from './lens.js'
 import {lightState,lightCycle} from './evening.js'
-import {advance} from './gait.js'
+import {advance,footPhase} from './gait.js'
 import {homeOf,remaining} from './journey.js'
 import {textures,T,V,skySea,loadTextures,group,pi} from './art.js'
 import {actor} from './actors.js'
@@ -79,7 +84,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  resize();window.addEventListener('resize',resize)
  let dangerZoom=0,inspection=0,tick=0,step=0,low=0,fov=52,run=0,follow=1.66,lastArea='',lastFrame=0,slow=0,fast=0
  let owner,anglePrev=0,twist=0,exertion=0,lastX,lastZ,accTravel=0,travel=0
- let shoulder=1,shoulderGoal=1
+ let lampGain,shoulder=1,shoulderGoal=1
  let spring=0,prevSpeed=0,boom=0,floorY=null,titleTime=0,focus=0,poseTime=0
  function draw(s,ui,dt,speed){
  let title=ui.mode==='home',ending=ui.mode==='end',talk=ui.mode==='talk'
@@ -113,13 +118,14 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let hands=s.exposure||ui.photo||ui.mode==='act'||talk?1:s.recorder&&s.tick-s.recorder.at<17?.83:0
  let posX=s.room?517+s.room.x:s.x,posZ=s.room?-95+s.room.z:s.z,jump=(s.hop||0)/19,lift=Math.sin(pi*jump),arc=((s.vaultHeight||1.4)-.36)*lift
  posX+=(s.vaultX||0)*jump;posZ+=(s.vaultZ||0)*jump
- if(owner!==s){floorY=null;spring=boom=prevSpeed=0;owner=s;anglePrev=s.facing;twist=0;exertion=0;lastX=posX;lastZ=posZ;travel=accTravel=0;step=0}
+ if(owner!==s){lampGain=null;floorY=null;spring=boom=prevSpeed=0;owner=s;anglePrev=s.facing;twist=0;exertion=0;lastX=posX;lastZ=posZ;travel=accTravel=0;step=0}
  if(!freeze&&!title){
   let moved=Math.hypot(posX-lastX,posZ-lastZ)
   if(moved<2.39&&!jump)accTravel+=moved
   const prev=travel
   travel=dam(travel,accTravel,34);step+=(s.backstep?-1:1)*advance(travel-prev,run,low)
   lastX=posX;lastZ=posZ
+  if((!s.room||s.room.front)&&footPhase(s)!=null)step=footPhase(s)
   twist=dam(twist,clamp(delta(s.facing,anglePrev)/Math.max(.006,dt)*.117,-1,1),9)
   anglePrev=motionLead(anglePrev,s.facing,dt)
   exertion=dam(exertion,Math.max(1-s.energy/100,run*.62),2.8)
@@ -131,8 +137,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
  hero.photo(!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
  hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
  const handX=(s.room||s).x+.78*Math.sin(s.facing),handZ=(s.room||s).z-.78*Math.cos(s.facing)
- const wall18=!title&&(s.room?.front?!inside18(s.room.field,handX,handZ,.21):!!bodyClearance(s.room,handX,handZ,s.room?0:s.y,false,.18)||!s.room&&blocked(handX,handZ,.17))
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{wall18,tool19:s.loadout?.selected||0,ranged18:ranged(s.loadout?.selected),reload18:s.loading18?Math.sin(Math.PI*s.loading18.left/s.loading18.span):0,plant:s.plant,grip:s.handPose,aimReady:s.loadout&&s.mode!=='free'&&population(s).some(e=>dist(e,walker(s))<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,field19:!!s.room?.front,world:(!s.room||!!s.room.front)&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ const wall18=!title&&(s.room?.front?!inside18(s.room.field,handX,handZ,.21)||!across22(s.expedition18,s.room,{x:handX,z:handZ},.2):!!bodyClearance(s.room,handX,handZ,s.room?0:s.y,false,.18)||!s.room&&blocked(handX,handZ,.17))
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{wall18,kg22:weapons[s.loadout?.selected]?.kg,tool19:s.loadout?.selected||0,ranged18:ranged(s.loadout?.selected),reload18:s.loading18?Math.sin(Math.PI*s.loading18.left/s.loading18.span):0,plant:s.plant,grip:s.handPose,aimReady:s.loadout&&s.mode!=='free'&&population(s).some(e=>dist(e,walker(s))<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,field19:!!s.room?.front,world:(!s.room||!!s.room.front)&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
  const fy=s.room?0:s.y
  if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
@@ -170,7 +176,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  cam.position.copy(first).addScaledVector(right,side).addScaledVector(forward,-follow)
  if(!ui.reduced)cam.position.y+=Math.sin(step*2)*.012*Math.min(1,speed*.5)-spring*.14
  if(!talk&&!studio&&!title&&!ending&&!s.room?.ride){
-  const length=cameraLimit(s.room,first,cam.position)
+  const length=limitView(s,first,cam.position)
   if(length<1){
    cam.position.lerp(first,1-length)
    follow*=length
@@ -207,7 +213,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
  for(let k of 'BDE'){
  let a=friends[homeOf(s,k)],o=targets[k],index=s.team.slice().reverse().indexOf(k)
  if(s.room){
-  const ally=s.room.front?(!s.expedition18.aided&&k==='B'?{x:7.76,z:-11.28,face:-2.63,phase:0,pace:0}:null):indoorAlly(s,index)
+  const a18=s.expedition18
+  const ally=s.room.front?(k!=='B'?null:a18.aided?a18.escort22:{x:rescuePoint(a18).x+.76,z:rescuePoint(a18).z-.28,face:-2.63,phase:0,pace:0}):indoorAlly(s,index)
   a.rig.visible=false
   if(!ally||title||ending)continue
   const p=a.rig.position
@@ -282,7 +289,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let kind=Number.isInteger(e.kind)&&e.kind>=0&&e.kind<8?e.kind:0,scale=[1,.958,1.066,.982,1.03,.937,1.086,1.031][kind]
  let o=foes.find(a=>a.owner===e&&a.style===kind)||foes.find(a=>!a.rig.visible&&a.style===kind&&!nearby.includes(a.owner))||spawn(kind)
  o.owner=e;o.rig.visible=true
- o.lod(dist(viewer,e),high&&(!stressed||nearby.indexOf(e)<2));o.rig.scale.set(e.elite?1.46:[1,.87,1.14,.98,.94,.96,1.24,.89][kind],e.elite?1.24:scale,scale)
+ o.lod(dist(viewer,e),high&&(!stressed||nearby.indexOf(e)<2),stressed&&nearby.indexOf(e)>=2&&e.uid!==s.exposure?.uid);o.rig.scale.set(e.elite?1.46:[1,.87,1.14,.98,.94,.96,1.24,.89][kind],e.elite?1.24:scale,scale)
  let waking=e.riseAt!==undefined?1-T.MathUtils.smoothstep(s.tick-e.riseAt,0,23):!e.awake?1:0
  let drop=e.fell===undefined?0:T.MathUtils.smoothstep(s.tick-e.fell,0,[24,18,22,31,27,20,34,19][kind])
  const land=drop?landing(e,s.room):{turn:0,incline:0}
@@ -303,12 +310,15 @@ export async function init(canvas,high,onLoad,quality='auto'){
  o.rig.position.set(e.x+(s.room?517:0)+(e.pushed?.x||0)*push,e.y+.013+.192*roll+settle20,e.z-(s.room?95:0)+(e.pushed?.z||0)*push)
  o.rig.rotation.set((-1.55+land.incline)*roll+settle20,-e.face-land.turn*T.MathUtils.smoothstep(drop,0,.57),roll*(kind%2?-.09:.07),'YXZ')
  let sleep=!e.awake&&(kind===3||kind===4),lunge=e.reach>0?.36+.64*warning(e,s.room):e.ai==='chase'?.47:.09,glance=e.suspicion>0?delta(e.face,angle(viewer.x-e.x,viewer.z-e.z)):0
- o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{brace19:kind===0&&s.room?.front&&!inside18(s.room.field,e.x-.76,e.z,.22),tell19:warning(e,s.room),recover19:clamp(((e.missUntil||0)-s.tick)/14,0,1),limp18:e.limpUntil>s.tick,weakArm18:e.numbUntil>s.tick,zone:e.zone,stumble:e.offBalance!=null&&s.tick-e.offBalance<14?Math.sin(Math.PI*(s.tick-e.offBalance)/14):0,evade:e.elite&&e.dodgeAt?e.dodgeSide*clamp(1-Math.abs(s.tick-e.dodgeAt-1)/13,0,1):0,hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
+ o.pose(t+((e.id||'AD').charCodeAt(1)||61)+(e.pack||0)*.37,(e.local||0)*[1.31,.99,1.14,1.27,1.23,1.21,.96,1.43][kind]+(e.pack||0),sleep?0:e.pace??(e.ai==='chase'?3.52:e.suspicion?.18:.9),(kind===3||kind===4)?waking:0,glance,lunge,0,{lit22:s.lamp&&dist(e,viewer)<7&&Math.abs(delta(s.yaw,angle(e.x-viewer.x,e.z-viewer.z)))<.34,brace22:e.brace22,struck22:e.struck22,brace19:kind===0&&s.room?.front&&!inside18(s.room.field,e.x-.76,e.z,.22),tell19:warning(e,s.room),recover19:clamp(((e.missUntil||0)-s.tick)/14,0,1),limp18:e.limpUntil>s.tick,weakArm18:e.numbUntil>s.tick,zone:e.zone,stumble:e.offBalance!=null&&s.tick-e.offBalance<14?Math.sin(Math.PI*(s.tick-e.offBalance)/14):0,evade:e.elite&&e.dodgeAt?e.dodgeSide*clamp(1-Math.abs(s.tick-e.dodgeAt-1)/13,0,1):0,hitAge:e.impact==null?99:s.tick-e.impact,side:e.hitSide,elite:!!e.elite,action:behaviour(e,s.tick),blocked:!s.room&&dist(e,viewer)<8&&nearbyWall(e),recovery:e.missUntil>s.tick?Math.sin(Math.PI*(e.missUntil-s.tick)/26):0,cue:clamp(((e.windup??s.tick)-s.tick)/12,0,1),corner:clamp(delta(angle(viewer.x-e.x,viewer.z-e.z),e.face),-1,1),stagger:e.life===1&&kind===6?clamp((e.stun-s.tick)/55||0,0,1):0,search:e.ai==="search",drop,braced:e.braced?Math.sin(push*pi):0,reach:warning(e,s.room),seed:e.tempo*29||0,grade:!s.room&&e.area?grade({...e,facing:e.face}):0})
+ if(dist(e,viewer)<(stressed?8:12)&&!sleep&&e.fell===undefined&&(dist(e,viewer)<2.5||Math.abs(delta(angle(e.x-viewer.x,e.z-viewer.z),s.yaw))<1.58))recordPose(s,e,o)
  }
  }
  if(wearable){
   hero.rig.visible=false
   bodyPose(cam,first,forward,yaw,pitch,step,run,speed,twist,ui.reduced,t,spring)
+  const safe=limitView(s,first,cam.position)
+  if(safe<1)cam.position.lerp(first,1-safe)
  }
  cam.fov=(wearable?74+run*4-inspection*12:fov)+(cam.aspect<1?12:0)
  handsView(wearable,s,ui,dt,step,run)
@@ -344,15 +354,22 @@ export async function init(canvas,high,onLoad,quality='auto'){
   soft.intensity=1.74
   brightness*=s.lamp?.85:.99
  }else spot.penumbra=.65
+ if(spot.visible){
+  const gain=beamGain(s.room,s.room||s,h,forward,population(s))
+  lampGain=lampGain==null?gain:exposureGain(lampGain,gain,dt)
+  spot.intensity*=lampGain
+  spot.penumbra=Math.max(spot.penumbra,.74-.26*lampGain)
+  soft.intensity+=.42*(1-lampGain)
+ }else lampGain=null
  flashLamp.intensity=0
- casing.visible=!!(!title&&!ui.reduced&&s.pulse&&[8,9,15,16].includes(s.pulse.id)&&s.pulse.age<18)
+ casing.visible=!!(!title&&!ui.reduced&&s.pulse&&!s.pulse.blocked&&[8,9,15,16].includes(s.pulse.id)&&s.pulse.age<18)
  if(casing.visible){
   const u=s.pulse.age/30
   casing.position.copy(first).addScaledVector(right,.186+1.31*u).addScaledVector(forward,.42-.32*u)
   casing.position.y+=-.21+1.46*u-4.91*u*u
   casing.rotation.set(31*u,2.6,22*u)
  }
- if(s.pulse&&!talk&&!title&&!ui.reduced&&s.pulse.age<7&&(s.pulse.id<=3||casing.visible||s.pulse.id===14)){
+ if(s.pulse&&!s.pulse.blocked&&!talk&&!title&&!ui.reduced&&s.pulse.age<7&&(s.pulse.id<=3||casing.visible||s.pulse.id===14)){
   flashLamp.position.copy(first).addScaledVector(forward,.65)
   flashLamp.color.setHex([0x64d6ba,0xffc578,0xa884ff,0xff8855][s.pulse.id]||0xffb364)
   flashLamp.intensity=(1-s.pulse.age/7)*(ranged(s.pulse.id)?Math.max(0,15-s.pulse.age*7):s.pulse.id===1?11:6)
@@ -371,7 +388,9 @@ export async function init(canvas,high,onLoad,quality='auto'){
   spill.intensity=(9+23*night)*lightCycle.power.value
  }
  if(s.room?.front){
-  spill.position.set(posX+1.7,4.6,posZ-3);spill.intensity=night*23+6;spill.color.setHex(0xffca86);brightness+=.16
+  const cold=s.room.field==='G'?T.MathUtils.smoothstep(-s.room.z,4,10):0
+  spill.position.set(posX+1.7,4.6,posZ-3);spill.intensity=night*23+(s.room.field==='G'?18:6)+6*cold
+  spill.color.setRGB(1-.65*cold,.59+.17*cold,.24+.76*cold);brightness+=.16-.16*cold
  }else if(s.room?.field==='P'||s.room?.field==='G'){
   const pub=s.room.field==='P'
   spill.position.set(517+clamp(Math.round((posX-517)/4.4),-1,1)*4.4,2.19,-95+clamp(posZ+95-1.9,0,9))
@@ -388,6 +407,14 @@ export async function init(canvas,high,onLoad,quality='auto'){
   lantern.intensity=(c==='G'?39:c==='H'||c==='J'?61:c==='P'?23:0)+(s.expedition18.base20?.light||s.expedition18.powered?42:0)
   lantern.color.setHex(c==='G'?0xffe0b9:c==='P'?0xffb675:0xd6f3ff)
  }else lantern.color.setHex(0xffac49)
+ if(s.room?.front){
+  const a=s.expedition18
+  if(a.blackout22&&!a.cleared)lantern.intensity*=.18
+  if(a.beacon22){
+   lantern.position.set(517+a.beacon22.x,.96,a.beacon22.z-95)
+   lantern.intensity=21;lantern.color.setHex(0xffedbb)
+  }
+ }
  if(!s.room&&s.area==='E'&&!title){
   spill.position.set(181.4,4.22,-68.6);spill.intensity=(7+night*18)*lightCycle.power.value
  }
@@ -414,4 +441,9 @@ export async function init(canvas,high,onLoad,quality='auto'){
  return {left:(p.x+1)*50,top:(1-p.y)*50,inside:p.z<1&&p.z>0&&Math.abs(p.x)<.95&&Math.abs(p.y)<.9}
  }
  return {inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
+}
+
+function limitView(s,from,to){
+ const safe=cameraLimit(s.room,from,to)
+ return s.room?.front?Math.min(safe,movingLimit(s.expedition18,from,to)):safe
 }

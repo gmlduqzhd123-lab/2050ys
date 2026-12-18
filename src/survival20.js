@@ -1,4 +1,5 @@
-import {ids18,sectors,station18,exit18,rescue18,base18,line18} from './district18.js'
+import {exitName,exitPoint,rescuePoint,ropeStart} from './passage22.js'
+import {ids18,sectors,station18,exit18,base18,line18} from './district18.js'
 import {dist} from './rules.js'
 import {spec,bench} from './supplies18.js'
 import {ranged} from './gear19.js'
@@ -84,9 +85,11 @@ export function workshop20(s,b){
 }
 export function goals20(s){
  const a=s.expedition18,c=a.c
- const main=!a.cleared?station18(c):a.task19||exit18
- const rows=[['main',main,'◆',!a.cleared?sectors[c].job:a.task19?.name||'탈출','#ffda80'],['home',base18,'＋','안전지대','#8ce4c6'],['gate',gate20,'↗',annexName(c),'#b3d8fa']]
- if(!a.aided)rows.push(['rescue',rescue18,'✚','구조','#f1a16c'])
+ const main=!a.cleared?station18(c):a.task19||exitPoint(a)
+ const rows=[['main',main,'◆',!a.cleared?sectors[c].job:a.task19?.name||exitName(a),'#ffda80'],['home',base18,'＋','안전지대','#8ce4c6'],['gate',gate20,'↗',annexName(c),'#b3d8fa']]
+ if(c==='G'&&a.cleared&&!a.task19&&(a.items?.rope||a.line22))rows.push(['line',ropeStart,'↧',a.line22?'밧줄 이용':'하역장 고리','#9be2ef'])
+ if(exitPoint(a)!==exit18)rows.push(['fallback',exit18,'↗','중앙 출구','#86d8ef'])
+ if(!a.aided)rows.push(['rescue',rescuePoint(a),'✚','구조','#f1a16c'])
  a.crates.forEach((v,i)=>{if(!v.used)rows.push(['box'+i,v,'■','보급 '+(i+1),'#d4afff'])})
  for(const p of a.drops)rows.push(['gear'+p.id,p,'◇',spec(p.id)?.name||'장비','#8ae8f5'])
  if(a.bolt)rows.push(['bolt',a.bolt,'●','탄약','#f9ffe3'])

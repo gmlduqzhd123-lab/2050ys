@@ -36,7 +36,13 @@ function portico(g){
   box(portal,tin,-1.01+j*.94,3.7+h/2,0,.053,h,.067)
  }
  box(portal,tin,-1,3.71,0,8.12,.19,.26)
- label(portal,'여수수산시장　　동문',-1.06,4.23,.196,5.98,.88,'#123a61','#ffe894')
+ for(const [j,ch] of [...'여수수산시장'].entries()){
+  const a=(2.5-j)*.304
+  const glyph=group(portal,3.83*Math.sin(-a)-1.01,3.36+2.14*Math.cos(a),.55)
+  glyph.rotation.z=a*.61
+  label(glyph,ch,0,0,0,.89,.87,'#0e3b61','#ffe8a6')
+ }
+ label(portal,'동 문',-1.01,3.85,.28,1.65,.41,'#16445c')
  for(let j=-3;j<=3;j++){
   box(portal,j===0?warm:white,-1.06+j,3.57,-.02,.56,.041,.081)
   box(portal,iron,j+6.91,4,-1.93,.084,1.75,.096)

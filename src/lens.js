@@ -87,6 +87,8 @@ export function makeLens(renderer,high,scene,cam){
  if(scope>.0){
   float torch=1.-smoothstep(.12,.46,length(lens*vec2(1.32,1.)));
   c*=1.+scope*tint*(torch*.39-.27);
+  float spill22=smoothstep(.55,1.6,luma(c))*(1.-smoothstep(1.8,4.2,z));
+  c*=1.-.22*spill22*scope;
   c+=vec3(.006,.009,.011)*scope*torch*haze*smoothstep(.9,8.,z);
  }
  c=mix(vec3(luma(c)),c,1.07);

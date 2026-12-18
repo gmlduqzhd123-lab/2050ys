@@ -1,5 +1,6 @@
+import {gearHints,exitPoint,exitName,used22} from './passage22.js'
 import {dist} from './rules.js'
-import {inside18,line18,station18,exit18} from './district18.js'
+import {inside18,line18,station18} from './district18.js'
 import {reportSound} from './combat17.js'
 import {kit19,loot19,supplyNames,prize19} from './gear19.js'
 
@@ -44,7 +45,7 @@ export function unlock19(s,source){
  }
  if(c==='G'){
   if(source==='cell'){delete a.task19;return '저소음 복전 · 창고 문 자동 개방'}
-  a.lure={...station18(c),until:s.tick+230}
+  if(!a.divert22||!(a.lure?.until>s.tick))a.lure={...station18(c),until:s.tick+230}
   return '냉동기 가동 · 소음이 잦아들기 전에 창고 문을 여세요.'
  }
  if(c==='K'&&source!=='manual'){
@@ -58,7 +59,7 @@ export function unlock19(s,source){
 export const brakeWindow=s=>(s.tick-s.expedition18.brake19)%90<34
 export function label19(s){
  const a=s.expedition18
- if(!a.task19)return '탈출 표지'
+ if(!a.task19)return exitName(a)
  if(a.c==='H')return a.track19+'번 개찰구'
  if(a.c==='J')return brakeWindow(s)?'지금 제동':'제동 대기'
  return a.task19.name
@@ -69,6 +70,7 @@ export function choices19(s,b){
  if(c==='P')return b('resolve19:speaker','방송 송출','감염자를 무대로 유인 · 12초')+b('resolve19:lamp','조명만 켜기','조용히 통과')
  if(c==='J')return (brakeWindow(s)?b('resolve19:brake','운행 정지','제동 신호 켜짐'):b('close','다음 신호 기다리기','3초마다 다시 점등'))+b('resolve19:force','비상 정지','즉시 정차 · 경고음 발생')
  if(c==='L')return b('resolve19:cut','경보선 분리',s.crouch&&!s.lamp?'조용히 분리 가능':'경보 발생 · 조명을 끄고 웅크리면 무음')+b('close','자세 조정')
+ if(c==='G'&&a.items?.tool)return b('resolve19:fix','셔터 고정','수리 도구 1개 · 냉동기 소음 중지')+b('resolve19:open','손으로 열기','도구를 아낍니다')
  return b('resolve19:open',a.task19.name,c==='K'?'보행로 통과':'냉동창고 수동 해제')
 }
 export function resolveTask19(s,id){
@@ -77,6 +79,11 @@ export function resolveTask19(s,id){
  if(c==='H'&&Number(id)!==a.track19){reportSound(s,14,45);return '다른 승강장입니다. 막차는 '+a.track19+'번에서 출발합니다.'}
  if(c==='J'&&id==='brake'&&!brakeWindow(s))return '다음 신호에 다시 시도하세요.'
  let msg='탈출로 개방'
+ if(c==='G'&&id==='fix'){
+  if(!a.items?.tool)return ''
+  a.items.tool--;used22(a,'tool');a.fixed22=true
+  delete a.lure;s.noise=0;msg='셔터 고정 · 냉동기 정지'
+ }
  if(c==='P'&&id==='speaker'){a.lure={...p,until:s.tick+360};msg='해안 무대 방송 시작'}
  if(c==='J'&&id==='force'||c==='L'&&(!s.crouch||s.lamp)){
   reportSound(s,23,83);msg='비상 경보 작동'
@@ -91,15 +98,15 @@ export function resolveTask19(s,id){
 }
 export function missionPanel19(s,b){
  const a=s.expedition18,c=a.c
- return '<p>'+({G:'전원은 소음을 줄입니다. 수동 복구 시 냉동기 소리에 주의하세요.',K:'전원이나 도구로 차단기를 올리거나 해안 보행로로 우회하세요.',L:'센서에 연결한 뒤 숲 안쪽에서 경보선을 분리하세요.',H:'안내 방송을 듣고 승강장 번호를 기억하세요.',P:'해안 무대의 조명과 확성기를 복구합니다.',J:'권상기를 가동한 뒤 제동 신호가 켜지면 정차하세요.'}[c])+'</p>'+
+ return '<p>'+({G:'전원을 쓰면 매대 통로, 수동 복구는 하역장으로 안내합니다. 미끼를 먼저 쓰면 구조 후 뒷문이 열립니다.',K:'전원이나 도구로 차단기를 올리거나 해안 보행로로 우회하세요.',L:'센서에 연결한 뒤 숲 안쪽에서 경보선을 분리하세요.',H:'안내 방송을 듣고 승강장 번호를 기억하세요.',P:'해안 무대의 조명과 확성기를 복구합니다.',J:'권상기를 가동한 뒤 제동 신호가 켜지면 정차하세요.'}[c])+'</p>'+
  (a.crew.includes(mentor[c])?b('work18:crew','구조자에게 지원 요청',talents[mentor[c]]+' · 즉시 통과'):'')+
  (a.items?.key?b('work18:key','비상 키 사용','지름길 개방 · 1개 소비'):'')
 }
 export function fieldBag19(s,b,weapons){
  const a=s.expedition18
- const stuff=Object.entries(a.items||{}).filter(([k,v])=>v&&supplyNames[k]).map(([k,v])=>k==='key'?'<small>비상 키 × '+v+' · 장치에서 사용</small>':b('item19:'+k,supplyNames[k]+' × '+v)).join('')
+ const stuff=Object.entries(a.items||{}).filter(([k,v])=>v&&supplyNames[k]).map(([k,v])=>k==='key'?'<small>비상 키 × '+v+' · 장치에서 사용</small>':b('item19:'+k,supplyNames[k]+' × '+v,gearHints[k]||'')).join('')
  const locked=Object.keys(a.case19||{}).filter(k=>weapons[k])
- return '<section class="bench18"><strong>보급품 · 방호 '+(a.plate||0)+'회</strong><div>'+stuff+'</div><small>장총을 들면 보급함에서 부품을 1개 적게 가져갑니다.</small></section>'+
+ return '<section class="bench18 supply22"><strong>보급품 · 방호 '+(a.plate||0)+'회</strong><div>'+stuff+'</div><small>장총을 들면 보급함에서 부품을 1개 적게 가져갑니다.</small></section>'+
  (!locked.length&&s.loadout.owned.length===1?'':Math.hypot(s.room.x,s.room.z-21)<2.65?'<section class="bench18"><strong>거점 보관함</strong><div>'+s.loadout.owned.filter(k=>k>0).map(k=>b('deposit19:'+k,weapons[k].name+' 맡기기')).join('')+locked.map(k=>b('return19:'+k,weapons[k].name+' 찾기')).join('')+'</div></section>':'<small>출발 거점에서 장비 보관과 회수 가능 · 보관 '+locked.length+'개</small>')
 }
-export function goal19(a){return a.task19||exit18}
+export function goal19(a){return a.task19||exitPoint(a)}

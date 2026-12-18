@@ -625,6 +625,9 @@ body.wearable #hud:before{content:"";position:absolute;inset:0;box-shadow:inset 
 .chart20 svg{width:100%;position:sticky;top:8px;max-height:58dvh;background:#0c1b21;border-radius:12px}
 .chart20 svg [data-action]{cursor:pointer}
 .chart20 button{margin:4px 0;padding:6px 8px}
+#layer .chart20 button[aria-pressed=true]{background:#234854;border-color:#95d1ca;color:#fff;box-shadow:inset 3px 0 #95d1ca}
+#layer .chart20 button{touch-action:pan-y;min-height:44px}
+#layer .chart20 svg [data-action]{touch-action:pan-y}
 .chart20 small,.legend20,.work20 p{color:#cbdcd9}
 #layer.field:has(.chart20) .pane{width:min(95vw,770px)}
 .tourMode20 #hud>*:not(#touch,#tourBar20),.tourMode20 #support,.tourMode20 #upgrade15,.tourMode20 #touch #use,.tourMode20 #grain{display:none!important}
@@ -641,7 +644,7 @@ body.wearable #hud:before{content:"";position:absolute;inset:0;box-shadow:inset 
 .compare20{display:grid;gap:16px;align-items:center}
 #worksheet20 section{border-top:1px solid #7dafaf;break-inside:avoid}#worksheet20 p{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(min-width:700px){
- #layer .pack16{width:min(92vw,940px)}
+ #layer.bag .pack16{width:min(92vw,940px)}
  .packGrid20,.compare20{grid-template-columns:1.2fr 1fr;display:grid;gap:16px;align-items:start}
  .packGrid20>*{min-width:0}
  #layer .packGrid20 .rack{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -794,3 +797,15 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 #layer .deleteRow21 button{justify-content:center;border:1px solid #739493;border-radius:7px}
 #layer .pane [data-action^="replaceTrip21"]{color:var(--warn21)}
 #layer .pane .upload20 input::file-selector-button{min-height:44px;border-radius:6px;border:0;padding:4px 10px;background:#c4e6dd;color:#102326;font:inherit;cursor:pointer}
+/* 봉쇄선의 선택 항목은 제목과 효과를 한 묶음으로 읽는다. */
+#layer .pack16 .supply22>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+#layer .pack16 .supply22 button,
+#layer:is(.select18,.transfer18,.brief18) .routes18 button{
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+ gap:4px;padding:10px 9px;line-height:1.35;min-width:0;min-height:48px;width:100%;
+ text-align:left;word-break:keep-all;background:#213739;border:1px solid #476160;border-radius:8px
+}
+#layer .pack16 .supply22 button em,
+#layer:is(.select18,.transfer18,.brief18) .routes18 button em{color:#c0dedb;line-height:1.45}
+#layer .pack16 .supply22 button:is(:hover,:focus-visible),
+#layer:is(.select18,.transfer18,.brief18) .routes18 button:is(:hover,:focus-visible){background:#305253;border-color:#9ce6d7}

@@ -70,11 +70,11 @@ export function canvas(w,h,fn){
 }
 let labels=new Map()
 export function label(p,text,x,y,z,w,h,bg='#202e32',ink='#fff2cd',angle=0){
- let key=[text,bg,ink].join('/')
+ let key=[text,bg,ink,text.length===1&&w/h<1.6].join('/')
  if(!labels.has(key)){
  let tex=canvas(640,128,g=>{
  g.fillStyle=bg;g.fillRect(0,0,640,128);g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(6,6,628,116)
- g.font='900 79px "Malgun Gothic",sans-serif';g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';g.fillText(text,320,64,585)
+ g.font='900 79px "Malgun Gothic",sans-serif';g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';if(text.length===1&&w/h<1.6){g.save();g.translate(320,64);g.scale(5,1);g.fillText(text,0,0,110);g.restore()}else g.fillText(text,320,64,585)
  for(let i=0;i<1550;i++){g.fillStyle='rgba(20,18,16,'+rand()*.48+')';g.fillRect(rand()*640,rand()*128,rand()*12,rand()*4)}
  })
  labels.set(key,new T.MeshStandardMaterial({map:tex,roughness:.69,emissiveMap:tex,emissive:0x686059}))}
@@ -262,4 +262,3 @@ export function skySea(scene,high){
  sun.target.position.copy(cam.position);sun.position.copy(cam.position).add(new V(42,22-night*12,15))
  }
 }
-

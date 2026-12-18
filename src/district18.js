@@ -34,7 +34,11 @@ function obstacles(c,session){
   if(c==='G'&&session.cold19&&(!session.cleared||session.task19)){
    for(let j=0;j<=8;j++)props.push({x:4.24+j*.66,z:-9.14})
   }
-  if(!session.aided)props.push(rescue18,{x:7.76,z:-11.28})
+  if(!session.aided){
+   const p=session.rescue22||rescue18
+   props.push(p,{x:p.x+.76,z:p.z-.28})
+  }
+  if(session.cover22)props.push(session.cover22,{x:session.cover22.x+.27,z:session.cover22.z},{x:session.cover22.x-.27,z:session.cover22.z})
   for(const box of session.crates)if(!box.used)props.push(box)
  }
  return props

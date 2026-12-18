@@ -150,7 +150,7 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   // On a tight hairpin lift the free foot before choosing a fresh contact.
   // Moving an existing support point across the stair causes a visible skid.
   if(leg.replant>0)leg.replant=Math.max(0,leg.replant-dt)
-  if(m>.48&&stepNow.weight>.26&&effort<.82&&!leg.replant){
+  if(m>.48&&stepNow.weight>.26&&(effort<.82||turn*d>0)&&!leg.replant){
    const anchor=new Vector3(d*.103,0,-stepNow.forward).applyQuaternion(root.quaternion).add(root.position)
    if(leg.stance&&Math.hypot(leg.stance.x-anchor.x,leg.stance.z-anchor.z)>.17){
     leg.stance=null;leg.replant=.15
@@ -195,7 +195,7 @@ export function footwork(p,root,state,m,run,low,phase,dt){
    const target=solveLeg(f,local.y-.095-dh+Math.max(-.095,liftHip)*.68)
    const lead=floor19(probe.x-.14*Math.sin(root.rotation.y),probe.z-.14*Math.cos(root.rotation.y))
    const stepUp=clamp((lead?.y??terrain?.y??y)-(terrain?.y??y),0,.23)
-   const lift=Math.max(0,Math.sin(phase)*d)*(.135+stepUp*.52)*m
+   const lift=Math.max(0,Math.sin(phase)*d)*(.135+stepUp*.71)*m
    hip.rotation.x=target.hip+lift;knee.rotation.x=target.knee-2*lift
    ankle.rotation.x=-hip.rotation.x-knee.rotation.x
   }
@@ -234,7 +234,7 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   const anchor=leg.lock||leg.stance
   const toe=floor19(anchor.x-.165*Math.sin(root.rotation.y),anchor.z-.165*Math.cos(root.rotation.y))
   const heel=floor19(anchor.x+.088*Math.sin(root.rotation.y),anchor.z+.088*Math.cos(root.rotation.y))
-  const tilt=toe&&heel?clamp(Math.atan2(toe.y-heel.y,.253),-.34,.34):0
+  const tilt=toe&&heel&&Math.abs(toe.y-heel.y)<.115?clamp(Math.atan2(toe.y-heel.y,.253),-.34,.34):0
   leg.tilt=M.damp(leg.tilt||0,tilt,20,dt)
   ankle.rotation.x+=leg.tilt*w
  }

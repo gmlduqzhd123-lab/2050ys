@@ -49,6 +49,11 @@ export function makeSurfaces(t,high){
  #include <roughnessmap_fragment>
  #ifndef USE_SKINNING
  if(texId>-.5){
+  if(tile==13.||tile==1.){
+   float puddle=smoothstep(.29,.72,textureGrad(map,sheetUV,du,dv).r);
+   diffuseColor.rgb*=1.-rain*(.12+.15*puddle);
+   roughnessFactor-=rain*(.17+.36*puddle);
+  }
   float wetWidth=tile==10.?.46:tile==6.?.12:tile==1.?.27:tile==5.?.19:.07;
   roughnessFactor=clamp(roughnessFactor-wetWidth*rain-(tile==10.?.15:0.),.17,.91);
  }
@@ -107,7 +112,11 @@ export function makeSurfaces(t,high){
  vec2 block=floor(vMapUv*vec2(75.,58.));
  float droplet=(1.-smoothstep(.045,.136,length(bead*vec2(1.26,.77))))*step(.86,fract(sin(dot(block,vec2(12.89,45.33)))*4512.42));
  float shoulder=smoothstep(1.17,1.32,anchor.y)*(1.-smoothstep(1.38,1.47,anchor.y));
- float slick=rain*(.07+.295*shoulder+.16*step(6.5,tile));
+ float webbing=1.-smoothstep(.006,.033,abs(abs(anchor.x)-.148));
+  float bevel=smoothstep(.05,.13,abs(anchor.z));
+  float pressure=webbing*bevel*shoulder;
+  diffuseColor.rgb*=1.-pressure*.26;
+  float slick=rain*(1.-.74*pressure)*(.07+.295*shoulder+.16*step(6.5,tile));
  roughnessFactor=max(.13,roughnessFactor-slick-rain*droplet*.424);
  diffuseColor.rgb*=1.-rain*shoulder*.19;
  diffuseColor.rgb+=vec3(.21,.245,.26)*droplet*rain;
@@ -118,7 +127,10 @@ export function makeSurfaces(t,high){
   float cheek=1.-smoothstep(.008,.033,abs(anchor.y-1.52));
   float eyel=1.-smoothstep(.002,.01,abs(anchor.y-1.545));
   float socket=smoothstep(.007,.023,abs(anchor.x))*(1.-smoothstep(.041,.061,abs(anchor.x)))*eyel;
-  diffuseColor.rgb*=1.-.16*socket;
+  float temple22=smoothstep(.052,.075,abs(anchor.x));
+  diffuseColor.rgb*=1.-.215*socket;
+  diffuseColor.rgb+=vec3(.032,.007,.003)*temple22;
+  diffuseColor.rgb*=1.-.12*smoothstep(1.505,1.524,anchor.y)*socket;
   diffuseColor.rgb+=vec3(.018,.003,.0015)*lip*zone;
   roughnessFactor=.74-.108*zone-.107*rain-.18*lip*zone-.08*eyel;
   diffuseColor.rgb*=vec3(1.+.16*cheek,1.+.055*cheek,1.+.033*cheek);

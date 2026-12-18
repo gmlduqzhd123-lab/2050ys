@@ -1,7 +1,9 @@
+import {deploy22,setup22,rescuePoint,canLeave,escortStart,passageTick,traverse22,ropeStart,trailDots,used22,exitName} from './passage22.js'
+import {across22,queue22,brace22} from './crowd22.js'
 import {goals20,sideAction,rules20,meets20,need20} from './survival20.js'
 import {attackTicks,kit19,instant19} from './gear19.js'
 import {fieldBag19,award19,stage19,goal19,label19,unlock19,skill19,mentor} from './missions19.js'
-import {ids18,sectors,station18,rescue18,exit18,base18,inside18,advance18,line18,path18,types18,shiftNames} from './district18.js'
+import {ids18,sectors,station18,base18,inside18,advance18,line18,path18,types18,shiftNames} from './district18.js'
 import {angle,dist,delta,clamp} from './rules.js'
 import {maxLife,earn} from './satchel.js'
 import {prepare} from './exposure.js'
@@ -30,7 +32,7 @@ export function arrive(s,c){
  const id=sectors[c].weapon
  delete s.swing19
  a.drops=s.mode==='free'||s.loadout.owned.includes(id)||a.case19?.[id]?[]:[{x:0,y:0,z:17,id}]
- stage19(s);rules20(s)
+ stage19(s);rules20(s);setup22(s)
  const index=(s.seed+k*7+a.record.length)%3
  a.crates=[{x:(c==='H'?[-5.83,5.86,-5.67]:[-11,11,-8])[index],z:17},{x:[-4,3,1][index],z:-20}].map((p,i)=>({...p,used:false,loot:(index+i+k)%3}))
  if(s.mode==='free')return true
@@ -66,11 +68,13 @@ export function action18(s){
  if(a.busy)return ['work','작업 중']
  const p=nearby(s)[0]
  if(p)return ['collectWeapon',weapons[p.id].name+' 줍기',p.id]
+ if(a.c==='G'&&a.cleared&&!a.task19&&!a.line22&&a.items?.rope&&at(s,ropeStart,2.15))return ['install22','밧줄 고정 · 1개']
+ if(a.line22&&at(s,ropeStart,2.15))return ['traverse22','밧줄로 하역장 이동']
  if(a.task19&&at(s,a.task19))return ['task19',label19(s)]
- if(a.bolt&&s.stock[a.bolt.id]&&at(s,a.bolt))return ['bolt',a.bolt.id===10?'화살 회수':'작살 회수']
+ if(a.bolt&&s.stock[a.bolt.id]&&at(s,a.bolt)&&across22(a,s.room,a.bolt))return ['bolt',a.bolt.id===10?'화살 회수':'작살 회수']
  if(!a.cleared&&at(s,station18(a.c)))return ['panel','전원 조작']
- if(!a.aided&&(!a.cold19||a.cleared&&!a.task19)&&at(s,rescue18))return ['rescue','생존자 구조']
- if(at(s,exit18,2.9))return a.cleared&&!a.task19?['evacuate','구역 탈출']:['align','목표 위치 보기']
+ if(!a.aided&&(!a.cold19||a.cleared&&!a.task19)&&at(s,rescuePoint(a)))return ['rescue','생존자 구조']
+ if(canLeave(s))return a.cleared&&!a.task19?['evacuate','구역 탈출']:['align','목표 위치 보기']
  const box=a.crates.find(p=>!p.used&&at(s,p))
  if(box)return ['loot','보급함 열기',box]
  if(dist(s.room,base18)<2.65)return ['camp','안전지대']
@@ -79,17 +83,20 @@ export function action18(s){
 const perks={G:'응급 처치 · 구급팩 1개',K:'보급 · 모든 탄약 추가',L:'방역 · 해독제 1개',H:'정비 · 예비 전원 1개',P:'식량 · 체력 최대로 회복',J:'수리 · 부품 3개'}
 export function collect18(s,action){
  const a=s.expedition18
- if(action==='rescue'&&!a.aided&&(!a.cold19||a.cleared&&!a.task19)&&at(s,rescue18)){
-  a.aided=true;a.crew.push(a.c);earn(s,65)
+ if(action==='install22')return deploy22(s,'rope')
+ if(action==='traverse22')return traverse22(s)
+ if(action==='rescue'&&!a.aided&&(!a.cold19||a.cleared&&!a.task19)&&at(s,rescuePoint(a))){
+  a.aided=true;escortStart(a);a.crew.push(a.c);earn(s,65)
   if(a.c==='G')s.kits++
   if(a.c==='K'){for(const [id,o] of Object.entries(s.stock))o.spare+=spec(id).cap;a.cells++}
   if(a.c==='L')a.cures++
   if(a.c==='H')a.cells++
   if(a.c==='P')s.hp=maxLife(s)
   if(a.c==='J')s.parts18+=3
+  if(a.escort22)return '구조 성공 · '+exitName(a)+'로 이동하세요.'
   return '구조 · '+perks[a.c]+' · '+skill19(a.c)
  }
- if(action==='bolt'&&a.bolt&&s.stock[a.bolt.id]&&at(s,a.bolt)){s.stock[a.bolt.id].spare++;delete a.bolt;return '탄약 회수 +1'}
+ if(action==='bolt'&&a.bolt&&s.stock[a.bolt.id]&&at(s,a.bolt)&&across22(a,s.room,a.bolt)){s.stock[a.bolt.id].spare++;delete a.bolt;return '탄약 회수 +1'}
  if(action==='loot'){
   const q=a.crates.find(p=>!p.used&&at(s,p))
   if(!q)return ''
@@ -113,9 +120,9 @@ export function work18(s,id){
  if(a.busy||a.cleared||!at(s,station18(a.c)))return ''
  if(id==='manual'){a.busy=s.tick+90;return '수동 복구 · 3초간 장치 옆에 머무르세요.'}
  const tool=instant19(s)
- if(id==='cell'&&a.cells){a.powered=true;a.cells--}
+ if(id==='cell'&&a.cells){a.powered=true;a.cells--;used22(a,'cell')}
  else if(id==='crew'&&a.crew.includes(mentor[a.c])){a.powered=true}
- else if(id==='key'&&a.items?.key){a.items.key--}
+ else if(id==='key'&&a.items?.key){a.items.key--;used22(a,'key')}
  else if(id==='axe'&&tool){s.stock[tool].wear-=10;reportSound(s,20,60);a.barricade=true}
  else return ''
  a.cleared=true;earn(s,40)
@@ -123,6 +130,7 @@ export function work18(s,id){
 }
 export function expeditionTick(s){
  const a=s.expedition18
+ passageTick(s)
  if(a.pin20){const pin=goals20(s).find(([k])=>k===a.pin20);if(!pin||dist(s.room,pin[1])<1.45)delete a.pin20}
  if(a.order20==='watch'&&s.tick%450===0)a.scan=s.tick+120
  a.safe=dist(s.room,base18)<(a.base20?.light?5:2.65)
@@ -139,17 +147,18 @@ export function patrol18(s,speed,emit){
  const r=s.room,c=r.field,a=s.expedition18,foes=s.fields[c]
  let alert=0,near=Infinity,pursuer=Infinity,which=null,audible=[]
  for(const [i,e] of foes.entries()){
-  const d=dist(e,r),bearing=angle(r.x-e.x,r.z-e.z),ray=line18(c,e,r,.08)
+  const d=dist(e,r),bearing=angle(r.x-e.x,r.z-e.z),ray=line18(c,e,r,.08)&&across22(a,e,r)
   const noise=s.noise&&d<heardRadius(s,ray?13:8)||speed>2.6&&d<(e.kind===2?11:5)*(a.order20==='guide'?.58:1)*(s.daily20?.weather===0?1.4:1)
-  const see=ray&&d<(s.crouch?3.7:a.shift===2&&!s.lamp?6:10)&&(d<2.5||Math.abs(delta(bearing,e.face))<1.42)
+  const lit=s.lamp&&ray&&d<7&&Math.abs(delta(bearing+Math.PI,s.yaw))<.34
+  const see=lit||ray&&d<(s.crouch?3.7:a.shift===2&&!s.lamp?6:10)&&(d<2.5||Math.abs(delta(bearing,e.face))<1.42)
   if(d<near){near=d;which=e}
   if(d<11)audible.push({enemy:e,d,distance:d,bearing:delta(bearing+Math.PI,s.yaw),muffled:!ray,priority:see?3:1,strength:1-d/12,pan:-Math.sin(bearing-s.yaw)})
   if(e.stun>s.tick){e.pace=e.reach=0;continue}
   if(!e.awake){
-   if(d>(e.kind===4?3.4:5)&&!noise&&!(a.lure?.until>s.tick&&dist(e,a.lure)<14))continue
+   if(!lit&&d>(e.kind===4?3.4:5)&&!noise&&!(a.lure?.until>s.tick&&dist(e,a.lure)<14))continue
    e.awake=true;e.riseAt=s.tick;e.windup=s.tick+18;emit('woke',e.kind)
   }
-  const decoy=a.lure?.until>s.tick&&dist(e,a.lure)<21&&d>2.6&&e.kind!==3
+  const decoy=a.lure?.until>s.tick&&dist(e,a.lure)<(across22(a,e,a.lure)?21:5)&&d>2.6&&e.kind!==3
   if(decoy){
    e.tx=a.lure.x;e.tz=a.lure.z;e.until=a.lure.until
   }else if((see||noise)&&!a.safe){
@@ -165,19 +174,21 @@ export function patrol18(s,speed,emit){
    const x=q.x+Math.cos(bearing)*(i%2?1.6:-1.6)
    if(inside18(c,x,q.z))q.x=x
   }
-  if(!line18(c,e,q,.42)||r.cold19&&q.z< -8.9)q=path18(c,e,q,r.cold19?a:null)
+  if(!line18(c,e,q,.42)||!across22(a,e,q,.39))q=path18(c,e,q,a)
+  if(!idle&&d>1.42&&d<12)q=queue22(a,foes,e,i,q)
+  e.brace22=d<7?brace22(c,e):0
   const yaw=angle(q.x-e.x,q.z-e.z)
-  e.face+=clamp(delta(yaw,e.face),-.19,.19)
+  if(q!==e)e.face+=clamp(delta(yaw,e.face),-.19,.19)
   const sprint=e.kind===1?3.54:e.kind===6?(hot&&d>2&&d<5?2.95:1.35):e.kind===7?2.74+Math.cos(s.tick/10):2.12
   let v=(idle?.55:hot?sprint:1.31)*chaseRate(e,s.tick)*(s.mode==='story'?.62:1)*(a.shift===2?1.11:1)
   if(e.windup>s.tick||dist(q,e)<.22||hot&&d<1)v=0
   let x=e.x+Math.sin(yaw)*v/30,z=e.z-Math.cos(yaw)*v/30
   const oldX=e.x,oldZ=e.z
-  if(dist({x,z},base18)>(a.base20?.light?5.35:3)&&!foes.some(o=>e!==o&&dist({x,z},o)<Math.min(.79,dist(e,o))))advance18(c,e,x-e.x,z-e.z,.39,r.cold19?a:null)
+  if(dist({x,z},base18)>(a.base20?.light?5.35:3)&&!foes.some(o=>e!==o&&dist({x,z},o)<Math.min(.79,dist(e,o))))advance18(c,e,x-e.x,z-e.z,.39,(r.cold19||a.cover22)?a:null)
   e.pace=Math.hypot(e.x-oldX,e.z-oldZ)*30;e.local+=e.pace*.108
   const ticks=attackTicks[e.kind]||20
   if(e.reach>=ticks*.45&&(!hot||d>1.42))nearMiss(e,s.tick)
-  if(hot&&d<1.42&&!(e.missUntil>s.tick)&&!s.hurt&&ray){
+  if(hot&&d<1.42&&!(e.missUntil>s.tick)&&!s.hurt&&ray&&across22(a,e,r,.17)){
    if(!e.reach)emit('reach',e)
    if(++e.reach>=ticks){
      hitContact(s,e);a.hit19=angle(e.x-r.x,e.z-r.z);e.reach=0;e.windup=s.tick+13
@@ -205,5 +216,5 @@ export function chart18(s){
  const icons=rows.map(([key,p,symbol,name,color])=>'<g transform="translate('+p.x+' '+p.z+')" data-action="target20:'+key+'"><title>'+name+'</title><circle r="1.49" fill="#08191d" stroke="'+color+'" stroke-width=".19"/><text text-anchor="middle" font-size="2.18" fill="'+color+'" y=".75">'+symbol+'</text></g>').join('')
  const choices=rows.map(([key,p,symbol,name,color],i)=>'<button data-action="target20:'+key+'" aria-pressed="'+((a.pin20||'main')===key)+'"><b style="color:'+color+'">'+symbol+'</b> '+(i?'':'필수 · ')+name+'　'+Math.ceil(dist(r,p))+'m</button>').join('')
  return '<div class="chart20"><svg viewBox="-15 -25 30 50" role="img" aria-label="수색 구역 지도"><rect x="-14" y="-24" width="28" height="48" fill="#152c32"/>'+sectors[c].blocks.map(([x,z,w,d])=>'<rect x="'+(x-w/2)+'" y="'+(z-d/2)+'" width="'+w+'" height="'+d+'" fill="#526260"/>').join('')+
- icons+(a.scan>s.tick?s.fields[c].map(e=>'<circle cx="'+e.x+'" cy="'+e.z+'" r=".65" fill="#fe564f"/>').join(''):'')+'<path d="M0 -1.55L-1 1 0 .5 1 1Z" transform="translate('+r.x+' '+r.z+') rotate('+(Math.round(s.yaw*180/Math.PI))+')" stroke="#000" stroke-width=".13" fill="white"/></svg><div><small>▲ 내 위치　◆ 임무　나머지 선택<br>'+(s.daily20?'오늘의 조건 · '+need20[s.daily20.goal]+(meets20(s)?' ✓':'')+'<br>':'')+'목적지를 누르면 경로를 안내합니다.</small>'+choices+'</div></div>'
+ trailDots(a,s.tick)+icons+(a.scan>s.tick?s.fields[c].map(e=>'<circle cx="'+e.x+'" cy="'+e.z+'" r=".65" fill="#fe564f"/>').join(''):'')+'<path d="M0 -1.55L-1 1 0 .5 1 1Z" transform="translate('+r.x+' '+r.z+') rotate('+(Math.round(s.yaw*180/Math.PI))+')" stroke="#000" stroke-width=".13" fill="white"/></svg><div><small>▲ 내 위치　◆ 임무　'+(a.known22?(a.cleared&&!a.task19?'셔터 열림':'셔터 잠김'):'')+(a.cover22?' · 차단 중':'')+(a.noise22?.until+180>s.tick?' · 주황 원은 소음':'')+'<br>'+(s.daily20?'오늘의 조건 · '+need20[s.daily20.goal]+(meets20(s)?' ✓':'')+'<br>':'')+'목적지를 누르면 경로를 안내합니다.</small>'+choices+'</div></div>'
 }

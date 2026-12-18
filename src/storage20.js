@@ -23,6 +23,15 @@ export function read20(v,front=false){
    if(!Array.isArray(a.drops)||!a.drops.every(p=>point(p)&&Number.isInteger(p.id)&&p.id>=0&&p.id<18)||!Array.isArray(a.crates)||a.crates.length!==2||!a.crates.every(point))return null
    if(![0,1,2].includes(a.shift)||a.record.length===6||!Number.isFinite(a.infection)||a.items&&!object(a.items)||a.case19&&!object(a.case19))return null
    if(a.task19&&!point(a.task19)||a.bolt&&!point(a.bolt)||a.base20&&!object(a.base20)||a.mods20&&!object(a.mods20))return null
+   if(a.route22!=null&&!['center','pier','rear'].includes(a.route22))return null
+   if(a.escort22&&(!a.aided||c!=='G'||!['phase','pace','face'].every(k=>Number.isFinite(a.escort22[k]))))return null
+   if(a.items&&!Object.values(a.items).every(n=>Number.isSafeInteger(n)&&n>=0&&n<=999))return null
+   if(a.used22&&(!object(a.used22)||!Object.values(a.used22).every(n=>Number.isSafeInteger(n)&&n>=0&&n<=999)))return null
+   for(const p of [a.beacon22,a.cover22,a.escort22,a.rescue22,a.noise22]){
+    if(p!=null&&(!point(p)||Math.abs(p.x)>14||Math.abs(p.z)>24))return null
+   }
+   if(a.cover22&&!Number.isFinite(a.cover22.until)||a.noise22&&!Number.isFinite(a.noise22.until))return null
+   if(a.bolt&&(![10,17].includes(a.bolt.id)||!Number.isFinite(a.bolt.y??0)||!Number.isFinite(a.bolt.yaw??0)))return null
    relocate19(v)
    if(!inside18(c,v.room.x,v.room.z,.32))return null
   }

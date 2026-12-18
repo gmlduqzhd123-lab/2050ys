@@ -1,3 +1,5 @@
+import {regionsAt,snap22,aimDirection,covered22} from './hits22.js'
+import {across22} from './crowd22.js'
 import {ranged} from './gear19.js'
 import {line18} from './district18.js'
 import {impactPoint} from './combat17.js'
@@ -16,7 +18,11 @@ export function targetPoint(s,p,e){
  const h=s.crouch?1.16:1.52
  const eye={x:p.x,y:p.y+h,z:p.z}
  const cam=cameras.get(s),live=cam&&cam.room===s.room&&cam.body===s.bodyCam&&dist(p,cam)<.75&&Math.abs(delta(s.yaw,cam.yaw))<.12&&Math.abs(s.pitch-cam.pitch)<.12
- const {zone,at}=impactPoint(s,p,e,d)
+ const shape=live&&regionsAt(s,e)
+ const pose=shape&&snap22(eye,aimDirection(s),shape,d+1)
+ const {zone,at,side}=pose||impactPoint(s,p,e,d)
+ if(s.room?.front&&!across22(s.expedition18,eye,at))return null
+ if(pose&&covered22(s,e,eye,at))return null
  let marker
  if(live){
   marker=cam.project(at.x+(s.room?517:0),at.y,at.z-(s.room?95:0))
@@ -29,12 +35,27 @@ export function targetPoint(s,p,e){
   const yaw=s.yaw,origin=live&&cam.hand||eye
   const muzzle={x:origin.x+.39*Math.sin(yaw),y:origin.y+.036,z:origin.z-.39*Math.cos(yaw)}
   const clear=(a,b)=>segmentLimit(s.room,a,b,.04)>=1&&(!s.room?.front||line18(s.room.field,a,b,.04))
-  if(!clear(origin,muzzle)||!clear(muzzle,at))return null
+  if(!clear(origin,muzzle)||!clear(muzzle,at)||s.room?.front&&!across22(s.expedition18,origin,at)||pose&&covered22(s,e,muzzle,at))return null
   if(s.loadout.selected===9){
-   for(let n of [-1,1])if(!clear(muzzle,{x:at.x+.31*n*Math.cos(yaw),y:at.y+.24*n,z:at.z+.31*n*Math.sin(yaw)}))cover-=.32
+   let samples=1
+   const spread=Math.min(.48,.08+.054*d)
+   for(let i=0;i<8;i++){
+    const x=spread*Math.cos(i*Math.PI/4)
+    const pellet={x:at.x+x*Math.cos(yaw),y:at.y+spread*Math.sin(i*Math.PI/4),z:at.z+x*Math.sin(yaw)}
+    if(clear(muzzle,pellet)&&(!s.room?.front||across22(s.expedition18,muzzle,pellet))&&!(pose&&covered22(s,e,muzzle,pellet)))samples++
+   }
+   cover=samples/9
   }
  }
- return {at,marker,offset,zone,cover}
+ return {at,marker,offset,zone,cover,side}
+}
+export function muzzleBlocked(s,p){
+ const cam=cameras.get(s)
+ if(!cam?.hand||cam.room!==s.room||cam.body!==s.bodyCam||dist(cam,p)>.75||Math.abs(delta(cam.yaw,s.yaw))>.12)return false
+ const eye={x:p.x,y:p.y+(s.crouch?1.16:1.52),z:p.z},hand=cam.hand
+ const tip={x:hand.x+.39*Math.sin(s.yaw),y:hand.y+.036,z:hand.z-.39*Math.cos(s.yaw)}
+ return segmentLimit(s.room,eye,hand,.04)<1||segmentLimit(s.room,hand,tip,.04)<1||
+   !!s.room?.front&&(!line18(s.room.field,hand,tip,.04)||!across22(s.expedition18,eye,tip))
 }
 export function rearThreat(s,p,foes){
  let found=3.5,side=0
