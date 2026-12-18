@@ -71,6 +71,12 @@ export function fieldCamera(cam){
   palms[0].position.set(long?.08:-.091,long?-.007:-.014,long?-.29:.014)
   if(tool&&s.loading18)palms[0].position.lerp(palms[1].position,.75*Math.sin(Math.PI*s.loading18.left/s.loading18.span))
   coils.forEach((c,i)=>{c.visible=selected===i;if(c.visible)c.rotation.z=s.tick*.014*w})
+  if(selected===9&&s.pulse?.age<12)palms[0].position.z+=.105*Math.sin(Math.PI*s.pulse.age/12)
+  if(tool&&s.loading18){
+   const u=Math.sin(Math.PI*s.loading18.left/s.loading18.span)
+   rig.rotation.z-=.21*u
+   palms[0].visible=true;palms[0].position.y-=.14*u
+  }
   const tip=portable(s,tool,ui.reduced)
   hook.visible=selected===3&&!s.exposure;hook.rotation.z=-.28+(s.pulse?.id===3?.82*Math.sin(Math.PI*s.pulse.age/16):0)
   device.visible=!!s.loadout&&selected<4&&s.mode!=='free'

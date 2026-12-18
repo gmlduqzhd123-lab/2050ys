@@ -1,4 +1,6 @@
 import {T,group,mesh,box,cyl,beam,ball,shadow,batch,mat,label} from './art.js'
+import {trim24,swell24,trail24} from './swell24.js'
+import {pilotHands,dashboard24} from './cockpit24.js'
 import {fleet} from './drive23.js'
 const stripe='metal:ef6736',rubber='leather:26262b',trim='metal:b9bfc0:.28',iron='metal:484c4d',red='lit:ff422b',white='lit:fff3bd'
 const glass=new T.MeshStandardMaterial({color:0x3b6170,transparent:true,opacity:.21,roughness:.15,metalness:.34,side:T.DoubleSide})
@@ -85,6 +87,8 @@ export function auto23(scene,id){
  for(let j=0;j<4;j++)box(skin,iron,0,.618+.075*j,-h-.011,.852,.046,.044)
  box(skin,iron,0,1.051,front-.06,1.71*w,.142,.24,.039)
  const steering=mesh(frame,new T.TorusGeometry(.155,.015,6,24),rubber,-.42,1.151,front+.14)
+ const hands=pilotHands(frame,steering,.155),dashboard=dashboard24(frame,front,roof)
+ const needles=[]
  const spokes=group(steering)
  for(let n=0;n<3;n++){
   const a=.17+n*2.09
@@ -100,7 +104,9 @@ export function auto23(scene,id){
    const a=-.68+y*.45
    box(skin,'lit:92d8da',x-.056*Math.cos(a),1.112+.056*Math.sin(a),front+.074,.012,.005,.003).rotation.z=-a
   }
-  box(skin,red,x,1.127,front+.077,.006,.058,.006).rotation.z=j?.74:-.75
+  const needle=group(frame,x,1.112,front+.081)
+  box(needle,red,0,.027,0,.005,.055,.007)
+  needles.push(needle)
  }
  box(skin,rubber,.055,1.117,front+.007,.315,.168,.093,.012)
  box(skin,'lit:286579',.055,1.117,front+.064,.26,.114,.008)
@@ -122,13 +128,31 @@ export function auto23(scene,id){
   box(reverse,white,d*(w-.39),.78,h+.072,.066,.094,.036)
  }
  batch(skin)
- return (v,t,lit,pilot)=>{
+ const door=group(frame,-w,.7,front)
+ box(door,m,0,.01,.5,.052,.562,1.02,.023)
+ box(door,trim,-.034,.192,.806,.035,.039,.193)
+ for(const z of [.012,.99])box(door,m,0,(roof-.83)/2+.241,z,.05,roof-1,.042)
+ box(door,m,0,roof-.735,.49,.057,.049,1)
+ const luggage=group(frame,0,truck?1.31:roof+.31,truck?1.2:.36)
+ box(luggage,'cloth:6b6349',0,0,0,1.12,.41,.75,.075)
+ for(const d of [-1,1])box(luggage,rubber,.29*d,0,0,.066,.43,.76)
+ batch(luggage)
+ return (v,t,lit,pilot,reduce,cab=false,rain=false,entry=1)=>{
+  door.rotation.y=-1.15*Math.sin(Math.PI*entry)
+  const mirror=dashboard(t,rain,cab)
+  hands(cab,v.steer)
+  luggage.visible=!!(v.cargo||v.loaded24)
+  luggage.rotation.z=-v.steer*.075
+  const weight=v.cargo+(v.loaded24?2:0)
+  frame.position.y=-weight*.013+Math.sin(v.spin*.68)*Math.min(.013,Math.abs(v.v)*.001)
+  needles[0].rotation.z=2.11-4.19*Math.abs(v.v)/fleet[id][2]
+  needles[1].rotation.z=2.1-4.15*v.fuel/100
   shell.position.set(v.x,0,v.z);shell.rotation.y=-v.yaw
   frame.rotation.x=-v.tilt*.122;frame.rotation.z=-v.steer*v.v*.004
   crack.visible=!!v.glass;steering.rotation.z=-v.steer*1.87
-  for(const {hub,tyre,front} of wheels){hub.rotation.y=front?-v.steer*.41:0;tyre.rotation.x=-v.spin}
+  for(const {hub,tyre,front} of wheels){hub.position.y=.356+.018*Math.sin(v.spin*.72+hub.position.x*2.2+hub.position.z)*Math.min(1,Math.abs(v.v)/4);hub.rotation.y=front?-v.steer*.41:0;tyre.rotation.x=-v.spin}
   lights.visible=lit;brake.visible=!!v.brake;reverse.visible=v.v<-.12
-  return {height:Math.min(roof-.19,1.48),z:seat-.17,x:-.42}
+  return {mirror,handle:door.localToWorld(new T.Vector3(-.05,.19,.806)),height:Math.min(roof-.19,1.48),z:seat-.17,x:-.42}
  }
 }
 
@@ -177,7 +201,16 @@ export function boat23(scene,id){
  box(skin,glass,0,speed?1.32:1.744,-.53,1.648,speed?.41:1.12,.042).rotation.x=.18
  box(skin,iron,0,.83,-.33,1.46,.68,.42,.062)
  box(skin,'lit:8de1c5',0,1.08,-.106,.28,.12,.02)
- mesh(skin,new T.TorusGeometry(.185,.024,6,18),rubber,-.36,1.153,.01)
+ const helm=mesh(hull,new T.TorusGeometry(.185,.024,6,18),rubber,-.36,1.153,.01)
+ for(const a of [0,2.094,4.188])beam(helm,trim,[0,0,0],[.18*Math.cos(a),.18*Math.sin(a),0],.015)
+ const hands=pilotHands(hull,helm,.182)
+ const winch=group(hull,.64,.81,1.28)
+ cyl(winch,iron,0,0,0,.15,.18,.51)
+ for(let k=0;k<6;k++)mesh(winch,new T.TorusGeometry(.17,.021,6,18),'cloth:cca866',0,k*.042-.1,0).rotation.x=Math.PI/2
+ beam(winch,trim,[0,0,0],[.39,1.14,0],.062)
+ beam(winch,iron,[.39,1.14,0],[.39,.22,0],.014)
+ batch(winch)
+ const history=[]
  box(skin,iron,0,.36,h+.19,.586,1.096,.53,.094)
  box(skin,m,0,.65,h+.19,.597,.115,.535)
  const nav=group(hull)
@@ -194,21 +227,28 @@ export function boat23(scene,id){
  const wake=group(scene)
  const foam=new T.MeshBasicMaterial({transparent:true,opacity:.52,color:0xb4e9ef,depthWrite:false})
  const trail=Array.from({length:34},()=>ball(wake,foam,0,0,0,1,1,1,6))
- return (v,t,lit,pilot,reduce)=>{
-  const speed=Math.abs(v.v)
-  hull.position.set(v.x,-1.27+.071*Math.sin(t*2.2+id),v.z)
-  hull.rotation.set(.024*Math.sin(t*1.68+id)+v.v*.004,-v.yaw,.032*Math.cos(2*t+v.x)-v.steer*v.v*.011,'YXZ')
+ return (v,t,lit,pilot,reduce,cab=false,wet=false)=>{
+  const speed=Math.abs(v.v),motion=trim24(v,t,wet,h)
+  helm.rotation.z=-v.steer*1.23;hands(cab,v.steer)
+  winch.visible=v.loaded24||id===5
+  hull.position.set(v.x,-1.27+motion.y-.018*v.cargo,v.z)
+  hull.rotation.set(motion.pitch+v.v*.004,-v.yaw,motion.roll-v.steer*v.v*.011,'YXZ')
+  trail24(history,v,t)
   nav.visible=lit;beacon.visible=lit&&(id!==5||Math.sin(7*t)>0)
   wake.visible=pilot&&speed>.18
   if(wake.visible){
-   wake.position.set(v.x,-1.353,v.z);wake.rotation.y=-v.yaw
+   wake.position.set(0,0,0);wake.rotation.y=0
    trail.forEach((o,n)=>{
     o.visible=!reduce||n<14
-    const u=(t*1.1+n*.147)%1,side=n%2?1:-1
-    o.position.set(side*(.76+.14*Math.cos(n*9)+u*1.63),.16*Math.sin(u*5+n)*Math.min(1,speed/6),Math.sign(v.v)*(h*.43+u*speed*.64))
+    const u=n/34,side=n%2?1:-1,q=history[Math.min(n,history.length-1)]
+    const a=q.yaw,r=side*(.91+.09*Math.cos(n*9+t*4)+u*(speed*.093+1.3))
+    const back=Math.sign(v.v)*h*.71
+    const x=q.x+r*Math.cos(a)-back*Math.sin(a),z=q.z+r*Math.sin(a)+back*Math.cos(a)
+    o.position.set(x,-1.407+swell24(x,z,t,wet)+.12*Math.sin(u*16+t*6)*Math.min(1,speed/7),z)
+    o.rotation.y=-a+side*.24
     o.scale.set(.09+u*.23,.017+.058*(1-u),.37+.39*u)
    })
   }
-  return {height:hull.position.y+1.768,z:.38,x:-.36}
+  return {hull,height:hull.position.y+1.68,z:.5,x:-.36,roll:hull.rotation.z,pitch:hull.rotation.x}
  }
 }

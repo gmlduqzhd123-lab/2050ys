@@ -243,7 +243,7 @@ function street(p,r){
  if(wharf)for(let i=4;i<L;i+=8)box(road,grey,i,-2.2,0,1.06,4,W*1.47,0,3).userData.walkSurface=true
  else box(road,'rock:57574c',l/2,-5.4,0,L+2,10.22,W*2+6,0,6).userData.walkSurface=true
 }
-function turtle(g){
+export function turtle(g){
  let p=group(g,0,.57,turtleZ)
  box(p,grey,0,-.31,0,16.8,.61,7.53,0,2)
  for(let i=-7;i<=7;i+=2.35){

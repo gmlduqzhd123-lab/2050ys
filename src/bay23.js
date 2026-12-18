@@ -1,10 +1,20 @@
 import {T,V,group,mesh,box,cyl,ball,beam,label,batch,flare,skySea} from './art.js'
+import {pickup24} from './handover24.js'
+import {local24,street24,signs24} from './quay24.js'
+import {position24,curve24,arcade24} from './shore24.js'
 import {auto23,boat23} from './motors23.js'
 import {docks,towns,fleet,roadblocks,islands,supplies23,position23,gap,seaWork,walkable} from './drive23.js'
+import {reverseView24} from './cockpit24.js'
+import {shrub} from './foliage.js'
+import {arms24} from './arsenal24.js'
+import {fieldCamera} from './bodycam.js'
+import {worn18} from './models18.js'
+import {sparks23} from './sparks23.js'
+import {gait24} from './life24.js'
 import {actor} from './actors.js'
 const stone='stone:8d9190',iron='metal:33413f',glow='lit:ffca7d',wood='wood:886140',cyan='lit:63efd9'
 function waterfront(scene){
- const shops=['항구수산','여수건어물','동백다방','낚시마트','돌산 갓김치','종포식당','금오 여관','오동 약국']
+ local24(scene)
  const palette=['#254c53','#974932','#3b6256','#345073']
  const segments=[]
  for(let j=0;j<12;j++){
@@ -23,6 +33,8 @@ function waterfront(scene){
   for(let i=-2;i<=2;i++)box(g,0xebe1d8,i*6,.008,.75,2.72,.014,.102)
   for(let i=0;i<3;i++){
    const a=-10+10*i,idx=j*3+i,h=7+((idx*17)%5)*2.6
+   const u0=x+a
+   if(Math.abs(u0+132)<12||u0===-56||Math.abs(u0-110)<14)continue
    const wall=['stone:b6a583','stone:6b807d','brick:8b5947','stone:c5bfb3'][idx%4]
    box(g,wall,a,h*.5,-16.12,9.885,h,8.12,0,4)
    box(g,iron,a,h,-16.12,10.08,.27,8.41)
@@ -30,26 +42,36 @@ function waterfront(scene){
    for(let n=0;n<3;n++){
     const u=a-3+n*3
     box(g,'metal:37434a',u,1.32,-12,2.86,2.65,.18)
-    for(let k=0;k<7;k++)box(g,0x576061,u,.33+k*.32,-11.9,2.86,.039,.047)
+    if((idx+n)%4===1){
+     box(g,0x314956,u,1.38,-11.88,2.63,2.3,.07)
+     for(const d of [-1,1])box(g,iron,u+d*.52,1.38,-11.81,.059,2.38,.07)
+     box(g,glow,u,2.42,-11.79,2.06,.04,.06)
+     box(g,wood,u,.54,-11.79,2.58,.092,.24)
+    }else for(let k=0;k<7;k++)box(g,0x576061,u,.33+k*.32,-11.9,2.86,.039,.047)
     for(let y=5.44;y+1<h;y+=2.75){
      box(g,iron,u,y,-11.96,2.25,1.64,.232)
      for(let d of [-1,1])box(g,(n*17+idx+Math.floor(y))%7===0?glow:0x49616d,u+d*.52,y,-11.822,.958,1.41,.036)
      box(g,stone,u,y-.855,-11.716,2.51,.089,.42)
     }
    }
-   label(g,shops[idx%8],a,3.59,-11.88,8.67,1.26,palette[idx%4])
+   label(g,signs24[idx],a,3.59,-11.88,8.67,1.26,palette[idx%4])
    for(let k=0;k<10;k++)box(g,k%2?0xded5bf:idx%2?0x9d5637:0x337776,a-4.05+.9*k,2.81,-11.62,.91,.081,.841).rotation.x=.26
    box(g,'metal:7a877e',a-3.9,4.64,-11.63,1.45,.826,.59)
    cyl(g,iron,a-3.91,4.64,-11.32,.343,.343,.07,14).rotation.x=Math.PI/2
   }
-  cyl(g,iron,3,3.47,-11.76,.081,.103,7)
-  beam(g,iron,[3,6.82,-11.7],[3,7.22,-8.15],.064)
-  box(g,glow,3,7.2,-8.26,.518,.084,.936)
-  for(const d of [-1,1])beam(g,iron,[-15,6.74,-11.5+d*.11],[15,6.74,-11.5+d*.11],.021)
-  batch(g)
+  // Keep the ship, market arch and angled gallery facade clear of utility runs.
+  const landmark=[0,3,8].includes(j),poleX=landmark?-13:3
+  cyl(g,iron,poleX,3.47,-11.76,.081,.103,7)
+  beam(g,iron,[poleX,6.82,-11.7],[poleX,7.22,-8.15],.064)
+  box(g,glow,poleX,7.2,-8.26,.518,.084,.936)
+  if(!landmark)for(const d of [-1,1])for(let k=0;k<5;k++){
+   const at=i=>[-15+6*i,6.74-.52*Math.sin(i*Math.PI/5),-11.5+d*.11]
+   beam(g,iron,at(k),at(k+1),.021)
+  }
+  street24(g,j);batch(g)
  }
  for(const [i,x] of docks.entries()){
-  const g=group(scene,x)
+  const g=group(scene,x,0,curve24(x))
   for(let n=0;n<22;n++)box(g,wood,0,-.091,9.22+n*.5,3.56,.176,.471)
   for(let d of [-1,1]){
    for(let n=0;n<4;n++)cyl(g,iron,d*1.72,-1.253,9.5+n*3.31,.136,.19,3.4)
@@ -59,17 +81,10 @@ function waterfront(scene){
   }
   for(let d of [-1,1])label(g,towns[i]+' 선착장',0,4.35,8.6+d*.049,4.34,.857,'#145a66','#f0fffa',d<0?Math.PI:0)
   box(g,cyan,0,3.85,8.6,4.28,.069,.116)
-  if(i===4){
-   cyl(g,0xb52f23,9,6,-21,1.36,2.6,13,20)
-   cyl(g,iron,9,12.6,-21,2.2,2.2,.34)
-   cyl(g,glow,9,13.5,-21,1.16,1.16,1.6)
-   cyl(g,0xc63729,9,14.65,-21,.08,1.92,.8)
-  }
-  if(i===1)label(g,'여 수 수 산 시 장',0,10.8,-11.7,12,2.08,'#133449')
   batch(g)
  }
  for(const [x,z,w,h] of roadblocks){
-  const g=group(scene,x,0,z)
+  const g=group(scene,x,0,z+curve24(x))
   box(g,stone,0,.48,0,w*2,.96,2*h,.1)
   for(let dir of [-1,1]){
    for(let n=-3;n<=3;n++)box(g,n%2?0xffa226:iron,dir*w,.52,n*h*.26,.04,.71,h*.255).rotation.x=dir*.31
@@ -81,10 +96,28 @@ function waterfront(scene){
  }
  for(const [x,z,r] of islands){
   const g=group(scene,x,-1.5,z)
-  ball(g,'rock:70685d',0,-1.1,0,r,r*.51,r,13)
-  for(let i=0;i<29;i++){
-   const a=i*2.4,dist=r*.65*Math.sqrt(i/29)
-   ball(g,i%2?0x385341:0x536642,dist*Math.sin(a),r*.288,dist*Math.cos(a),r*.228,r*(.258+.12*Math.sin(i*7)),r*.207,7)
+  // Layered granite shelves, asymmetric tree line, salt-worn stones near the water.
+  const stone=new T.SphereGeometry(1,34,16),p=stone.attributes.position
+  for(let i=0;i<p.count;i++){
+   const u=p.getX(i),y=p.getY(i),v=p.getZ(i)
+   const n=Math.sin(u*14+z)*Math.cos(v*17+x)+Math.sin(v*37+u*9)*.37
+   p.setXYZ(i,u*r*(.92+.05*n),r*(y*.46+.046*n+u*.073),v*r*(.9+.08*n))
+  }
+  stone.computeVertexNormals();mesh(g,stone,'rock:665f53',0,-.19,0)
+  for(let i=0;i<85;i++){
+   const a=i*2.4,f=Math.sqrt(i/85),u=Math.cos(a)*r*f,v=Math.sin(a)*r*f
+   if(f<.84){
+    const h=r*(Math.sqrt(1-f*f)*.43+u/r*.075)+.49*Math.sin(i*7)
+    const width=r*(.065+.052*Math.pow(Math.cos(11*i),2))
+    for(let j=0;j<3;j++){
+     const tree=cyl(g,[0x263d32,0x465533,0x394d31,0x263f36][(i+j)%4],u,h+j*width*.59,v,.06,width*(1-j*.19),width*1.86,7)
+     tree.rotation.z=.19*Math.sin(i)
+    }
+    if(i%4===0)shrub(g,u,h+width*.67,v,width*1.21,i)
+   }else{
+    const rock=mesh(g,new T.DodecahedronGeometry(1),i%3?'rock:716a5e':'rock:958e80',u*.927,.06,v*.924)
+    rock.rotation.set(i,.83*i,.22*i);rock.scale.set(r*.097,r*.085,r*.135)
+   }
   }
   if(z===78){
    const side=x<100?1:-1
@@ -103,12 +136,17 @@ function waterfront(scene){
 }
 function markers(scene){
  const crates=supplies23.map(p=>{
-  const g=group(scene,p.x,0,p.z)
+  const g=group(scene,p.x,0,p.z+curve24(p.x))
   box(g,iron,0,.457,0,1.16,.86,.83,.056)
   box(g,0xce8238,0,.88,0,1.22,.14,.86)
   for(let d of [-1,1])box(g,cyan,d*.42,.47,0,.072,.923,.896)
   batch(g);return g
  })
+ const winch=group(scene,pickup24.x,0,pickup24.z+curve24(pickup24.x))
+ box(winch,'metal:3e4948',0,.39,0,1.1,.76,.68,.04)
+ for(let j=0;j<8;j++)mesh(winch,new T.TorusGeometry(.22,.031,6,22),0xeea146,0,.79+j*.047,0).rotation.x=Math.PI/2
+ label(winch,'구조용 인양 장치',0,1.72,0,1.92,.42,'#cd6d21','#fff')
+ batch(winch)
  const jobs=seaWork.map(([key,name,p],i)=>{
   const g=group(scene,p.x,-1.18,p.z)
   if(i===0){
@@ -130,7 +168,7 @@ function markers(scene){
   const top=mesh(g,new T.OctahedronGeometry(.42),post.material,0,6.45,0)
   return (d,t)=>{const done=d.done.includes(key);g.visible=!done||i===2;post.visible=top.visible=!done;g.position.y=-1.235+.12*Math.sin(t*2.5+i);top.rotation.y=t}
  })
- return (d,t)=>{crates.forEach((g,i)=>g.visible=!d.found.includes(i));for(const update of jobs)update(d,t)}
+ return (d,t)=>{winch.visible=d.run24?.winch===-2&&!d.done.includes("구조");crates.forEach((g,i)=>g.visible=!d.found.includes(i));for(const update of jobs)update(d,t)}
 }
 function steerPose(hero,v,cab,forward,t){
  const {body,waist,parts}=hero.puppet
@@ -154,6 +192,7 @@ export function bayScene(renderer,high){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.055,520)
  scene.userData.rescueBay=true
  const sky=skySea(scene,high),segments=waterfront(scene),updateMarkers=markers(scene)
+ const mirror=reverseView24(renderer,scene)
  const models=fleet.map((_,i)=>(i<3?auto23:boat23)(scene,i))
  const beamLight=new T.SpotLight(0xffe2a5,127,28,.51,.618,1.48)
  const flareLight=new T.PointLight(0xff6a3d,0,37,1.52)
@@ -163,22 +202,66 @@ export function bayScene(renderer,high){
  fill.position.set(-3,5,2)
  scene.add(beamLight,beamLight.target,flareLight,cabinLight,fill)
  const hero=actor('hero',high),enemies=[]
+ const passengers=[]
+ const rope=group(scene)
+ const line=cyl(rope,'cloth:efd28e',0,0,0,.021,.021,1,6)
+ const buoy=mesh(rope,new T.TorusGeometry(.46,.087,8,24),0xff7822)
+ buoy.rotation.x=Math.PI/2
  const threat=actor('dead',false,4)
  scene.add(threat.rig)
- scene.add(hero.rig)
+ scene.add(hero.rig,cam)
+ const handTool=worn18(hero.hand),firstTool=fieldCamera(cam),fx=sparks23(scene)
+ const flash=new T.PointLight(0xffad58,0,6,1.8)
+ scene.add(flash)
  const wave=mesh(scene,new T.TorusGeometry(.46,.018,5,32),new T.MeshBasicMaterial({color:0x85fbdf,transparent:true}))
- let step=0,zoom=2.5,frames=0
+ const stride={}
+ let zoom=2.5,frames=0
  return (s,ui,dt,speed,aspect,stressed)=>{
-  const d=s.harbor23,v=position23(d),i=d.seat,water=i>=3,riding=i>=0
+  const d=s.harbor23,loc=position23(d),v=position24(loc),i=d.seat,water=i>=3,riding=i>=0
   const t=d.clock/30,yaw=v.yaw+(riding?d.look:0),dx=Math.sin(yaw),dz=-Math.cos(yaw)
   zoom=T.MathUtils.damp(zoom,ui.distance23??2.5,12,dt)
   const interior=riding?d.cab:s.bodyCam
   let cab
-  models.forEach((update,j)=>{const q=update(d.cars[j],t,d.lights&&i===j,i===j,stressed);if(i===j)cab=q})
+  const entry=!water&&riding&&d.entry24&&!ui.reduced?Math.min(1,(d.clock-d.entry24.at)/21):1
+  models.forEach((update,j)=>{
+   const car=position24(d.cars[j]);car.loaded24=d.run24?.winch===j
+   const q=update(car,t,d.lights&&i===j,i===j,stressed,i===j&&interior,d.weather==='rain',i===j?entry:1)
+   if(i===j)cab=q
+  })
   updateMarkers(d,t)
+  rope.visible=d.hoist24?.key==='구조'&&water
+  if(rope.visible){
+   const u=1-d.hoist24.left/d.hoist24.span
+   const base=new V(v.x,-.43,v.z),target=new V(-112,-1.28,53)
+   buoy.position.copy(base).lerp(target,Math.min(1,u*5,(1-u)*2.4))
+   buoy.position.y+=Math.max(0,Math.sin(Math.min(1,u*5)*Math.PI))*1.9
+   line.position.copy(base).lerp(buoy.position,.5)
+   line.scale.y=base.distanceTo(buoy.position)
+   line.quaternion.setFromUnitVectors(new V(0,1,0),target.copy(buoy.position).sub(base).normalize())
+  }
+  for(const p of passengers)p.rig.visible=false
+  if((water||d.finish)&&d.passengers24)for(let j=0;j<d.passengers24;j++){
+   const p=passengers[j]??=actor(j?'D':'B',false)
+   if(d.finish){
+    if(p.rig.parent!==scene)scene.add(p.rig)
+    p.rig.visible=true;p.rig.position.set(190+(j?.85:-.85),.015,10.6+curve24(190))
+    p.rig.rotation.y=Math.PI
+    p.pose(t+j,0,0,0,.11*Math.sin(t),0,0,{waiting:true})
+    continue
+   }
+   if(p.rig.parent!==cab.hull)cab.hull.add(p.rig)
+   p.rig.visible=true
+   const u=ui.reduced?1:T.MathUtils.smoothstep(d.clock-d.rescued24,0,32)
+   p.rig.position.set((j?.32:-.32)*(2.9-1.9*u),-.7+.92*u,1.52)
+   p.rig.rotation.y=j?.73:-.73
+   p.pose(t+j,0,0,.7,0,.6*(1-u),0,{waiting:true})
+   p.puppet.body.rotation.x-=.22+.034*Math.sin(t*3+j)
+   for(const part of p.puppet.parts){part.hip.rotation.x=1.45;part.knee.rotation.x=-1.5}
+  }
   const forward=new V(Math.sin(v.yaw),0,-Math.cos(v.yaw)),pos=new V(v.x,water?-.22:1.08,v.z)
   const age=17-(d.ready-d.clock)
-  wave.visible=!riding&&age>=0&&age<13
+  const weapon=arms24[d.kit?.slot||0]
+  wave.visible=!weapon.id&&!riding&&age>=0&&age<13
   if(wave.visible){
    wave.position.copy(pos).addScaledVector(forward,.9+age*.61)
    wave.rotation.y=-v.yaw;wave.scale.setScalar(.42+age*.109)
@@ -187,7 +270,7 @@ export function bayScene(renderer,high){
   for(const g of segments)g.visible=Math.abs(v.x-g.position.x)<(stressed?86:147)
   cabinLight.position.copy(pos).addScaledVector(forward,-.58);cabinLight.position.y+=1.16
   cabinLight.intensity=riding?(water?5.4:d.cab?.78:2.4):2.75
-  beamLight.intensity=d.lights?(riding?335:73):0
+  beamLight.intensity=d.lights?(riding?(i===5?680:335):73)*(d.run24?.power?1.7:1):0
   beamLight.position.copy(pos).addScaledVector(forward,riding?fleet[i][4]+.18:.27)
   beamLight.target.position.copy(beamLight.position).addScaledVector(forward,10);beamLight.target.position.y-=1.12
   signal.visible=d.flare>0
@@ -196,10 +279,19 @@ export function bayScene(renderer,high){
   hero.rig.visible=!interior
   if(!interior){
    hero.lod(2,high);hero.rig.rotation.y=-v.yaw
-   if(riding)steerPose(hero,v,cab,forward,t)
+   if(entry<.74){
+    const start=position24(d.entry24),h=cab.handle
+    const w=T.MathUtils.smoothstep(entry,0,.71)
+    hero.rig.position.set(start.x,.013,start.z).lerp(new V(h.x+.32*forward.z,.01,h.z-.32*forward.x),w)
+    hero.rig.rotation.y=-Math.atan2(h.x-hero.rig.position.x,hero.rig.position.z-h.z)
+    hero.pose(t,entry*6,1.22,.29*w,0,0,0,{reach24:{progress:entry,target:h}})
+   }else if(riding){stride.x=NaN;steerPose(hero,v,cab,forward,t)}
    else{
     hero.rig.position.set(v.x,.018,v.z)
-    step+=speed*dt*1.82;hero.pose(t,step,speed,0,0,wave.visible?.9:0,0,{})
+    const {turn,pace}=gait24(stride,v,dt)
+    const reach=d.reach24,progress=reach?(d.clock-reach.start)/18:2
+    const reach24=progress<1?{progress,target:new V(reach.x,.97,reach.z+curve24(reach.x,reach.z))}:null
+    hero.pose(t,stride.stride,pace,0,turn,wave.visible?.9:0,0,{world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
    }
   }
   threat.rig.visible=!d.done.includes('폐선')&&!d.flare&&gap(v,seaWork[2][2])<32
@@ -208,17 +300,21 @@ export function bayScene(renderer,high){
    threat.rig.rotation.y=-Math.atan2(v.x-107,89-v.z)
    threat.pose(t,0,0,0,0,.7,0,{})
   }
-  let n=0
-  for(const e of d.foes){
-   if(gap(v,e)>(stressed?22:42))continue
-   if(!enemies[n]){enemies[n]=actor('dead',false,n%4);scene.add(enemies[n].rig)}
-   const o=enemies[n++],walk=!e.down&&riding&&!water&&gap(v,e)<6+Math.abs(v.v)*1.5
+  for(const [n,e] of d.foes.entries()){
+   const range=gap(v,e)
+   if(range>(stressed?22:42)){if(enemies[n])enemies[n].rig.visible=false;continue}
+   if(!enemies[n]){
+    const o=enemies[n]=actor('dead',high,n)
+    o.rig.scale.set(1+(n%3-1)*.084,.93+(n*5%8)*.021,1)
+    scene.add(o.rig)
+   }
+   const o=enemies[n],walk=!e.down&&e.pace
    o.rig.visible=true;o.lod(gap(v,e),high)
-   o.rig.position.set(e.x,.008+e.down*.006,e.z)
-   o.rig.rotation.set(-Math.min(1,e.down/14)*1.54,-Math.atan2(v.x-e.x,e.z-v.z),0,'YXZ')
-   o.pose(t,t*7+n,walk?1.51:0,0,0,walk?.66:0,0,{})
+   o.rig.position.set(e.x,.008+e.down*.006,e.z+curve24(e.x,e.z))
+   o.rig.rotation.set(-Math.min(1,e.down/14)*1.54,-(e.face??Math.atan2(v.x-e.x,e.z-v.z)),0,'YXZ')
+   const tell=!e.down&&range<2?1-range*.48:0
+   o.pose(t+n,(e.phase||0)+n,walk||0,0,e.turn||0,tell,0,{limp18:e.leg,weakArm18:e.arm,corner:T.MathUtils.clamp(e.turn||0,-1,1),search:!!e.target&&!walk,tell19:tell,hitAge:d.clock-(e.hit??-99),zone:e.zone})
   }
-  for(;n<enemies.length;n++)enemies[n].rig.visible=false
   if(interior){
    cam.position.set(v.x,riding?cab.height:1.61,v.z)
    if(riding)cam.position.addScaledVector(forward,-cab.z).addScaledVector(new V(-forward.z,0,forward.x),cab.x)
@@ -226,20 +322,46 @@ export function bayScene(renderer,high){
    let dist=riding?(water?6.2:4.45)+zoom:zoom
    for(let k=.15;k<dist;k+=.14){
     const x=v.x-dx*k,z=v.z-dz*k
-    if(z< -11.32||(!riding&&z<9&&!walkable(d,x,z))){dist=Math.max(.08,k-.19);break}
+    const offset=z-curve24(x,z)
+    if((offset< -11.32&&!arcade24(x,offset,.11))||(!riding&&offset<9&&!walkable(d,x,offset))){dist=Math.max(.08,k-.19);break}
    }
    if(!riding&&dist<.67)hero.rig.visible=false
    cam.position.set(v.x-dx*dist,water?3.16:riding?3.41:1.89,v.z-dz*dist)
    cam.position.y-=Math.sin(s.pitch)*dist*.75
+   if(!riding&&weapon.id){
+    const shoulder=Math.min(.57,dist*.24)
+    const x=cam.position.x-dz*shoulder,z=cam.position.z+dx*shoulder
+    if(walkable(d,x,z-curve24(x,z))){cam.position.x=x;cam.position.z=z}
+    else if(dist<1.2)hero.rig.visible=false
+   }
   }
   cam.position.y=Math.max(water?-.37:.33,cam.position.y)
   cam.rotation.set((interior?-.063:water?-.275:riding?-.244:-.134)+s.pitch,-yaw,0,'YXZ')
+  if(!riding&&weapon.id){
+   // Converge on the live ray, including the curved shoreline projection.
+   const r=weapon.cap?8:1.8
+   const x=loc.x+Math.sin(loc.yaw)*r,z=loc.z-Math.cos(loc.yaw)*r
+   cam.lookAt(x,1.27+Math.tan(s.pitch)*r,z+curve24(x,z))
+  }
+  if(water&&interior&&!ui.reduced&&!d.steady24){
+   cam.rotation.z+=cab.roll*.29;cam.rotation.x+=cab.pitch*.34
+  }
   cam.aspect=aspect;cam.fov=(interior?72:riding?59:55)+(aspect<1?13:0)
+  const armed=!riding&&!!weapon.id
+  const shot=d.shot24,clock=shot?d.clock-shot.at:90
+  const pulse=clock<22&&shot.id===weapon.id?{...shot,age:clock,place:'port',points:shot.points.map(p=>({...p,z:p.z+curve24(p.x,p.z)}))}:null
+  const combat={tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{left:d.kit.reload,span:weapon.load}:null}
+  if(armed&&interior&&ui.aim23)cam.fov-=weapon.id===16?39:16
   cam.updateProjectionMatrix()
+  const carried=handTool(combat,!interior&&armed,ui.reduced)
+  const tip=firstTool(interior&&armed,combat,ui,dt,stride.stride||0,Math.min(1,speed/5))||carried
+  flash.intensity=armed&&weapon.cap&&clock<3&&!ui.reduced?17*(1-clock/3):0
+  fx(combat,armed&&!!tip&&!ui.reduced,tip?.getWorldPosition(new V())||pos,forward,cam,stressed,flash)
   sky(cam,t,s,false,false,ui.reduced,stressed)
   scene.fog.density=Math.min(scene.fog.density,water?.0084:.0103)
   renderer.shadowMap.needsUpdate=frames++%(stressed?4:2)===0
   renderer.toneMappingExposure=1.19
+  if(interior&&riding&&!water)mirror(cab.mirror,v,t,fleet[i][4]+.28)
   renderer.render(scene,cam)
  }
 }

@@ -106,6 +106,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  if(fast>6&&detail<maximum){detail=Math.min(maximum,detail+.09);fast=0;resize()}
  }
  if(s.harbor23){
+ document.body.classList.remove("scope24")
   bay??=bayScene(renderer,high)
   bay(s,ui,dt,speed,cam.aspect,throttle||eco||balanced||!high)
   document.body.classList.toggle('raining',s.weather==='rain')
@@ -149,7 +150,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  hero.rig.position.set(posX,s.y*(s.room?0:1)+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
  const handX=(s.room||s).x+.78*Math.sin(s.facing),handZ=(s.room||s).z-.78*Math.cos(s.facing)
  const wall18=!title&&(s.room?.front?!inside18(s.room.field,handX,handZ,.21)||!across22(s.expedition18,s.room,{x:handX,z:handZ},.2):!!bodyClearance(s.room,handX,handZ,s.room?0:s.y,false,.18)||!s.room&&blocked(handX,handZ,.17))
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{wall18,kg22:weapons[s.loadout?.selected]?.kg,tool19:s.loadout?.selected||0,ranged18:ranged(s.loadout?.selected),reload18:s.loading18?Math.sin(Math.PI*s.loading18.left/s.loading18.span):0,plant:s.plant,grip:s.handPose,aimReady:s.loadout&&s.mode!=='free'&&population(s).some(e=>dist(e,walker(s))<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,field19:!!s.room?.front,world:(!s.room||!!s.room.front)&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,s.yaw),hands,lift,{indoor24:!!s.room,wet24:s.weather==='rain',wall18,kg22:weapons[s.loadout?.selected]?.kg,tool19:s.loadout?.selected||0,ranged18:ranged(s.loadout?.selected),reload18:s.loading18?Math.sin(Math.PI*s.loading18.left/s.loading18.span):0,plant:s.plant,grip:s.handPose,aimReady:s.loadout&&s.mode!=='free'&&population(s).some(e=>dist(e,walker(s))<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,field19:!!s.room?.front,world:(!s.room||!!s.room.front)&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
  const fy=s.room?0:s.y
  if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
@@ -336,8 +337,10 @@ export async function init(canvas,high,onLoad,quality='auto'){
   const safe=limitView(s,first,cam.position)
   if(safe<1)cam.position.lerp(first,1-safe)
  }
- cam.fov=(wearable?74+run*4-inspection*12-(2.5-zoom23)*7:fov)+(cam.aspect<1?12:0)-aim23*(wearable?17:12)
- const gunTip=handsView(wearable,s,ui,dt,step,run)
+ const scoped24=!!(wearable&&s.loadout?.selected===16&&ui.aim23&&!s.loading18)
+ document.body.classList.toggle('scope24',scoped24)
+ cam.fov=(wearable?74+run*4-inspection*12-(2.5-zoom23)*7:fov)+(cam.aspect<1?12:0)-aim23*(scoped24?42:wearable?17:12)
+ const gunTip=handsView(wearable&&!scoped24,s,ui,dt,step,run)
  let focusRange=studio?positionCamera(studio,s,cam,hero,new V()):talk?2.34:0
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  if(!title&&!talk&&!ending&&!studio){
@@ -352,7 +355,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  lantern.intensity=0
  if(!s.room&&!title&&search&&'ADF'.includes(s.area)){
  lantern.position.set(search.x,search.y+1.86,search.z-.89)
- lantern.intensity=7+.58*Math.sin(t*4.1)
+ lantern.intensity=4.4+.41*Math.sin(t*4.1)
  }
  let brightness=(s.room?.front?1.23:s.room?.96:title?1.21:s.weather==='storm'?1.05:1.29)+night*.46
  soft.intensity=3.53-night*.49

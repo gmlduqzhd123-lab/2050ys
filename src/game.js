@@ -1,4 +1,6 @@
-import {wave23,newCoast,coastTick,action23,use23,tow23,item23,position23,docks,nearestDock,towns,fleet} from './drive23.js'
+import {nightShift24,debrief24} from './handover24.js'
+import {arms24,ready24,reload24} from './arsenal24.js'
+import {supplies24,wave23,newCoast,coastTick,action23,use23,tow23,item23,position23,docks,nearestDock,towns,fleet} from './drive23.js'
 import {deck23,sailingMenu,engineUI} from './bridge23.js'
 import {cameraInput} from './camera23.js'
 import {displayUI,pauseDisplay,screenButton} from './display.js'
@@ -126,7 +128,7 @@ function checkpoint(){
  checkpointCountdown=0
 }
 function suspend(newTripStarted=false){
- if(s.harbor23){save('harbor23',s.harbor23);return}
+ if(s.harbor23){save(s.harbor23.run24?'handover24':'harbor23',s.harbor23);return}
  if(s.daily20||s.school20)return
  if(s.expedition18&&!s.finish){
   const value=snap()
@@ -256,7 +258,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('23.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('24.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 function start(slot=null,chapter=null,trip=null){
@@ -623,7 +625,7 @@ function menuCommand20(key,id){
   if(privateTab)url.searchParams.delete('guest')
   else url.searchParams.set('guest','1')
   location.replace(url.href);break}
- case 'delete20':menuOpen('data20',pane('저장 관리','기록을 모두 지울까요?','<p>본편과 봉쇄선, 앨범, 오늘의 기록과 설정까지 지워집니다. 되돌릴 수 없습니다.</p>'+button('export20','먼저 백업하기')+'<div class="deleteRow21">'+button('data20','취소')+button('confirmDelete20','모두 지우기')+'</div>'));break
+ case 'delete20':menuOpen('data20',pane('저장 관리','기록을 모두 지울까요?','<p>본편, 봉쇄선, 해안 구조대와 야간 인계, 앨범, 오늘의 기록과 설정까지 지워집니다. 되돌릴 수 없습니다.</p>'+button('export20','먼저 백업하기')+'<div class="deleteRow21">'+button('data20','취소')+button('confirmDelete20','모두 지우기')+'</div>'));break
  case 'confirmDelete20':case 'confirmImport20':
    if(changingData||!layer.querySelector('[data-action="'+key+'"]'))break
    changingData=true
@@ -643,7 +645,7 @@ function menuCommand20(key,id){
 function cmd(c){
  if(loading)return
  if(c==='fullscreen'||c==='landscape'){display?.toggle(c==='landscape');return}
- if(!school&&(s.harbor23||['coast23','resume23','start23','boat23','launchCar23','launchBoat23'].includes(c))){coastCommand(c);return}
+ if(!school&&(s.harbor23||['night24','continue24','launch24','coast23','resume23','start23','boat23','launchCar23','launchBoat23'].includes(c))){coastCommand(c);return}
  if(extraCommand(c))return
  if(c==='studio'&&ui.mode==='pause'&&!s.hide){
  ui.studio=cameraSetup(s);menuOpen('studio')
@@ -956,22 +958,28 @@ function hud18(){
 }
 
 function coastCommand(c){
- const d=s.harbor23,a=d?null:get('harbor23')
- if(c==='coast23'){menuOpen('sailStart',pane('특별 임무　/　육상과 해상','여수 해안 구조대',sailingMenu(button,a,touch)));return}
- if(!d&&['start23','boat23','resume23','launchCar23','launchBoat23'].includes(c)){
-  if(c==='resume23'&&!a)return
+ const night=['night24','continue24','launch24'].includes(c)
+ if(c==='launch24'&&ui.mode!=='confirm23'||(c==='continue24'||c==='night24')&&ui.mode!=='sailStart')return
+ const d=s.harbor23,a=d?null:get(night?'handover24':'harbor23')
+ if(c==='night24'&&a){
+  menuOpen('confirm23',pane('야간 인계','새로 출동할까요?','<p>야간 인계 기록만 교체합니다. 해안 구조대와 본편은 유지됩니다.</p>'+button('coast23','취소')+button('launch24','새로 출동')));return
+ }
+ if(c==='coast23'){menuOpen('sailStart',pane('특별 임무　/　육상과 해상','여수 해안 구조대',sailingMenu(button,a,touch,get('handover24'))));return}
+ if(!d&&(night||['start23','boat23','resume23','launchCar23','launchBoat23'].includes(c))){
+  const resume=c==='resume23'||c==='continue24'
+  if(resume&&!a)return
   const sea=c==='boat23'||c==='launchBoat23'
   if(a&&(c==='start23'||c==='boat23')){
    menuOpen('confirm23',pane('해안 구조대','새로 출발할까요?','<p>기존 해안 구조대 기록만 교체합니다. 본편과 여수 봉쇄선 기록은 그대로 유지됩니다.</p>'+button('coast23','취소')+button(sea?'launchBoat23':'launchCar23','새 임무 시작')));return
   }
   start(null,'A')
-  const h=c==='resume23'?a:newCoast()
+  const h=resume?a:night?nightShift24(newCoast(),get('slot')?.current?.loadout?.selected):newCoast()
   if(sea)Object.assign(h,{x:docks[0]+1.12,z:16,yaw:Math.PI*.5})
   h.weather??=opts.weather==='rain'?'rain':'sun'
   Object.assign(s,{harbor23:h,bodyCam:false,pitch:0,yaw:h.yaw,started:true,weather:h.weather})
   h.cars.forEach(v=>{v.v=0;v.steer=0;v.tilt=0;v.hold=false})
   menuOpen('play');suspend()
-  say(touch?'스틱으로 이동 · 오른쪽 화면을 밀어 둘러보기':'S 탑승 · 방향키 이동 · M 지도 · I 정비',3)
+  say(resume?'이전 위치에서 임무 재개':night?'무전 수신 · 시장 아치 안에 인양 장치':touch?'스틱으로 이동 · 오른쪽 화면을 밀어 둘러보기':'S 탑승 · 방향키 이동 · M 지도 · I 정비',3)
   return
  }
  if(!d)return
@@ -982,6 +990,7 @@ function coastCommand(c){
   menuOpen('pause',pane('여수 해안 구조대　/　'+d.done.length+'·3','일시 정지',
    button('resume','계속하기','','primary')+button('map','운항 지도 · 정비')+
    button('change23','날씨 바꾸기',d.weather==='sun'?'맑음 → 비':'비 → 맑음')+
+   button('steady24','수평선 고정',d.steady24?'켜짐':'꺼짐')+
    button('time23','시간대 바꾸기',d.night?'밤 → 낮':'낮 → 밤')+
    button('fullscreen',display?.active()?'전체화면 종료':'전체화면')+
    button('tow23','긴급 귀환')+button('home','저장 후 제목 화면')));return
@@ -992,20 +1001,35 @@ function coastCommand(c){
   suspend();menuOpen('bayChart',pane('구조 '+d.done.length+'/3　·　'+towns[nearestDock(position23(d))],'운항 지도와 정비',deck23(d,button)));return
  }
  let msg=''
+ if(c.startsWith('aid24:')&&ui.mode==='bayChart'){
+  msg=supplies24(d,c.split(':')[1])
+  menuOpen('play');say(msg,2);suspend();return
+ }
  if(c==='wave23'&&walking()&&!v){
   if(d.clock<(d.ready||0))return
-  const struck=wave23(d)
-  audio.note(168,.22,.13,0,48)
+  const struck=wave23(d,s.pitch)
+  if(d.shot24?.at===d.clock){
+   const gun=arms24[d.kit.slot].cap
+   audio.note(0,gun?.21:.12,.14,0,gun?970:250)
+   audio.note(gun?109:166,.16,.14,0,36)
+  }else audio.note(168,.22,.13,0,48)
   say(struck||'파동 방출',.72);return
+ }
+ if(c.startsWith('kit24:')||c==='reload24'){
+  msg=c==='reload24'?reload24(d):ready24(d,Number(c.split(':')[1]))
+  if(!walking())menuOpen('play')
+  if(msg)say(msg,1.2)
+  suspend();return
  }
  if(c==='actNow'&&walking()){
   if(action23(d)[0]==='map'){coastCommand('map');return}
   const before=d.seat,finished=d.finish
   msg=use23(d);clearKeys()
   if(touch&&before<0&&d.seat>=0)msg=fleet[d.seat][0]+' 탑승 · 왼쪽 스틱으로 이동'
+  if(d.run24&&before!==d.seat&&d.run24.winch!==-2&&!d.finish)msg+=' · 인양 장치 '+(d.seat<0?'가방 회수':'적재')
   if(!finished&&d.finish){
    suspend();audio.success()
-   menuOpen('rescue23',pane('하멜등대　/　해상 임무 3·3','구조 성공','<p>표류자와 보급품을 하멜등대에 인계하고 감염선 수색을 마쳤습니다.</p>'+button('resume','계속 탐험','','primary')+button('home','저장 후 제목 화면')))
+   menuOpen('rescue23',pane('하멜등대　/　해상 임무 3·3','구조 성공',debrief24(d)+button('resume','계속 탐험','','primary')+button('home','저장 후 제목 화면')))
    return
   }
   if(before!==d.seat){s.pitch=0;s.yaw=d.yaw;speed=0;audio.note(138,.32,.16,0,64)}
@@ -1015,6 +1039,7 @@ function coastCommand(c){
  }else if(c==='light'){d.lights=!d.lights;msg=d.lights?'조명 켬':'조명 끔'}
  else if(c==='change23'){d.weather=s.weather=d.weather==='sun'?'rain':'sun'}
  else if(c==='time23'){d.night=!d.night}
+ else if(c==='steady24'){d.steady24=!d.steady24;msg='수평선 고정 '+(d.steady24?'켬':'끔')}
  else if(c==='tow23'){
   menuOpen('rescue23',pane('긴급 귀환','가까운 부두로 이동할까요?','<p>구조한 사람과 보급품은 유지됩니다.</p>'+button('resume','취소')+button('recover23','긴급 귀환')));return
  }else if(c==='recover23'&&ui.mode==='rescue23'){
@@ -1034,16 +1059,20 @@ function tick(){
   const d=s.harbor23,v=d.cars[d.seat],turn=key('BracketRight')-key('BracketLeft')
   if(v){d.look=clamp(d.look+turn*.052,-2.74,2.74);if(!drag&&!turn)d.look*=.95}
   else d.yaw+=turn*.056
+  const active24=d.hoist24
   const msg=coastTick(d,clamp(lateral,-1,1),clamp(fw,-1,1),key('Space'),s.weather==='rain')
   speed=v?Math.abs(v.v):Math.min(1,Math.hypot(fw,lateral))*5.1
   if(msg&&(captionTime<=0||caption!==msg))say(msg,1.8)
+  if(d.shot24&&d.clock-d.shot24.at>24)delete d.shot24
+  if(d.reach24&&d.clock-d.reach24.start>18)delete d.reach24
+  if(d.entry24&&d.clock-d.entry24.at>21)delete d.entry24
   s.tick=d.clock
   if(v&&d.clock%6===0&&v.fuel>0&&v.hp>0){
-   const f=(d.seat>=3?48:63)+speed*4
+   const f=[77,62,47,42,61,54][d.seat]+speed*(d.seat>=3?3.6:4.6)
    audio.note(f,.25,.047,0,f+2)
    if(speed>3)audio.note(0,.24,.019,0,d.seat>=3?860:310)
   }
-  if(d.clock%150===0)suspend()
+  if(d.clock%150===0||active24&&!d.hoist24)suspend()
   return
  }
  let size=Math.hypot(lateral,fw)
@@ -1181,6 +1210,8 @@ function hudUpdate(){
   const d=s.harbor23,o=engineUI(d,touch)
   text('area',o.where);text('meters23',o.info);text('target23',o.goal);text('use23',o.action)
   text('line23',captionTime>0?caption:'')
+  text('wave23',d.kit?.slot?'공격':'파동')
+  $('deck23').classList.toggle('aim24',d.seat===-1&&!!d.kit?.slot)
   $('stop23').hidden=d.seat<0;$('wave23').hidden=d.seat>=0
   return
  }
@@ -1385,7 +1416,7 @@ function updateField(purpose,hasAction,heard){
  const hint=flags.mission&&!hasAction&&!warning&&!ui.photo&&!notice&&!$('echo').textContent&&$('warden').hidden
  $('mission').hidden=!hint
  $('direction').hidden=$('direction').hidden||warning||hint||ui.photo||notice||hasAction||!!$('echo').textContent
- $('mark').hidden=$('mark').hidden||warning||ui.zoom
+ $('mark').hidden=$('mark').hidden||warning||ui.zoom||ui.aim23||!!s.pulse||!!(s.loadout&&!combat.hidden&&$('weaponControls').classList.contains('ready'))
 }
 function collect(k){
  record.album??=[]
@@ -1576,7 +1607,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('23.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('24.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -1993,7 +2024,8 @@ addEventListener('keydown',e=>{
   if(e.repeat)return
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','BracketLeft','BracketRight','Space'].includes(c))held[c]=1
   else if(['Equal','Minus','Digit0'].includes(c))cameraControls.key(c)
-  else {const action=({KeyA:'wave23',KeyM:'map',KeyI:'bag',KeyS:'actNow',KeyL:'light',KeyB:'perspective',KeyP:'pause'})[c];if(action)cmd(action)}
+  else if(/^Digit[1-6]$/.test(c))cmd('kit24:'+(Number(c.slice(-1))-1))
+  else {const action=({KeyE:'reload24',KeyA:'wave23',KeyM:'map',KeyI:'bag',KeyS:'actNow',KeyL:'light',KeyB:'perspective',KeyP:'pause'})[c];if(action)cmd(action)}
   return
  }
  if(school&&!walking())return
@@ -2181,7 +2213,6 @@ boot().catch(e=>{console.error(e);fail(view?'화면을 준비하지 못했습니
 
 if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  const workers=navigator.serviceWorker
- let previousWorker=workers.controller
  function notifyUpdate(){
   if($('upgrade15'))return
   const note=document.createElement('button')
@@ -2190,7 +2221,9 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   if(note.hidden)say('새 버전이 준비됐습니다. 일시 정지에서 저장하고 갱신하세요.',4)
   note.onclick=()=>{
    try{
-    if(!privateTab&&!s.daily20&&!s.room?.side20&&!s.finish&&ui.mode==='pause'){
+    if(s.harbor23&&!privateTab){
+     if(!store20.write(s.harbor23.run24?'handover24':'harbor23',s.harbor23)){note.textContent='저장 실패 · 여유 공간 확보 후 재시도';return}
+    }else if(!privateTab&&!s.daily20&&!s.room?.side20&&!s.finish&&ui.mode==='pause'){
      // Preserve this tab independently of the campaign and of other tabs.
      const current=snap()
      if(!hydrate(current)){note.textContent='안전한 곳에서 다시 시도하세요.';return}
@@ -2202,11 +2235,13 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   document.body.appendChild(note)
  }
  workers.addEventListener('controllerchange',()=>{
-  if(previousWorker)notifyUpdate()
-  previousWorker=workers.controller
-  previousWorker?.postMessage('version')
+  workers.controller?.postMessage('version')
  })
- workers.addEventListener('message',e=>{if(e.data?.release&&e.data.release!=='23.6.0')notifyUpdate()})
+ workers.addEventListener('message',e=>{
+  if(e.source!==workers.controller||!e.data?.release)return
+  if(e.data.release!=='24.6.0')notifyUpdate()
+  else $('upgrade15')?.remove()
+ })
  addEventListener('load',async()=>{
   try{
    const reg=await workers.register('./sw.js',{updateViaCache:'none'})
@@ -2214,6 +2249,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
    if(typeof reg?.update!=='function')return
    const check=()=>{if(!document.hidden&&navigator.onLine&&!reg.installing)reg.update().catch(()=>{})}
    workers.controller?.postMessage('version')
+   check()
    addEventListener('online',check)
    document.addEventListener('visibilitychange',check)
    setInterval(check,600000)

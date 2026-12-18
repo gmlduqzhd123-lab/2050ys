@@ -83,7 +83,13 @@ export function machine23(g,i){
   if(i===9)for(let j=0;j<12;j++)box(slides,j%4?accent:dark,0,.02,-.245-.015*j,.088,.095,.014,.006)
   if(i===16){
    for(let j=0;j<6;j++)axis(g,j===2?bronze:dark,.171,.058-j*.013,.045,.01)
-   axis(g,'metal:478d92:.18',.171,.067,.033,.006)
+   axis(g,'metal:40818a:.12',.171,.067,.033,.006)
+   ring(g,bronze,0,.171,.071,.033,.0015)
+   for(let j=0;j<7;j++)axis(g,'metal:92bcb6:.24',.171+j*.001,.071,.002,.001,-.015+.003*j)
+   for(let j=0;j<18;j++){
+    const a=j*Math.PI/9
+    box(g,j%3?dark:rim,.045*Math.sin(a),.171+.045*Math.cos(a),.051,.003,.004,.022).rotation.z=-a
+   }
    cyl(g,dark,0,.219,-.116,.026,.026,.036,16)
    beam(slides,rim,[0,.075,0],[.077,.032,-.014],.009);ball(slides,accent,.077,.032,-.014,.021,.021,.021)
   }
@@ -93,6 +99,10 @@ export function machine23(g,i){
     else axis(g,'metal:60908a',.03,-.38,.042,.38,.043*d)
    }
    axis(slides,bronze,i===17?.144:.11,-.36,.011,.38)
+  }
+  for(const d of [-1,1]){
+   for(let j=0;j<6;j++)box(g,j%3?dark:rim,.034*d,.068-j*.003,-.038-j*.008,.002,.0016,.011)
+   axis(g,rim,.072,-end-.002,.004,.006,.018*d)
   }
   if(!pistol)for(let j=0;j<9;j++)box(g,j===8?accent:dark,0,.106,-.08-j*.016,.057,.013,.008)
  }

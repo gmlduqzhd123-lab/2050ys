@@ -3,7 +3,8 @@ const files=__FILES__
 const base=self.registration.scope
 const urls=new Set(files.map(f=>new URL(f,base).href))
 self.addEventListener('install',e=>e.waitUntil((async()=>{
- let c=await caches.open(VERSION)
+ const c=await caches.open(VERSION)
+ try{
  // Bound connection concurrency. A partial cache never replaces the current release.
  for(let i=0;i<files.length;i+=6)await c.addAll(files.slice(i,i+6).map(path=>new Request(new URL(path,base),{cache:'reload'})))
  // Pages can finish propagating the worker before the JS or shell. Stay on the
@@ -14,20 +15,25 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
   const bytes=new TextEncoder().encode(source.replace(/\r\n/g,'\n'))
   const digest=await crypto.subtle.digest('SHA-256',bytes)
   if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==hash){
-   await caches.delete(VERSION)
    throw new Error('Inconsistent release: '+file)
   }
  }
  const shell=await c.match(new URL('index.html',base).href)
  await c.put(base,shell)
  await self.skipWaiting()
+ }catch(error){
+  await caches.delete(VERSION)
+  throw error
+ }
 })()))
 self.addEventListener('message',e=>{
- if(e.data==='version')e.source?.postMessage({release:'23.6.0',cache:VERSION})
+ if(e.data==='version')e.source?.postMessage({release:'24.6.0',cache:VERSION})
 })
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(let key of await caches.keys())if(key.startsWith('ys2050-')&&key!==VERSION)await caches.delete(key)
  await self.clients.claim()
+ const pages=await self.clients.matchAll({type:'window'})
+ for(const page of pages)if(page.url.startsWith(base))page.postMessage({release:'24.6.0',cache:VERSION})
 })()))
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return
