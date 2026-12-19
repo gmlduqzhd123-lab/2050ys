@@ -85,6 +85,13 @@ export function recoil24(p,s,t,phase){
  const shift=Math.sin(phase-.35*k)*stride
  const free=1-(s.lunge26?.strike||0)
  waist.rotation.z+=[.042,.06,.072,.14,.085,.043,.073,.116][k]*shift
+ // The injured side takes weight late. Neck and shoulders counterbalance it.
+ const drag29=Math.max(0,side*shift)*free*[.38,.13,.46,.64,.87,.31,.35,.8][k]
+ waist.position.y-=.047*drag29
+ body.rotation.z-=side*.146*drag29
+ head.rotation.z+=side*.108*drag29
+ head.rotation.x+=.056*stride*Math.sin(phase*2-.93)
+ parts[k%2].elbow.rotation.x+=.23*drag29
  const left=parts[0],right=parts[1]
  if(k===0){body.rotation.y-=.105*shift;right.elbow.rotation.x+=.32*free}
  if(k===1){body.rotation.x-=.093*stride;left.elbow.rotation.x+=.37*stride}

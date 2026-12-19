@@ -79,6 +79,17 @@ function replay(){
    tap('KeyS')
    return [before,hit,heldAttack,repeated,released,initial,picked,s.room?.unit]
   },
+  space29(keys){
+   level='normal';start()
+   const keydown=code=>listeners.keydown({code,preventDefault(){}})
+   keys.forEach(keydown);keydown('Space')
+   const x=s.x,z=s.z
+   steps(12);const apex=s.air29?.age
+   keydown('Space');const held=s.air29?.age
+   steps(16)
+   const out=[apex,held,!!s.air29,Math.hypot(s.x-x,s.z-z)]
+   clearKeys();return out
+  },
   startMotion(keys,{toggle=false,axis=0,indoor=false}={}){
    level='normal';start();opts.toggle=toggle
    if(indoor)s.room={trip:0,x:0,z:8,origin:0}
@@ -295,4 +306,16 @@ test('15.5 재료 길 안내로 보급함을 쓰고 다른 품목을 챙기면 �
 
 test('15.6.1 A를 누르면 공격하고 떼면 멈추며 S로 무기를 줍고 출입한다',()=>{
  assert.deepEqual([...replay().actionKeys()],[0,1,true,true,true,0,1,'D'])
+})
+
+test('29.1 본편 출발 전에도 Space로 제자리, 걷기, 달리기 도약',()=>{
+ const game=replay()
+ const jump=keys=>{
+  const [age,held,air,length]=game.space29(keys)
+  assert.deepEqual([age,held,air],[12,12,false])
+  return length
+ }
+ assert.equal(jump([]),0)
+ const slow=jump(['ShiftLeft','ArrowUp'])
+ assert(slow>1&&jump(['ArrowUp'])>slow+1)
 })

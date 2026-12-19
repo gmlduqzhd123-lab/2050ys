@@ -59,7 +59,7 @@ export function setup(mode='normal',seed=0,chapter='A',weather='auto'){
 }
 export function restore(old){
  const base=setup(old.mode||'normal',old.seed||0,old.chapter||'A')
- Object.assign(base,old,{hop:0,contact:0,hide:false})
+ Object.assign(base,old,{air29:undefined,hop:0,contact:0,hide:false})
  if(!base.room&&base.area==='F'&&!surface(base.x,base.z))Object.assign(base,targets.F)
  if(base.room?.trip<0)base.room.unit||=base.area
  if(base.area?.length===1&&sites[base.area]&&blocked(base.x,base.z)){

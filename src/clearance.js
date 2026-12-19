@@ -89,6 +89,7 @@ export function canStand(s){
 export function clearStep(s,x,z,y,r=s.room,radius){
  if(!r&&!bins.size)return true
  const p=r||s
+ if(s.air29&&bodyClearance(r,x,z,y+.94,false,radius))return false
  const depth=bodyClearance(r,x,z,y,s.crouch,radius)
  // Permit only outward movement from a legacy overlap.
  return depth<=0||depth<bodyClearance(r,p.x,p.z,r?0:p.y,s.crouch,radius)-.00001

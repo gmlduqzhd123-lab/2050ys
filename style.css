@@ -1014,3 +1014,8 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 .paths28 b{display:block;color:#ffd797}
 .tip28{margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .tip28 button{margin:0}
+
+#hud .jump29{display:none}
+.touch #hud #actions .jump29:not([hidden]),.touch #hud.bay23 #pilot23 .jump29:not([hidden]){display:grid;place-items:center;align-self:center;min-width:48px;width:calc(var(--strike,68px)*.76);min-height:48px;height:calc(var(--strike,68px)*.76);border-radius:50%;border:1px solid #fff9;padding:0;background:#0d1a20dc;color:#fff;font-size:14px;touch-action:manipulation}
+.touch #hud .jump29:disabled{opacity:.55}
+@media(max-width:375px){.touch #hud.bay23 #pilot23{gap:4px}.touch #hud.bay23 #pilot23 button[data-action=map]{padding:0;width:46px;height:46px}}

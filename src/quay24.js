@@ -1,3 +1,4 @@
+import {catch29,paving29} from './harbor29.js'
 import {T,group,box,beam,cyl,mesh,ball,label,batch,flare,shadow} from './art.js'
 import {portal28} from './marketScene28.js'
 import {turtle} from './world.js'
@@ -8,6 +9,7 @@ const ivory=0xe9e5ce,steel='metal:637479',lamp='lit:ffd6a0',red='metal:c53220'
 import {tent27} from './pier27.js'
 export const signs24=['여수여객','좌수영 사진관','동백다방','남도식당','돌산 갓김치','삼치골목','진남문구','여수건어물','갈치조림','바다횟집','해풍상회','금오여관','고소동 책방','종포낚시','여수약국','오동 정비소','밤바다 포차','종포수산','진남식품','해양공원길','여수 낭만카페','등대슈퍼','동문세탁','나루식당','동백상회','하멜길','전시관','자산민박','낭만창고','해오름 수리','동문방앗간','해양장비','오동다방','등대분식','구조본부','남해수협']
 export function street24(g,j){
+ paving29(g,j)
  // Drain covers, faded kerbs, linked surface cracks, tire marks and patchwork.
  for(let i=0;i<3;i++){
   const x=i*9-9,z=3.62
@@ -48,7 +50,7 @@ function market(g){
    box(g,'metal:72a6a0:.16',3.64*d,.91,z+.04,1.59,.41,2.62)
    for(let k=0;k<7;k++)box(g,0xbadbd7,d*(3.15+.2*Math.sin(k*8)),1.135,z+Math.cos(k*4)*1.07,.11,.098,.13).rotation.y=k
    box(g,lamp,3.05*d,2.66,z,.059,.08,2.38)
-   for(let i=0;i<4;i++)ball(g,i%2?0xa79c82:0x758a93,d*3.03,1.15,z-1+i*.52,.106,.055,.246)
+   catch29(g,d,z,j)
    label(g,['활어','건어물','서대','게장','매운탕'][j],2.99*d,2.39,z,1.72,.54,'#244451','#fff',-d*1.57)
   }
   box(g,steel,0,4.92,z,9,.164,.15)

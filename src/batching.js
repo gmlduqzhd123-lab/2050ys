@@ -100,7 +100,7 @@ export function makeSurfaces(t,high){
  }
  #include <opaque_fragment>`)
  }
- paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors126'
+ paint=m;textile=m.clone();textile.customProgramCacheKey=()=> 'survivors129'
  textile.onBeforeCompile=shader=>{
  m.onBeforeCompile(shader)
  // Material coordinates must follow the rest pose, even on a translated actor.
@@ -143,7 +143,10 @@ export function makeSurfaces(t,high){
   float eyel=1.-smoothstep(.002,.01,abs(anchor.y-1.545));
   float socket=smoothstep(.007,.023,abs(anchor.x))*(1.-smoothstep(.041,.061,abs(anchor.x)))*eyel;
   float temple22=smoothstep(.052,.075,abs(anchor.x));
+  float orbit29=socket*(1.-smoothstep(-.065,-.018,anchor.z));
   diffuseColor.rgb*=1.-.215*socket;
+  diffuseColor.rgb*=1.-vec3(.13,.22,.23)*orbit29;
+  diffuseColor.rgb+=vec3(.024,.013,.008)*cheek*zone*(1.-orbit29);
   diffuseColor.rgb+=vec3(.032,.007,.003)*temple22;
   diffuseColor.rgb*=1.-.12*smoothstep(1.505,1.524,anchor.y)*socket;
   diffuseColor.rgb+=vec3(.018,.003,.0015)*lip*zone;
@@ -220,6 +223,14 @@ export function makeSurfaces(t,high){
  float thread=abs(fract(st.x*2.+.5)-.5);
  float tuck=(1.-smoothstep(.002,.011,thread))*step(.41,fract(st.y*54.));
  dye+=tuck*.048;
+ // Triplanar-scale shading in bind space keeps the weave attached to limbs.
+ float twill29=dot(anchor,vec3(638.,465.,-349.));
+ float fade29=1.-smoothstep(.55,2.7,fwidth(twill29));
+ float fleck29=sin(twill29+crease17)*sin(twill29*.53-cuff);
+ float valley29=smoothstep(.17,.43,abs(anchor.y-.925))*(1.-smoothstep(.42,.64,abs(anchor.y-.925)));
+ dye*=1.+.085*fleck29*fade29-.09*valley29*max(0.,-crease17);
+ dye+=vec3(.033,.028,.023)*smoothstep(.67,.94,crease17)*valley29*(.54+threads18);
+
  diffuseColor.rgb+=vec3(.084,.057,.034)*pow(max(0.,dirt-.52),4.);
  }
  diffuseColor.rgb*=dye;`.replace('smoothstep(.035,.008,','1.-smoothstep(.008,.035,'))

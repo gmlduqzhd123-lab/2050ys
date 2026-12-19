@@ -1,3 +1,4 @@
+import {trail29,wear29} from './wardrobe29.js'
 import {fit27,carry27,flex27,profile27} from './anatomy27.js'
 import {exposure24,recoil24} from './infected24.js'
 import {portrait24,fieldKit,weight24} from './life24.js'
@@ -423,6 +424,8 @@ export function actor(kind,high=true,style=0){
  tailoring(kind,style,head,body,parts,curve)
  if(dead)exposure24(style,body,head,parts,curve)
  if(hero){fieldKit(body,head,parts,curve);detail26(head,bag,parts,curve)}
+ if(hero)trail29(bag,body,parts,curve)
+ if(dead)wear29(style,body,parts,curve)
  if(hero||dead)fit27(parts,bag,curve)
  let skin=bindActor(rig,jaw)
  if(hero)bag.userData.harness27.drum.scale.setScalar(.0001)
@@ -615,7 +618,31 @@ export function actor(kind,high=true,style=0){
    }
   }
  }
- if(!dead&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt,state.field19?pavement26:null)
+ if(hero){
+  shade.position.y=.033-(state.shadowDrop||0)
+  if(state.air29){
+   const {arc,u,load,land}=state.air29,bend=.83*load+land
+   waist.position.y-=.115*bend
+   bag.rotation.x+=.12*arc*(1-2*u)-.09*land
+   bag.position.y+=.022*(arc-land)
+   body.rotation.x-=.24*bend+.14*arc
+   head.rotation.x+=.12*bend+.09*arc
+   body.rotation.z+=.055*arc
+   for(const {d,arm,elbow,hip,knee,ankle} of parts){
+    const lead=d<0,tuck=arc*(lead?1.44-.54*u:.23+.26*u)
+    hip.rotation.z+=d*.16*arc
+    hip.rotation.x=hip.rotation.x*(1-arc)+.58*bend+tuck
+    knee.rotation.x=knee.rotation.x*(1-arc)-1.14*bend-(lead?1.17:1.57)*arc
+    ankle.rotation.x=ankle.rotation.x*(1-arc)+.56*bend+(lead?.11:.5)*arc
+    arm.rotation.z+=d*(.28*arc+.09*bend)
+    if(!state.aimReady||lead){
+     arm.rotation.x+=d*.6*arc-.22*load+.2*land
+     elbow.rotation.x+=.28*arc
+    }
+   }
+  }
+ }
+ if(!dead&&!state.air29&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt,state.field19?pavement26:null)
  if(!dead){
   const stress=state.hurt25?1:run*.68
   const breath28=stress*Math.sin(t*4.12+style)

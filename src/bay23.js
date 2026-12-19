@@ -1,3 +1,5 @@
+import {pane29,asphalt29} from './harbor29.js'
+import {jumpPose29} from './leap29.js'
 import {T,V,group,mesh,box,cyl,ball,beam,label,batch,flare,skySea} from './art.js'
 import {followLimit} from './motionFrame.js'
 import {motionLead} from './performance.js'
@@ -17,7 +19,7 @@ import {upper27} from './pier27.js'
 import {local24,street24,signs24} from './quay24.js'
 import {position24,curve24,arcade24,alley26} from './shore24.js'
 import {auto23,boat23} from './motors23.js'
-import {barrier27,nearestDock,docks,towns,fleet,roadblocks,islands,supplies23,position23,gap,seaWork,walkable} from './drive23.js'
+import {barrier27,nearestDock,docks,towns,fleet,roadblocks,islands,supplies23,position23,gap,seaWork,walkable,onLand} from './drive23.js'
 import {reverseView24} from './cockpit24.js'
 import {shrub} from './foliage.js'
 import {arms24,range26,muzzleHeight28} from './arsenal24.js'
@@ -64,14 +66,14 @@ function waterfront(scene){
     const u=a-3+n*3
     box(g,'metal:37434a',u,1.32,-12,2.86,2.65,.18)
     if((idx+n)%4===1){
-     box(g,0x314956,u,1.38,-11.88,2.63,2.3,.07)
+     for(let k=-1;k<=1;k++)pane29(g,u+k*.88,1.38,-11.851,.88,2.3,k===0?3:idx%3)
      for(const d of [-1,1])box(g,iron,u+d*.52,1.38,-11.81,.059,2.38,.07)
      box(g,glow,u,2.42,-11.79,2.06,.04,.06)
      box(g,wood,u,.54,-11.79,2.58,.092,.24)
     }else for(let k=0;k<7;k++)box(g,0x576061,u,.33+k*.32,-11.9,2.86,.039,.047)
     for(let y=5.44;y+1<h;y+=2.75){
      box(g,iron,u,y,-11.96,2.25,1.64,.232)
-     for(let d of [-1,1])box(g,(n*17+idx+Math.floor(y))%7===0?glow:0x49616d,u+d*.52,y,-11.822,.958,1.41,.036)
+     for(let d of [-1,1])pane29(g,u+d*.52,y,-11.822,.958,1.41,(n*17+idx+Math.floor(y))%7===0?2:(n+idx+(d+1)/2)%2)
      box(g,stone,u,y-.855,-11.716,2.51,.089,.42)
     }
    }
@@ -311,6 +313,8 @@ export function bayScene(renderer,high){
   const v=position24(loc),pitch=motion.pitch(s.pitch)
   const moment=motion.time(d.clock),t=moment/30
   const jump=d.jump25?Math.sin(Math.PI*Math.max(0,moment-d.jump25.at)/24):0
+  const {air,rise,shadowDrop,cameraRise}=jumpPose29(d,motion,ui,s.bodyCam)
+  const clear29=(x,z)=>walkable(d,x,z)||(d.high29&&Math.hypot(x-d.high29.tx,z-d.high29.tz)<2.24&&(d.high29.id===3||onLand(x,z,.13)))
   const step=!riding?floor25(loc.x,loc.z):0
   if(lastSeat!==i||lastBay!==d){
    lastBay=d;lastSeat=i;wallView=false;convergence=range26(d,s.pitch,(x,z,y)=>barrier27(d,x,z,y));stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
@@ -456,7 +460,7 @@ export function bayScene(renderer,high){
     hero.pose(t,entry*6,1.22,.29*w,0,0,0,{reach24:{progress:entry,target:h}})
    }else if(riding){stride.x=NaN;steerPose(hero,v,cab,forward,t)}
    else{
-    hero.rig.position.set(v.x,.018+step+1.08*jump,v.z)
+    hero.rig.position.set(v.x,.018+step+1.08*jump+rise,v.z)
     if(leaving){
      const from=position24(d.cars[exit.i]),u=1-T.MathUtils.smoothstep(moment-exit.at,0,18)
      hero.rig.position.lerp(new V(from.x,.08,from.z),u*.67)
@@ -469,7 +473,7 @@ export function bayScene(renderer,high){
     const {turn,pace}=gait24(stride,{x:v.x,z:v.z,yaw:facing},dt)
     const reach=d.reach24,progress=reach?Math.max(0,moment-reach.start)/18:2
     const reach24=progress<1?{progress,target:new V(reach.x,.97,reach.z+curve24(reach.x,reach.z))}:null
-    hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{carry27:d.run24?.winch===-1,lead25:navigating,side25:ui.follow?.side,hurt25:(d.run24?.health??100)<35,stair25:step,air26:jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
+    hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:ui.follow?.side,hurt25:(d.run24?.health??100)<35,stair25:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
    }
   }
   updateMarkers(d,t,hero)
@@ -509,7 +513,7 @@ export function bayScene(renderer,high){
    if(water)dist=T.MathUtils.lerp(dist,Math.max(6.6,dist-1.16),assist27)
    const clear=k=>{
     const x=v.x-dx*k,z=v.z-dz*k,offset=z-curve24(x,z)
-    return (offset>=-11.32||alley26(x,offset,.11)||arcade24(x,offset,.11)||shopAt25(x,Math.min(-12.01,offset),.11))&&(riding||offset>=9||walkable(d,x,offset))
+    return (offset>=-11.32||alley26(x,offset,.11)||arcade24(x,offset,.11)||shopAt25(x,Math.min(-12.01,offset),.11))&&(riding||offset>=9||clear29(x,offset))
    }
    for(let k=.15;k<dist+.14;k+=.14){
     const end=Math.min(k,dist)
@@ -537,7 +541,7 @@ export function bayScene(renderer,high){
     const shoulder=Math.min(aspect<1?.4:.57,dist*.47)*offset25
     const space=clearFraction(ratio=>{
      const x=cam.position.x-dz*shoulder*ratio,z=cam.position.z+dx*shoulder*ratio
-     return walkable(d,x,z-curve24(x,z))
+     return clear29(x,z-curve24(x,z))
     },5)
     cam.position.x-=dz*shoulder*space;cam.position.z+=dx*shoulder*space
     // Keep the pack out of the sightline. Different entry and exit distances
@@ -546,7 +550,7 @@ export function bayScene(renderer,high){
     if(wallView)hero.rig.visible=false
    }
   }
-  cam.position.y=Math.max(water?-.37:.33,cam.position.y)+step+jump*.61-(d.cover25&&!riding?.36:0)
+  cam.position.y=Math.max(water?-.37:.33,cam.position.y)+step+cameraRise+jump*.61-(d.cover25&&!riding?.36:0)
   cam.rotation.set((interior?-.063:water?-.275-.08*docking-.055*reverse:riding?-.244-.13*reverse:-.134)+pitch,-yaw,0,'YXZ')
   if(!riding&&weapon.id){
    // Converge on the live ray, including the curved shoreline projection.
@@ -554,7 +558,7 @@ export function bayScene(renderer,high){
    convergence=T.MathUtils.damp(convergence,range,15,dt)
    const r=convergence
    const x=loc.x+Math.sin(loc.yaw)*r,z=loc.z-Math.cos(loc.yaw)*r
-   cam.lookAt(x,1.27+Math.tan(pitch)*r+step-(d.cover25?.36:0),z+curve24(x,z))
+   cam.lookAt(x,1.27+Math.tan(pitch)*r+step+cameraRise-(d.cover25?.36:0),z+curve24(x,z))
   }
   if(water&&!interior){
    cam.rotation.y+=rail27*1.28*assist27
@@ -631,6 +635,7 @@ export function bayScene(renderer,high){
 function weather25(scene,segments){
  const lamps=[],cloth=[],objects=[]
  const road=new T.MeshStandardMaterial({color:0x444949,roughness:.57})
+ asphalt29(road)
  for(const [idx,g] of segments.entries()){
   for(const o of g.children)if(o.isMesh&&o.material.userData.finish==='rock'){
    road.map=o.material.map;road.normalMap=o.material.normalMap

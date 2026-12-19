@@ -179,7 +179,11 @@ export function skySea(scene,high){
  float fresnel=.17+.66*pow(max(.0,1.+p.y),6.);
  vec3 deep=mix(vec3(.026,.067,.083),vec3(.003,.009,.016),uDusk);
  vec3 c=mix(deep,sky(q),fresnel);
- float glint=max(0.,a)*.022+smoothstep(1.2,1.55,a)*.165;
+ float fine29=1.-smoothstep(.52,1.9,fwidth(ripple));
+ float glint=(max(0.,a)*.022+smoothstep(1.2,1.55,a)*.165)*fine29;
+ float crest29=smoothstep(1.01,1.51,ripple+.22*sin(t+f.y*4.4))*fine29;
+ c+=mix(vec3(.125,.23,.217),vec3(.019,.043,.056),uDusk)*crest29*(.34+uWet);
+ c+=vec3(.015,.051,.036)*(1.-uDusk)*(1.-fresnel)*(.5+.45*sin(f.y*.8+f.x*.47+t*.48));
  float spec=pow(max(0.,dot(q,normalize(vec3(.94,.139-.17*uDusk,.34)))),430.);
  c+=vec3(2.91,1.67,.61)*spec*(1.-uDusk);
  c+=glint*mix(vec3(1.),vec3(.11,.25,.37),uDusk);

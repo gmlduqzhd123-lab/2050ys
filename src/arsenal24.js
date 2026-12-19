@@ -36,10 +36,10 @@ export function validKit24(k){
 }
 // Shared by the crosshair and the actual shot. Distances use flat road
 // coordinates, height uses the same stair profile as the actor rig.
-export const muzzleHeight28=(d,pitch,r=.48)=>1.27+floor25(d.x,d.z)-(d.cover25?.36:0)+Math.tan(pitch)*r
+export const muzzleHeight28=(d,pitch,r=.48)=>1.27+(d.high29?.h||0)+floor25(d.x,d.z)-(d.cover25?.36:0)+Math.tan(pitch)*r
 export function ray27(d,pitch,yaw,limit,obstacle){
  const sx=Math.sin(yaw),cz=Math.cos(yaw),slope=Math.tan(pitch)
- const eye=1.27+floor25(d.x,d.z)-(d.cover25?.36:0)
+ const eye=1.27+(d.high29?.h||0)+floor25(d.x,d.z)-(d.cover25?.36:0)
  for(let r=.18;r<limit;r+=.09){
   const x=d.x+r*sx,z=d.z-r*cz,y=eye+slope*r
   const surface=obstacle?.(x,z,y)

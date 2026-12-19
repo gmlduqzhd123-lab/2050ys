@@ -3,7 +3,7 @@ import {fixedStep} from './motionFrame.js'
 
 export const cameraDefaults={
  autoFollow:true,turnSpeed:100,lookDelay:1.5,combatHold:true,turnBack:true,
- followVehicle:true,steadyView:true,mouseLook:true,sens:1
+ followVehicle:true,steadyView:true,mouseLook:false,sens:1
 }
 const pi=Math.PI
 const duration=a=>a<=pi/2?.1+.3*a/(pi/2):.4+.25*(a-pi/2)/(pi/2)

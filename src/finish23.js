@@ -71,6 +71,14 @@ export function machine23(g,i){
   for(let j=0;j<8;j++)cyl(g,j%3?'cloth:8a6738':grip,0,.148+j*.011,0,.026,.026,.012,10).rotation.z=.117
   for(let j=0;j<4;j++)box(g,bronze,0,.424+j*.011,.026,.028,.004,.004).rotation.z=.35
  }
+ if(!blade&&muzzle[i]){
+  const length=muzzle[i],radius=i===8?.017:i===9?.029:.021
+  for(let j=0;j<3;j++)axis(g,j===1?rim:dark,i===8?.079:.069,-length+.012+j*.009,radius,.006)
+  for(const side of [-1,1]){
+   for(let n=0;n<5;n++)box(slides,n===4?rim:dark,side*.034,.082,-.006+.009*n,.003,.023,.003).rotation.x=-.29
+   beam(g,rim,[side*.028,.094,-.149],[side*.028,.096,-.093],.0013)
+  }
+ }
  // Worn, blued edges, inset screws and paired sight dots face the player.
  if(i===8||i===9){
   for(const side of [-1,1]){

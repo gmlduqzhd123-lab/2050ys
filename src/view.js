@@ -1,3 +1,4 @@
+import {jumpPose29} from './leap29.js'
 import {bodyDistance,frameWeight,roomFov,clearPlayerView} from './camera23.js'
 import {bayScene} from './bay23.js'
 import {sparks23} from './sparks23.js'
@@ -140,6 +141,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  low=dam(low,s.crouch?1:0,13);run=dam(run,clamp((speed-2.3)/2,0,1));
  let hands=s.exposure||ui.photo||ui.mode==='act'&&!join28||talk?1:s.recorder&&s.tick-s.recorder.at<17?.83:0
  const point=motion.pose(s.room||s),fy=s.room?0:point.y
+ const {air,rise,shadowDrop,cameraRise}=jumpPose29(s,motion,ui,wearable)
  let posX=point.x+(s.room?517:0),posZ=point.z-(s.room?95:0),jump=motion.jump(s.hop||0)/19,lift=Math.sin(pi*jump),arc=((s.vaultHeight||1.4)-.36)*lift
  posX+=(s.vaultX||0)*jump;posZ+=(s.vaultZ||0)*jump
  const entered=owner!==s||lastRoom!==s.room
@@ -161,12 +163,12 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const pass=talk?T.MathUtils.smoothstep(exchangeTime,.35,1.6)*(1-T.MathUtils.smoothstep(exchangeTime,2.95,3.8)):0
  dialogue.visible=talk&&exchangeTime<4.09
  hero.photo(!title&&ui.photo&&ui.print?.complete?ui.print:null,!title&&!!s.exposure)
- hero.rig.position.set(posX,fy+.014+arc,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
+ hero.rig.position.set(posX,fy+.014+arc+rise,posZ);hero.rig.rotation.y=talk?-1.83:-anglePrev
  const handX=point.x+.78*Math.sin(s.facing),handZ=point.z-.78*Math.cos(s.facing)
  const wall18=!title&&(s.room?.front?!inside18(s.room.field,handX,handZ,.21)||!across22(s.expedition18,s.room,{x:handX,z:handZ},.2):!!bodyClearance(s.room,handX,handZ,s.room?0:s.y,false,.18)||!s.room&&blocked(handX,handZ,.17))
  const navigating=ui.follow?.active&&!ui.follow.backing&&!talk&&!ending
  const gaze=navigating&&!ui.follow.looking?ui.follow.heading:motion.yaw(s.yaw)
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,gaze),hands,lift,{lead25:navigating,side25:ui.follow?.side,indoor24:!!s.room,wet24:s.weather==='rain',wall18,kg22:weapons[s.loadout?.selected]?.kg,tool19:s.loadout?.selected||0,ranged18:ranged(s.loadout?.selected),reload18:s.loading18?Math.sin(Math.PI*s.loading18.left/s.loading18.span):0,plant:s.plant,grip:s.handPose,aimReady:s.loadout&&s.mode!=='free'&&population(s).some(e=>dist(e,walker(s))<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,field19:!!s.room?.front,world:(!s.room||!!s.room.front)&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,gaze),hands,lift,{air29:air,shadowDrop,lead25:navigating,side25:ui.follow?.side,indoor24:!!s.room,wet24:s.weather==='rain',wall18,kg22:weapons[s.loadout?.selected]?.kg,tool19:s.loadout?.selected||0,ranged18:ranged(s.loadout?.selected),reload18:s.loading18?Math.sin(Math.PI*s.loading18.left/s.loading18.span):0,plant:s.plant,grip:s.handPose,aimReady:s.loadout&&s.mode!=='free'&&population(s).some(e=>dist(e,walker(s))<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,field19:!!s.room?.front,world:(!s.room||!!s.room.front)&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
  if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
  floorY=dam(floorY,fy,17)
@@ -175,7 +177,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
   spring=dam(spring,0,12)+impulse;prevSpeed=speed
   boom=dam(boom,clamp(twist*.024,-.03,.03),5)
  }
- let h=Math.max(fy-.13,floorY)+1.58-.34*low+arc*(ui.reduced?.18:.62)
+ let h=Math.max(fy-.13,floorY)+1.58-.34*low+cameraRise+arc*(ui.reduced?.18:.62)
  const yaw=motion.yaw(s.yaw),pitch=motion.pitch(s.pitch)
  let a=Math.sin(yaw),c=Math.cos(yaw)
  inspection=dam(inspection,s.exposure?.68:ui.photo?1:ui.mode==='act'?.68:0,7)

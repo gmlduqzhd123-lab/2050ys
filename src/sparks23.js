@@ -64,7 +64,8 @@ export function sparks23(scene){
    fire.position.copy(muzzle).addScaledVector(forward,.044)
    star.position.copy(fire.position)
    fire.scale.setScalar((a.id===9?.39:.23)*(1-clock*.27))
-   star.scale.set(.082,.19,.1)
+   star.scale.set(.064,.24,.1)
+   fire.material.opacity=1-clock*.25;star.material.opacity=1-clock*.31
    star.material.rotation=s.tick*1.42
   }
   for(let j=0;j<smoke.length;j++){
@@ -73,7 +74,9 @@ export function sparks23(scene){
    if(!p.visible)continue
    p.position.copy(line).addScaledVector(forward,(.04+j*.043)+u*(a.id===16?.41:.14))
    p.position.y+=u*(.24+j*.056);p.position.x+=u*.12*Math.sin(j*8.1)
-   p.scale.setScalar(.056+u*(a.id===9?.44:.23));p.material.opacity=(a.id===9?.34:.24)*(1-u)
+   p.material.rotation=j*2.61+u*.71
+   const radius=.056+u*(a.id===9?.44:.23)
+   p.scale.set(radius*(.74+.1*j),radius*1.22,1);p.material.opacity=(a.id===9?.34:.24)*(1-u)*(1-u*.6)
   }
   const kind=a.material,water=kind==='water'
   const tint=tints[kind]||tints.stone

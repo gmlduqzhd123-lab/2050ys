@@ -1,3 +1,4 @@
+import {pane29,frontage29} from './harbor29.js'
 import {T,group,mesh,box,beam,cyl,ball,label,flare,shadow} from './art.js'
 import {counters27} from './blocks25.js'
 const cold='lit:9bc7c6',hot='lit:ffca79',rim='metal:8c978d',dark=0x24343a
@@ -90,6 +91,7 @@ export function fishHall27(g){
 }
 
 export function upper27(g,x,h,i){
+ frontage29(g,x,h,i)
  for(let j=0;j<8;j++){
   const wire=n=>[x+(n-4)*1.23,6.97-.513*Math.sin(n*.3927),-10.77]
   beam(g,0x1b2324,wire(j),wire(j+1),.017,4)
@@ -100,7 +102,10 @@ export function upper27(g,x,h,i){
  for(let n=-1;n<=1;n++){
   const u=x+n*3.1
   box(g,tint,u,5.32,-11.65,width+.16,1.87,.152)
-  for(let k=-1;k<=1;k++)box(g,(k+i+n*3)%7===0?0xa79470:0x293d47,u+k*width*.33,5.29,-11.547,width*.308,1.57,.057)
+  for(let k=-1;k<=1;k++){
+   const pane=(i+n*3+k+7)%7
+   pane29(g,u+k*width*.33,5.29,-11.527,width*.308,1.57,pane===0?2:pane===4?3:pane%2)
+  }
   box(g,0xb2aca1,u,4.36,-11.535,width+.33,.146,.49)
   if((i+n)%3===0){
    box(g,0xb1b2a0,u+.16,4.86,-11.21,.924,.572,.477)

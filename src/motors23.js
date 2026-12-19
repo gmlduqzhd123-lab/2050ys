@@ -4,9 +4,23 @@ import {pilotHands,dashboard24} from './cockpit24.js'
 import {fleet} from './drive23.js'
 const stripe='metal:ef6736',rubber='leather:26262b',trim='metal:b9bfc0:.28',iron='metal:484c4d',red='lit:ff422b',white='lit:fff3bd'
 const glass=new T.MeshStandardMaterial({color:0x3b6170,transparent:true,opacity:.21,roughness:.15,metalness:.34,side:T.DoubleSide})
+function clearCoat29(shader){
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+  vec3 eye29=normalize(vViewPosition);
+  float edge29=pow(1.-abs(dot(eye29,normal)),3.);
+  vec3 reflection29=inverseTransformDirection(reflect(-eye29,normal),viewMatrix);
+  float sky29=smoothstep(-.08,.25,reflection29.y);
+  float glint29=1.-smoothstep(.016,.073,abs(reflection29.y-.14));
+  outgoingLight+=mix(vec3(.032,.024,.019),vec3(.116,.155,.187),sky29)*(.25+edge29)+vec3(.2,.17,.12)*glint29*(.16+edge29);
+  #include <opaque_fragment>
+ `)
+}
+glass.onBeforeCompile=clearCoat29
+glass.depthWrite=false
 function paint(id){
  const m=mat('metal:'+fleet[id][5].toString(16).padStart(6,'0')).clone()
- m.metalness=.19;m.roughness=.39;m.emissive.copy(m.color).multiplyScalar(.18);return m
+ m.onBeforeCompile=clearCoat29
+ m.metalness=.24;m.roughness=.34;m.emissive.copy(m.color).multiplyScalar(.18);return m
 }
 function wheel23(root,x,z){
  const hub=group(root,x,.356,z),tyre=group(hub)
@@ -48,6 +62,17 @@ export function auto23(scene,id){
   for(let j=0;j<4;j++){
    box(skin,trim,side*(w-.237+j*.05),.83,-h-.049,.009,.121,.015)
    box(skin,red,side*(w-.228+j*.045),.828,h+.04,.029,.021,.014)
+  }
+  // Wheel well lips and a stamped shoulder line in the door skins.
+  for(const sign of [-1,1]){
+   const z=sign*(h-.59)
+   const lip=j=>[side*(w+.034),.366+.393*Math.sin(j*Math.PI/10),z+.434*Math.cos(j*Math.PI/10)]
+   for(let j=0;j<10;j++)beam(skin,j<2||j>7?rubber:iron,lip(j),lip(j+1),.034,6)
+  }
+  beam(skin,m,[side*w,.814,-h+.24],[side*w,.91,h-.24],.026)
+  if(!truck){
+   for(const z of [front+.011,front+1.08,back-.046])box(skin,iron,side*(w+.004),.772,z,.008,.363,.011)
+   for(let j=0;j<2;j++)beam(skin,trim,[side*(w-.065),1.01,front+j*.04],[side*(w-.065),roof-.032,front+.016+j*.04],.009)
   }
   if(id===1)beam(skin,iron,[side*.67,roof+.109,front+.11],[side*.67,roof+.109,back-.09],.044)
   if(truck)for(let j=0;j<5;j++)box(skin,trim,side*(w+.013),1.006,.073+j*.509,.032,.125,.064)
@@ -235,6 +260,16 @@ export function boat23(scene,id){
  for(let n=0;n<verts.length;n+=3)uv.push(verts[n]+verts[n+1],verts[n+2]*.4)
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  m.side=T.DoubleSide;mesh(skin,geo,m)
+ for(const d of [-1,1]){
+  for(let j=0;j<ribs.length-1;j++){
+   const edge=(k,lift)=>[d*(ribs[k][1]+.012),ribs[k][2]+lift,ribs[k][0]*h]
+   for(const [y,tint] of [[-.057,rubber],[-.135,stripe],[-.19,trim]])beam(skin,tint,edge(j,y),edge(j+1,y),y===-.19?.012:.029)
+  }
+  const x=d*.65
+  beam(skin,trim,[x,.51,h-.17],[x,.91,h-.17],.027)
+  beam(skin,trim,[x-.093,.895,h-.17],[x+.093,.895,h-.17],.034)
+  beam(skin,0xaa915f,[x,.901,h-.17],[x*.65,.541,h-.76],.022)
+ }
  box(skin,'wood:947f64',0,.463,.54,1.84,.083,h*1.49,.04)
  for(let d of [-1,1]){
   for(let n=0;n<4;n++){
