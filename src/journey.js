@@ -5,7 +5,7 @@ import {equipment,goods,skills,activeBuff,maxLife} from './satchel.js'
 import {dodgeActive} from './exposure.js'
 import {onboard} from './story.js'
 // Simulation values are integral 30 Hz ticks. Timed chapters share the 20:50 departure.
-import {sites,ids,targets,roads,center,dist,clamp,clock,routeTo,fresh,approach,surface,entryPoint,blocked} from './rules.js'
+import {actionTicks,sites,ids,targets,roads,center,dist,clamp,clock,routeTo,fresh,approach,surface,entryPoint,blocked} from './rules.js'
 export const modes={
  story:['이야기',0,'시간 제한 없이 단서를 찾습니다. 위협이 느려지고 자동 회복합니다.'],
  saga:['항구 원정',2400,'40분간 여섯 외곽 구역에서 신호를 되찾고 세 동료와 승선하세요.'],
@@ -92,9 +92,10 @@ export function viable(s){
  if(!s?.started||s.finish||s.contact||s.hp<=0)return false
  if(unlimited(s))return true
  const want=Math.max(0,(s.mode==='saga'?3:2)-s.team.length)
+ const joinSeconds=Math.min(actionTicks('quiet'),actionTicks('radio'))/30
  function cost(p,ks,n){
  if(!n)return Math.max(0,dist(p,targets.F)-2.25)/4.3+boardSeconds(s)
- return Math.min(...ks.map(k=>Math.max(0,dist(p,targets[k])-2.25)/4.3+8+cost(targets[k],ks.filter(x=>x!==k),n-1)))
+ return Math.min(...ks.map(k=>Math.max(0,dist(p,targets[k])-2.25)/4.3+joinSeconds+cost(targets[k],ks.filter(x=>x!==k),n-1)))
  }
  return remaining(s)>=(s.mode==='saga'?(6-s.stamps.length)*13:0)+cost(s,[...'BDE'].filter(k=>!s.team.includes(k)),want)+3
 }

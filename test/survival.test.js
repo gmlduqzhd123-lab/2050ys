@@ -13,7 +13,7 @@ test('합류 1회와 메아리 시각의 일치',()=>{
  assert.deepEqual(s.team,['D','B']);assert.equal(s.echoes.length,1)
  let events=[];for(;s.tick<10051;s.tick++)echoTick(s,(type,k)=>events.push([type,k,clock(s.tick)]))
  assert.deepEqual(events,[['warn','E','20:45:10'],['echo','E','20:45:15']]);assert.equal(s.echoes.length,0)
- assert.equal(actionTicks('radio'),240);assert.equal(actionTicks('quiet'),720)
+ assert.equal(actionTicks('radio'),240);assert.equal(actionTicks('quiet'),150)
 })
 test('통행 조건과 잔교 마감 후 통과',()=>{
  assert.deepEqual([239,240,479,480].map(pierOpen),[false,true,true,false])

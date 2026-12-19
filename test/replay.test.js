@@ -36,6 +36,16 @@ function replay(){
   clearKeys()
  }
  module.exports={
+  quietJoin(){
+   level='normal';start()
+   Object.assign(s,targets.B,{area:'B',started:true,seen:['A','B'],enemies:[]})
+   active='B';choose()
+   const label=layer.innerHTML.includes('5초 · 메아리 없음')
+   cmd('quiet');steps(149)
+   const pending=ui.mode==='act'&&action.elapsed===149&&s.team.length===0
+   steps(1)
+   return [label,pending,ui.mode,s.team.join(','),s.echoes.length]
+  },
   actionKeys(){
    const down=code=>listeners.keydown({code,preventDefault(){}})
    const up=code=>listeners.keyup({code})
@@ -205,6 +215,9 @@ function replay(){
  const context={};runInNewContext(code,{module:context});return context.exports
 }
 const game=replay()
+test('조용히 합류는 5초로 표시되고 150번째 틱에 메아리 없이 완료된다',()=>{
+ assert.deepEqual([...replay().quietJoin()],[true,true,'talk','B',0])
+})
 test('14.6.1 새 게임 첫 0.5초에 방향키만으로 달리고 키를 떼면 멈춘다',()=>{
  for(const [key,x,z] of [['ArrowUp',0,-2.15],['ArrowDown',0,2.15],['ArrowLeft',-2.15,0],['ArrowRight',2.15,0]]){
   const [dx,dz,prevented,stopped,started]=game.startMotion([key])

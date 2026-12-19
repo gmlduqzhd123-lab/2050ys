@@ -406,7 +406,7 @@ export function pursuitWaypoint(e,dest){
  e.detour=best
  return best||dest
 }
-export const actionTicks=type=>({board:240,radio:240,quiet:720}[type])
+export const actionTicks=type=>({board:240,radio:240,quiet:5*30}[type])
 export function resolve(s,done){
  const unlimited=['story','free'].includes(s.mode)
  if(done==='board'&&(s.mode!=='saga'||s.team.length===3&&s.stamps.length===6)&&s.team.length>=2&&(unlimited||s.tick<=18000))return 'escape'

@@ -75,3 +75,12 @@ test('외곽 필름 9곳, 은신처와 보급품의 접근 가능한 바닥',()=
  assert(surface(p.x,p.z));assert(!blocked(p.x,p.z),JSON.stringify(p))
  }
 })
+
+test('마지막 한 명을 조용히 합류시킬 5초가 있으면 마감 직전 기록을 유지한다',()=>{
+ const s=setup('normal',1,'E')
+ Object.assign(s,targets.E,{team:['B'],tick:18000-37*30})
+ // 전시관에서 등대까지 최소 약 20.4초, 승선 8초, 안전 여유 3초.
+ assert.equal(rotate(s,[]).length,1)
+ s.tick+=30
+ assert.equal(rotate(s,[]).length,0)
+})
