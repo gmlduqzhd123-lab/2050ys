@@ -15,11 +15,22 @@ export function nightShift24(d,selected){
  Object.assign(d.foes[1],{x:-65,z:-7})
  return d
 }
+// Active pouch holds five. Extra rolls are packed separately and refill on use.
+export function packBandages(d,n){
+ const a=d.run24,total=a.med+n
+ a.med=Math.min(total,5)
+ if(total>5)a.spareMed=(a.spareMed||0)+total-5
+}
+function useBandage(a){
+ if(a.spareMed)a.spareMed--
+ else a.med--
+}
 export function collect24(d,id){
  const [name,loot]=crates24[id]
  for(const [key,n] of Object.entries(loot)){
   const dest=key in d.items?d.items:d.run24
-  dest[key]+=n
+  if(key==='med')packBandages(d,n)
+  else dest[key]+=n
  }
  return name+' 획득'
 }
@@ -31,8 +42,8 @@ export function useSupplies24(d,cmd){
   return '유인기 작동 · 약 5초'
  }
  if(cmd==='med'&&a.med){
-  if(d.passengers24&&!a.treated&&!d.finish){a.med--;a.treated=true;return '구조자 응급처치 완료'}
-  if(a.health<100){a.med--;a.health=Math.min(100,a.health+55);return '상처 치료'}
+  if(d.passengers24&&!a.treated&&!d.finish){useBandage(a);a.treated=true;return '구조자 응급처치 완료'}
+  if(a.health<100){useBandage(a);a.health=Math.min(100,a.health+55);return '상처 치료'}
  }
  if(cmd==='food'&&a.food&&a.health<100){a.food--;a.health=Math.min(100,a.health+25);return '식량 사용 · 체력 회복'}
  if(cmd==='power'&&a.generator&&!a.power){a.generator--;a.power=true;d.lights=true;return '예비 전원 연결 · 탐조등 강화'}
@@ -44,7 +55,7 @@ export function brief24(d,b){
  const winch=a.winch===-2?'시장 하역장':a.winch===-1?'가방':a.winch<3?'차량 적재함':'갑판'
  let html='<div class="report24"><b>야간 인계　·　체력 '+a.health+'　·　구조 '+(d.passengers24||0)+'명</b><p>인양 장치　'+winch+'　/　응급처치 '+(a.treated?'완료':'대기')+'</p>'
  html+='<small>광장에서 바로 출항하면 한 명을 구합니다. 시장 아치 안쪽의 인양 장치를 챙긴 뒤 종포 부두에서 배에 실으면 두 명을 구조합니다. 승하차할 때 짐은 자동으로 옮겨집니다.</small><div class="routes18">'
- if(a.med)html+=b('aid24:med',d.passengers24&&!a.treated?'구조자 응급처치':'붕대 사용','보유 '+a.med)
+ if(a.med)html+=b('aid24:med',d.passengers24&&!a.treated?'구조자 응급처치':'붕대 사용','보유 '+a.med+(a.spareMed?' · 예비 '+a.spareMed:''))
  if(a.food&&a.health<100)html+=b('aid24:food','식량 사용','체력 +25')
  if(a.lure&&d.seat<0)html+=b('aid24:lure','유인기 던지기','보유 '+a.lure)
  if(a.generator&&!a.power)html+=b('aid24:power','예비 전원 연결')
@@ -61,6 +72,7 @@ export function validShift24(d){
  if(!a)return true
  const count=(n,m)=>Number.isInteger(n)&&n>=0&&n<=m
  return !!d.kit&&Number.isInteger(a.winch)&&count(a.winch+2,7)&&(a.winch===-2||a.winch===d.seat)&&count(a.health,100)
+  &&(a.spareMed===undefined||count(a.spareMed,4)&&(!a.spareMed||a.med===5))
   &&['radio','med','lure','food','generator'].every(k=>count(a[k],5))
   &&typeof a.sent==='boolean'&&typeof a.treated==='boolean'&&(a.power==null||typeof a.power==='boolean')
   &&count(a.reward,250)&&(!d.finish?!a.reward:d.done.length===3&&a.reward===100*d.passengers24+(a.treated?25:0))

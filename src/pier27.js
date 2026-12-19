@@ -20,8 +20,9 @@ function hanging(g,x,top,z,w,h,c,phase){
 function scallop(g,x,y,z,d,colour){
  for(let k=-5;k<=5;k++){
   const t=x+k*.31
-  const c=k%2?colour:0xe1d9bd
+  const c=x>0?0xd7ceaa:k%2?colour:0x849080
   box(g,c,t,y,z,.313,.061,d).rotation.x=.213
+  for(const a of [-1,1])box(g,x>0?0xb2a582:0xe3bd89,t+.096*a,y+.036,z,.038,.013,d).rotation.x=.213
   box(g,c,t,y-.185-d*.09,z+d*.487,.312,.269,.033)
   cyl(g,c,t,y-.317-d*.09,z+d*.488,.153,.153,.03,10).rotation.x=Math.PI/2
  }
@@ -89,6 +90,11 @@ export function fishHall27(g){
 }
 
 export function upper27(g,x,h,i){
+ for(let j=0;j<8;j++){
+  const wire=n=>[x+(n-4)*1.23,6.97-.513*Math.sin(n*.3927),-10.77]
+  beam(g,0x1b2324,wire(j),wire(j+1),.017,4)
+ }
+ for(let j=0;j<4;j++)box(g,j%2?0x626258:0x827b68,x-4.09+j*.116,6.96-.118*j,-11.536,.105,.59+j*.236,.037)
  const tint=[0x557078,0x503f37,0x3c5652,0x58554a][i%4]
  const width=1.37+(i%3)*.38
  for(let n=-1;n<=1;n++){

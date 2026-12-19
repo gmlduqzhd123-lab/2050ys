@@ -1,4 +1,5 @@
 import {T,box,mesh,beam,cyl,ball,label,group,batch} from './art.js'
+import {mural28} from './marketScene28.js'
 import {fishHall27} from './pier27.js'
 import {curve24} from './shore24.js'
 const steel='metal:899091',iron='metal:303c40',warm='lit:ffd397',aqua='lit:9bd7cd'
@@ -140,7 +141,8 @@ export function stairway26(g,x){
   box(g,steel,wall,4.63,-11.9,2.53,1.66,.19)
   for(let i=0;i<3;i++)box(g,i===1&&d===1?warm:0x344853,wall+(i-1)*.79,4.63,-11.79,.73,1.49,.071)
   box(g,'brick:8b7766',x+d*1.71,1.8,-17.87,.13,3.6,11.64,0,2)
-  box(g,'stone:427583',x+d*1.64,1.76,-17.92,.03,3.47,11.63,0,2)
+  mural28(g,x,d)
+  box(g,'stone:598d9a',x+d*1.64,1.76,-17.92,.03,3.47,11.63,0,2)
   // Hand-built shoals follow the stair gradient in both directions.
   for(let i=0;i<9;i++){
    const z=-13.13-i*1.19,h=1.28+Math.min(1,(i+.21)*.41,(9-i)*.414)+.23*Math.sin(i*1.2+d)

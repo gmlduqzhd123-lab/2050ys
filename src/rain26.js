@@ -1,3 +1,4 @@
+import {validRoute28,trace28,path28,recommend28,options28,next28} from './route28.js'
 import {stores25} from './blocks25.js'
 export const cache27={x:-53,z:79}
 export const canRecover27=d=>!!d.rain26&&d.passengers24===1&&!d.rain26.cache&&!d.finish
@@ -25,6 +26,7 @@ export function begin26(d){
 export function validRain26(d){
  const m=d.rain26
  if(m==null)return true
+ if(!validRoute28(d))return false
  if(m.cache!=null&&(m.cache!==true||d.passengers24!==1))return false
  if(m.route!=null&&(!['direct','market','stairs'].includes(m.route)||!d.passengers24))return false
  if(m.market!=null&&typeof m.market!=='boolean')return false
@@ -62,6 +64,7 @@ export function patrol26(d,docks,walkable){
   }
  }
  if(d.seat!==-1)return
+ trace28(d)
  if(d.z< -18&&d.x< -60&&d.x> -68)m.alley=true
  if(d.z< -16&&d.z> -26.9&&Math.abs(d.x+56)<2.84)m.market=true
  if(m.alley&&Math.abs(d.x+66)<1.65&&d.z> -15&&d.z< -12)m.stairs=true
@@ -74,15 +77,15 @@ export function journal26(d,b,map){
  if(!m)return ''
  const photo=map?'<img class="archive26" alt="기록 장면. 줄무늬 차양과 철골 아치가 있는 수산시장 통로" src="'+(globalThis.files?.archive26||'assets/archive26.webp')+'">':''
  const action=!map&&d.seat===2?b('motor26',m.engine?'하차 시 시동 끄기':'하차 후 시동 유지',m.engine?'연료와 소음 절약':'빠른 재출발 · 적 유인'):''
- const guide=d.done.includes('구조')?'구조자 '+d.passengers24+'명 · 붕대가 있으면 배낭에서 응급처치':d.seat>=3?'조명탄을 쓰면 표류자를 더 빨리 인양합니다. 조명탄이 없으면 폐선 앞에서 3초간 정지하세요.':'무전 A · 광장 부두에서 바로 출항하면 한 명을 구하고 비상함의 위치를 듣습니다. 무전 B · 시장 하역장의 인양 장치를 실으면 두 명을 구합니다.'
+ const guide=d.done.includes('구조')?'구조자 '+d.passengers24+'명 · 붕대가 있으면 배낭에서 응급처치':d.seat>=3?'조명탄을 쓰면 표류자를 더 빨리 인양합니다. 조명탄이 없으면 폐선 앞에서 3초간 7.2 km/h 이하를 유지하세요.':'시장 장치는 하차할 때 배낭으로, 승선할 때 배로 옮겨집니다.'
  const p=map&&need27(d)
  const cache=canRecover27(d)?'<p>구조자 제보 · 해상 지도에 주황색 비상함을 표시했습니다. 감속 후 회수하면 연료와 붕대를 얻습니다.</p>':m.cache?'<small>비상함 회수 완료</small>':''
  const pickup=p?b('pin25:'+p.id,d.field25.pin===p.id?'안내 끄기':'추천 보급 · '+p.name,p.kind==='tackle'?'구명조끼 · 조명탄':p.label):''
- return '<section class="rain26">'+photo+'<strong>'+rainTitle+'</strong><p>'+guide+'</p><small>시장 셔터 '+(m.closed?'닫힘':'열림')+' · 서쪽 계단 '+(m.alley?'통과':'우회 가능')+' · 화물차 시동 '+(m.engine?'유지':'자동 정지')+'</small>'+cache+pickup+action+'</section>'
+ return '<section class="rain26">'+photo+'<strong>'+rainTitle+'</strong>'+(map?'<p>'+guide+'</p>':'')+'<small style="display:block">시장 셔터 '+(m.closed?'닫힘':'열림')+' · 서쪽 계단 '+(m.alley?'통과':'우회 가능')+' · 화물차 시동 '+(m.engine?'유지':'자동 정지')+'</small>'+(map?options28(d):recommend28(d,b))+cache+pickup+action+'</section>'
 }
 export function results26(d){
  const m=d.rain26
  if(!m)return ''
- const route=m.route==='stairs'?'벽화 계단 우회':m.route==='market'?'시장 통과':m.route==='direct'?'부두 직행':'이전 구조 기록'
- return '<p>이동 경로　'+route+(m.cache?' · 비상함 회수':'')+' · 상점 '+d.field25.taken.length+'곳 수색</p><p>소음　총성·장치·엔진 '+m.noise+'회</p><p>사용 물자　'+m.used+'개 · '+(m.flare?'조명탄으로 신속 인양':'일반 인양')+'</p>'
+ const route=path28(m)||(m.route==='stairs'?'벽화 계단 우회':m.route==='market'?'시장 통과':m.route==='direct'?'부두 직행':'이전 구조 기록')
+ return '<p>이동 경로　'+route+(m.cache?' · 비상함 회수':'')+' · 상점 '+d.field25.taken.length+'곳 수색</p><p>소음　총성·장치·엔진 '+m.noise+'회</p><p>사용 물자　'+m.used+'개 · '+(m.flare?'조명탄으로 신속 인양':'일반 인양')+'</p><p>다음 도전　'+next28(d)+'</p>'
 }

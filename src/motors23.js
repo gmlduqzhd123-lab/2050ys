@@ -35,6 +35,23 @@ export function auto23(scene,id){
  box(skin,m,0,.727,0,w*2,.55,h*2,.149)
  box(skin,m,0,.998,(front-h)*.5,w*1.95,.063,h+front+.1,.03)
  box(skin,m,0,roof,(front+back)*.5,w*1.81,.11,back-front,.061)
+ // Recess the glass inside the weather strip, between two painted pillars.
+ for(const side of [-1,1]){
+  for(const y of [1.001,roof-.066]){
+   box(skin,rubber,side*(w-.085),y,(front+back)/2,.044,.052,back-front)
+   box(skin,trim,side*(w-.061),y-.024,(front+back)/2,.017,.012,back-front)
+  }
+  for(const z of [front+.054,back-.048]){
+   box(skin,rubber,side*(w-.081),(roof+1)*.5,z,.031,roof-.995,.055)
+  }
+  box(skin,iron,side*(w+.006),.518,.071,.032,.076,h*1.503,.017)
+  for(let j=0;j<4;j++){
+   box(skin,trim,side*(w-.237+j*.05),.83,-h-.049,.009,.121,.015)
+   box(skin,red,side*(w-.228+j*.045),.828,h+.04,.029,.021,.014)
+  }
+  if(id===1)beam(skin,iron,[side*.67,roof+.109,front+.11],[side*.67,roof+.109,back-.09],.044)
+  if(truck)for(let j=0;j<5;j++)box(skin,trim,side*(w+.013),1.006,.073+j*.509,.032,.125,.064)
+ }
  const seat=front+.9
  for(let d of [-1,1]){
   box(skin,rubber,d*.443,1,seat,.61,.72,.16,.059).rotation.x=.135
@@ -128,6 +145,9 @@ export function auto23(scene,id){
  const wheels=[]
  for(let d of [-1,1])for(let z of [-1,1])wheels.push(wheel23(shell,d*(w-.02),z*(h-.59)))
  const lights=group(frame),brake=group(frame),reverse=group(frame)
+ box(brake,red,0,roof-.048,back+.07,.44,.041,.039)
+ const tyreMaterial=mat(rubber).clone()
+ for(const {tyre} of wheels)tyre.traverse(o=>{if(o.material===mat(rubber))o.material=tyreMaterial})
  for(let d of [-1,1]){
   box(lights,white,d*(w-.23),.78,-h-.068,.271,.099,.031)
   box(brake,red,d*(w-.23),.78,h+.07,.29,.111,.03)
@@ -186,7 +206,8 @@ export function auto23(scene,id){
   needles[0].rotation.z=2.11-4.19*Math.abs(v.v)/fleet[id][2]
   needles[1].rotation.z=2.1-4.15*v.fuel/100
   shell.position.set(v.x,0,v.z);shell.rotation.y=-v.yaw
-  frame.rotation.x=-v.tilt*[.107,.144,.169][id]*(1+.09*weight)
+  tyreMaterial.roughness=rain?.36:.78
+  frame.rotation.x=v.tilt*[.107,.144,.169][id]*(1+.09*weight)
   frame.rotation.z=-v.steer*v.v*[.0033,.0046,.0054][id]*(1+.06*weight)
   crack.visible=!!v.glass;steering.rotation.z=-v.steer*1.87
   for(const {hub,tyre,front} of wheels){hub.position.y=.356+.018*Math.sin(v.spin*.72+hub.position.x*2.2+hub.position.z)*Math.min(1,Math.abs(v.v)/4);hub.rotation.y=front?-v.steer*.41:0;tyre.rotation.x=-v.spin}
@@ -240,6 +261,28 @@ export function boat23(scene,id){
  box(skin,glass,0,speed?1.32:1.744,-.53,1.648,speed?.41:1.12,.042).rotation.x=.18
  box(skin,iron,0,.83,-.33,1.46,.68,.42,.062)
  box(skin,'lit:8de1c5',0,1.08,-.106,.28,.12,.02)
+ // Bench, grab rails and fenders share the hull frame with the passengers.
+ for(const d of [-1,1]){
+  const x=d*.377
+  box(skin,iron,x,.707,2.07,.092,.432,.293)
+  box(skin,id===5?stripe:rubber,x,.899,2.08,.713,.13,.487,.047)
+  box(skin,rubber,x,1.113,2.31,.71,.463,.089,.043).rotation.x=.09
+  for(const side of [-1,1]){
+   const grip=x+side*.193
+   for(const z of [1.67,1.94])cyl(skin,trim,grip,.822,z,.023,.023,.65,8)
+   beam(skin,trim,[grip,1.146,1.67],[grip,1.146,1.94],.029,8)
+  }
+  for(let j=0;j<3;j++){
+   const z=-.41+j*.912,x=d*(1.22-j*.057)
+   beam(skin,0xad865d,[x*.89,.87,z-.15],[x,.42,z],.019)
+   ball(skin,j%2?0xc9c6ae:rubber,x,.234,z,.117,.303,.128,10)
+   cyl(skin,stripe,x,.318,z,.123,.122,.044,10)
+  }
+  for(let j=0;j<10;j++)box(skin,0x564436,d*(.059+j*.091),.508,1.735,.009,.006,2.19)
+  if(id===3){
+   for(let j=0;j<4;j++)mesh(skin,new T.TorusGeometry(.184,.021,5,16),0xb5a074,d*.633,.534+j*.036,2.694).rotation.x=1.57
+  }
+ }
  const helm=mesh(hull,new T.TorusGeometry(.185,.024,6,18),rubber,-.36,1.153,.01)
  for(const a of [0,2.094,4.188])beam(helm,trim,[0,0,0],[.18*Math.cos(a),.18*Math.sin(a),0],.015)
  const hands=pilotHands(hull,helm,.182)

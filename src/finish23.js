@@ -41,6 +41,36 @@ export function machine23(g,i){
   }
   box(slides,grip,0,.087,.045,.052,.04,.01,.003)
  }
+ if(i===8){
+  // Bevelled ejection port and luminous rear notch ride on the slide.
+  for(const side of [-1,1]){
+   box(slides,bronze,.027*side,.109,-.024,.006,.003,.117)
+   box(slides,'lit:98eac7',.017*side,.101,.063,.006,.004,.003)
+   for(let n=0;n<6;n++)box(slides,dark,side*.035,.084,-.132+.007*n,.003,.03,.003).rotation.x=.26
+  }
+  box(slides,grip,.009,.109,-.057,.032,.004,.041)
+  axis(g,bronze,.11,-.057,.006,.031,.013)
+ }else if(i===9){
+  for(const z of [-.231,-.419])axis(slides,bronze,.029,z,.048,.009)
+  for(const side of [-1,1])box(slides,grip,.042*side,.007,-.331,.009,.025,.163,.004)
+  for(let j=0;j<6;j++)box(g,dark,0,.108,-.115+j*.023,.064,.009,.012)
+  box(g,'lit:ff6a32',0,.122,-.54,.006,.005,.032)
+ }else if(i===16){
+  for(let j=0;j<2;j++){
+   ring(g,dark,0,.171,-.053-j*.109,.04,.006)
+   for(const side of [-1,1])axis(g,rim,.171,-.038-j*.109,.004,.009,.04*side)
+  }
+  for(let j=0;j<8;j++)axis(g,j%3?grip:bronze,.069,-.66+j*.009,.025,.008)
+ }else if(i===13){
+  const edge=new T.Shape()
+  edge.moveTo(.048,.63);edge.lineTo(.144,.688)
+  edge.quadraticCurveTo(.182,.593,.143,.471);edge.lineTo(.057,.528);edge.closePath()
+  mesh(g,new T.ExtrudeGeometry(edge,{depth:.052,bevelSegments:1,bevelThickness:.003,bevelSize:.004}),rim,0,0,-.026)
+  for(let j=0;j<7;j++)cyl(g,j%2?grip:stripe,0,.452+j*.01,0,.033,.034,.009,10)
+ }else if(i===4){
+  for(let j=0;j<8;j++)cyl(g,j%3?'cloth:8a6738':grip,0,.148+j*.011,0,.026,.026,.012,10).rotation.z=.117
+  for(let j=0;j<4;j++)box(g,bronze,0,.424+j*.011,.026,.028,.004,.004).rotation.z=.35
+ }
  // Worn, blued edges, inset screws and paired sight dots face the player.
  if(i===8||i===9){
   for(const side of [-1,1]){
@@ -169,10 +199,11 @@ export function machine23(g,i){
  const tip=group(g,0,blade?(i===11?.41:.58):i===17?.144:.069,blade?0:-muzzle[i])
  return {tip,mag,update(age,reload,wearValue,rain,reduced){
   wear.visible=wearValue<65
-  const cycle=age>=0&&age<12?age:12
+  const cycle=!reduced&&age>=0&&age<12?age:12
   const recoil=reduced?0:Math.sin(Math.min(1,cycle/5)*Math.PI)
   if(i===14)slides.rotation.z=reload*2.1+recoil*1.04
   else slides.position.z=(i===9?.105*Math.sin(cycle/12*Math.PI):i===16?.068*Math.sin(cycle/12*Math.PI):recoil*.033)+reload*.017
+  if(i===16)slides.rotation.z=.34*Math.sin(cycle/12*Math.PI)
   if(mag){
    mag.position.y=mag.userData.high-.179*reload
    mag.position.x=-.043*reload*reload

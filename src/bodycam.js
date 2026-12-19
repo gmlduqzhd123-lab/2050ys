@@ -72,7 +72,7 @@ export function fieldCamera(cam){
   palms[0].position.set(long?.08:-.091,long?-.007:-.014,long?-.29:.014)
   if(tool&&s.loading18)palms[0].position.lerp(palms[1].position,.75*Math.sin(Math.PI*s.loading18.left/s.loading18.span))
   coils.forEach((c,i)=>{c.visible=selected===i;if(c.visible)c.rotation.z=s.tick*.014*w})
-  if(selected===9&&s.pulse?.age<12)palms[0].position.z+=.105*Math.sin(Math.PI*s.pulse.age/12)
+  if(w&&selected===9&&s.pulse?.age<12)palms[0].position.z+=.105*Math.sin(Math.PI*s.pulse.age/12)
   if(tool&&s.loading18){
    const u=Math.sin(Math.PI*s.loading18.left/s.loading18.span)
    rig.rotation.z-=.21*u
@@ -93,6 +93,10 @@ export function fieldCamera(cam){
    rig.position.x=T.MathUtils.lerp(rig.position.x,-notch.x,aim)
    rig.position.y=T.MathUtils.lerp(rig.position.y,-notch.y,aim)
   }
+  if(tool&&selected===16&&!s.loading18){
+   const breath=.0026*w*Math.sin(s.tick*.084)*(1-.91*blend)
+   rig.position.y+=breath;rig.rotation.x+=breath*.54
+  }
   hook.visible=selected===3&&!s.exposure;hook.rotation.z=-.28+(s.pulse?.id===3?.82*Math.sin(Math.PI*s.pulse.age/16):0)
   device.visible=!!s.loadout&&selected<4&&s.mode!=='free'
   const tint=['lit:96e6cb','lit:e3ae48','lit:977add','lit:ff9367'][selected]||'lit:ebd39b'
@@ -108,7 +112,12 @@ export function fieldCamera(cam){
    const arc=Math.sin(Math.PI*Math.min(1,age/(melee(id)?2*(rebound||(s.pulse.narrow?3:contactTick(id))):9)))
    const push=s.pulse.blocked?0:recoil19(id)
    const response=s.pulse.blocked?-.36*arc:push?push*Math.sin(Math.min(1,age/8)*Math.PI)*Math.exp(-age*.12):arc
-   const mass=id===9?1.42:id===8?.82:id===4?1.13:1
+   const mass=id===9?1.42:id===8?.82:id===4?1.13:id===13?1.58:1
+   if(id===13){
+    const recover=Math.sin(Math.PI*T.MathUtils.smoothstep(age,8,22))*w
+    rig.rotation.z-=.55*arc*w+.23*recover
+    rig.position.y-=.053*recover;rig.position.x-=.06*arc*w
+   }
    rig.position.z+=response*.029*w*mass
    rig.rotation.x-=response*.164*w
    rig.rotation.y+=response*.035*w

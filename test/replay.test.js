@@ -36,6 +36,16 @@ function replay(){
   clearKeys()
  }
  module.exports={
+  replayJoin28(){
+   level='normal';start()
+   Object.assign(s,targets.B,{area:'B',started:true,seen:['A','B'],enemies:[]})
+   active='B';choose();cmd('quiet');steps(149);cmd('cancelAct');steps(2)
+   const stopped=ui.mode==='play'&&s.team.length===0
+   active='B';choose();cmd('quiet');steps(149)
+   const pending=ui.mode==='act'&&s.team.length===0
+   steps(2)
+   return [stopped,pending,ui.mode,s.team.join(','),s.echoes.length]
+  },
   quietJoin(){
    level='normal';start()
    Object.assign(s,targets.B,{area:'B',started:true,seen:['A','B'],enemies:[]})
@@ -215,6 +225,9 @@ function replay(){
  const context={};runInNewContext(code,{module:context});return context.exports
 }
 const game=replay()
+test('28.1 149틱에서 합류 중단 후 재시도해도 동료는 한 명만 합류',()=>{
+ assert.deepEqual([...replay().replayJoin28()],[true,true,'talk','B',0])
+})
 test('조용히 합류는 5초로 표시되고 150번째 틱에 메아리 없이 완료된다',()=>{
  assert.deepEqual([...replay().quietJoin()],[true,true,'talk','B',0])
 })

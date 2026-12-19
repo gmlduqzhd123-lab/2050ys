@@ -114,9 +114,13 @@ export function worn18(p,first=false){
   const reset=n?Math.sin(Math.PI*n.left/n.span):0
   held.mechanism.update(s.pulse?.blocked?99:pulse,reset,s.stock?.[k]?.wear??100,['rain','storm'].includes(s.weather),reduced)
   const span=melee(k)?Math.max(2,(s.pulse?.rebound||contactTick(k))*2):8
-  const jolt=pulse<span?Math.sin(Math.PI*pulse/span):0
+  const jolt=(reduced?.26:1)*(pulse<span?Math.sin(Math.PI*pulse/span):0)
   held.position.set(first?.098:.013,first?.011-.053*reset:-.112,first?-.043+.028*jolt:-.025)
   held.rotation.set(ranged(k)?(first?.095:1.12)+.17*jolt-.53*reset:first?-.79-.92*jolt:1.9,ranged(k)?.1:0,ranged(k)?-.45*reset:-.32+.68*jolt)
+  if(!reduced&&k===13&&pulse<22){
+   held.rotation.z+=.36*Math.sin(Math.PI*pulse/22)
+   held.rotation.x+=.37*Math.sin(Math.PI*Math.min(1,pulse/4))
+  }
   if(s.blocked27&&ranged(k)&&!first){held.rotation.x-=.54;held.position.y-=.037}
   return held.mechanism.tip
  }

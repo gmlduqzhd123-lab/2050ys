@@ -103,10 +103,24 @@ export function valid20(k,v){
  if(k==='daily20')return Object.entries(v).every(([d,n])=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)&&count(n)&&n>0)
  return k==='tutorial20'&&Object.values(v).every(x=>typeof x==='boolean')
 }
+// Recover only a provable legacy overflow. The original bytes remain untouched on read.
+function coastRecord(k,v){
+ if(!['rain26','handover24'].includes(k)||!v?.run24)return v
+ const {med,spareMed}=v.run24
+ if(spareMed!==undefined||!Number.isInteger(med)||med<6||med>8||!Array.isArray(v.found))return v
+ const shops=v.field25?.taken
+ if(!Array.isArray(shops))return v
+ const crates=Number(v.found.includes(0))+2*Number(v.found.includes(4))
+ const available=1+2*Number(shops.includes(3))+2*Number(shops.includes(8))+Number(!!v.rain26?.cache)
+ if(med>Math.min(5,available)+crates)return v
+ const copy={...v,run24:{...v.run24,med:5,spareMed:med-5}}
+ return valid20(k,copy)?copy:v
+}
 export function readArchive(raw){
  if(typeof raw!=='string'||raw.length>archiveLimit||new TextEncoder().encode(raw).length>archiveLimit)throw Error('size')
  const doc=JSON.parse(raw)
  checkFields(raw)
+ if(object(doc?.data))for(const key of ['rain26','handover24'])if(Object.hasOwn(doc.data,key))doc.data[key]=coastRecord(key,doc.data[key])
  if(doc?.format!=='ys2050-1'||!validData(doc.data))throw Error('schema')
  return doc.data
 }
@@ -120,7 +134,7 @@ export function makeStore(getStorage,privateTab=false){
  }
  function get(k,d=null){
   try{
-   const val=JSON.parse(raw(k))
+   const val=coastRecord(k,JSON.parse(raw(k)))
    if(val===null)return d
    if(!['slot','backup','outpost18','outpostBackup','start18'].includes(k)&&!valid20(k,val))throw Error()
    return val
@@ -128,6 +142,10 @@ export function makeStore(getStorage,privateTab=false){
  }
  function write(k,v){
   if(!keys20.includes(k))return false
+  if(['rain26','handover24','harbor23'].includes(k)){
+   v=coastRecord(k,v)
+   if(!valid20(k,v))return false
+  }
   const data=JSON.stringify(v)
   if(!privateTab)try{
    getStorage().setItem(prefix+k,data)

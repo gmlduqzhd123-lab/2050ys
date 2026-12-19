@@ -1,4 +1,5 @@
 import {stores25,shopAt25} from './blocks25.js'
+import {packBandages} from './handover24.js'
 import {issue24} from './arsenal24.js'
 const goods={
  police:{ammo:2,lure:1},roof:{scope:1},tackle:{vest:1,flare:2,bag:1},
@@ -19,13 +20,14 @@ export function gather25(d){
  if(f.taken.includes(p.id))return '옥상 정찰 · S로 내려가기'
  f.taken.push(p.id)
  if(f.pin===p.id)delete f.pin
- const found=[]
+ const found=p.kind==='shop'&&d.rain26?['방수 퓨즈']:[]
  for(const [id,n] of Object.entries(goods[p.kind])){
   const name=names[id]
   if(id==='ammo'){
    d.kit??=issue24()
    for(const k of [2,3,5])d.kit.reserve[k]=Math.min(200,d.kit.reserve[k]+n*(k===2?6:3))
   }else if(id in d.items)d.items[id]=Math.min(90,d.items[id]+n)
+  else if(id==='med'&&d.run24)packBandages(d,n)
   else if(d.run24&&id in d.run24)d.run24[id]=Math.min(5,d.run24[id]+n)
   else{
    const key=({med:'aid',food:'can',lure:'cell'})[id]||id

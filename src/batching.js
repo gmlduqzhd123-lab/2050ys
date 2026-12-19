@@ -169,6 +169,10 @@ export function makeSurfaces(t,high){
   diffuseColor.rgb+=vec3(.127,.071,.044)*lowerLid*closeup;
   roughnessFactor=clamp(roughnessFactor-.22*lowerLid-.063*cheek,.19,.93);
   diffuseColor.rgb*=.977+.046*grain+.012*micro;
+  float mouth28=lip*(1.-smoothstep(.001,.008,abs(abs(anchor.x)-.019)));
+  float chin28=(1.-smoothstep(.006,.031,abs(anchor.y-1.45)))*(1.-smoothstep(.032,.067,abs(anchor.x)));
+  float lid28=socket*smoothstep(1.543,1.551,anchor.y);
+  diffuseColor.rgb*=1.-(.26*mouth28+.21*chin28+.13*lid28)*closeup;
   float rim18=1.-abs(dot(normalize(vViewPosition),normalize(vNormal)));
   diffuseColor.rgb+=vec3(.059,.016,.008)*rim18*rim18*(cheek+socket*.33)*closeup;
   float damp18=smoothstep(.33,.84,grain)*rain*closeup;
@@ -198,7 +202,10 @@ export function makeSurfaces(t,high){
  float strapShadow=(1.-smoothstep(.006,.034,shoulderFold))*smoothstep(1.,1.22,anchor.y);
  float seamLift=sin(anchor.y*100.+abs(anchor.x)*13.-anchor.z*32.);
  float sleeveFold=exp(-36.*abs(anchor.y-1.03))*smoothstep(.16,.27,abs(anchor.x));
- dye*=.985+.04*seam-.31*strapShadow+seamLift*(.17*strapShadow+.121*sleeveFold);
+ float collar28=smoothstep(1.27,1.38,anchor.y+.014*seamLift)*(1.-smoothstep(.115,.24,abs(anchor.x)));
+ float tension28=strapShadow*smoothstep(.01,.024,shoulderFold);
+ soak=clamp(soak+rain*(collar28*.28+.14*tension28),0.,1.);
+ dye*=.985+.04*seam-.31*strapShadow+.12*tension28-.13*collar28+seamLift*(.17*strapShadow+.121*sleeveFold);
  dye+=.029*vec3(.97,.86,.73)*smoothstep(.62,.99,seamLift)*sleeveFold;
  float cuff=sin(anchor.y*102.+sin(st.x*11.)*2.+anchor.z*17.);
  dye*=1.+.078*cuff*grain*3.;

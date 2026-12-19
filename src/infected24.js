@@ -48,6 +48,29 @@ export function exposure24(k,body,head,parts,curve){
  }else if(k===2||k===0){
   for(const {arm} of parts)for(let i=0;i<2;i++)cyl(arm,0xd1b381,0,-.164+i*.033,.003,.107,.104,.016,16)
  }
+ // Frayed cuffs, two-tone rubber soles, and occupation-specific silhouettes.
+ for(const {ankle,knee,elbow,d} of parts){
+  const boot=k===0||k===2||k===3||k===6
+  if(boot){
+   const rubber=k===0?0x254343:0x2d2d29
+   cyl(knee,rubber,0,-.278,0,.096,.076,.24,12)
+   for(const y of [-.168,-.192,-.336])cyl(knee,k===0?0x98723f:0x544338,0,y,0,.098,.097,.012,12)
+   ball(ankle,rubber,0,-.015,-.084,.078,.051,.112,10)
+  }
+  if(k===4&&d===1)for(let j=0;j<5;j++)cyl(knee,j===2?0x854c39:0xb5ab90,0,-.064-j*.028,.102,.098,.032,10).rotation.z=.09*Math.sin(j*3)
+  if(k===1||k===7)for(let j=0;j<4;j++)curve(ankle,0xb6ab98,[[-.054,.016,-.091+j*.02],[0,.04,-.077+j*.02],[.054,.016,-.058+j*.02]],.003)
+  if(k===3||k===6)for(const y of [-.14,-.16])cyl(elbow,0xd7c493,0,y,0,.081,.079,.012,12)
+ }
+ if(k===1||k===5){
+  const color=k===1?0x86352b:0x6d694d
+  ball(head,color,0,.155,.014,.101,.058,.114,14)
+  ball(head,color,.018,.132,k===1?.115:-.116,.095,.011,.071,14).rotation.z=.14
+ }
+ if(k===6){
+  box(body,0x30322d,.122,.275,-.211,.075,.13,.052,.009)
+  cyl(body,0x292925,.137,.376,-.211,.007,.009,.102,6)
+  for(let j=0;j<5;j++)box(body,0x101613,.122,.302-j*.011,-.238,.057,.006,.006)
+ }
  for(let j=0;j<6;j++){
   const x=d*(.036+j*.004),y=.083+.009*Math.sin(k+j*.34)
   curve(head,j%2?0x56332c:0x845649,[[x*.86,y+.006,-.091],[x,y,-.086],[x*.94,y-.011,-.081],[x*.71,y-.024,-.083]],.0013)
@@ -58,6 +81,28 @@ export function exposure24(k,body,head,parts,curve){
 export function recoil24(p,s,t,phase){
  const {style:k,head,body,waist,jaw,parts}=p
  const side=k%2?1:-1
+ const stride=(s.walk27||0)*(1-(s.fall26||0))
+ const shift=Math.sin(phase-.35*k)*stride
+ const free=1-(s.lunge26?.strike||0)
+ waist.rotation.z+=[.042,.06,.072,.14,.085,.043,.073,.116][k]*shift
+ const left=parts[0],right=parts[1]
+ if(k===0){body.rotation.y-=.105*shift;right.elbow.rotation.x+=.32*free}
+ if(k===1){body.rotation.x-=.093*stride;left.elbow.rotation.x+=.37*stride}
+ if(k===2){body.rotation.z-=.103*free;waist.position.y-=.042*Math.abs(shift)}
+ if(k===3){left.arm.rotation.z-=.36*free;head.rotation.z-=.18*shift}
+ if(k===4||k===5){
+  const arm=k===4?right:left
+  arm.arm.rotation.x+=.47*free;arm.elbow.rotation.x+=.71*free
+  arm.elbow.rotation.z-=arm.d*.86*free
+ }
+ if(k===6){right.arm.rotation.z+=.32*free;left.arm.rotation.x+=.31*shift}
+ if(k===7){body.rotation.y+=.26*shift;head.rotation.z+=.22*stride}
+ if(s.fold28&&s.fall26){
+  const curl=s.fold28*s.fall26
+  waist.position.y-=.54*curl
+  body.rotation.x-=.85*curl
+  for(const {hip,knee} of parts){hip.rotation.x+=1.1*curl;knee.rotation.x-=1.9*curl}
+ }
  const hit=s.hitAge>=0&&s.hitAge<11?Math.sin(Math.PI*s.hitAge/11):0
  const listen=s.listen27&&!s.lunge26
  const sweep=listen?Math.sin(2.1*t+k):0

@@ -17,10 +17,21 @@ export function sparks23(scene){
  const chips=Array.from({length:14},()=>mesh(root,new T.OctahedronGeometry(1),new T.MeshBasicMaterial()))
  const ring=mesh(root,new T.RingGeometry(.91,1,32),new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false}))
  const brass=mesh(root,new T.CylinderGeometry(.009,.009,.033,8),new T.MeshStandardMaterial({color:0xe5b457,roughness:.3,metalness:.42}))
+ const shell=mesh(root,new T.CylinderGeometry(.011,.011,.046,9),new T.MeshStandardMaterial({color:0xb92c17,roughness:.61}))
  const line=new V(),mark=new V(),right=new V()
  let old,age=0
+ // Submit the actual effect materials once, at subpixel size, during scene setup.
+ let primed=false
  return (s,enabled,muzzle,forward,cam,simple,light)=>{
   const a=s.pulse
+  if(cam&&!primed&&s.loadout&&s.weather&&!a){
+   primed=true
+   root.position.copy(cam.position).addScaledVector(cam.getWorldDirection(mark),1)
+   root.scale.setScalar(.000001)
+   root.visible=true
+   return
+  }
+  if(root.scale.x!==1){root.scale.setScalar(1);root.position.set(0,0,0)}
   root.visible=!!(enabled&&a&&a.place===actionPlace(s)&&!a.windup&&a.points?.length)
   if(!root.visible)return
   const gun=[8,9,14,15,16].includes(a.id)&&!a.blocked
@@ -33,12 +44,19 @@ export function sparks23(scene){
    mark.set(p.x+(s.room?517:0),p.y,p.z-(s.room?95:0))
   }
   const life=Math.max(0,clock-age),u=Math.min(1,life/17)
-  brass.visible=gun&&life<19
+  const eject=life-(a.id===9?4:a.id===16?5:0)
+  brass.visible=gun&&eject>=0&&eject<19
+  shell.visible=brass.visible&&a.id===9
   if(brass.visible){
-   const t=life/30
-   brass.position.copy(line).addScaledVector(forward,-.19).addScaledVector(right,1.75*t+.047)
+   const t=eject/30
+   brass.position.copy(line).addScaledVector(forward,a.id===9?-.45:a.id===16?-.68:-.19).addScaledVector(right,1.75*t+.047)
    brass.position.y+=t*(1.3-4.9*t)
    brass.rotation.set(t*31,t*27,t*13)
+   brass.scale.y=shell.visible?.37:1
+   if(shell.visible){
+    shell.quaternion.copy(brass.quaternion)
+    shell.position.copy(brass.position);shell.translateY(.026)
+   }
   }
   fire.visible=star.visible=gun&&clock<3
   if(fire.visible){
@@ -53,9 +71,9 @@ export function sparks23(scene){
    const p=smoke[j]
    p.visible=gun&&(!simple||j<2)&&u<1
    if(!p.visible)continue
-   p.position.copy(line).addScaledVector(forward,(.04+j*.043)+u*.14)
+   p.position.copy(line).addScaledVector(forward,(.04+j*.043)+u*(a.id===16?.41:.14))
    p.position.y+=u*(.24+j*.056);p.position.x+=u*.12*Math.sin(j*8.1)
-   p.scale.setScalar(.056+u*.23);p.material.opacity=.24*(1-u)
+   p.scale.setScalar(.056+u*(a.id===9?.44:.23));p.material.opacity=(a.id===9?.34:.24)*(1-u)
   }
   const kind=a.material,water=kind==='water'
   const tint=tints[kind]||tints.stone

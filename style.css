@@ -876,7 +876,7 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 #hud.bay23 #pilot23 :is(#wave23,#stop23){background:#523722db;color:#ffdfad;border:1px solid #ffd59d;width:var(--pad25);height:var(--pad25);font-size:16px}
 #hud.bay23 #weapon25,#hud.bay23 #load25{position:absolute;bottom:calc(var(--base25) + var(--pad25) + 8px);right:var(--edge25);font-variant-numeric:tabular-nums;min-height:44px;min-width:122px;padding:5px 9px;border-radius:7px;font-size:13px;background:#081316d9;border-bottom:2px solid #fddb98}
 #hud.bay23 #weapon25.empty25{border-color:#ff9578;color:#ffb6a5}
-#hud.bay23 #load25{right:calc(var(--edge25) + 144px);min-width:44px}
+#hud.bay23 #load25{right:calc(var(--edge25) + 144px);min-width:44px;backdrop-filter:none;box-shadow:none;contain:layout paint}
 #hud.bay23 #vitals25{position:absolute;bottom:var(--base25);left:var(--edge25);display:flex;gap:7px;align-items:center;border:none;border-radius:5px;font-size:12px;padding:5px 9px;background:#071213b8}
 #vitals25.safe25{opacity:.65}
 #vitals25.warn25 b:first-child{color:#ff9578}
@@ -888,8 +888,9 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 #hud.bay23 #deck23 #use23{left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--base25) + 12px);min-width:100px;max-width:38vw}
 #hud.bay23 #deck23 #target23{border:none;border-radius:6px;background:#071517c9;padding:7px 11px;font-weight:700}
 #hurt25,#confirm25{position:absolute;left:50%;top:50%;width:124px;height:124px;margin:-62px;border-radius:50%;border-top:6px solid #ff8060;filter:drop-shadow(0 0 3px #400)}
-#confirm25{width:26px;height:26px;margin:-13px;border:2px dashed #fff7dc}
-#confirm25.hit25:after,#confirm25.down25:after{content:"×";display:grid;place-items:center;font:bold 22px/22px sans-serif}
+#confirm25{width:22px;height:22px;margin:-11px;border:1px solid #fff7dc;filter:none;color:#fff7dc;pointer-events:none;contain:strict}
+#confirm25:not(.fire25)::before,#confirm25:not(.fire25)::after{content:"";position:absolute;left:2px;top:9px;width:16px;height:2px;background:currentColor;transform:rotate(45deg)}
+#confirm25:not(.fire25)::after{transform:rotate(-45deg)}
 #confirm25.down25{color:#ffc57c;border-color:currentColor}
 .controls25{display:grid;grid-template-columns:repeat(auto-fit,minmax(194px,1fr));gap:14px;margin:16px 0}
 .controls25 label{display:flex;align-items:center;gap:6px;min-height:44px}
@@ -997,3 +998,19 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 .rain26 .archive26{float:left;width:min(42%,230px);aspect-ratio:16/9;margin:0 15px 9px 0;border:1px solid #8b9a94}
 .rain26 button{margin-top:10px}
 @media(max-width:460px){.rain26 .archive26{width:100%;float:none}}
+
+/* Leave the meeting hands and faces above the cancel control. */
+#layer.act #line{margin-bottom:max(env(safe-area-inset-bottom),1.5vh);padding:8px 16px;border-radius:14px}
+#layer.act #line h3{margin:2px 0 5px;font-size:clamp(16px,1.25vw,20px)}
+#layer.act #line progress{height:6px;margin:6px auto}
+@media(max-height:540px) and (orientation:landscape){
+ #layer.act #line{display:grid;grid-template-columns:auto auto;gap:1px 12px;align-items:center;text-align:left}
+ #layer.act #line progress{width:min(45vw,260px)}
+ #layer.act #line button{grid-area:1/2/4/3;min-height:44px}
+}
+
+.paths28{clear:both;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin:12px 0 4px}
+.paths28 span,.tip28{padding:10px 12px;background:#142f33;color:#dce9e6;font-size:14px;line-height:1.65;word-break:keep-all}
+.paths28 b{display:block;color:#ffd797}
+.tip28{margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tip28 button{margin:0}

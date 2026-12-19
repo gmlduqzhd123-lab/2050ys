@@ -23,6 +23,7 @@ import {behaviour} from './acting.js'
 import {procession} from './procession.js'
 import {transfer,landing} from './animation.js'
 import {photoObject} from './performance.js'
+import {meeting28} from './meeting28.js'
 import {indoorAlly} from './followRoom.js'
 import {escortGoal,cameraBlocked} from './crossing.js'
 import {grade,motionLead} from './performance.js'
@@ -104,7 +105,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let title=ui.mode==='home',ending=ui.mode==='end',talk=ui.mode==='talk'
  let studio=ui.mode==='studio'?ui.studio:null
  textures.hairWet=+(s.weather==='rain'||s.weather==='storm')
- const wearable=!!(s.bodyCam&&!s.room?.ride&&!s.hide&&!title&&!ending&&!studio&&!talk)
+ const join28=ui.mode==='act'&&ui.join28
+ const wearable=!!(!join28&&s.bodyCam&&!s.room?.ride&&!s.hide&&!title&&!ending&&!studio&&!talk)
  let night=lightState(s,title?titleTime:tick,title,s.rehearsal&&!studio?'night':studio&&studio.time!=='auto'?studio.time:ui.time)
  if(!title&&!studio&&ui.mode==='play'&&dt>0){
  slow=dt>(high?.023:eco?.041:.034)?slow+dt:Math.max(0,slow-dt*.45)
@@ -136,7 +138,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  if(!freeze){poseTime=t;tick+=dt;titleTime+=dt}
  let dam=(a,b,c=8)=>T.MathUtils.damp(a,b,c,dt)
  low=dam(low,s.crouch?1:0,13);run=dam(run,clamp((speed-2.3)/2,0,1));
- let hands=s.exposure||ui.photo||ui.mode==='act'||talk?1:s.recorder&&s.tick-s.recorder.at<17?.83:0
+ let hands=s.exposure||ui.photo||ui.mode==='act'&&!join28||talk?1:s.recorder&&s.tick-s.recorder.at<17?.83:0
  const point=motion.pose(s.room||s),fy=s.room?0:point.y
  let posX=point.x+(s.room?517:0),posZ=point.z-(s.room?95:0),jump=motion.jump(s.hop||0)/19,lift=Math.sin(pi*jump),arc=((s.vaultHeight||1.4)-.36)*lift
  posX+=(s.vaultX||0)*jump;posZ+=(s.vaultZ||0)*jump
@@ -299,7 +301,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
   if(surface(q.x,q.z)&&!blocked(q.x,q.z,.29)&&!bodyClearance(null,q.x,q.z,p.y,false,.29)&&sight(p,q,.52,.52,.19))p.copy(q)
   if(cam.position.distanceTo(p)>67||Math.hypot(cam.position.x-p.x,cam.position.z-p.z)<.32)a.rig.visible=false
  }
- if(talk&&k!==anchor)a.rig.visible=false
+ if(talk&&k!==anchor||join28)a.rig.visible=false
  a.pose(t,(a.phase||0)+index,talk?0:person.pace||0,low,talk?Math.sin(t*2.4)*.15:back?.12*Math.sin(t+index):.29*Math.sin(t*.87+index),talk?.46+.22*Math.sin(t*4):0,0,{grade:grade(s),talk:talk?exchangeTime:null,down:lookDown,pass,exchange:talk?.73:0,world:!s.room&&!talk,sign:person.yieldUntil>s.tick?.9:s.exitPath==='film'&&!s.listReady&&index===0?.74:0,waiting:s.waiting})
  }}
  crowd([],t)
@@ -365,6 +367,11 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const correction=framing>0&&hero.rig.visible?(roomFov(cam.fov,requested,dest)-cam.fov)*framing:0
  widen=entered?correction:dam(widen,correction,13)
  if(framing>0&&hero.rig.visible)cam.fov+=widen
+ if(join28){
+  const k=join28.k,person=friends[homeOf(s,k)]
+  person.lod(0,high)
+  meeting28(hero,person,cam,targets[k],s.y,t,join28.u,ui.reduced)
+ }
  const gunTip=handsView(wearable&&!scoped24,s,ui,dt,step,run)
  let focusRange=studio?positionCamera(studio,s,cam,hero,new V()):talk?2.34:0
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
@@ -471,9 +478,9 @@ export async function init(canvas,high,onLoad,quality='auto'){
  if(omit.has('light'))for(const l of [soft,spot,rim,spill,lantern,flashLamp])l.visible=false
  renderer.toneMappingExposure=dam(renderer.toneMappingExposure,brightness,s.room?.trip<0?1.29:2)
  sky(cam,t,s,title,s.room?.trip<0,ui.reduced,stressed);chunks(s,cam,high&&!stressed,t,title,talk)
- const end23=weaponsFX(s,t,!title&&!talk&&!studio&&!ending&&!ui.photo&&!s.hide,wearable,ui.reduced)
+ const end23=weaponsFX(s,t,!join28&&!title&&!talk&&!studio&&!ending&&!ui.photo&&!s.hide,wearable,ui.reduced)
  if(s.pulse)impact23(s,!title&&!ending&&!talk&&!studio&&!ui.reduced&&!ui.photo,(gunTip||end23)?.getWorldPosition(new V())||flashLamp.position,forward,cam,stressed,flashLamp)
- else impact23(s,false)
+ else impact23(s,false,null,null,cam)
  document.body.classList.toggle('raining',!s.room&&(s.weather==='rain'||s.weather==='storm'))
  clearPlayerView(foes,hero.rig,cam.position,walkView&&hero.rig.visible)
  present(night,focusRange,ui.lens!==false,wearable?(ui.reduced?.28:1):0,ui.reduced?0:t)

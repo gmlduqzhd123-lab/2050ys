@@ -20,9 +20,10 @@ import {auto23,boat23} from './motors23.js'
 import {barrier27,nearestDock,docks,towns,fleet,roadblocks,islands,supplies23,position23,gap,seaWork,walkable} from './drive23.js'
 import {reverseView24} from './cockpit24.js'
 import {shrub} from './foliage.js'
-import {arms24,range26} from './arsenal24.js'
+import {arms24,range26,muzzleHeight28} from './arsenal24.js'
 import {fieldCamera} from './bodycam.js'
 import {worn18} from './models18.js'
+import {support} from './meeting28.js'
 import {sparks23} from './sparks23.js'
 import {gait24,takeHold} from './life24.js'
 import {actor} from './actors.js'
@@ -245,8 +246,14 @@ export function bayScene(renderer,high){
  const live25=weather25(scene,segments)
  const models=fleet.map((_,i)=>(i<3?auto23:boat23)(scene,i))
  const beamLight=new T.SpotLight(0xffe2a5,127,28,.51,.618,1.48)
+ beamLight.castShadow=high&&renderer.shadowMap.enabled
+ beamLight.shadow.mapSize.set(512,512)
+ beamLight.shadow.normalBias=.019
+ beamLight.shadow.bias=-.00032
+ beamLight.shadow.camera.near=.34
  const flareLight=new T.PointLight(0xff6a3d,0,37,1.52)
  const signal=flare(scene,0,0,0,9,0xff8056)
+ const reflected28=new T.Color(0x99d8e7)
  const cabinLight=new T.PointLight(0xffddb1,6,7,1.53)
  const fill=new T.DirectionalLight(0xb9e5ff,1.03)
  fill.position.set(-3,5,2)
@@ -276,6 +283,14 @@ export function bayScene(renderer,high){
  }
  batch(flotsam)
  const rope=group(scene)
+ const sag28=new V(),seatGrip28=new V()
+ const lead28=cyl(rope,'cloth:efd28e',0,0,0,.021,.021,1,6)
+ function link28(segment,start,end){
+  segment.position.copy(start).lerp(end,.5)
+  tether.copy(end).sub(start)
+  segment.scale.y=Math.max(.001,tether.length())
+  if(segment.scale.y>.002)segment.quaternion.setFromUnitVectors(axis27,tether.normalize())
+ }
  const line=cyl(rope,'cloth:efd28e',0,0,0,.021,.021,1,6)
  const buoy=mesh(rope,new T.TorusGeometry(.46,.087,8,24),0xff7822)
  buoy.rotation.x=Math.PI/2
@@ -298,7 +313,7 @@ export function bayScene(renderer,high){
   const jump=d.jump25?Math.sin(Math.PI*Math.max(0,moment-d.jump25.at)/24):0
   const step=!riding?floor25(loc.x,loc.z):0
   if(lastSeat!==i||lastBay!==d){
-   lastBay=d;lastSeat=i;wallView=false;convergence=range26(d,s.pitch,(x,z)=>barrier27(d,x,z));stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
+   lastBay=d;lastSeat=i;wallView=false;convergence=range26(d,s.pitch,(x,z,y)=>barrier27(d,x,z,y));stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
    zoom=ui.distance23??2.5;offset25=d.left25?-1:1;focus25=0
   }
   marketDetails(v.x,v.z);gate(d,dt)
@@ -315,7 +330,9 @@ export function bayScene(renderer,high){
   if(!riding||interior)chase=v.yaw
   else if(ui.followVehicle&&!ui.hold25)chase=chaseYaw(chase,v,dt,water,!ui.reduced&&!nearPier)
   const yaw=chase+(riding?motion.glance(d.look):0),dx=Math.sin(yaw),dz=-Math.cos(yaw)
-  berth.visible=water&&Math.abs(loc.x-dock)<22&&loc.z<34
+  const guide28=d.rain26?.circuit28==='dock'
+  berth.visible=water&&Math.abs(loc.x-dock)<(guide28?42:22)&&loc.z<(guide28?59:34)
+  berth.scale.z=guide28?2:1
   if(berth.visible)berth.position.set(dock+(loc.x>dock?4.1:-4.1),-1.26+.043*Math.sin(t*2),16+curve24(dock))
   flotsam.position.y=.092*Math.sin(t*1.4)
   const exit=d.exit25,leaving=!riding&&exit&&d.clock-exit.at<18&&gap(d,exit)<.8&&!ui.reduced
@@ -348,10 +365,10 @@ export function bayScene(renderer,high){
     floatAt.lerp(fairlead,pull).addScaledVector(arc27,1.65*Math.sin(Math.PI*pull))
     buoy.position.copy(fairlead).lerp(floatAt,cast)
     buoy.position.y+=Math.sin(Math.PI*cast)*1.44
-    line.position.copy(fairlead).lerp(buoy.position,.5)
-    tether.copy(buoy.position).sub(fairlead)
-    line.scale.y=Math.max(.001,tether.length())
-    if(line.scale.y>.002)line.quaternion.setFromUnitVectors(axis27,tether.normalize())
+    sag28.copy(fairlead).lerp(buoy.position,.5)
+    sag28.y-=Math.min(.57,fairlead.distanceTo(buoy.position)*.112)*(1-pull)
+    link28(line,fairlead,sag28)
+    link28(lead28,sag28,buoy.position)
    }
    swimmer.rig.position.copy(floatAt);swimmer.rig.position.y-=1.026-.21*pull
    swimmer.rig.rotation.y=-Math.atan2(v.x-floatAt.x,floatAt.z-v.z)
@@ -373,20 +390,30 @@ export function bayScene(renderer,high){
    if(p.rig.parent!==cab.hull)cab.hull.add(p.rig)
    p.rig.visible=true
    const u=ui.reduced?1:T.MathUtils.smoothstep(d.clock-d.rescued24,0,32)
-   p.rig.position.set(T.MathUtils.lerp(j?-1.04*rail27:1.17*rail27,j?-.423:.423,u),-.04+.352*u+.24*Math.sin(Math.PI*u),1.53+.19*u)
-   p.rig.rotation.y=j?.16:-.16
+   p.rig.position.set(T.MathUtils.lerp(j?-1.04*rail27:1.17*rail27,j?-.377:.377,u),-.04+.19*u+.392*Math.sin(Math.PI*u),1.53+.58*u)
+   p.rig.rotation.y=(j?.16:-.16)*(1-u)
    p.pose(t+j,0,0,.7,0,.6*(1-u),0,{waiting:true})
    p.puppet.body.rotation.x=-.082+.034*Math.sin(t*3+j)
-   for(const part of p.puppet.parts){part.hip.rotation.x=1.45;part.knee.rotation.x=-1.5}
+   p.puppet.waist.position.y=.91
+   p.puppet.waist.rotation.set(0,0,0)
+   for(const [ix,part] of p.puppet.parts.entries()){
+    part.hip.rotation.set(1.49*u,0,.053*part.d*u)
+    part.knee.rotation.set(-1.49*u,0,0)
+    part.ankle.rotation.set(0,0,0)
+    seatGrip28.set((j?-.377:.377)+part.d*.193,1.164,1.859)
+    support(p,ix,cab.hull.localToWorld(seatGrip28),u)
+   }
   }
   const forward=new V(Math.sin(v.yaw),0,-Math.cos(v.yaw)),pos=new V(v.x,water?-.22:1.08,v.z)
   const age=17-(d.ready-d.clock)
   const weapon=arms24[d.kit?.slot||0]
-  wave.visible=!weapon.id&&!riding&&age>=0&&age<13&&.9+age*.61<(d.waveStop27??10)
+  const limit=d.waveStop27??10
+  const reach=Math.min(Math.max(.03,limit-.045),.23+age*.704)
+  wave.visible=!weapon.id&&!riding&&age>=0&&age<13&&age<(limit-.23)/.704+2
   if(wave.visible){
-   wave.position.copy(pos).addScaledVector(forward,.9+age*.61)
+   wave.position.copy(pos).addScaledVector(forward,reach)
    wave.rotation.y=-v.yaw;wave.scale.setScalar(.42+age*.109)
-   wave.material.opacity=.9-age*.061
+   wave.material.opacity=(.9-age*.061)*(ui.reduced?.52:1)
   }
   for(const g of segments)g.visible=Math.abs(v.x-g.position.x)<(stressed?86:147)
   cabinLight.position.copy(pos).addScaledVector(forward,-.58);cabinLight.position.y+=1.16
@@ -460,12 +487,14 @@ export function bayScene(renderer,high){
    const q=motion.pose(e)
    o.rig.position.set(q.x,.008+floor25(q.x,q.z)+e.down*.006,q.z+curve24(q.x,q.z))
    const fall=T.MathUtils.smoothstep(e.down,1,19)
-   o.rig.rotation.set(-fall*1.54,-(e.down&&e.push25!=null?e.push25:q.face??Math.atan2(v.x-q.x,q.z-v.z)),0,'YXZ')
+   const heading=q.face??Math.atan2(v.x-q.x,q.z-v.z)
+   const impact=(e.fallYaw28??e.push25??heading)-heading
+   o.rig.rotation.set(-fall*1.54,-heading-Math.atan2(Math.sin(impact),Math.cos(impact))*T.MathUtils.smoothstep(fall,0,.62),0,'YXZ')
    if(range>19&&frames%3!==n%3&&e.hit!==d.clock&&o.rig.userData.last25===e)continue
    o.rig.userData.last25=e
    const lunge26=attackPose26(e,moment)
    const tell=d.run24?(lunge26?.strike||0):!e.down&&range<2?1-range*.48:0
-   o.pose(t+n,(q.phase||0)+n,walk||0,n===4?.78:0,e.turn||0,tell,0,{listen27:!!e.target?.listen,walk27:Math.min(1,(walk||0)*.6),lunge26,fall26:fall,limp18:e.leg,weakArm18:e.arm,corner:T.MathUtils.clamp(e.turn||0,-1,1),search:!!e.target&&!walk,tell19:tell,hitAge:d.clock-(e.hit??-99),zone:e.zone})
+   o.pose(fall===1?((e.hit??0)+18)/30+n:t+n,(q.phase||0)+n,walk||0,n===4?.78:0,e.turn||0,tell,0,{listen27:!!e.target?.listen,walk27:Math.min(1,(walk||0)*.6),lunge26,fall26:fall,fold28:e.fold28,limp18:e.leg,weakArm18:e.arm,corner:T.MathUtils.clamp(e.turn||0,-1,1),search:!!e.target&&!walk,tell19:tell,hitAge:d.clock-(e.hit??-99),zone:e.zone})
   }
   const footDistance=bodyDistance(zoom,weapon.id?3.85:3.55)
   const frame=(1-focus25)*frameWeight(zoom)
@@ -521,7 +550,7 @@ export function bayScene(renderer,high){
   cam.rotation.set((interior?-.063:water?-.275-.08*docking-.055*reverse:riding?-.244-.13*reverse:-.134)+pitch,-yaw,0,'YXZ')
   if(!riding&&weapon.id){
    // Converge on the live ray, including the curved shoreline projection.
-   const range=range26(d,pitch,(x,z)=>barrier27(d,x,z))
+   const range=range26(d,pitch,(x,z,y)=>barrier27(d,x,z,y))
    convergence=T.MathUtils.damp(convergence,range,15,dt)
    const r=convergence
    const x=loc.x+Math.sin(loc.yaw)*r,z=loc.z-Math.cos(loc.yaw)*r
@@ -538,7 +567,7 @@ export function bayScene(renderer,high){
   const pulse=clock<22&&shot.id===weapon.id?{...shot,age:clock,place:'port',points:shot.points.map(p=>({...p,z:p.z+curve24(p.x,p.z)}))}:null
   if(pulse){pulse.material=shot.material;pulse.firedAt=shot.at}
   // Absorb recoil with the wrists instead of rotating the whole viewport.
-  const blocked27=armed&&weapon.cap&&barrier27(d,loc.x+Math.sin(loc.yaw)*.48,loc.z-Math.cos(loc.yaw)*.48)
+  const blocked27=armed&&weapon.cap&&barrier27(d,loc.x+Math.sin(loc.yaw)*.48,loc.z-Math.cos(loc.yaw)*.48,muzzleHeight28(d,pitch))
   const combat={blocked27,tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{left:d.kit.reload,span:weapon.load}:null}
   if(interior)cam.fov+=(zoom-2.5)*7
   const compensate=!interior&&!riding&&hero.rig.visible
@@ -562,10 +591,17 @@ export function bayScene(renderer,high){
   const showHands=interior||!hero.rig.visible
   const carried=handTool(combat,!scope&&!showHands&&armed,ui.reduced)
   const tip=firstTool(!scope&&showHands&&armed,combat,ui,dt,stride.stride||0,Math.min(1,speed/5))||carried
-  flash.intensity=armed&&weapon.cap&&clock<3&&!ui.reduced?17*(1-clock/3):0
+  flash.intensity=armed&&weapon.cap&&clock<3&&!ui.reduced?(weapon.id===9?26:weapon.id===16?21:14)*(1-clock/3)**2:0
   fx(combat,armed&&!!tip&&!ui.reduced,tip?.getWorldPosition(new V())||pos,forward,cam,stressed,flash)
   const sky25=conditions25(d)
   const shop=shopAt25(loc.x,loc.z)
+  cabinLight.color.setHex(0xffddb1)
+  if(!riding&&arcade24(loc.x,loc.z,.1)){
+   const row=Math.max(0,Math.min(1,(-loc.z-12)*.08))
+   cabinLight.position.set(-56+Math.cos(row*Math.PI)*1.67,2.31,curve24(-56)+loc.z-.97)
+   cabinLight.intensity=d.rain26?.circuit28==='market'?18:sky25.cut&&!d.run24?.power?3.6:10.8
+   cabinLight.color.lerp(reflected28,row)
+  }
   if(shop&&shop.kind!=='roof'&&!riding){
    cabinLight.position.set(shop.x,2.64,curve24(shop.x)-15.76)
    cabinLight.intensity=sky25.cut&&!d.run24?.power?2.4:13

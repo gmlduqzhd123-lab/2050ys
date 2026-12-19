@@ -36,12 +36,13 @@ export function validKit24(k){
 }
 // Shared by the crosshair and the actual shot. Distances use flat road
 // coordinates, height uses the same stair profile as the actor rig.
+export const muzzleHeight28=(d,pitch,r=.48)=>1.27+floor25(d.x,d.z)-(d.cover25?.36:0)+Math.tan(pitch)*r
 export function ray27(d,pitch,yaw,limit,obstacle){
  const sx=Math.sin(yaw),cz=Math.cos(yaw),slope=Math.tan(pitch)
  const eye=1.27+floor25(d.x,d.z)-(d.cover25?.36:0)
  for(let r=.18;r<limit;r+=.09){
   const x=d.x+r*sx,z=d.z-r*cz,y=eye+slope*r
-  const surface=obstacle?.(x,z)
+  const surface=obstacle?.(x,z,y)
   const floor=floor25(x,z)
   if(surface||y<floor)return {r,x,z,y:Math.max(floor+.02,y),material:typeof surface==='string'?surface:surface?'metal':'stone'}
   const rad=.42+r*.013
@@ -68,7 +69,7 @@ export function strike24(d,pitch,obstruction){
  const k=d.kit,w=arms24[k.slot],melee=!w.cap
  if(k.reload)return '재장전 중'
  if(!melee&&!k.clip[k.slot])return reload24(d)
- if(!melee&&obstruction(d.x+Math.sin(d.yaw)*.48,d.z-Math.cos(d.yaw)*.48))return '총구 앞 장애물'
+ if(!melee&&obstruction(d.x+Math.sin(d.yaw)*.48,d.z-Math.cos(d.yaw)*.48,muzzleHeight28(d,pitch)))return '총구 앞 장애물'
  if(!melee)k.clip[k.slot]--
  if(d.rain26&&!melee)d.rain26.noise++
  d.ready=d.clock+w.delay
@@ -86,7 +87,13 @@ export function strike24(d,pitch,obstruction){
   const {x,y,z,e,rel:height,material}=ray
   if(material){
    shot.points.push({x,y,z,material});shot.material=material
-   if(melee){d.sound24.radius=17;result=material==='metal'?'금속 충격 · 소음 발생':'충격 · 소음 발생'}
+   if(melee){
+    d.sound24.radius=17
+    if(w.id===4&&material==='metal'){
+     d.sound24={x,z,until:d.clock+42,radius:19,lure:true}
+     result='금속 충격 · 울린 곳으로 감염자 유인'
+    }else result=material==='metal'?'금속 충격 · 소음 발생':'충격 · 소음 발생'
+   }
   }else if(e){
     const zone=height>1.45?'head':height<.76?'leg':Math.abs((e.x-d.x)*Math.cos(yaw)+(e.z-d.z)*Math.sin(yaw))>.29?'arm':'chest'
     const guarded=e.kind25===2&&zone==='chest'&&Math.cos((e.face??yaw+Math.PI)-yaw)<-.32
@@ -94,7 +101,7 @@ export function strike24(d,pitch,obstruction){
     // Preserve one damage event per target, favouring the sighted pellet.
     if(seen.has(e)||(spread&&n!==2&&spread[2].e===e))continue
     seen.add(e)
-    e.zone=zone;e.hit=d.clock;e.stun=d.clock+11
+    e.zone=zone;e.hit=d.clock;e.stun=d.clock+(w.id===9?19:w.id===13?16:11)
     if(zone==='arm')e.arm=true
     if(zone==='leg')e.leg=true
     e.life=(e.life??(d.foes.indexOf(e)===2?4:3))-(zone==='head'||[9,13,16].includes(w.id)?4:zone==='leg'||zone==='arm'?1:2)

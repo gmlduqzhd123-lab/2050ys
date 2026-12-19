@@ -331,6 +331,18 @@ export function actor(kind,high=true,style=0){
    curve(body,i%2?0x43302b:0x5c433a,[[x-.021,y,z],[x,y+.012,z-.009],[x+.016,y+.014,z]],.0025)
   }
  }
+ // Reinforced collar edge, uneven rain seams and a recessed sleeve placket.
+ if(!dead){
+  for(const side of [-1,1]){
+   const seam=[[.067,.473,.073],[.127,.442,.09],[.185,.418,.069],[.211,.38,.036]]
+   curve(body,hero?0x795032:0x544a42,seam.map(([x,y,z])=>[side*x,y,z]),.0045)
+   curve(body,hero?0xc59367:0xa59e87,seam.map(([x,y,z])=>[side*x,y+.004,z+.002]),.0014)
+   for(let j=0;j<5;j++){
+    const y=.025+.031*j
+    curve(body,hero?0x805335:0x6f6860,[[side*.163,y,.042],[side*.157,y+.011,.069],[side*.139,y+.019,.082]],.0016)
+   }
+  }
+ }
  stitch(body,head,dead,style,curve)
  head.removeFromParent()
  batch(body);body.add(head)
@@ -348,6 +360,10 @@ export function actor(kind,high=true,style=0){
  garment(ankle,'leather:312d2b',[[-.09,.07,.14,-.049],[-.056,.076,.143,-.052],[-.02,.072,.132,-.045],[.018,.061,.08,.01],[.076,.067,.064,.01]],.002,10)
  box(ankle,0x191c1b,0,-.076,-.04,.146,.04,.289,.015)
  for(let i=0;i<4;i++)beam(ankle,0x75634d,[-.041,-.017+i*.014,-.115+i*.017],[.041,-.004+i*.014,-.107+i*.017],.003,4)
+ for(const s of [-1,1]){
+  curve(ankle,0x8e7e63,[[s*.067,-.058,.036],[s*.074,-.058,-.041],[s*.06,-.057,-.12]],.0025)
+  for(let j=0;j<4;j++)box(ankle,0x302b26,s*.071,-.078,-.126+j*.056,.009,.023,.029)
+ }
  batch(ankle);ankle.removeFromParent()
  let lowerLeg=[[-.376,.065,.067],[-.339,.082,.083],[-.316,.069,.075],[-.252,.079,.087],[-.186,.081,.098,.02],[-.113,.09,.094],[-.06,.078,.09],[-.025,.087,.099],[.023,.082,.084],[.056,.065,.077]]
  knee.add(ankle);knee.removeFromParent()
@@ -464,7 +480,7 @@ export function actor(kind,high=true,style=0){
  for(let lid of faceData.lids)lid.rotation.x=dead?-.024:-.067-.792*blink-.047*run-.016*breath
  for(let eye of faceData.features){
   eye.position.x=eye.userData.origin.x+glance-.0022*turn
-  eye.position.y=eye.userData.origin.y+.00037*Math.sin(gaze*.81)
+  eye.position.y=eye.userData.origin.y+.00037*Math.sin(gaze*.81)-.0021*(state.down||0)-.0014*(state.hurt25?1:0)
   eye.scale.y=1-.98*blink
  }
  body.rotation.set(lean+.01*breath,-.125*m*Math.cos(phase)+(dead?.146*Math.sin(t*3):turn*.19),dead?tilt*.43+.072*Math.cos(phase):.037*m*walk)
@@ -600,6 +616,15 @@ export function actor(kind,high=true,style=0){
   }
  }
  if(!dead&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt,state.field19?pavement26:null)
+ if(!dead){
+  const stress=state.hurt25?1:run*.68
+  const breath28=stress*Math.sin(t*4.12+style)
+  body.rotation.x+=.013*breath28
+  head.rotation.x-=.008*breath28
+  jaw.position.y-=.0015*stress*(1+Math.sin(t*4.12))
+  for(const {arm,d} of parts)arm.rotation.z+=d*.014*breath28
+  for(const lid of faceData.lids)lid.rotation.x-=stress*.073
+ }
  if(hero||dead)flex27(parts)
  tag14.rotation.set(.17+.16*m*Math.sin(phase*2-.34)-.17*(state.grip?Math.sin(state.grip.age*.18):0),dead?-.28:.23,(dead?.28:.014)+.093*m*Math.sin(phase-.28)-turn*.09)
  }

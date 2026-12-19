@@ -1,4 +1,5 @@
 import {T,group,box,beam,cyl,mesh,ball,label,batch,flare,shadow} from './art.js'
+import {portal28} from './marketScene28.js'
 import {turtle} from './world.js'
 import {plaza,exhibition} from './landmarks.js'
 import {palm} from './coast.js'
@@ -59,7 +60,7 @@ function market(g){
   beam(g,ivory,at(n),at(n+1),.22)
  }
  for(const d of [-1,1])box(g,ivory,4*d,1.57,-12,.38,3.18,.5)
- label(g,'여 수 수 산 시 장',0,5.56,-11.41,9.03,1.27,'#15577a','#fff')
+ portal28(g)
  label(g,'공동 하역장　↓',0,3.08,-26.98,4,.92,'#733b2d')
  shadow(g,0,.02,-18,8,21)
 }
@@ -67,7 +68,12 @@ function park(g){
  for(const x of [-24,-11,12,24]){
   const z=9.35
   tent27(g,x,z)
-  for(let j=-2;j<=2;j++)box(g,j%2?0xcc6736:0xe4aa66,x+.59*j,2.86,z,.62,.091,2.81).rotation.x=-.18
+  for(let j=-3;j<=3;j++)box(g,j%2?0xbd3926:0x952f25,x+.42*j,2.947,z+.66,.427,.061,1.79).rotation.x=-.293
+  for(let j=0;j<9;j++){
+   const bend=t=>[x+1.43,3.54+.55*Math.sin(t*.175),z-2.46+t*.217]
+   beam(g,'lit:ffd1a1',bend(j),bend(j+1),.032)
+  }
+  cyl(g,steel,x+1.43,1.78,z-2.46,.048,.075,3.5)
   for(let d of [-1,1]){
    cyl(g,steel,x+1.36*d,1.42,z,.049,.053,2.85,7)
    ball(g,lamp,x+.86*d,2.37,z-.94,.132,.226,.132,8)
@@ -113,12 +119,19 @@ function lighthouse(g){
  }
  for(let side of [-1,1]){
   for(const [j,c] of [...'하멜등대'].entries())label(p,c,side*(1.268+j*.055),8.48-j*.92,0,.72,.804,'#b93120','#fff',side*Math.PI/2)
-  for(let j=0;j<12;j++)beam(p,ivory,[j-6,side<0?.28:1.05,1.74],[j-5,side<0?1.05:.28,1.74],.021,5)
+  for(let j=0;j<48;j++){
+   const rail=i=>[i*.25-6,.57+side*.158+.113*Math.sin(i*.726),1.74]
+   beam(p,ivory,rail(j),rail(j+1),.032,6)
+  }
+  beam(p,red,[side*.23,1.2,-1.74],[side*.23,9.84,-1.31],.031)
+  for(let j=0;j<4;j++)box(p,'wood:905836',side*3.73,.603,1.11+j*.13,2.07,.063,.118)
+  for(let j=0;j<2;j++)box(p,steel,side*(3+j*1.42),.35,1.28,.106,.55,.47)
  }
  for(let j=0;j<12;j++){
   const ang=j*Math.PI/6
   beam(p,red,[1.05*Math.cos(ang),8.85,1.05*Math.sin(ang)],[1.63*Math.cos(ang),9.76,1.63*Math.sin(ang)],.057)
  }
+ for(let j=0;j<28;j++)beam(p,red,[-.23,1.36+j*.303,-1.74+j*.015],[.23,1.36+j*.303,-1.74+j*.015],.021)
  flare(p,0,11.4,0,5.6,0xffdf95)
 }
 export function local24(scene){
@@ -127,6 +140,12 @@ export function local24(scene){
  }
  build(-132,-10,g=>{
   turtle(g);plaza(g)
+  for(let i=0;i<12;i++){
+   const a=-5.5+i
+   const cable=j=>[a+j*.25,.89-.18*Math.sin(j*.785),1.56]
+   for(let j=0;j<4;j++)beam(g,0x9a805c,cable(j),cable(j+1),.022)
+   if(i%2===0){cyl(g,steel,a,.445,1.56,.05,.067,.91);cyl(g,lamp,a,.916,1.56,.078,.071,.074)}
+  }
   for(let k=-3;k<=3;k++){
    cyl(g,steel,k*2.1,.145,1.54,.19,.216,.29,8)
    cyl(g,lamp,k*2.1,.298,1.54,.126,.133,.02,8)

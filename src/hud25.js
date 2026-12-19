@@ -1,3 +1,4 @@
+import {speed28} from './hoist28.js'
 import {cameraOptions} from './cameraOptions25.js'
 import {arms24} from './arsenal24.js'
 import {towns,nearestDock} from './drive23.js'
@@ -11,7 +12,7 @@ export function drawHud25(d,o,$,text){
  $('use23').hidden=!o.action
  $('meters23').hidden=foot
  if(!foot){
-  const car=d.cars[d.seat],speed=Math.round(Math.abs(car.v)*3.6)
+  const car=d.cars[d.seat],speed=d.seat>=3?speed28(car.v):Math.round(Math.abs(car.v)*3.6)
   text('meters23',(car.v<-.1?'후진 ':'')+speed+' km/h'+(car.fuel<30||speed<1?'  연료 '+Math.ceil(car.fuel)+'%':'')+(car.hp<55||speed<1?'  내구 '+car.hp+'%':''))
  }
  v.hidden=!a||!foot
