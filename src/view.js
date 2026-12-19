@@ -168,7 +168,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const wall18=!title&&(s.room?.front?!inside18(s.room.field,handX,handZ,.21)||!across22(s.expedition18,s.room,{x:handX,z:handZ},.2):!!bodyClearance(s.room,handX,handZ,s.room?0:s.y,false,.18)||!s.room&&blocked(handX,handZ,.17))
  const navigating=ui.follow?.active&&!ui.follow.backing&&!talk&&!ending
  const gaze=navigating&&!ui.follow.looking?ui.follow.heading:motion.yaw(s.yaw)
- if(!title)hero.pose(t,step,speed,low,delta(anglePrev,gaze),hands,lift,{air29:air,shadowDrop,lead25:navigating,side25:ui.follow?.side,indoor24:!!s.room,wet24:s.weather==='rain',wall18,kg22:weapons[s.loadout?.selected]?.kg,tool19:s.loadout?.selected||0,ranged18:ranged(s.loadout?.selected),reload18:s.loading18?Math.sin(Math.PI*s.loading18.left/s.loading18.span):0,plant:s.plant,grip:s.handPose,aimReady:s.loadout&&s.mode!=='free'&&population(s).some(e=>dist(e,walker(s))<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,field19:!!s.room?.front,world:(!s.room||!!s.room.front)&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
+ if(!title)hero.pose(t,step,speed,low,delta(anglePrev,gaze),hands,lift,{air29:air,shadowDrop,lead25:navigating,side25:ui.follow?.side,reverse30:ui.follow?.reverse,indoor24:!!s.room,wet24:s.weather==='rain',wall18,kg22:weapons[s.loadout?.selected]?.kg,tool19:s.loadout?.selected||0,ranged18:ranged(s.loadout?.selected),reload18:s.loading18?Math.sin(Math.PI*s.loading18.left/s.loading18.span):0,plant:s.plant,grip:s.handPose,aimReady:s.loadout&&s.mode!=='free'&&population(s).some(e=>dist(e,walker(s))<6.5&&!e.fell),flash:s.pulse,talk:talk?exchangeTime:null,down:lookDown,pass,field19:!!s.room?.front,world:(!s.room||!!s.room.front)&&!talk,mass:(s.gear?.length||0)+Object.keys(s.bag||{}).length,wet:night,rain:textures.hairWet,pack:s.gear?.includes("pack"),supplies:s.kits>0||!!s.bag?.power||!!s.bag?.water,listen:s.lookUntil>s.tick?s.lookPan:0,grade:grade(s),aimAge:s.exposure?.held/30||0,pitch:s.pitch,camera:+!!s.exposure,injury:Math.max(0,1-s.hp/80),flinch:actionMotion(s,'hurtAt',14),exchange:talk?.8:0,slide:actionMotion(s,'dodgeAt',12),shove:s.pulse?wind(s.pulse.age):actionMotion(s,'shoveAt',14),carry:Object.keys(s.bag||{}).length*.16,twist,winded:exertion,rail:(jump-.5)*Math.hypot(s.vaultX||0,s.vaultZ||0),drop:1.16+arc-(s.vaultHeight||1.4)})
  hero.rig.visible=!s.hide
  if(floorY===null||Math.abs(fy-floorY)>1||ui.reduced)floorY=fy
  floorY=dam(floorY,fy,17)
@@ -181,7 +181,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const yaw=motion.yaw(s.yaw),pitch=motion.pitch(s.pitch)
  let a=Math.sin(yaw),c=Math.cos(yaw)
  inspection=dam(inspection,s.exposure?.68:ui.photo?1:ui.mode==='act'?.68:0,7)
- dangerZoom=dam(dangerZoom,ui.alert&&!ui.reduced&&!s.room?1:0,3.4)
+ dangerZoom=dam(dangerZoom,ui.alert&&!ui.reduced&&!ui.steadyView&&!s.room?1:0,3.4)
  const freeCam=!title&&!studio&&!talk&&!ending&&!ui.photo&&!s.room?.ride
  const desiredZoom=freeCam?(ui.distance23??2.5):1.88
  zoom23=entered?desiredZoom:dam(zoom23,desiredZoom,14)
@@ -200,7 +200,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
   const eye=first.clone().addScaledVector(right,sign*side).addScaledVector(forward,-dest)
   return sight(s,eye,h-s.y,0,.25)&&cameraLimit(null,first,eye)===1
  }
- if(!ui.reduced&&!s.room&&!talk&&!title){
+ if(!ui.reduced&&!ui.fixed30&&!s.room&&!talk&&!title){
   if(!shoulderFree(shoulderGoal)&&shoulderFree(-shoulderGoal)){
    shoulderGoal=-shoulderGoal;clearTime=0
   }else if(shoulderGoal<0&&shoulderFree(1)&&shoulderFree(1.65)&&!ui.alert){
@@ -367,8 +367,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
  cam.fov=(wearable?74+(ui.steadyView?0:run*1.3)-inspection*12-(2.5-zoom23)*7:fov)+(cam.aspect<1?12:0)-aim23*(scoped24?42:wearable?17:12)
  // Widen only for real obstructions, not the lag in the zoom spring.
  const correction=framing>0&&hero.rig.visible?(roomFov(cam.fov,requested,dest)-cam.fov)*framing:0
- widen=entered?correction:dam(widen,correction,13)
- if(framing>0&&hero.rig.visible)cam.fov+=widen
+ widen=entered?correction:dam(widen,correction,ui.steadyView?6:13)
+ if(framing>0)cam.fov+=widen
  if(join28){
   const k=join28.k,person=friends[homeOf(s,k)]
   person.lod(0,high)

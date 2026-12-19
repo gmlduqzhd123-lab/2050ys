@@ -304,6 +304,8 @@ export function bayScene(renderer,high){
  scene.add(flash)
  const wave=mesh(scene,new T.TorusGeometry(.46,.018,5,32),new T.MeshBasicMaterial({color:0x85fbdf,transparent:true}))
  const stride={}
+ const reticle30=new V(),deck30=document.getElementById('deck23')
+ let lastAimX,lastAimY
  let wallView=false,convergence=8,zoom=2.5,frames=0,offset25=.5,focus25=0
  let lastSeat=null,lastBay,armLength,reverse=0,widen=0,facing=0,chase=0,docking=0
  const drawBay=(s,ui,dt,speed,aspect,stressed,motion)=>{
@@ -331,8 +333,12 @@ export function bayScene(renderer,high){
   const dock=docks[nearestDock(loc)]
   const nearPier=water&&Math.abs(loc.x-dock)<13&&loc.z<28&&Math.abs(v.v)<4.5
   docking=T.MathUtils.damp(docking,nearPier?1:0,4,dt)
-  if(!riding||interior)chase=v.yaw
-  else if(ui.followVehicle&&!ui.hold25)chase=chaseYaw(chase,v,dt,water,!ui.reduced&&!nearPier)
+  // The road bends in world space. In fixed mode movement must not steer
+  // the lens, even across a bend or when the firing ray hits a nearer wall.
+  const fixed30=!riding&&ui.fixed30
+  if(fixed30)chase=loc.yaw
+  else if(!riding||interior)chase=v.yaw
+  else if(ui.followVehicle&&!ui.hold25)chase=chaseYaw(chase,v,dt,water,!ui.reduced&&!ui.steadyView&&!nearPier)
   const yaw=chase+(riding?motion.glance(d.look):0),dx=Math.sin(yaw),dz=-Math.cos(yaw)
   const guide28=d.rain26?.circuit28==='dock'
   berth.visible=water&&Math.abs(loc.x-dock)<(guide28?42:22)&&loc.z<(guide28?59:34)
@@ -473,7 +479,7 @@ export function bayScene(renderer,high){
     const {turn,pace}=gait24(stride,{x:v.x,z:v.z,yaw:facing},dt)
     const reach=d.reach24,progress=reach?Math.max(0,moment-reach.start)/18:2
     const reach24=progress<1?{progress,target:new V(reach.x,.97,reach.z+curve24(reach.x,reach.z))}:null
-    hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:ui.follow?.side,hurt25:(d.run24?.health??100)<35,stair25:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
+    hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:ui.follow?.side,reverse30:ui.follow?.reverse,hurt25:(d.run24?.health??100)<35,stair25:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
    }
   }
   updateMarkers(d,t,hero)
@@ -558,7 +564,9 @@ export function bayScene(renderer,high){
    convergence=T.MathUtils.damp(convergence,range,15,dt)
    const r=convergence
    const x=loc.x+Math.sin(loc.yaw)*r,z=loc.z-Math.cos(loc.yaw)*r
-   cam.lookAt(x,1.27+Math.tan(pitch)*r+step+cameraRise-(d.cover25?.36:0),z+curve24(x,z))
+   reticle30.set(x,1.27+Math.tan(pitch)*r+step+cameraRise-(d.cover25?.36:0),z+curve24(x,z))
+   if(fixed30)cam.rotation.x=pitch-(interior?.046:.071)
+   else cam.lookAt(reticle30)
   }
   if(water&&!interior){
    cam.rotation.y+=rail27*1.28*assist27
@@ -575,8 +583,8 @@ export function bayScene(renderer,high){
   const combat={blocked27,tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{left:d.kit.reload,span:weapon.load}:null}
   if(interior)cam.fov+=(zoom-2.5)*7
   const compensate=!interior&&!riding&&hero.rig.visible
-  widen=T.MathUtils.damp(widen,compensate?(roomFov(cam.fov,footDistance,available)-cam.fov)*(1-focus25):0,13,dt)
-  if(compensate)cam.fov+=widen
+  widen=T.MathUtils.damp(widen,compensate?(roomFov(cam.fov,footDistance,available)-cam.fov)*(1-focus25):0,ui.steadyView?6:13,dt)
+  if(!riding&&!interior)cam.fov+=widen
   if(armed)cam.fov-=focus25*(interior?(weapon.id===16?39:16):weapon.id===16?21:10)
   const scope=d.field25?.optic||d.field25?.roof
   if(scope){
@@ -592,6 +600,16 @@ export function bayScene(renderer,high){
    }
   }
   cam.updateProjectionMatrix()
+  if(armed&&!scope){
+   // Show the actual projected shot point instead of rotating the view to it.
+   if(fixed30){cam.updateMatrixWorld();reticle30.project(cam)}
+   const px=fixed30?Math.round(T.MathUtils.clamp(reticle30.x,-.92,.92)*innerWidth*.5):0
+   const py=fixed30?Math.round(T.MathUtils.clamp(-reticle30.y,-.86,.86)*innerHeight*.5):0
+   if(lastAimX!==px||lastAimY!==py){
+    deck30.style.setProperty('--aim30',px+'px '+py+'px')
+    lastAimX=px;lastAimY=py
+   }
+  }
   const showHands=interior||!hero.rig.visible
   const carried=handTool(combat,!scope&&!showHands&&armed,ui.reduced)
   const tip=firstTool(!scope&&showHands&&armed,combat,ui,dt,stride.stride||0,Math.min(1,speed/5))||carried

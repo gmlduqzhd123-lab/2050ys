@@ -22,9 +22,21 @@ export function setChannel(s,n){
  if(j===2){s.eventId=1;s.eventUntil=s.tick+1350;s.events=[1]}
 }
 export function inFlood(s){return s.rescueRun&&s.station===1&&!s.room&&s.x>153&&s.x<181&&s.z>.28}
+// Keep an acquired signal briefly while running past it. Starting a call
+// still requires a close approach and a clear line of sight.
+const reception30=new WeakMap()
+const visible30=(s,p)=>sight(s,{...p,y:0},1.36,1.1,.03)
+export function trackRadio30(s){
+ const p=s.guideCall&&!s.room&&!s.hide&&channel(s)
+ if(!p||dist(p,s)>4.25||!visible30(s,p)){reception30.delete(s);return}
+ if(dist(p,s)<2.62)reception30.set(s,{p,tick:s.tick})
+}
 export function contactRadio(s){
  const p=channel(s)
- return !!p&&!s.room&&dist(p,s)<2.62&&sight(s,{...p,y:0},1.36,1.1,.03)
+ if(!p||s.room)return false
+ const range=dist(p,s),held=reception30.get(s)
+ const grace=s.guideCall&&held?.p===p&&s.tick>=held.tick&&s.tick-held.tick<=18&&range<=4.25
+ return (range<2.62||grace)&&visible30(s,p)
 }
 export function relay(s){
  if(!contactRadio(s))return ''

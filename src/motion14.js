@@ -12,6 +12,8 @@ export function travelPose(s,a,velocity,oldSpeed,holdView=false){
  // A held direction isn't a second reversal while the body is still turning.
  const turn=delta(yaw,s.facing),change=Math.abs(delta(a,s.moveYaw??s.facing))
  s.moveYaw=a
+ // A side step changes foot placement, not the direction of the torso.
+ if(holdView){s.pivot=0;s.pivotWeight=0}
  if(!backing&&oldSpeed>2.7&&change>.52&&!s.pivot){
   s.pivot=8;s.pivotWeight=smooth(change,.52,2.97)
  }

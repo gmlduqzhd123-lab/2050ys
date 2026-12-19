@@ -1,9 +1,27 @@
 import {clamp,delta} from './rules.js'
 import {fixedStep} from './motionFrame.js'
 
+// Prior profile remains available to explicit classic-mode callers.
 export const cameraDefaults={
  autoFollow:true,turnSpeed:100,lookDelay:1.5,combatHold:true,turnBack:true,
  followVehicle:true,steadyView:true,mouseLook:false,sens:1
+}
+export const walkingDefaults30={...cameraDefaults,controls30:'fixed',autoFollow:false,turnBack:false}
+export function setMode30(o,mode){
+ o.controls30=mode==='classic'||mode==='soft'?mode:'fixed'
+ o.autoFollow=o.controls30!=='fixed'
+ o.turnBack=o.controls30==='classic'
+}
+export function walkingPrefs30(o){
+ // v29 saved autoFollow, turnBack and radioStop even when nobody chose them.
+ if(!o.controls30){
+  setMode30(o,'fixed')
+  o.radioStop=false
+ }else{
+  o.autoFollow=o.controls30!=='fixed'
+  if(o.controls30!=='classic')o.turnBack=false
+ }
+ return o
 }
 const pi=Math.PI
 const duration=a=>a<=pi/2?.1+.3*a/(pi/2):.4+.25*(a-pi/2)/(pi/2)
@@ -15,7 +33,7 @@ export function travelCamera(opts){
  const camera={reset,plan,advance,manual,heading:0,backing:false,active:false}
  function reset(){
   owner=null;axis=null;age=delay=blend=frames=0;camera.basis=null
-  locked=strafe=false;camera.active=camera.backing=camera.looking=false;camera.side=0
+  locked=strafe=false;camera.active=camera.backing=camera.looking=camera.reverse=false;camera.side=0
  }
  function manual(){
   delay=Math.round(opts.lookDelay/fixedStep)
@@ -27,10 +45,11 @@ export function travelCamera(opts){
    reset();owner=s;origin=place;seat=d?.seat
   }
   const yaw=eye.yaw,offset=Math.atan2(x,z)
-  const enabled=opts.autoFollow&&!lock
+  const fixed=opts.controls30==='fixed',soft=opts.controls30==='soft'
+  const enabled=opts.autoFollow&&!fixed&&!lock
   const moving=Math.hypot(x,z)>.11
   const changed=axis==null||Math.abs(delta(offset,axis))>(stick?.046:.0001)
-  if(!moving||!opts.autoFollow){
+  if(!moving||fixed||!opts.autoFollow){
    axis=null;age=blend=frames=0
    camera.heading=yaw+offset
   }else{
@@ -51,11 +70,15 @@ export function travelCamera(opts){
   }
   if(moving||camera.basis==null)camera.basis=axis==null?yaw:reference
   const retreat=enabled&&moving&&Math.abs(axis)>pi*.91&&(!opts.turnBack||age<12)
-  camera.backing=!!(lock||retreat)
+  camera.backing=!!(fixed||soft||lock||retreat)
   const relative=camera.heading-yaw
+  camera.reverse=moving&&camera.backing&&Math.cos(relative)<-.28
   camera.side=moving&&camera.backing?Math.sin(relative)*(Math.cos(relative)<-.28?-1:1):0
   camera.looking=delay>0||freeze
-  locked=freeze||!enabled||!moving||retreat||age<4||delay>0
+  // Soft follow keeps a straight path in world space. Never turn to
+  // follow a retreat, or turn a stationary player against an obstruction.
+  locked=freeze||!enabled||!moving||retreat||delay>0||
+   (soft?age<=36||Math.abs(axis)>pi*.501:age<4)
   if(delay>0)delay--
   if(locked)blend=frames=0
   camera.active=!!(moving&&enabled)
@@ -65,6 +88,13 @@ export function travelCamera(opts){
  // Releasing the direction or suspending control still stops it immediately.
  function advance(eye,canTurn=true){
   if(locked||!canTurn){blend=frames=0;return}
+  if(opts.controls30==='soft'){
+   const target=reference+clamp(axis*.5,-pi/6,pi/6)
+   const limit=.60*fixedStep*opts.turnSpeed/100
+   const gap=delta(target,eye.yaw)
+   if(Math.abs(gap)>.00001)eye.yaw+=clamp(gap*.092,-limit,limit)
+   return
+  }
   const angle=delta(camera.heading,eye.yaw)
   if(Math.abs(angle)<.00001){frames=blend=0;return}
   if(!frames||Math.abs(delta(camera.heading,from+arc))>.20){
@@ -92,5 +122,7 @@ export function stickVector(x,z,held){
 // Follow the physical hull, never feed this visual lead into steering.
 export function chaseYaw(current,v,dt,sea,assist){
  const lead=assist?clamp(v.v/(sea?8:10),0,1)*v.steer*(sea?.13:.23):0
- return current+delta(v.yaw+lead,current)*(1-Math.exp(-(sea?10:15)*dt))
+ const gap=delta(v.yaw+lead*.62,current)
+ const cap=(sea?1.54:2.22)*dt
+ return current+clamp(gap*(1-Math.exp(-(sea?6:8)*dt)),-cap,cap)
 }

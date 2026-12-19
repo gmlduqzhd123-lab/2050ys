@@ -4,10 +4,11 @@ import {nightShift24,debrief24} from './handover24.js'
 import {arms24,ready24,reload24} from './arsenal24.js'
 import {prepare25,cover25,jumpCoast29,supplies24,wave23,newCoast,coastTick,action23,use23,tow23,item23,position23,docks,nearestDock,towns,fleet} from './drive23.js'
 import {deck23,sailingMenu,engineUI} from './bridge23.js'
-import {cameraValue,resetCameraOptions} from './cameraOptions25.js'
+import {syncMode30,cameraValue,resetCameraOptions} from './cameraOptions25.js'
 import {advance29,launch29,velocity29} from './leap29.js'
+import {focusGuard30} from './focus30.js'
 import {mouseGesture29,mousePrefs29} from './mouse29.js'
-import {cameraDefaults,travelCamera,stickVector} from './follow25.js'
+import {cameraDefaults,travelCamera,stickVector,walkingPrefs30,setMode30} from './follow25.js'
 import {fixedStep,frameDelta} from './motionFrame.js'
 import {cameraInput} from './camera23.js'
 import {displayUI,pauseDisplay,screenButton} from './display.js'
@@ -76,8 +77,9 @@ function save(k,v){
 }
 let lockTime=0,points=[],chapterRun=false,sceneTime=0,mapSignature='',insight='',suggestion=null,holdLook=0,level=get('level','normal'),s=setup(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,stick={x:0,z:0},binding='',walkLock=false
 if(!modes[level])level="normal"
-let opts=Object.assign({stick25:100,rise25:0,alpha25:90,slow25:false,...cameraDefaults,type20:100,radioStop:true,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record={wins:0,max:0,...get('best',{})}
+let opts=Object.assign({stick25:100,rise25:0,alpha25:90,slow25:false,...cameraDefaults,type20:100,radioStop:false,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record={wins:0,max:0,...get('best',{})}
 mousePrefs29(opts)
+walkingPrefs30(opts)
 const mouse29=mouseGesture29()
 // Claim A and S before importing shortcuts saved under the previous layout.
 // Explicit remaps in the new layout still take precedence over the defaults.
@@ -113,6 +115,15 @@ let strikeHeld=false,queuedStrike=0,pressAt=null,vehicleLookTicks=0
 function clearKeys(){mouse29.cancel();follow.reset();cameraControls?.cancel();vehicleLookTicks=0;strikeHeld=false;queuedStrike=0;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick={x:0,z:0};drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
 function walking(){return ui.mode==='play'}
 function timed(){return ['play','act','map','inspect','choose','pass'].includes(ui.mode)&&!(opts.read&&ui.zoom)}
+const focusGuard=focusGuard30(
+ ()=>timed()||ui.mode==='talk',
+ pause,
+ held=>{
+  if(held)clearKeys()
+  last=prevFrame=perfSince=0
+  audio.volume(held?0:1)
+ }
+)
 function previous(){
  for(const k of ['slot','backup']){
   const value=get(k),slot=readMain(value)
@@ -231,6 +242,7 @@ function openAlbum(){
 }
 function menuOpen(mode,html){
  if(ui.mode!==mode){
+  focusGuard.clear()
   rememberMenu()
   view?.motion?.reset()
   if(mode==='play'){acc=0;last=0}
@@ -287,7 +299,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('29.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('30.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -1233,8 +1245,9 @@ function tick(){
    const lock=ui.aim23||d.field25?.roof||d.field25?.optic||d.jump25||d.cover25||opts.combatHold&&fighting
    follow.plan(s,x,up,!!lock,cameraHeld(),!horizontal&&!forward)
   }
+  const beforeX=d.x,beforeZ=d.z
   const msg=coastTick(d,x,up,key('Space'),s.weather==='rain',v?d.yaw:follow.basis)
-  if(!v)follow.advance(d,walking()&&d.seat<0)
+  if(!v)follow.advance(d,walking()&&d.seat<0&&(opts.controls30!=='soft'||beforeX!==d.x||beforeZ!==d.z))
   speed=v?Math.abs(v.v):Math.min(1,Math.hypot(fw,lateral))*5.1
   if(msg&&(captionTime<=0||caption!==msg))say(msg,1.8)
   if(d.air29?.age===22)audio.note(0,.16,.078,0,235)
@@ -1282,7 +1295,7 @@ function tick(){
   if(s.room){
    const room=s.room
    walkRoom(heading,size,run)
-   follow.advance(s,walking()&&s.room===room)
+   follow.advance(s,walking()&&s.room===room&&(opts.controls30!=='soft'||speed>.04))
    if(room.trip>=0&&!room.field)return
   }
   else if((size>.11||s.air29)&&!s.hide){
@@ -1296,7 +1309,7 @@ function tick(){
    if(x===s.x&&z===s.z&&s.closed)say("막힌 길입니다. 지도로 우회로를 확인하세요.",1.3)
    if(gate)say((s.early||s.mode==='saga')&&s.tick-s.begin<3600?'출발 2분 뒤에 잔교가 열립니다.':gtime()<240?'잔교가 잠겨 있습니다. 20:44에 열립니다.':'잔교가 닫혔습니다. 전시관 쪽으로 돌아가세요.',2)
    speed=Math.hypot(s.x-x,s.z-z)*30
-   follow.advance(s,walking())
+   follow.advance(s,walking()&&(opts.controls30!=='soft'||speed>.04))
    if(speed>0){
     if(!s.trail.length||dist(s,s.trail[0])>=.16){s.trail.unshift({x:s.x,z:s.z,y:s.y});s.trail.length=Math.min(56,s.trail.length)}
     if(!s.air29&&contactStep(s,speed)){
@@ -1812,7 +1825,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('29.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('30.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2219,7 +2232,11 @@ document.addEventListener('input',e=>{
  if(!k)return
  const panel=e.target.closest('.cameraPrefs25')
  if(panel){cameraValue(e.target);panel.querySelector('[role="status"]').textContent=''}
- opts[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;applyPrefs()
+ if(panel&&k==='autoFollow'){
+  setMode30(opts,e.target.value)
+  syncMode30(panel,opts);follow.reset()
+ }else opts[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value
+ applyPrefs()
  save('prefs',opts);if(opts.mute)audio.stop()
 })
 function remapped(c){
@@ -2240,7 +2257,7 @@ for(const type of ['pointerup','pointercancel'])addEventListener(type,()=>clearT
 addEventListener('blur',()=>{clearTimeout(press25);clearTimeout(tab25)})
 addEventListener('keyup',e=>{if(e.code==='Tab')clearTimeout(tab25)})
 addEventListener('keydown',e=>{
- if(e.defaultPrevented||$('game').inert===true||e.target?.matches?.('input,textarea,select,[contenteditable]')&&e.code!=='Escape'||loading||e.metaKey||e.altKey)return
+ if(focusGuard.held||e.defaultPrevented||$('game').inert===true||e.target?.matches?.('input,textarea,select,[contenteditable]')&&e.code!=='Escape'||loading||e.metaKey||e.altKey)return
  if(walking()&&(e.code==='ControlLeft'||e.code==='ControlRight')){
   if(!e.repeat){held[e.code]=1;view.motion.takeYaw(s)}
   return
@@ -2332,9 +2349,14 @@ $('strike').addEventListener('click',e=>{if(!e.detail)triggerPulse(false)})
 $('develop').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('develop').setPointerCapture(e.pointerId);activate()})
 $('develop').addEventListener('lostpointercapture',release)
 $('develop').addEventListener('click',e=>{if(!e.detail)activate()})
-addEventListener('blur',()=>{clearKeys();if(timed()||ui.mode==='talk')pause()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(timed()||ui.mode==='talk')pause();audio.stop()}last=0})
+addEventListener('blur',focusGuard.blur)
+addEventListener('focus',()=>{if(!document.hidden)focusGuard.focus()})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){focusGuard.hidden();audio.stop()}
+ last=prevFrame=0
+})
 addEventListener('pagehide',()=>{
+ focusGuard.clear()
  suspend()
  if(school?.lesson)openSchool(true,school.selection,school.board)
 })
@@ -2429,7 +2451,7 @@ function loop(now){
   nextDraw=(now-nextDraw>30?now:nextDraw)+1000/30
  }
  const dt=last?frameDelta(now-last):1/60;last=now
- if(document.hidden){last=acc=0;requestAnimationFrame(loop);return}
+ if(document.hidden||focusGuard.held){last=0;requestAnimationFrame(loop);return}
  if(ui.mode==='wheel25'&&opts.slow25&&s.harbor23){
   const h=s.harbor23
   acc+=dt*.16
@@ -2457,7 +2479,7 @@ function loop(now){
  }
  if(['home','play','act','talk','end','map','choose','pass','inspect'].includes(ui.mode)){
  ui.join28=ui.mode==='act'&&action?.type==='quiet'?{k:active,u:Math.min(1,(action.elapsed+acc/fixedStep)/action.need)}:null
- ui.talkTime=4.9-talk;ui.alert=!!danger.alert;ui.reduced=opts.reduced;ui.steadyView=opts.steadyView||opts.reduced;ui.followVehicle=opts.followVehicle;ui.hold25=!!(key('ControlLeft')||key('ControlRight'));ui.time=s.harbor23?(s.harbor23.night?'night':'day'):school?'day':s.expedition18?['day','dusk','night'][s.expedition18.shift]:s.nightRun?'night':opts.time;ui.lens=opts.lens
+ ui.talkTime=4.9-talk;ui.alert=!!danger.alert;ui.reduced=opts.reduced;ui.steadyView=opts.steadyView||opts.reduced;ui.fixed30=opts.controls30==='fixed';ui.followVehicle=opts.followVehicle;ui.hold25=!!(key('ControlLeft')||key('ControlRight'));ui.time=s.harbor23?(s.harbor23.night?'night':'day'):school?'day':s.expedition18?['day','dusk','night'][s.expedition18.shift]:s.nightRun?'night':opts.time;ui.lens=opts.lens
  document.body.classList.toggle('lowMotion',opts.reduced)
  view.draw(s,ui,dt,speed,walking()?acc/fixedStep:1)
  if(restorePending){recoverFooting(s);restorePending=false}
@@ -2559,7 +2581,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='29.6.0')notifyUpdate()
+  if(e.data.release!=='30.6.0')notifyUpdate()
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

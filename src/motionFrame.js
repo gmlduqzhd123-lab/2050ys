@@ -80,5 +80,9 @@ export function motionFrames(){
 // Retraction is immediate at a wall, release is eased to avoid a snap back.
 export function followLimit(current,limit,dt){
  if(current==null||limit<=current)return limit
- return mix(current,limit,1-Math.exp(-10*dt))
+ // Constant-speed release for large gaps, followed by an exponential
+ // approach. Integrate both phases even if a frame crosses the threshold.
+ const speed=5.6,rate=8,travel=Math.max(0,(limit-current)/speed-1/rate)
+ if(dt<=travel)return current+speed*dt
+ return mix(current+speed*travel,limit,1-Math.exp(-rate*(dt-travel)))
 }

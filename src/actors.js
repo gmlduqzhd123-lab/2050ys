@@ -521,7 +521,7 @@ export function actor(kind,high=true,style=0){
  hip.rotation.x=b+m*(.17+capture(at)+run*.13)*(.99-.42*b)*limp+vault*(d>0?1.52:1.13)
  knee.rotation.x=-1.71*b-.044+m*(capture(at+1)+.12)*(1-.66*b)*limp-vault*(d>0?1.94:2.06)
  ankle.rotation.x=-(hip.rotation.x+knee.rotation.x)*.81+m*capture(at+2)*.19
- hip.rotation.z=ankle.rotation.z=0;elbow.scale.y=1
+ hip.rotation.z=ankle.rotation.z=ankle.rotation.y=0;elbow.scale.y=1
  let angle=hip.rotation.x+knee.rotation.x,toe=angle+ankle.rotation.x
  let sole=.435*Math.cos(hip.rotation.x)+.394*Math.cos(angle)+.095*Math.cos(toe)+Math.max(.09*Math.sin(toe),-.19*Math.sin(toe))
  floor=Math.max(floor,sole-d*.102*waist.rotation.z)
@@ -607,8 +607,26 @@ export function actor(kind,high=true,style=0){
   body.rotation.z+=lead*.098*run
   followLoad26(puppet,turn+twist*.54,dt,m,phase)
   carry27(puppet,state,dt,m,phase,turn+twist*.4,run)
-  const side=damp(puppet.blend.side25||0,state.side25||0,16)
-  puppet.blend.side25=side
+  // Let weight transfer across both feet before the free leg changes sides.
+  const side=damp(puppet.blend.side25||0,state.side25||0,12)
+  const back=damp(puppet.blend.back30||0,state.reverse30?1:0,12)
+  puppet.blend.side25=side;puppet.blend.back30=back
+  if(!vault&&!state.air29){
+   const weight=m*Math.min(1,Math.abs(side)+back)
+   waist.position.y-=.023*weight
+   body.rotation.x+=m*(.077*back+.042*Math.abs(side))
+   body.rotation.z-=m*.046*side
+   head.rotation.z+=m*.031*side
+   for(const {d,hip,knee,ankle} of parts){
+    const load=.5+.5*d*Math.cos(phase-.4)
+    const flex=weight*(.12+.12*load)
+    hip.rotation.x+=flex*.49
+    knee.rotation.x-=flex
+    ankle.rotation.x+=flex*.51
+    hip.rotation.z+=d*.058*weight
+    ankle.rotation.y-=.105*side*m
+   }
+  }
   if(Math.abs(side)>.001&&m>.01&&!vault){
    waist.rotation.y-=side*.16*m
    for(const {d,hip,ankle} of parts){

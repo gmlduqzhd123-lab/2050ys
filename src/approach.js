@@ -1,9 +1,10 @@
-import {contactRadio,channel} from './rescue.js'
+import {contactRadio,channel,trackRadio30} from './rescue.js'
 import {dist} from './rules.js'
 
 // One assist per approach. Moving the stick again or changing heading cancels it.
 const stops=new WeakMap()
 export function pauseAtRadio(s,enabled,dx,fw){
+ if(!enabled&&s.guideCall)trackRadio30(s)
  const c=channel(s)
  if(!enabled||!s.guideCall||!c||s.room||s.hide||s.hop||dist(s,c)>4.25){
   stops.delete(s);return false
