@@ -991,3 +991,9 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 .pane .cameraPrefs25 button{min-height:44px;margin:12px 0 0}
 .cameraPrefs25 [role=status]:not(:empty){display:block;margin-top:8px;color:#a7efd8}
 @media(max-width:420px){.cameraPrefs25{padding:10px}.pane .cameraPrefs25>label{grid-template-columns:1fr auto}.cameraPrefs25 input[type=range]{grid-row:2;grid-column:1/-1}}
+
+.rain26{margin:12px 0;padding:14px;background:#0e2226;border-left:3px solid #79ddd1;display:flow-root;overflow-wrap:anywhere}
+.rain26 strong{color:#b9f3df}
+.rain26 .archive26{float:left;width:min(42%,230px);aspect-ratio:16/9;margin:0 15px 9px 0;border:1px solid #8b9a94}
+.rain26 button{margin-top:10px}
+@media(max-width:460px){.rain26 .archive26{width:100%;float:none}}

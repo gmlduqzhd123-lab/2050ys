@@ -1,5 +1,6 @@
 import {stores25} from './blocks25.js'
 import {inventory25} from './scavenge25.js'
+import {journal26,rainTitle} from './rain26.js'
 import {brief24} from './handover24.js'
 import {arms24} from './arsenal24.js'
 import {curve24} from './shore24.js'
@@ -26,12 +27,13 @@ export function deck23(d,b,mapOnly=false){
  if(d.run24?.winch===-2&&!d.done.includes('구조'))shapes+='<path d="M-56 -8V-30" stroke="#ffa456" stroke-width="2"/><text x="-56" y="-34">인양 장치</text>'
  for(const p of stores25)shapes+='<circle transform="'+path(p.x,-9)+'" r="3.2" fill="'+(p.id===d.field25?.pin?'#ffd171':d.field25?.taken.includes(p.id)?'#80978e':'#94f5cc')+'"/>'
  for(const e of d.foes)if(!e.down&&(d.field25?.recon||Math.hypot(e.x-v.x,e.z-v.z)<20))shapes+='<path transform="'+path(e.x,e.z)+'" d="M0 -4l4 8h-8Z" fill="#ff8e7d"/>'
+ if(d.rain26)shapes+='<path d="M-66 -8V-21H-56V-8" fill="none" stroke="#9ff6cd" stroke-width="2"/><path d="M-59 -11H-53" stroke="'+(d.rain26.closed?'#ff8665':'#ffecb2')+'" stroke-width="2"/>'
  const map='<svg role="img" aria-label="해안도로와 선착장, 현재 위치와 구조 목표" viewBox="-174 -51 410 244">'+shapes+'</svg>'
  const tabs='<div class="bayTabs25"><strong aria-hidden="true">'+(mapOnly?'해안 지도':d.seat<0?'배낭과 무기':'정비와 적재함')+'</strong>'+b('resume','계속하기','','primary')+b(mapOnly?'bag':'map',mapOnly?d.seat<0?'배낭 · I':'정비 · I':'지도 · M')+'</div>'
- if(mapOnly)return tabs+'<div class="atlas25">'+map+'<div><b>'+mission23(d)+'</b><p>▲ 위험　● 상점　■ 보급함</p><small>가까운 위험만 표시합니다. 옥상 정찰 후 탐지 범위가 늘어납니다.</small></div></div><div class="routes18">'+stores25.map(p=>b('pin25:'+p.id,d.field25?.signal===p.id+1&&!d.field25.heard?'SOS · '+p.name:p.name,d.field25?.pin===p.id?'안내 끄기':d.field25?.taken.includes(p.id)?'수색 완료':p.label)).join('')+'</div>'+b('tow23','긴급 귀환')
+ if(mapOnly)return tabs+'<div class="atlas25">'+map+'<div><b>'+mission23(d)+'</b><p>▲ 위험　● 상점　■ 보급함</p><small>가까운 위험만 표시합니다. 옥상 정찰 후 탐지 범위가 늘어납니다.</small></div></div>'+journal26(d,b,true)+'<div class="routes18">'+stores25.map(p=>b('pin25:'+p.id,d.field25?.signal===p.id+1&&!d.field25.heard?'SOS · '+p.name:p.name,d.field25?.pin===p.id?'안내 끄기':d.field25?.taken.includes(p.id)?'수색 완료':p.label)).join('')+'</div>'+b('tow23','긴급 귀환')
  const stock=Object.entries(cargoNames).map(([key,name])=>name+' '+d.items[key]).join('　')
  const ops=d.seat<0?arms24.map((w,i)=>b('kit24:'+i,(i+1)+' '+w.name,(d.kit?.slot??0)===i?'장착 중':'장착')).join('')+(arms24[d.kit?.slot]?.cap?b('reload24','재장전 · E'):''):b('fuel23','주유')+b('repair23','수리')+b('stow23','연료 보관')+b('cargo23','연료 회수')+(d.seat>=3?b('flare23','조명탄 발사'):'')
- return tabs+'<div class="routes18 loadout25">'+ops+'</div>'+brief24(d,b)+inventory25(d,b)+'<p>'+stock+'</p>'+
+ return tabs+'<div class="routes18 loadout25">'+ops+'</div>'+journal26(d,b,false)+brief24(d,b)+inventory25(d,b)+'<p>'+stock+'</p>'+
  (d.seat<0?'':'<strong>'+fleet[d.seat][0]+'　적재 연료통 '+v.cargo+'개</strong>')+b('tow23','긴급 귀환','가까운 빈 선착장으로 이동')+b('pause','운항 설정')
 }
 export function engineUI(d,touch){
@@ -43,8 +45,10 @@ export function engineUI(d,touch){
   action:action[1]&&action[0]!=='slow'?(touch?'':'S　')+action[1]:'',goal:action[0]==='slow'?action[1]:mission23(d)
  }
 }
-export function sailingMenu(b,resume,touch,night){
+export function sailingMenu(b,resume,touch,night,rain){
  return '<p>이순신광장 앞에서 차를 타고 해안도로를 따라가세요. 부두에서 배로 갈아타고 해상 임무 세 가지를 마친 뒤 하멜등대에 정박하세요.</p>'+
+ (rain?b('continue26',rainTitle+' 이어하기',rain.finish?'구조 완료 · '+rain.run24.reward+'점':'구조 '+rain.done.length+'/3','primary'):'')+
+ b('rain26',rainTitle,'시장 셔터 · 벽화 계단 · 조명탄 1개 · 별도 저장',rain?'':'primary')+
  (night?b('continue24','야간 인계 이어하기',night.finish?'구조 완료 · '+night.run24.reward+'점':'구조 '+night.done.length+'/3','primary'):'')+
  b('night24','하멜등대 야간 인계','시장 인양 장치로 두 명 구조 · 바로 출항하면 한 명',night?'':'primary')+
  (resume?b('resume23','이어하기',resume.done.length+'/3 · '+(fleet[resume.seat]?.[0]||'도보'),'primary'):'')+

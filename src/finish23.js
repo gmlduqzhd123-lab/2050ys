@@ -24,6 +24,23 @@ const muzzle={8:.199,9:.581,10:.603,14:.313,15:.4,16:.828,17:.81}
 export function machine23(g,i){
  const blade=melee(i),accent=i===9||i===16?'wood:b87744':i===17?'metal:508e87':i===15?'metal:ac6332':bronze
  const slides=group(g),wear=group(g)
+ if(i===4){
+  for(let j=0;j<14;j++)cyl(g,j===11?stripe:grip,0,-.114+j*.015,0,.024,.025,.014,14)
+  for(let j=0;j<3;j++)box(g,rim,.023,.322+j*.025,0,.004,.012,.024).rotation.x=.36
+ }else if(i===9){
+  for(let j=0;j<4;j++){
+   const z=-.107+j*.036
+   cyl(g,stripe,-.048,.052,z,.013,.013,.076,9)
+   cyl(g,bronze,-.048,.089,z,.014,.014,.014,9)
+  }
+  box(g,grip,-.047,.049,-.053,.038,.029,.153,.004)
+ }else if(i===8){
+  for(const d of [-1,1]){
+   for(let j=0;j<8;j++)box(g,grip,d*.031,-.083+j*.011,.012,.006,.005,.057).rotation.x=.26
+   axis(slides,rim,.09,.054,.004,.008,d*.017)
+  }
+  box(slides,grip,0,.087,.045,.052,.04,.01,.003)
+ }
  const worn=()=>{for(let n=0;n<10;n++){
   const q=(n%5)*.013
   if(blade)box(wear,n%2?rim:stripe,.003,.16+q+(n>4?.18:0),.023,.022,.003,.002).rotation.z=.32

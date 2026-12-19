@@ -20,5 +20,6 @@ export const rubble25=[
  [157,-9.2,1.92,.91],[181,6.7,1.34,.57]
 ]
 export function floor25(x,z){
+ if(Math.abs(x+66)<1.85&&z< -12)return Math.max(0,Math.min(1.08,(-z-12)*.29,(24+z)*.29))
  return Math.abs(x+76)<2.2&&z< -16.9?Math.max(0,Math.min(1.58,(-16.9-z)*.572)):0
 }

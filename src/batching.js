@@ -121,7 +121,14 @@ export function makeSurfaces(t,high){
  diffuseColor.rgb*=1.-rain*shoulder*.19;
  diffuseColor.rgb+=vec3(.21,.245,.26)*droplet*rain;
  }
+ if(tile==7.){
+  float grain26=sin(473.*anchor.y+sin(147.*anchor.z))*sin(286.*anchor.x+anchor.y*61.);
+  roughnessFactor=clamp(roughnessFactor-.095+grain26*.061,.19,.84);
+  diffuseColor.rgb*=1.+grain26*.063;
+ }
  if(tile>=14.){
+  float rim26=smoothstep(.055,.082,abs(anchor.x))*(1.-smoothstep(.008,.054,abs(anchor.y-1.533)));
+  diffuseColor.rgb*=vec3(1.+rim26*.12,1.-rim26*.044,1.-rim26*.06);
   float zone=1.-smoothstep(.008,.053,abs(anchor.x));
   float lip=1.-smoothstep(.002,.009,abs(anchor.y-1.422-(tile<14.5?.071:.054)));
   float cheek=1.-smoothstep(.008,.033,abs(anchor.y-1.52));

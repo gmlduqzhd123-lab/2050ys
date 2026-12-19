@@ -22,6 +22,7 @@ import heads from './heads.json'
 import {patterns,T,V,pi,box,ball,group,mesh,beam,cyl,batch,shadow,label,mat,prune,textures} from './art.js'
 import {clamp} from './rules.js'
 // Tailored rings with non-circular cross sections and compressed fabric along seams.
+import {detail26,followLoad26,pavement26} from './contact26.js'
 function garment(parent,m,rows,fold=.004,count=22,order=2){
  if(rows.length>=8&&fold>=.003){
   // Interpolate along the cut of the garment without inflating the hem.
@@ -392,7 +393,7 @@ export function actor(kind,high=true,style=0){
  const tag14=costume(body,head,parts,kind,style,bag,curve)
  tailoring(kind,style,head,body,parts,curve)
  if(dead)exposure24(style,body,head,parts,curve)
- if(hero)fieldKit(body,head,parts,curve)
+ if(hero){fieldKit(body,head,parts,curve);detail26(head,bag,parts,curve)}
  let skin=bindActor(rig,jaw)
  let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
  let chest=group(cheap,0,.91,0)
@@ -570,6 +571,7 @@ export function actor(kind,high=true,style=0){
   body.rotation.y+=lead*.34;head.rotation.y-=lead*.24
   waist.rotation.y+=lead*.13
   body.rotation.z+=lead*.098*run
+  followLoad26(puppet,turn+twist*.54,dt,m,phase)
   const side=damp(puppet.blend.side25||0,state.side25||0,16)
   puppet.blend.side25=side
   if(Math.abs(side)>.001&&m>.01&&!vault){
@@ -581,7 +583,7 @@ export function actor(kind,high=true,style=0){
    }
   }
  }
- if(!dead&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt)
+ if(!dead&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt,state.field19?pavement26:null)
  tag14.rotation.set(.17+.16*m*Math.sin(phase*2-.34)-.17*(state.grip?Math.sin(state.grip.age*.18):0),dead?-.28:.23,(dead?.28:.014)+.093*m*Math.sin(phase-.28)-turn*.09)
  }
  return {rig,pose,puppet,shade,lod,skin,photo,hand:parts[1].wrist}

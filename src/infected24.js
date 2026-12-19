@@ -2,6 +2,25 @@ import {ball,box,cyl} from './art.js'
 export const workers=['시장 상인','질주자','항만 반장','표류자','부상자','관광객','구조대원','배회자']
 export function exposure24(k,body,head,parts,curve){
  const d=k%2?1:-1
+ if(k===0){
+  // Waterproof apron, ties and a rolled edge.
+  box(body,'leather:24545a',0,.094,-.151,.317,.58,.033,.014)
+  for(const a of [-1,1]){
+   curve(body,0xb3ac8a,[[a*.112,.326,-.176],[a*.101,.44,-.074],[a*.083,.47,.021],[a*.115,.416,.113]],.012)
+   curve(body,0x162f30,[[a*.118,.273,-.17],[a*.092,.086,-.18],[a*.129,-.178,-.174]],.006)
+  }
+  box(body,0xcc9857,-.054,.244,-.176,.112,.052,.009)
+ }else if(k===2){
+  ball(head,0xc18123,0,.155,.003,.107,.078,.122,12)
+  ball(head,0x9b621e,0,.137,-.082,.115,.011,.083,12)
+  for(const a of [-1,1]){
+   box(body,0xcc6427,a*.107,.22,-.144,.127,.355,.041,.016)
+   box(body,0xd9d0b7,a*.109,.284,-.17,.037,.205,.009)
+  }
+ }else if(k===5){
+  box(body,0x262621,.041,.184,-.185,.154,.098,.062,.012)
+  cyl(body,'metal:455055',.041,.184,-.235,.038,.044,.072,12).rotation.x=Math.PI/2
+ }
  if(k===3||k===6){
   for(const a of [-1,1]){
    for(let j=0;j<3;j++)box(body,k===6?0xe5b631:0xd5521e,.099*a,.124+j*.094,-.127,.142,.094,.089,.022)
@@ -38,7 +57,27 @@ export function recoil24(p,s,t,phase){
   bad.knee.rotation.x-=.29*wave
   bad.hip.rotation.x+=.17*wave
  }
- if(s.search)head.rotation.y+=.52*Math.sin(t*2.7+k)
+ if(s.lunge26){
+  const {wind,strike,settle}=s.lunge26
+  const striking=parts[s.weakArm18?1-k%2:k%2]
+  waist.position.y-=.054*wind+.085*strike
+  body.rotation.y+=side*(.42*wind-.46*strike)
+  body.rotation.x+=.18*wind-.27*strike-.14*settle
+  striking.arm.rotation.x+=.71*wind+.59*strike
+  striking.elbow.rotation.x+=.73*wind-.21*strike
+  striking.wrist.rotation.y+=side*.45*strike
+  head.rotation.x-=.12*wind
+ }
+ if(s.fall26){
+  const bend=Math.sin(s.fall26*Math.PI)
+  waist.position.y-=bend*.32
+  body.rotation.z+=side*bend*.38
+  for(const {knee,hip,d} of parts){
+   knee.rotation.x-=bend*(1.13+.2*d)
+   hip.rotation.x+=bend*.46
+  }
+ }
+ if(s.search&&!s.lunge26)head.rotation.y+=.52*Math.sin(t*2.7+k)
  if(s.tell19)for(const q of parts){
   const grasp=s.tell19*(s.weakArm18?.33:1)
   q.arm.rotation.x+=grasp*(.36+.12*q.d)

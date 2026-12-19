@@ -166,11 +166,11 @@ export function auto23(scene,id){
   needles[0].rotation.z=2.11-4.19*Math.abs(v.v)/fleet[id][2]
   needles[1].rotation.z=2.1-4.15*v.fuel/100
   shell.position.set(v.x,0,v.z);shell.rotation.y=-v.yaw
-  frame.rotation.x=-v.tilt*.122;frame.rotation.z=-v.steer*v.v*.004
+  frame.rotation.x=-v.tilt*[.107,.144,.169][id];frame.rotation.z=-v.steer*v.v*[.0033,.0046,.0054][id]
   crack.visible=!!v.glass;steering.rotation.z=-v.steer*1.87
   for(const {hub,tyre,front} of wheels){hub.position.y=.356+.018*Math.sin(v.spin*.72+hub.position.x*2.2+hub.position.z)*Math.min(1,Math.abs(v.v)/4);hub.rotation.y=front?-v.steer*.41:0;tyre.rotation.x=-v.spin}
   lights.visible=lit;brake.visible=!!v.brake;reverse.visible=v.v<-.12
-  return {mirror,handle:door.localToWorld(new T.Vector3(-.05,.19,.806)),height:Math.min(roof-.19,1.48),z:seat-.17,x:-.42}
+  return {wheel:steering,radius:.155,mirror,handle:door.localToWorld(new T.Vector3(-.05,.19,.806)),height:Math.min(roof-.19,1.48),z:seat-.17,x:-.42}
  }
 }
 
@@ -246,12 +246,18 @@ export function boat23(scene,id){
  const foam=new T.MeshBasicMaterial({transparent:true,opacity:.52,color:0xb4e9ef,depthWrite:false})
  const spray=Array.from({length:20},()=>ball(wake,foam,0,0,0,.036,.028,.078,5))
  const trail=Array.from({length:34},()=>ball(wake,foam,0,0,0,1,1,1,6))
+ const response={time:-1,roll:0,pitch:0}
  return (v,t,lit,pilot,reduce,cab=false,wet=false)=>{
   const speed=Math.abs(v.v),motion=trim24(v,t,wet,h)
   helm.rotation.z=-v.steer*1.23;hands(cab,v.steer)
   winch.visible=v.loaded24||id===5
   hull.position.set(v.x,-1.27+motion.y-.018*v.cargo-(v.loaded24?.046:0)+Math.min(.082,speed*.005),v.z)
-  hull.rotation.set(motion.pitch+v.v*.004,-v.yaw,motion.roll-v.steer*v.v*.011,'YXZ')
+  const dt=t-response.time,rate=id===4?8:id===3?4:5
+  const weight=dt<0||dt>.4?1:1-Math.exp(-dt*rate)
+  response.time=t
+  response.pitch+=(motion.pitch+v.v*.004+v.tilt*.079-response.pitch)*weight
+  response.roll+=(motion.roll-v.steer*v.v*(id===4?.009:.011)-response.roll)*weight
+  hull.rotation.set(response.pitch,-v.yaw,response.roll,'YXZ')
   trail24(history,v,t)
   nav.visible=lit;beacon.visible=lit&&(id!==5||Math.sin(7*t)>0)
   wake.visible=pilot&&speed>.18
@@ -272,9 +278,10 @@ export function boat23(scene,id){
     const x=q.x+r*Math.cos(a)-back*Math.sin(a),z=q.z+r*Math.sin(a)+back*Math.cos(a)
     o.position.set(x,-1.407+swell24(x,z,t,wet)+.12*Math.sin(u*16+t*6)*Math.min(1,speed/7),z)
     o.rotation.y=-a+side*.24
-    o.scale.set(.09+u*.23,.017+.058*(1-u),.37+.39*u)
+    const foam26=Math.min(1,speed/7)
+    o.scale.set((.09+u*.23)*foam26,.017+.058*(1-u)*foam26,(.37+.39*u)*(.26+foam26))
    })
   }
-  return {hull,heave:motion.y,height:hull.position.y+1.68,z:.5,x:-.36,roll:hull.rotation.z,pitch:hull.rotation.x}
+  return {hull,wheel:helm,radius:.182,heave:motion.y,height:hull.position.y+1.68,z:.5,x:-.36,roll:hull.rotation.z,pitch:hull.rotation.x}
  }
 }

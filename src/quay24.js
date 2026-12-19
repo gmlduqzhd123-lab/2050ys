@@ -35,19 +35,18 @@ export function street24(g,j){
 
 function market(g){
  box(g,'stone:72675e',0,-.13,-20,12,.25,19)
- box(g,'metal:426276',0,5.98,-20,10,.42,17)
+ for(const d of [-1,1])box(g,'metal:426276',d*4.63,5.98,-20,.74,.42,17)
  box(g,'stone:726a5a',0,3,-27.2,10,6,.28)
  for(let j=0;j<5;j++){
   const z=-13.25-j*2.96
   for(let d of [-1,1]){
+   if(j===4&&d<0){label(g,'← 벽화 계단',-3.86,2.59,z,1.98,.49,'#126456','#fff',Math.PI/2);continue}
    box(g,'brick:754937',d*4.76,2.87,z,.67,5.83,3)
    box(g,j%2?0x325865:0x386678,3.64*d,.54,z,1.5,1.08,2.8)
    box(g,'metal:72a6a0:.16',3.64*d,.91,z+.04,1.59,.41,2.62)
    for(let k=0;k<7;k++)box(g,0xbadbd7,d*(3.15+.2*Math.sin(k*8)),1.135,z+Math.cos(k*4)*1.07,.11,.098,.13).rotation.y=k
    box(g,lamp,3.05*d,2.66,z,.059,.08,2.38)
-   box(g,'metal:497378:.12',2.37*d,.012,z,.76,.022,2.32)
    for(let i=0;i<4;i++)ball(g,i%2?0xa79c82:0x758a93,d*3.03,1.15,z-1+i*.52,.106,.055,.246)
-   box(g,d>0?0xbb5428:0xd0a95e,3.54*d,2.82,z,2.33,.14,2.92).rotation.z=.19*d
    label(g,['활어','건어물','서대','게장','매운탕'][j],2.99*d,2.39,z,1.72,.54,'#244451','#fff',-d*1.57)
   }
   box(g,steel,0,4.92,z,9,.164,.15)
@@ -64,6 +63,16 @@ function market(g){
  shadow(g,0,.02,-18,8,21)
 }
 function park(g){
+ for(const x of [-24,-11,12,24]){
+  const z=9.35
+  for(let j=-2;j<=2;j++)box(g,j%2?0xcc6736:0xe4aa66,x+.59*j,2.86,z,.62,.091,2.81).rotation.x=-.18
+  for(let d of [-1,1]){
+   cyl(g,steel,x+1.36*d,1.42,z,.049,.053,2.85,7)
+   ball(g,lamp,x+.86*d,2.37,z-.94,.132,.226,.132,8)
+  }
+  box(g,'wood:7c4232',x,.96,z,2.74,.13,.87)
+  box(g,0x974428,x,.459,z,2.6,.92,.79)
+ }
  for(let i=-30;i<=30;i++){
   const x=i*.93,z=6.49+1.12*Math.cos(x*.289)
   for(const d of [-1,1])box(g,d>0?0xba6c43:0xd1b478,x,.014,z+d*.46,.965,.016,.36).rotation.y=Math.atan(.32*Math.sin(x*.289))
@@ -91,14 +100,30 @@ function lighthouse(g){
  cyl(p,lamp,0,11.34,0,.818,.81,1.58,20)
  cyl(p,red,0,12.54,0,.07,1.48,.91,20)
  for(let d of [-1,1])for(const [i,c] of [...'하멜등대'].entries())label(p,c,0,8.48-i*.92,d*(1.23+i*.06),.77,.81,'#b93120','#fff',d<0?Math.PI:0)
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI/5
+  cyl(p,red,Math.sin(a)*.844,11.35,Math.cos(a)*.844,.048,.048,1.61,6)
+ }
+ for(let i=0;i<8;i++){
+  const q=group(p,-5+i*1.48,-.71,2.52+.33*Math.sin(i*3))
+  for(const yaw of [0,2.094,4.189])beam(q,'rock:868178',[0,0,0],[.94*Math.cos(yaw),.54,.94*Math.sin(yaw)],.33,7)
+  q.rotation.z=Math.sin(i)*.74
+ }
  flare(p,0,11.4,0,5.6,0xffdf95)
 }
 export function local24(scene){
  const build=(x,z,fn)=>{
   const g=group(scene,x,0,z+curve24(x));fn(g);batch(g)
  }
- build(-132,-10,g=>{turtle(g);plaza(g)})
- build(-56,0,market)
+ build(-132,-10,g=>{
+  turtle(g);plaza(g)
+  for(let j=-10;j<=10;j++)for(let i=0;i<3;i++){
+   box(g,(i+j)%3?0x976950:0xd0a868,j*1.172,.012,14.67+i*.94,1.151,.021,.918)
+   if(!i)box(g,ivory,j*1.172,.028,14.27,.94,.007,.058)
+  }
+ })
+ const passage=group(scene,-56,0,curve24(-56))
+ market(passage);batch(passage);passage.updateMatrix();passage.matrix.elements[2]=curve24(-55)-curve24(-56);passage.matrixAutoUpdate=false
  build(32,0,park)
  build(110,-7.4,exhibition)
  build(202,0,lighthouse)

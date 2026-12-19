@@ -74,7 +74,7 @@ export function sparks23(scene){
    p.position.copy(mark).addScaledVector(forward,-.38*v)
    p.position.x+=Math.cos(a)*v;p.position.z+=Math.sin(a)*v
    p.position.y+=v*(1.1+.53*Math.cos(j))-u*u*.94
-   p.scale.set(.006,hard?.065:.018,.012).multiplyScalar(1-u)
+   p.scale.set(kind==='glass'?.014:.006,hard?.065:kind==='glass'?.041:.018,kind==='glass'?.004:.012).multiplyScalar(1-u)
    p.rotation.set(a+u*4,j*.3,a)
   }
  }

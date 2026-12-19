@@ -41,6 +41,7 @@ export function fieldCamera(cam){
   beam(hand,0x826a4e,[.029*side,-.013,.018],[.029*side,.017,-.003],.001,5)
  }
  const portable=worn18(rig,true)
+ const notch=new T.Vector3()
  const hook=boatHook(rig,.152,'lit:f78656');hook.position.set(.123,.056,-.108);hook.rotation.z=-.28
  const device=group(rig,.06,.003,.026)
  box(device,edge,0,0,0,.036,.038,.022,.003)
@@ -78,6 +79,20 @@ export function fieldCamera(cam){
    palms[0].visible=true;palms[0].position.y-=.14*u
   }
   const tip=portable(s,tool,ui.reduced)
+  if(tip&&tool&&!melee(selected)&&!s.loading18){
+   // Align the sight in camera coordinates, independent of viewport and zoom.
+   const gun=tip.parent
+   const settle=selected===9?15:selected===8?8:12
+   const rest=s.pulse?T.MathUtils.smoothstep(s.pulse.age,0,settle):1
+   const aim=blend*rest
+   gun.rotation.y*=1-aim
+   rig.rotation.x=T.MathUtils.lerp(rig.rotation.x,-gun.rotation.x,aim)
+   rig.rotation.z*=1-aim
+   notch.set(0,selected===16?.171:.121,0).multiply(gun.scale).applyQuaternion(gun.quaternion)
+   notch.add(gun.position).applyQuaternion(rig.quaternion)
+   rig.position.x=T.MathUtils.lerp(rig.position.x,-notch.x,aim)
+   rig.position.y=T.MathUtils.lerp(rig.position.y,-notch.y,aim)
+  }
   hook.visible=selected===3&&!s.exposure;hook.rotation.z=-.28+(s.pulse?.id===3?.82*Math.sin(Math.PI*s.pulse.age/16):0)
   device.visible=!!s.loadout&&selected<4&&s.mode!=='free'
   const tint=['lit:96e6cb','lit:e3ae48','lit:977add','lit:ff9367'][selected]||'lit:ebd39b'
@@ -93,12 +108,16 @@ export function fieldCamera(cam){
    const arc=Math.sin(Math.PI*Math.min(1,age/(melee(id)?2*(rebound||(s.pulse.narrow?3:contactTick(id))):9)))
    const push=s.pulse.blocked?0:recoil19(id)
    const response=s.pulse.blocked?-.36*arc:push?push*Math.sin(Math.min(1,age/8)*Math.PI)*Math.exp(-age*.12):arc
-   rig.position.z+=response*.029*w
+   const mass=id===9?1.42:id===8?.82:id===4?1.13:1
+   rig.position.z+=response*.029*w*mass
    rig.rotation.x-=response*.164*w
    rig.rotation.y+=response*.035*w
   }
   led.visible=!s.exposure||s.tick%9<5
-  fingers[0].position.y=.066-.005*blend
+  const pull=s.pulse?Math.max(0,1-s.pulse.age/6):0
+  fingers[0].rotation.x=.28*pull
+  fingers[0].position.z=-.016+.013*pull
+  fingers[0].position.y=tool?.025-.004*blend:.066-.005*blend
   fingers[0].position.x=-.016
   return tip
  }

@@ -14,7 +14,7 @@ let n=113122
 export const rand=()=>((n=16807*n%2147483647)/2147483647),jitter=()=>rand()-.5
 export const textures={}
 const common=new Map(),geos=new Map()
-export async function loadTextures(quality,progress){
+export async function loadTextures(quality,progress,prime){
  let loader=new T.TextureLoader(),files=['sky','skyline','quay','dolsan','plaza','face','male','short','braid','bob','bun',...'rock stone wall brick rust wood cloth leather roof dirt metal trunk sand road'.split(' ').flatMap(x=>[x,x+'N'])]
  let count=0
  const cast=new GLTFLoader().loadAsync(window.files?.cast||'assets/cast.glb').then(d=>{
@@ -24,6 +24,7 @@ export async function loadTextures(quality,progress){
   let t=await loader.loadAsync(window.files?.[name]||'assets/'+name+'.webp')
   if(!name.endsWith('N'))t.colorSpace=T.SRGBColorSpace
   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=quality?4:2;textures[name]=t
+  if(prime&&['face','braid','sky','plaza','cloth','clothN','road','roadN'].includes(name))prime(t)
   progress(++count/files.length)
  })])
  makeSurfaces(textures,quality)

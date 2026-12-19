@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newCoast,docks,walkable,coastTick,wave23,use23,board23,leave23,drive23,supplies24,validCoast,clear23,action23} from '../src/drive23.js'
+import {begin26} from '../src/rain26.js'
 import {nightShift24} from '../src/handover24.js'
 import {ready24,reload24} from '../src/arsenal24.js'
 import {curve24,position24} from '../src/shore24.js'
@@ -14,8 +15,8 @@ function wait(d,n){
  for(let k=0;k<n;k++)coastTick(d,0,0,true,d.weather==='rain')
 }
 function restore(d){
- const data={handover24:d}
- return readArchive(JSON.stringify({format:'ys2050-1',data})).handover24
+ const key=d.rain26?'rain26':'handover24',data={[key]:d}
+ return readArchive(JSON.stringify({format:'ys2050-1',data}))[key]
 }
 test('24.0 실제 이동량에 따른 보행, 벽에 멈춘 발과 순간 이동',()=>{
  const p={},v={x:0,z:0,yaw:0}
@@ -207,3 +208,5 @@ for(const equipped of [false,true])test('24.6 출발부터 인계까지 실제 �
 
 import {prepare25} from '../src/drive23.js'
 for(const equipped of [false,true])test('25.6 새 이동·감염자 동작으로 실제 경로 완주 · '+(equipped?'시장과 구조정':'광장과 어선'),()=>travel24(prepare25(night()),equipped))
+
+for(const equipped of [false,true])test('26.6 비가 그치기 전에 · 실조작 완주 · '+(equipped?'시장과 구조정':'직행과 어선'),()=>travel24(begin26(prepare25(night())),equipped))

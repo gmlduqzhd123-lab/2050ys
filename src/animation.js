@@ -125,9 +125,9 @@ export function frameCamera(p,state){
 }
 // Retain a world-space heel through a stop or pivot. Release the old foot
 // when the next step takes weight, after a vault, or on changing floors.
-export function footwork(p,root,state,m,run,low,phase,dt){
+export function footwork(p,root,state,m,run,low,phase,dt,ground){
  const {parts,waist,blend,bag}=p
- const floor19=state.field19?()=>({y:0}):surface
+ const floor19=ground||surface
  const y=root.position.y
  const turn=state.twist||0
  const effort=Math.abs(turn)
@@ -139,7 +139,7 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   bag.rotation.y+=.092*lag
   bag.position.x=.017*lag
  }
- if(!state.world||state.slide||state.shove||state.waiting){
+ if(!state.world||state.air26||state.slide||state.shove||state.waiting){
   for(let leg of parts){leg.lock=null;leg.stance=null;leg.replant=0}
   return
  }

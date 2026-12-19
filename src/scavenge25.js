@@ -61,6 +61,7 @@ export function consume25(d,key){
  }else if(key==='pain'){if(f.buff>d.clock)return '진통제가 작용하고 있습니다.';f.buff=d.clock+900}
  else if(key==='cell'){if(f.light>d.clock)return '이미 밝게 비추고 있습니다.';f.light=d.clock+1800;d.lights=true}
  else return ''
+ if(d.rain26)d.rain26.used++
  p[key]--
  return names[key]+' 사용'
 }

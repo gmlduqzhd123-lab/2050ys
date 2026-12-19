@@ -33,12 +33,30 @@ export function validKit24(k){
  return Number.isInteger(k?.slot)&&!!arms24[k.slot]&&Number.isInteger(k.reload)&&k.reload>=0&&k.reload<=(arms24[k.slot].load||0)
  &&[k.clip,k.reserve].every((a,i)=>Array.isArray(a)&&a.length===arms24.length&&a.every((n,j)=>Number.isInteger(n)&&n>=0&&n<=(i?200:arms24[j].cap||0)))
 }
+// Solve the expanding ray against each target, then quantize to the same
+// 9 cm sample as strike24. No per-frame marching over the entire street.
+export function range26(d,pitch){
+ const weapon=arms24[d.kit?.slot]
+ if(!weapon?.cap)return 1.8
+ const s=Math.sin(d.yaw),c=Math.cos(d.yaw),slope=Math.tan(pitch)
+ let best=weapon.range
+ for(const e of d.foes){
+  if(e.down)continue
+  const x=e.x-d.x,z=d.z-e.z
+  const a=1-.013**2,b=x*s+z*c+.42*.013,h=b*b-a*(x*x+z*z-.42**2)
+  if(h<0)continue
+  const r=Math.max(.18,Math.ceil((b-Math.sqrt(h))/a/.09)*.09)
+  if(r<best&&r<(b+Math.sqrt(h))/a&&1.27+slope*r>0&&1.27+slope*r<1.94)best=r
+ }
+ return best===weapon.range?8:best
+}
 export function strike24(d,pitch,obstruction){
  const k=d.kit,w=arms24[k.slot],melee=!w.cap
  if(k.reload)return '재장전 중'
  if(!melee&&!k.clip[k.slot])return reload24(d)
  if(!melee&&obstruction(d.x+Math.sin(d.yaw)*.48,d.z-Math.cos(d.yaw)*.48))return '총구 앞 장애물'
  if(!melee)k.clip[k.slot]--
+ if(d.rain26&&!melee)d.rain26.noise++
  d.ready=d.clock+w.delay
  d.sound24={x:d.x,z:d.z,until:d.clock+18,radius:w.noise}
  const shot=d.shot24={at:d.clock,id:w.id,points:[]}

@@ -11,3 +11,9 @@ export function position24(v){
  return {...v,z:v.z+dz,yaw:Math.atan2(s,c-delta)}
 }
 export const arcade24=(x,z,r)=>Math.abs(x+56)<2.85-r&&z>-27+r&&z<-10
+
+// Pedestrian service alley. The inner corner overlaps both corridors by a radius.
+export function alley26(x,z,r=.37){
+ return (Math.abs(x+66)<1.65-r&&z< -10&&z> -26.7+r)||
+  (x> -67.65+r&&x< -56&&Math.abs(z+25.06)<1.4-r)
+}
