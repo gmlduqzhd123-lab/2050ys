@@ -978,3 +978,16 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 #layer .cameraRange button:nth-child(2){color:#ffdcaa;border-color:#d8b6818c}
 #layer .cameraRange button:is(:active,:hover){background:#375758}
 #layer .cameraRange span{grid-column:1/-1;font-size:14px;color:#bcd1d0;line-height:1.45;text-align:center;word-break:keep-all}
+
+/* Shared camera controls, available from both settings menus. */
+.cameraPrefs25{margin:12px 0 18px;padding:14px 16px;border:1px solid #edc58c52;background:#08161988;border-radius:10px}
+.pane .cameraPrefs25 h3{margin:0 0 6px;color:#ffdb9e}
+.pane .cameraPrefs25 p{margin:0 0 10px;font-size:.92em;line-height:1.55;word-break:keep-all}
+.cameraPrefs25>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,204px),1fr));column-gap:18px}
+.pane .cameraPrefs25 label{min-height:44px;cursor:pointer;word-break:keep-all;gap:8px}
+.pane .cameraPrefs25>label{display:grid;grid-template-columns:minmax(74px,1fr) minmax(55px,1.45fr) 4em}
+.pane .cameraPrefs25 input[type=range]{width:100%;max-width:none;min-width:0;margin:0}
+.cameraPrefs25 output{text-align:right;color:#ffdb9e;font-variant-numeric:tabular-nums}
+.pane .cameraPrefs25 button{min-height:44px;margin:12px 0 0}
+.cameraPrefs25 [role=status]:not(:empty){display:block;margin-top:8px;color:#a7efd8}
+@media(max-width:420px){.cameraPrefs25{padding:10px}.pane .cameraPrefs25>label{grid-template-columns:1fr auto}.cameraPrefs25 input[type=range]{grid-row:2;grid-column:1/-1}}

@@ -419,7 +419,7 @@ export function actor(kind,high=true,style=0){
  const damp=(a,b,k)=>T.MathUtils.damp(a,b,k,dt)
  motion=damp(motion,clamp(speed*1.23,0,1),13)
  pace=damp(pace,clamp((speed-2.15)/2,0,1),9)
- extend=damp(extend,reach,reach>extend?13:5);turn=damp(turn,clamp(look,-.79,.79),9)
+ extend=damp(extend,reach,reach>extend?13:5);turn=damp(turn,clamp(look,-.79,.79),state.lead25?19:9)
  let m=motion,run=pace,b=low*.82,phase=dead?step+[.19,.08,.3,.23,.17,.12,.35,.44][style]*Math.sin(step+style):step
  let walk=Math.sin(phase),tilt=dead?[.24,-.026,-.197,.087,-.25,.132,.024,-.33][style]:0
  let twitch=dead?Math.sin(t*8+style)*Math.max(0,Math.cos(t*3.25+style))**8:0
@@ -563,6 +563,24 @@ export function actor(kind,high=true,style=0){
  dynamics(puppet,state,t,speed,phase,dt)
  if(dead)recoil24(puppet,state,t,phase)
  else weight24(puppet,state,speed,t,dt)
+ if(hero&&state.talk==null){
+  // The eyes lead the chest, then the pelvis and the loaded foot.
+  const lead=damp(puppet.blend.lead25||0,state.lead25?turn:0,11)
+  puppet.blend.lead25=lead
+  body.rotation.y+=lead*.34;head.rotation.y-=lead*.24
+  waist.rotation.y+=lead*.13
+  body.rotation.z+=lead*.098*run
+  const side=damp(puppet.blend.side25||0,state.side25||0,16)
+  puppet.blend.side25=side
+  if(Math.abs(side)>.001&&m>.01&&!vault){
+   waist.rotation.y-=side*.16*m
+   for(const {d,hip,ankle} of parts){
+    const reach=side*m*(.052*d+.21*d*Math.sin(phase-.63))
+    hip.rotation.z+=reach;ankle.rotation.z-=reach
+    hip.rotation.x*=1-.55*Math.abs(side)
+   }
+  }
+ }
  if(!dead&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt)
  tag14.rotation.set(.17+.16*m*Math.sin(phase*2-.34)-.17*(state.grip?Math.sin(state.grip.age*.18):0),dead?-.28:.23,(dead?.28:.014)+.093*m*Math.sin(phase-.28)-turn*.09)
  }

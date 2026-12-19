@@ -1,5 +1,8 @@
 import {T,V,group,mesh,box,cyl,ball,beam,label,batch,flare,skySea} from './art.js'
 import {followLimit} from './motionFrame.js'
+import {motionLead} from './performance.js'
+import {chaseYaw} from './follow25.js'
+import {delta} from './rules.js'
 import {clearFraction} from './clearance.js'
 import {bodyDistance,frameWeight,roomFov,clearPlayerView} from './camera23.js'
 import {lightCycle} from './evening.js'
@@ -237,27 +240,32 @@ export function bayScene(renderer,high){
  const wave=mesh(scene,new T.TorusGeometry(.46,.018,5,32),new T.MeshBasicMaterial({color:0x85fbdf,transparent:true}))
  const stride={}
  let zoom=2.5,frames=0,offset25=.5,focus25=0
- let lastSeat=null,lastBay,armLength,reverse=0,widen=0
+ let lastSeat=null,lastBay,armLength,reverse=0,widen=0,facing=0,chase=0,docking=0
  const drawBay=(s,ui,dt,speed,aspect,stressed,motion)=>{
   const d=s.harbor23,i=d.seat,water=i>=3,riding=i>=0,source=position23(d)
   const point=motion.pose(source)
   const loc=riding?{...source,...point}:{x:point.x,z:point.z,yaw:motion.yaw(d.yaw)}
   const v=position24(loc),pitch=motion.pitch(s.pitch)
-  const moment=motion.time(d.clock),t=moment/30,yaw=v.yaw+(riding?motion.glance(d.look):0),dx=Math.sin(yaw),dz=-Math.cos(yaw)
+  const moment=motion.time(d.clock),t=moment/30
   const jump=d.jump25?Math.sin(Math.PI*Math.max(0,moment-d.jump25.at)/24):0
   const step=!riding?floor25(loc.x,loc.z):0
   if(lastSeat!==i||lastBay!==d){
-   lastBay=d;lastSeat=i;stride.x=NaN;armLength=null;reverse=widen=0
+   lastBay=d;lastSeat=i;stride.x=NaN;armLength=null;reverse=widen=docking=0;chase=facing=v.yaw
    zoom=ui.distance23??2.5;offset25=d.left25?-1:1;focus25=0
   }
   const indoor=!!shopAt25(d.x,d.z)||arcade24(d.x,d.z,.1)
   zoom=T.MathUtils.damp(zoom,ui.distance23??2.5,12,dt)
   focus25=T.MathUtils.damp(focus25,ui.aim23&&!riding?1:0,15,dt)
   offset25=T.MathUtils.damp(offset25,d.left25?-1:1,13,dt)
-  const reversing=riding&&!water&&v.v<-.3
+  const reversing=riding&&v.v<-.3
   reverse=T.MathUtils.damp(reverse,reversing?1:0,8,dt)
   const interior=riding?d.cab:s.bodyCam
   const dock=docks[nearestDock(loc)]
+  const nearPier=water&&Math.abs(loc.x-dock)<13&&loc.z<28&&Math.abs(v.v)<4.5
+  docking=T.MathUtils.damp(docking,nearPier?1:0,4,dt)
+  if(!riding||interior)chase=v.yaw
+  else if(ui.followVehicle&&!ui.hold25)chase=chaseYaw(chase,v,dt,water,!ui.reduced&&!nearPier)
+  const yaw=chase+(riding?motion.glance(d.look):0),dx=Math.sin(yaw),dz=-Math.cos(yaw)
   berth.visible=water&&Math.abs(loc.x-dock)<22&&loc.z<34
   if(berth.visible)berth.position.set(dock+(loc.x>dock?4.1:-4.1),-1.26+.043*Math.sin(t*2),16+curve24(dock))
   flotsam.position.y=.092*Math.sin(t*1.4)
@@ -333,10 +341,15 @@ export function bayScene(renderer,high){
      const from=position24(d.cars[exit.i]),u=1-T.MathUtils.smoothstep(moment-exit.at,0,18)
      hero.rig.position.lerp(new V(from.x,.08,from.z),u*.67)
     }
-    const {turn,pace}=gait24(stride,v,dt)
+    const navigating=ui.follow?.active&&!ui.follow.backing
+    const heading=navigating?position24({x:loc.x,z:loc.z,yaw:ui.follow.heading}).yaw:v.yaw
+    facing=motionLead(facing,heading,dt)
+    hero.rig.rotation.y=-facing
+    const gaze=delta(facing,navigating&&!ui.follow.looking?heading:v.yaw)
+    const {turn,pace}=gait24(stride,{x:v.x,z:v.z,yaw:facing},dt)
     const reach=d.reach24,progress=reach?Math.max(0,moment-reach.start)/18:2
     const reach24=progress<1?{progress,target:new V(reach.x,.97,reach.z+curve24(reach.x,reach.z))}:null
-    hero.pose(t,stride.stride,pace,d.cover25?.83:0,turn,wave.visible?.9:0,jump,{hurt25:(d.run24?.health??100)<35,stair25:step,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
+    hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{lead25:navigating,side25:ui.follow?.side,hurt25:(d.run24?.health??100)<35,stair25:step,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
    }
   }
   threat.rig.visible=!d.done.includes('폐선')&&!d.flare&&gap(v,seaWork[2][2])<32
@@ -368,12 +381,12 @@ export function bayScene(renderer,high){
   const frame=(1-focus25)*frameWeight(zoom)
   let available=footDistance
   if(interior){
-   const heave=water?cab.heave*(ui.reduced||d.steady24?1:.7):0
+   const heave=water?cab.heave*(ui.steadyView||d.steady24?1:.7):0
    cam.position.set(v.x,riding?cab.height-heave:1.61,v.z)
    if(riding)cam.position.addScaledVector(forward,-cab.z).addScaledVector(new V(-forward.z,0,forward.x),cab.x)
   }else{
    let dist=riding?(water?6.2:4.45)+zoom+Math.min(2.7,Math.abs(v.v)*.16):Math.min(indoor?2.64:6,footDistance)
-   dist+=1.2*reverse
+   dist+=1.2*reverse+.55*docking
    const clear=k=>{
     const x=v.x-dx*k,z=v.z-dz*k,offset=z-curve24(x,z)
     return (offset>=-11.32||arcade24(x,offset,.11)||shopAt25(x,Math.min(-12.01,offset),.11))&&(riding||offset>=9||walkable(d,x,offset))
@@ -392,7 +405,7 @@ export function bayScene(renderer,high){
    // Leave a strip below the soles for the boarding / search button on phones.
    const compact=1-T.MathUtils.smoothstep(innerHeight,320,590)
    const footHeight=1.89-(weapon.id?.41+.41*compact:.23+.12*compact)*frame
-   cam.position.set(v.x-dx*dist,water?3.16:riding?3.41:footHeight,v.z-dz*dist)
+   cam.position.set(v.x-dx*dist,water?3.16+1.12*docking:riding?3.41:footHeight,v.z-dz*dist)
    cam.position.y-=Math.sin(pitch)*dist*.75
    if(!riding&&weapon.id){
     const shoulder=Math.min(aspect<1?.4:.57,dist*.24)*offset25
@@ -405,17 +418,18 @@ export function bayScene(renderer,high){
    }
   }
   cam.position.y=Math.max(water?-.37:.33,cam.position.y)+step+jump*.61-(d.cover25&&!riding?.36:0)
-  cam.rotation.set((interior?-.063:water?-.275:riding?-.244-.13*reverse:-.134)+pitch,-yaw,0,'YXZ')
+  cam.rotation.set((interior?-.063:water?-.275-.08*docking-.055*reverse:riding?-.244-.13*reverse:-.134)+pitch,-yaw,0,'YXZ')
   if(!riding&&weapon.id){
    // Converge on the live ray, including the curved shoreline projection.
    const r=weapon.cap?8:1.8
    const x=loc.x+Math.sin(loc.yaw)*r,z=loc.z-Math.cos(loc.yaw)*r
    cam.lookAt(x,1.27+Math.tan(pitch)*r+step,z+curve24(x,z))
   }
-  if(water&&interior&&!ui.reduced&&!d.steady24){
+  if(water&&interior&&!ui.steadyView&&!d.steady24){
    cam.rotation.z+=cab.roll*.1;cam.rotation.x+=cab.pitch*.15
   }
   cam.aspect=aspect;cam.fov=(interior?72:riding?59:55)+(aspect<1?13:0)
+  if(riding&&!interior)cam.fov+=3*docking+(ui.steadyView?0:3*T.MathUtils.smoothstep(Math.abs(v.v),5,16))
   const armed=!riding&&!!weapon.id
   const shot=d.shot24,clock=shot?Math.max(0,moment-shot.at):90
   const pulse=clock<22&&shot.id===weapon.id?{...shot,age:clock,place:'port',points:shot.points.map(p=>({...p,z:p.z+curve24(p.x,p.z)}))}:null

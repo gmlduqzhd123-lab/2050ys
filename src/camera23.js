@@ -54,6 +54,7 @@ export function cameraInput(el,ui,opts,active,save,photo){
  el.addEventListener('auxclick',e=>{if(active())e.preventDefault()})
  window.addEventListener('pagehide',flush)
  return {
+  touching(){return pointers.size>0},
   hover(e){
    if(e.pointerType!=='mouse')return 0
    const dx=mouseX===null?e.movementX:e.clientX-mouseX

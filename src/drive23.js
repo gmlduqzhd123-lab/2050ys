@@ -392,7 +392,7 @@ export function vault25(d){
  d.jump25={x:d.x,z:d.z,tx,tz,at:d.clock}
  d.stamina25-=22;d.cover25=false;return ''
 }
-function foot25(d,x,z){
+function foot25(d,x,z,basis){
  const k=d.jump25,a=d.run24
  if(k){
   const u=Math.min(1,(d.clock-k.at)/24)
@@ -404,22 +404,23 @@ function foot25(d,x,z){
  const n=Math.min(1,Math.hypot(x,z))
  d.stamina25=clamp(d.stamina25+(n>.85&&!d.cover25?-.052:.48),0,100)
  const scale=(a?.winch===-1?.133:.17)*(d.cover25?.42:d.stamina25<1?.62:a?.health<32?.73:1)/Math.max(1,Math.hypot(x,z))
- const gain=n?.36:.67
- d.moveX25+=(scale*x-d.moveX25)*gain;d.moveZ25+=(scale*z-d.moveZ25)*gain
- const c=Math.cos(d.yaw),s=Math.sin(d.yaw)
- walk23(d,d.moveX25*c+d.moveZ25*s,d.moveX25*s-d.moveZ25*c)
+ // Blend velocity in world space so a change of view cannot rotate inertia.
+ const gain=n?.36:.67,c=Math.cos(basis),s=Math.sin(basis)
+ d.moveX25+=(scale*(x*c+z*s)-d.moveX25)*gain
+ d.moveZ25+=(scale*(x*s-z*c)-d.moveZ25)*gain
+ walk23(d,d.moveX25,d.moveZ25)
 }
-export function coastTick(d,x,up,brake,wet){
+export function coastTick(d,x,up,brake,wet,basis=d.yaw){
  charge24(d)
  d.clock++;d.flare=Math.max(0,d.flare-1)
  let msg=''
  if(d.seat<0){
-  const speed=(d.run24?.winch===-1 ? .133 : .17)/Math.max(1,Math.hypot(x,up)),yaw=d.yaw
+  const speed=(d.run24?.winch===-1 ? .133 : .17)/Math.max(1,Math.hypot(x,up)),yaw=basis
   d.moving24=Math.hypot(x,up)>.1
   if(d.field25?.roof||d.field25?.optic)d.moving24=false
   if(d.field25?.roof)return ''
   if(d.field25?.optic){x=up=0;d.moveX25=d.moveZ25=0}
-  if(d.field25)foot25(d,x,up)
+  if(d.field25)foot25(d,x,up,basis)
   else walk23(d,(x*Math.cos(yaw)+up*Math.sin(yaw))*speed,(x*Math.sin(yaw)-up*Math.cos(yaw))*speed)
   const a=d.run24
   if(!d.jump25&&d.foes.some(p=>!p.down&&!(p.stun>d.clock)&&gap(d,p)<(p.arm?.64:.9))){

@@ -38,7 +38,7 @@ export function motionFrames(){
   turn.pitch=s.pitch-input.pitch
   turn.look=(s.harbor23?.look||0)-input.look
  }
- const rotation=(value,delta)=>!delta||Math.abs(delta)>.14?value:value-delta*(1-weight)
+ const rotation=(value,delta,limit=.14)=>!delta||Math.abs(delta)>limit?value:value-delta*(1-weight)
  function begin(s,fraction){
   const d=s.harbor23
   weight=owner===s&&place===(d||s.room)&&seat===d?.seat?Math.max(0,Math.min(1,fraction)):1
@@ -59,6 +59,13 @@ export function motionFrames(){
  }
  return {capture,finish,begin,pose,
   reset(){owner=null;weight=1},
+  // Hand control to the mouse at the angle currently on screen.
+  takeYaw(s){
+   const eye=s.harbor23||s
+   if(owner===s&&place===(s.harbor23||s.room)&&seat===s.harbor23?.seat)
+    eye.yaw=rotation(eye.yaw,turn.yaw,.37)
+   turn.yaw=0
+  },
   pace:v=>weight===1?v:mix(speed,v,weight),
   stride:s=>{
    const next=footPhase(s)
@@ -66,7 +73,7 @@ export function motionFrames(){
   },
   jump:n=>weight===1||Math.abs(n-hop)>1?n:mix(hop,n,weight),
   time:n=>Math.max(0,n-(1-weight)),
-  yaw:v=>rotation(v,turn.yaw),pitch:v=>rotation(v,turn.pitch),glance:v=>rotation(v,turn.look)
+  yaw:v=>rotation(v,turn.yaw,.37),pitch:v=>rotation(v,turn.pitch),glance:v=>rotation(v,turn.look)
  }
 }
 

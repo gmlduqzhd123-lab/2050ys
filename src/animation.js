@@ -131,6 +131,7 @@ export function footwork(p,root,state,m,run,low,phase,dt){
  const y=root.position.y
  const turn=state.twist||0
  const effort=Math.abs(turn)
+ const lateral=blend.side25||0,along=Math.sqrt(Math.max(0,1-lateral*lateral))
  const lag=M.damp(blend.lag||0,turn,6,dt)
  blend.lag=lag
  if(bag){
@@ -151,7 +152,9 @@ export function footwork(p,root,state,m,run,low,phase,dt){
   // Moving an existing support point across the stair causes a visible skid.
   if(leg.replant>0)leg.replant=Math.max(0,leg.replant-dt)
   if(m>.48&&stepNow.weight>.26&&(effort<.82||turn*d>0)&&!leg.replant){
-   const anchor=new Vector3(d*.103,0,-stepNow.forward).applyQuaternion(root.quaternion).add(root.position)
+   // Turn the supporting foot path sideways while the torso stays on target.
+   const side=clamp(lateral*stepNow.forward,-.155,.155)
+   const anchor=new Vector3(d*.103+side,0,-stepNow.forward*along).applyQuaternion(root.quaternion).add(root.position)
    if(leg.stance&&Math.hypot(leg.stance.x-anchor.x,leg.stance.z-anchor.z)>.17){
     leg.stance=null;leg.replant=.15
    }else if(!leg.stance){
