@@ -1,10 +1,21 @@
-import {ball,box,cyl} from './art.js'
+import {group,ball,box,cyl} from './art.js'
 export const workers=['시장 상인','질주자','항만 반장','표류자','부상자','관광객','구조대원','배회자']
 export function exposure24(k,body,head,parts,curve){
  const d=k%2?1:-1
  if(k===0){
   // Waterproof apron, ties and a rolled edge.
-  box(body,'leather:24545a',0,.094,-.151,.317,.58,.033,.014)
+  box(body,'leather:24545a',0,.206,-.151,.317,.357,.033,.014)
+  const skirt=body.userData.skirt27=group(body,0,.053,-.169)
+  for(let i=-4;i<=4;i++){
+   const tip=.015*Math.cos(i*2.08),h=.246+.022*Math.sin(i+1)
+   const panel=box(skirt,i%3?'leather:275557':'leather:325e5b',i*.035,-h*.47,tip,.047,h,.024,.007)
+   panel.rotation.x=-.12+tip*5
+   box(skirt,0x8da39a,i*.035,-h+.013,tip-.028,.037,.008,.009)
+  }
+  for(const {d,wrist} of parts){
+   cyl(wrist,'leather:584231',0,.013,0,.056,.052,.058,10)
+   cyl(wrist,0xa88354,0,.041,0,.057,.058,.01)
+  }
   for(const a of [-1,1]){
    curve(body,0xb3ac8a,[[a*.112,.326,-.176],[a*.101,.44,-.074],[a*.083,.47,.021],[a*.115,.416,.113]],.012)
    curve(body,0x162f30,[[a*.118,.273,-.17],[a*.092,.086,-.18],[a*.129,-.178,-.174]],.006)
@@ -18,8 +29,11 @@ export function exposure24(k,body,head,parts,curve){
    box(body,0xd9d0b7,a*.109,.284,-.17,.037,.205,.009)
   }
  }else if(k===5){
-  box(body,0x262621,.041,.184,-.185,.154,.098,.062,.012)
-  cyl(body,'metal:455055',.041,.184,-.235,.038,.044,.072,12).rotation.x=Math.PI/2
+  const camera=body.userData.camera27=group(body,.038,.283,-.18)
+  box(camera,0x262621,0,-.1,-.011,.154,.098,.062,.012)
+  cyl(camera,'metal:455055',0,-.1,-.061,.038,.044,.072,12).rotation.x=Math.PI/2
+  cyl(camera,0x1c3036,0,-.1,-.099,.034,.034,.007).rotation.x=Math.PI/2
+  for(const a of [-1,1])curve(body,'leather:67432b',[[a*.104,.439,.016],[a*.112,.365,-.126],[a*.063+.038,.214,-.181]],.007)
  }
  if(k===3||k===6){
   for(const a of [-1,1]){
@@ -44,6 +58,35 @@ export function exposure24(k,body,head,parts,curve){
 export function recoil24(p,s,t,phase){
  const {style:k,head,body,waist,jaw,parts}=p
  const side=k%2?1:-1
+ const hit=s.hitAge>=0&&s.hitAge<11?Math.sin(Math.PI*s.hitAge/11):0
+ const listen=s.listen27&&!s.lunge26
+ const sweep=listen?Math.sin(2.1*t+k):0
+ if(listen){
+  head.rotation.z+=side*.14
+  head.rotation.y+=.32*sweep
+  body.rotation.y+=.105*sweep
+ }
+ const {skirt27, camera27}=body.userData
+ if(skirt27){
+  skirt27.rotation.x=.19+.18*Math.sin(phase-.83)*(s.walk27||0)+.38*hit
+  skirt27.rotation.z=.094*Math.cos(phase-1.2)*(s.walk27||0)
+ }
+ if(camera27){
+  camera27.rotation.x=.26+.21*Math.cos(phase*2-.67)*(s.walk27||0)+.47*hit
+  camera27.rotation.z=.33*Math.sin(phase-.9)*(s.walk27||0)
+ }
+ if(k===2&&s.lunge26){
+  const shove=s.lunge26.strike
+  body.rotation.z-=side*shove*.35;body.rotation.x-=shove*.26
+  head.rotation.x+=.25*shove
+ }
+ if(k===1)head.rotation.x+=.15*(s.walk27||0)
+ if(hit){
+  if(s.zone==='head'){head.rotation.x+=.42*hit;head.rotation.z+=side*.26*hit}
+  if(s.zone==='arm')parts[k%2].arm.rotation.z+=side*.48*hit
+  if(s.zone==='chest')body.rotation.x+=.25*hit
+  if(s.zone==='leg')waist.position.y-=.132*hit
+ }
  const lead=s.corner||0,wave=.5+.5*Math.sin(phase+side)
  head.rotation.y+=.39*lead
  body.rotation.y+=.155*lead

@@ -43,6 +43,24 @@ test('주인공, 동료 3명, 감염자 8종의 눈과 입꼬리, 손 관절, �
     assert.equal(digits.length,4)
     for(const digit of digits)assert.ok(used.has(digit))
    }
+  if(a.puppet.hero||a.puppet.dead){
+   for(const {arm,elbow} of a.puppet.parts){
+    const {mid}=arm.userData.bend
+    assert.ok(used.has(mid),'소매 정점이 팔꿈치의 중간 관절을 따라야 한다')
+    const target=new T.Quaternion().slerp(elbow.quaternion,.5)
+    assert.ok(target.angleTo(mid.quaternion)<1e-6)
+   }
+  }
+  if(a.puppet.hero){
+   const {bag,blend}=a.puppet,{drum}=bag.userData.harness27
+   assert.ok(drum.scale.x<.001)
+   a.pose(.28,1,4,0,0,0,0,{carry27:true})
+   assert.equal(drum.scale.x,1)
+   a.pose(.32,2,0,0,0,0,0,{carry27:true})
+   assert.ok(blend.brake27>0&&blend.mass27>0)
+   a.pose(.36,2,0,0,0)
+   assert.ok(drum.scale.x<.001)
+  }
   for(let i=0;i<=96;i++){
    let phase=i/24
    a.pose(phase,phase*8,i<24?0:i<58?2.25:4.3,i>70?1:0,Math.sin(phase),i>=40?.8:0)

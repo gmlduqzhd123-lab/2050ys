@@ -1,9 +1,9 @@
 import {contact26,engagement26} from './encounter26.js'
 import {supplySite25,gather25,validField25} from './scavenge25.js'
-import {shopAt25,rubble25,stores25} from './blocks25.js'
+import {inCounters27,shopAt25,rubble25,stores25} from './blocks25.js'
 import {pickup24,collect24,validShift24,useSupplies24} from './handover24.js'
 import {strike24,charge24,validKit24} from './arsenal24.js'
-import {byShutter26,shutter26,gate26,patrol26,validRain26} from './rain26.js'
+import {canRecover27,cache27,byShutter26,shutter26,gate26,patrol26,validRain26} from './rain26.js'
 import {arcade24,alley26} from './shore24.js'
 export const docks=[-132,-56,32,110,190]
 export const towns=['이순신광장','여수수산시장','종포해양공원','하멜전시관','하멜등대']
@@ -26,6 +26,7 @@ export function newCoast(){
 }
 export const rectHit=(x,z,r,[cx,cz,w,d])=>Math.abs(x-cx)<w+r&&Math.abs(z-cz)<d+r
 export function onLand(x,z,r=.37){
+ if(inCounters27(x,z,r))return false
  if(shopAt25(x,z,r)||arcade24(x,z,r)||alley26(x,z,r))return true
  if(z< -11.5&&z>=-11.98&&shopAt25(x,-12.01,r))return true
  if(rubble25.some(b=>rectHit(x,z,r,b)))return false
@@ -50,6 +51,7 @@ function reconcile25(d){
  for(const [i,v] of d.cars.slice(0,3).entries()){
   if(hull23(v,i).some(p=>rubble25.some(b=>rectHit(p.x,p.z,p.r,b))))free(v,(x,z)=>clear23(d,i,x,z,v.yaw))
  }
+ if(d.seat<0&&inCounters27(d.x,d.z))d.x=-56
  if(d.seat<0&&rubble25.some(b=>rectHit(d.x,d.z,.37,b)))free(d,(x,z)=>walkable(d,x,z))
  return d
 }
@@ -58,6 +60,9 @@ export function prepare25(d){
   reconcile25(d)
   d.field25={taken:[],pack:{},type:1,auto:true,start:d.clock,sos:Math.floor(Math.random()*65536)}
  }
+ // Saves made inside the old open aisle resume on its clear centreline.
+ if(d.seat<0&&inCounters27(d.x,d.z))d.x=-56
+ for(const e of d.foes)if(inCounters27(e.x,e.z))e.x=-56
  d.field25.sos??=0
  d.foes.forEach((e,i)=>e.kind25=i)
  d.stamina25??=100
@@ -65,9 +70,14 @@ export function prepare25(d){
  if(d.jump25){d.x=d.jump25.x;d.z=d.jump25.z;delete d.jump25}
  return d
 }
-function contact23(p,v,i,r){
- return hull23(v,i).some(q=>gap(p,q)<q.r+r)
+function touchesHull27(x,z,v,i,r){
+ const radius=i>=3?1.32:1,half=fleet[i][4]-radius
+ if(Math.abs(x-v.x)>half+radius+r||Math.abs(z-v.z)>half+radius+r)return false
+ const dx=Math.sin(v.yaw)*half,dz=-Math.cos(v.yaw)*half
+ for(let j=-1;j<=1;j++)if((x-v.x-dx*j)**2+(z-v.z-dz*j)**2<(radius+r)**2)return true
+ return false
 }
+function contact23(p,v,i,r){return touchesHull27(p.x,p.z,v,i,r)}
 export function clear23(d,i,x,z,yaw){
  const sea=i>=3
  for(const p of hull23({x,z,yaw},i)){
@@ -77,7 +87,7 @@ export function clear23(d,i,x,z,yaw){
  return true
 }
 export function walkable(d,x,z){
- return !(d.rain26?.closed&&shutter26({x,z}))&&onLand(x,z)&&!d.cars.some((v,i)=>i<3&&contact23({x,z},v,i,.36))
+ return !(d.rain26?.closed&&shutter26({x,z}))&&onLand(x,z)&&!carAt27(d,x,z)
 }
 export function walk23(d,dx,dz){
  if(walkable(d,d.x+dx,d.z))d.x+=dx
@@ -175,6 +185,17 @@ export function drive23(d,throttle,turn,brake,wet=false){
  }
  return !can&&throttle?'운행 불가 · 가방에서 정비하거나 긴급 귀환하세요.':''
 }
+// Never keep refreshing a hidden target's coordinates. A noise carries a
+// snapshot of its origin; covering a doorway muffles it but does not erase it.
+function openSight27(d,e,p,range,vehicle){
+ const count=Math.ceil(range/.27)
+ for(let j=1;j<count;j++){
+  const x=e.x+(p.x-e.x)*j/count,z=e.z+(p.z-e.z)*j/count
+  if(vehicle&&touchesHull27(x,z,p,d.seat,.36))return true
+  if(barrier27(d,x,z))return false
+ }
+ return true
+}
 export function traffic23(d){
  const v=position23(d),foot=d.seat<0
  const moving=foot?d.moving24:Math.abs(v.v)
@@ -194,16 +215,21 @@ export function traffic23(d){
   }
   e.pace=0
   const range=gap(e,v)
-  const hears=d.sound24?.until>d.clock&&gap(e,d.sound24)<d.sound24.radius
+  const src=d.sound24?.until>d.clock?d.sound24:null
+  const dist=src?gap(e,src):Infinity
+  const hears=src&&dist<src.radius&&(dist<src.radius*.54||openSight27(d,e,src,dist,false))
   const ambush=k===0&&d.field25&&!e.target&&range>4&&!hears
-  if(!ambush&&(range<noise*(d.cover25?.44:1)||hears)){
+  const near=range<noise*(d.cover25?.44:1)
+  const facing=e.face==null||range<3||((v.x-e.x)*Math.sin(e.face)+(e.z-v.z)*Math.cos(e.face))>-.22*range
+  const sees=near&&(!d.field25||facing&&openSight27(d,e,v,range,!foot))
+  if(!ambush&&(sees||hears)){
    if(k===5&&d.field25&&!(e.call25>d.clock)){
     e.call25=d.clock+360;d.howl25=d.clock
     for(const other of d.foes)if(!other.down&&gap(e,other)<52)other.target={x:e.x,z:e.z,until:d.clock+285}
    }
-   const target=hears&&d.sound24.lure?d.sound24:range<noise?v:d.sound24
+   const target=hears&&src.lure?src:sees?v:src
    if(!e.target)e.notice=d.clock
-   e.target={x:target.x,z:target.z,until:d.clock+108}
+   e.target={x:target.x,z:target.z,until:d.clock+108,listen:target===src}
   }
   if(!e.target)continue
   if(d.clock>=e.target.until){delete e.target;continue}
@@ -213,7 +239,8 @@ export function traffic23(d){
   if(d.clock-e.notice>=4||e.swing26)e.face+=clamp(e.turn,-.13,.13)
   if(e.swing26&&d.clock-e.swing26.at<e.swing26.delay+15)continue
   if(d.clock-e.notice<8||gap(e,e.target)<.45||e.stun>d.clock)continue
-  const pace=(d.field25&&k===7?2.3+1.64*Math.sin(d.clock*.13):k===1||k===7?3.8:k===4?.94:k===2?1.34:k===3?2.54:1.86)*(e.leg?.42:1)
+  const rush=k===1&&d.field25?.type?Math.min(1.12,.52+Math.max(0,d.clock-e.notice-8)*.054):1
+  const pace=rush*(d.field25&&k===7?2.3+1.64*Math.sin(d.clock*.13):k===1||k===7?3.8:k===4?.94:k===2?1.34:k===3?2.54:1.86)*(e.leg?.42:1)
   // Stop at the quay. Try both shoulders to route around vehicles and neighbours.
   for(const steer of [0,.63,-.63,1.32,-1.32]){
    const a=e.face+steer*(k%2?1:-1),x=e.x+Math.sin(a)*pace/30,z=e.z-Math.cos(a)*pace/30
@@ -253,7 +280,8 @@ export function salvage23(d){
    const fast=!!d.rain26&&key==='구조'&&d.flare>0
    const ticks=fast?Math.ceil(duration*.55):duration
    d.hoist24={key,span:ticks,left:ticks,boat:d.seat}
-   if(fast){d.rain26.flare=true;return '조명탄으로 위치 확인 · 신속 인양 중'}
+   if(key==='구조'&&d.rain26)d.rain26.flare=false
+   if(fast){d.hoist24.fast=true;return '조명탄으로 위치 확인 · 신속 인양 중'}
    return key==='폐선'?'정지 상태로 3초간 조사하세요':'구명환 투척 · 정지 상태를 유지하세요'
   }
   return '작업 중 · 정지 상태를 유지하세요'
@@ -264,9 +292,13 @@ function complete24(d,key,label){
  if(d.done.includes(key))return ''
  if(key==='구조'){
   d.passengers24=d.run24?.winch===d.seat?2:1;d.rescued24=d.clock
+  const m=d.rain26
+  if(m)m.route=m.stairs?'stairs':m.market||d.passengers24===2?'market':'direct'
  }
  if(key==='화물'){d.items.fuel+=d.items.bag?2:1;d.items.hull++}
- d.done.push(key);return label+' 완료 · '+(d.done.length===3?'하멜등대 선착장으로 귀환하세요.':mission23(d))
+ d.done.push(key)
+ if(key==='구조'&&canRecover27(d))return '구조 완료 · 비상함 위치 수신 · 지도 확인'
+ return label+' 완료 · '+(d.done.length===3?'하멜등대 선착장으로 귀환하세요.':mission23(d))
 }
 export function tow23(d){
  const i=d.seat
@@ -303,6 +335,7 @@ export function mission23(d){
  if(d.hoist24)return (d.hoist24.key==='폐선'?'무조명 조사':'구조 인양')+' '+Math.floor(100*(1-d.hoist24.left/d.hoist24.span))+'% · 정지 유지'
  const next=seaWork.find(([k])=>!d.done.includes(k))
  if(d.finish)return '구조 완료 · 자유 탐험'
+ if(d.seat>=3&&canRecover27(d)&&gap(position23(d),cache27)<21)return '비상함 · 선택 '+heading24(position23(d),cache27)
  if(d.run24&&d.seat<3){
   const v=position23(d),a=d.run24
   if(d.done.length===3)return '배로 하멜등대에 정박 후 하선'
@@ -329,6 +362,7 @@ export function action23(d){
  if(d.seat>=0){
   const job=seaJob(d)
   if(d.hoist24)return ['wait','']
+  if(canRecover27(d)&&gap(position23(d),cache27)<6)return Math.abs(position23(d).v)>2?['slow','감속 후 비상함 회수']:['cache27','비상함 회수']
   if(job)return Math.abs(position23(d).v)>2?['slow','감속 후 '+job[1]]:['sea',job[1]]
   if(Math.abs(d.cars[d.seat].v)>.42)return ['wait','','먼저 정지하세요.']
   const why=landing23(d)
@@ -345,6 +379,12 @@ export function action23(d){
 }
 export function use23(d){
  const [action,,i]=action23(d)
+ if(action==='cache27'){
+  d.rain26.cache=true
+  d.items.fuel=Math.min(100,d.items.fuel+1)
+  d.run24.med=Math.min(5,d.run24.med+1)
+  return '비상함 회수 · 연료통과 붕대'
+ }
  if(action==='shutter')return gate26(d)
  if(action==='search25')return gather25(d)
  if(action==='return25'){d.field25.roof=d.field25.optic=false;return '탐색 재개'}
@@ -485,6 +525,7 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw){
    delete d.hoist24;return '작업 중단 · 감속 후 다시 접근하세요'
   }
   if(--h.left<=0){
+   if(h.key==='구조'&&d.rain26)d.rain26.flare=h.fast===true
    delete d.hoist24
    return complete24(d,job[0],job[1])
   }
@@ -494,10 +535,11 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw){
 export function validCoast(d){
  const num=(n,l=-1e6,h=1e6)=>Number.isFinite(n)&&n>=l&&n<=h
  const list=(a,allow)=>Array.isArray(a)&&a.length===new Set(a).size&&a.every(v=>allow.includes(v))
+ if(d?.waveStop27!=null&&!num(d.waveStop27,0,9))return false
  if(d?.kit&&!validKit24(d.kit))return false
  if(d?.shot24&&(!Array.isArray(d.shot24.points)||d.shot24.points.length>5||!d.shot24.points.every(p=>p&&num(p.x)&&num(p.y)&&num(p.z))||!num(d.shot24.at)))return false
  if(d?.passengers24!=null&&(![1,2].includes(d.passengers24)||!num(d.rescued24,0,1e10)))return false
- if(d?.hoist24&&(!['구조','폐선'].includes(d.hoist24.key)||!num(d.hoist24.span,1,124)||!num(d.hoist24.left,1,d.hoist24.span)||d.hoist24.boat!==d.seat))return false
+ if(d?.hoist24&&(d.hoist24.fast!=null&&typeof d.hoist24.fast!=='boolean'||!['구조','폐선'].includes(d.hoist24.key)||!num(d.hoist24.span,1,124)||!num(d.hoist24.left,1,d.hoist24.span)||d.hoist24.boat!==d.seat))return false
  for(const p of [d?.entry24,d?.reach24,d?.sound24])if(p&&!(num(p.x)&&num(p.z)))return false
  if(!d||d.ready!=null&&!num(d.ready,0,1e10)||d.weather!=null&&!['sun','rain'].includes(d.weather)||d.night!=null&&typeof d.night!=='boolean'||d.v!==1||!Number.isInteger(d.seat)||!num(d.seat,-1,5)||!num(d.x)||!num(d.z)||!num(d.yaw)||!num(d.look)||!num(d.clock,0,1e10)||!num(d.flare,0,360))return false
  if(!['lights','cab'].every(k=>typeof d[k]==='boolean')||d.finish!==undefined&&typeof d.finish!=='boolean')return false
@@ -524,29 +566,35 @@ export function validCoast(d){
   const j=d.jump25
   if(!num(j.at,0,d.clock)||d.clock-j.at>24||!num(j.x)||!num(j.z)||!num(j.tx)||!num(j.tz)||gap({x:j.x,z:j.z},{x:j.tx,z:j.tz})>8||!walkable(d,j.x,j.z))return false
  }
+ if(d.field25&&d.seat<0&&inCounters27(d.x,d.z))d={...d,x:-56}
  return (d.seat>=0||!!d.jump25||walkable(d,d.x,d.z))&&d.cars.every((p,i)=>clear23(d,i,p.x,p.z,p.yaw))
 }
 
 // Cast in short steps so a parked vehicle or road barrier shields actors behind it.
+function carAt27(d,x,z){
+ for(let i=0;i<3;i++)if(touchesHull27(x,z,d.cars[i],i,.36))return d.cars[i]
+}
+export function barrier27(d,x,z){
+ if(d.rain26?.closed&&shutter26({x,z})||carAt27(d,x,z))return 'metal'
+ if(onLand(x,z))return false
+ if(inCounters27(x,z))return 'metal'
+ if(z< -12&&z> -26.85&&Math.abs(Math.abs(x+56)-2.84)<.54)return 'glass'
+ if(z< -11.6&&z> -12.6&&Math.abs(((x+501)%10)-5)>1.9)return 'glass'
+ if(z< -11.6||roadblocks.some(b=>rectHit(x,z,.37,b))||rubble25.some(b=>rectHit(x,z,.37,b)))return 'stone'
+ return z>8.7?'water':'metal'
+}
 export function wave23(d,pitch=0){
  if(d.seat!==-1||d.field25?.roof||d.field25?.optic||d.jump25||d.ready>d.clock)return ''
- if(d.kit?.slot)return strike24(d,pitch,(x,z)=>{
-  if(walkable(d,x,z))return false
-  if(!d.field25)return true
-  if(z< -12&&z> -26.85&&Math.abs(Math.abs(x+56)-2.84)<.54)return 'glass'
-  if(z< -11.6&&z> -12.6&&Math.abs(((x+501)%10)-5)>1.9)return 'glass'
-  if(z< -11.6||roadblocks.some(b=>rectHit(x,z,.37,b)))return 'stone'
-  return z>8.7?'water':'metal'
- })
- d.ready=d.clock+17
+ if(d.kit?.slot)return strike24(d,pitch,(x,z)=>barrier27(d,x,z))
+ d.ready=d.clock+17;delete d.waveStop27
  d.sound24={x:d.x,z:d.z,until:d.clock+15,radius:12}
  for(let i=1;i<=90;i++){
   const x=d.x+Math.sin(d.yaw)*i*.1,z=d.z-Math.cos(d.yaw)*i*.1
-  if(roadblocks.some(b=>rectHit(x,z,.1,b)))break
-  const v=d.cars.find((v,j)=>j<3&&contact23({x,z},v,j,.09))
-  if(v){v.hp=Math.max(0,v.hp-3);v.glass=true;return '차체 충격 · 유리 손상'}
+  const v=carAt27(d,x,z)
+  if(v){d.waveStop27=i*.1;v.hp=Math.max(0,v.hp-3);v.glass=true;return '차체 충격 · 유리 손상'}
+  if(barrier27(d,x,z)){d.waveStop27=i*.1;return '파동 차단 · 장애물'}
   const e=d.foes.find(q=>!q.down&&Math.hypot(q.x-x,q.z-z)<.48+i*.003)
-  if(e){e.down=1;return '파동 장갑 · 감염자 처치'}
+  if(e){d.waveStop27=i*.1;e.down=1;return '파동 장갑 · 감염자 처치'}
  }
  return ''
 }

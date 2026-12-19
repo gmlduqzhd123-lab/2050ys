@@ -29,7 +29,7 @@ export function sparks23(scene){
   if(old!==ticket){
    old=ticket;age=clock;line.copy(muzzle)
    right.set(-forward.z,0,forward.x)
-   const p=a.points.at(-1)
+   const p=a.points.find(p=>p.material===a.material)||a.points.at(-1)
    mark.set(p.x+(s.room?517:0),p.y,p.z-(s.room?95:0))
   }
   const life=Math.max(0,clock-age),u=Math.min(1,life/17)
@@ -57,7 +57,7 @@ export function sparks23(scene){
    p.position.y+=u*(.24+j*.056);p.position.x+=u*.12*Math.sin(j*8.1)
    p.scale.setScalar(.056+u*.23);p.material.opacity=.24*(1-u)
   }
-  const kind=a.material,water=kind==='water',hard=kind==='metal'
+  const kind=a.material,water=kind==='water'
   const tint=tints[kind]||tints.stone
   ring.visible=!!kind
   if(kind){
@@ -70,11 +70,17 @@ export function sparks23(scene){
    const p=chips[j];p.visible=!!kind&&u<1&&(!simple||j<5)
    if(!p.visible)continue
    const a=j*2.4,v=u*(.3+j*.034)
-   p.material.color.setHex(hard&&j%2?0xffedaf:tint)
-   p.position.copy(mark).addScaledVector(forward,-.38*v)
+   const pellet=s.pulse.points[j%s.pulse.points.length]
+   const surface=pellet.material||kind
+   if(surface==='air'||surface==='body'){p.visible=false;continue}
+   const spark=surface==='metal'
+   p.material.color.setHex(spark&&j%2?0xffedaf:tints[surface]||tint)
+   if(pellet.material)p.position.set(pellet.x,pellet.y,pellet.z)
+   else p.position.copy(mark)
+   p.position.addScaledVector(forward,-.38*v)
    p.position.x+=Math.cos(a)*v;p.position.z+=Math.sin(a)*v
    p.position.y+=v*(1.1+.53*Math.cos(j))-u*u*.94
-   p.scale.set(kind==='glass'?.014:.006,hard?.065:kind==='glass'?.041:.018,kind==='glass'?.004:.012).multiplyScalar(1-u)
+   p.scale.set(surface==='glass'?.014:.006,spark?.065:surface==='glass'?.041:.018,surface==='glass'?.004:.012).multiplyScalar(1-u)
    p.rotation.set(a+u*4,j*.3,a)
   }
  }

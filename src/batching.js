@@ -120,6 +120,14 @@ export function makeSurfaces(t,high){
  roughnessFactor=max(.13,roughnessFactor-slick-rain*droplet*.424);
  diffuseColor.rgb*=1.-rain*shoulder*.19;
  diffuseColor.rgb+=vec3(.21,.245,.26)*droplet*rain;
+ // A waterline at the cuffs and knees, with a drier strip under the harness.
+ float knee27=1.-smoothstep(.025,.148,abs(anchor.y-.50));
+ float hem27=1.-smoothstep(.25,.44,anchor.y+.022*sin(anchor.x*63.+anchor.z*38.));
+ float wick27=clamp(rain*(.72*knee27+.86*hem27+.15)*(1.-pressure),0.,1.);
+ roughnessFactor=max(.18,roughnessFactor-.28*wick27);
+ diffuseColor.rgb*=1.-.32*wick27;
+ float fold27=sin(137.*anchor.y+anchor.z*41.+sin(anchor.x*47.));
+ diffuseColor.rgb*=1.+.086*fold27*(knee27+shoulder);
  }
  if(tile==7.){
   float grain26=sin(473.*anchor.y+sin(147.*anchor.z))*sin(286.*anchor.x+anchor.y*61.);
@@ -282,6 +290,10 @@ export function bindActor(root,jaw){
  let p=g.attributes.position,joint=bone.userData.bend
  const pivotY=joint?.y??joint?.target.matrixWorld.elements[13]
  if(joint&&!bones.includes(joint.target))bones.push(joint.target)
+ const mid=joint?.mid,shoulder=joint?.shoulder
+ if(mid&&!bones.includes(mid))bones.push(mid)
+ if(shoulder&&!bones.includes(shoulder))bones.push(shoulder)
+ const midIndex=bones.indexOf(mid),shoulderIndex=bones.indexOf(shoulder)
  const digits=joint?.digits,inv=digits&&bone.matrixWorld.clone().invert(),local=new T.Vector3()
  if(digits)bones.push(...digits)
  for(let i=0;i<n;i++){
@@ -289,6 +301,16 @@ export function bindActor(root,jaw){
  if(joint){
  let w=Math.round(255*(1-T.MathUtils.smoothstep(p.getY(i),pivotY-(joint.soft||.076),pivotY+(joint.soft||.076))))
  indices[4*i+1]=bones.indexOf(joint.target);weights[4*i+1]=w;weights[4*i]=255-w
+  if(mid){
+   const k=4*i
+   // Split an equal number of bytes from either end to keep a sum of 255.
+   const share=Math.round(.78*Math.min(w,255-w))
+   weights[k]-=share;weights[k+1]-=share
+   indices[k+2]=midIndex;weights[k+2]=2*share
+   const tuck=(1-T.MathUtils.smoothstep(.135,.232,Math.abs(p.getX(i))))*T.MathUtils.smoothstep(1.226,1.352,p.getY(i))
+   const clavicle=Math.round(weights[k]*tuck*.89)
+   indices[k+3]=shoulderIndex;weights[k+3]=clavicle;weights[k]-=clavicle
+  }
   if(digits){
    local.fromBufferAttribute(p,i).applyMatrix4(inv)
    const d=T.MathUtils.clamp(Math.floor(local.z/.019+2),0,3)

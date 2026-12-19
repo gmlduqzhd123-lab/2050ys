@@ -149,6 +149,16 @@ export function auto23(scene,id){
  box(luggage,'cloth:6b6349',0,0,0,1.12,.41,.75,.075)
  for(const d of [-1,1])box(luggage,rubber,.29*d,0,0,.066,.43,.76)
  batch(luggage)
+ const cargoDrum=group(frame,0,truck?1.64:roof+.618,truck?1.21:.36)
+ cyl(cargoDrum,'metal:736957',0,0,0,.12,.12,.49,16).rotation.z=Math.PI/2
+ for(const d of [-1,1]){
+  cyl(cargoDrum,stripe,d*.23,0,0,.155,.155,.042,14).rotation.z=Math.PI/2
+  box(cargoDrum,rubber,d*.179,0,0,.033,.269,.266,.014)
+ }
+ batch(cargoDrum)
+ const spray27=group(shell)
+ const mist=new T.MeshBasicMaterial({color:0xaabac0,transparent:true,opacity:.27,depthWrite:false})
+ const drops=Array.from({length:12},()=>ball(spray27,mist,0,0,0,.024,.02,.07,5))
  return (v,t,lit,pilot,reduce,cab=false,rain=false,entry=1)=>{
   scars.visible=!!v.damage25&&v.hp<100
   if(scars.visible){
@@ -160,13 +170,24 @@ export function auto23(scene,id){
   const mirror=dashboard(t,rain,cab)
   hands(cab,v.steer)
   luggage.visible=!!(v.cargo||v.loaded24)
-  luggage.rotation.z=-v.steer*.075
+  luggage.rotation.z=-v.steer*.04
+  cargoDrum.visible=!!v.loaded24
+  cargoDrum.position.y=(truck?1.64:roof+.618)+(1-entry)*.38
+  cargoDrum.rotation.z=luggage.rotation.z
+  spray27.visible=pilot&&rain&&!reduce&&Math.abs(v.v)>2.2
+  if(spray27.visible)for(let n=0;n<drops.length;n++){
+   const u=(n*.213+t*2.81)%1,side=n%2?1:-1
+   const p=drops[n]
+   p.position.set(side*(w+.24*u),.084+u*(1-u)*.9,(h-.59+u*Math.abs(v.v)*.089)*Math.sign(v.v))
+   p.scale.setScalar(.8*(1-u));p.rotation.x=u*.94
+  }
   const weight=v.cargo+(v.loaded24?2:0)
   frame.position.y=-weight*.013+Math.sin(v.spin*.68)*Math.min(.013,Math.abs(v.v)*.001)
   needles[0].rotation.z=2.11-4.19*Math.abs(v.v)/fleet[id][2]
   needles[1].rotation.z=2.1-4.15*v.fuel/100
   shell.position.set(v.x,0,v.z);shell.rotation.y=-v.yaw
-  frame.rotation.x=-v.tilt*[.107,.144,.169][id];frame.rotation.z=-v.steer*v.v*[.0033,.0046,.0054][id]
+  frame.rotation.x=-v.tilt*[.107,.144,.169][id]*(1+.09*weight)
+  frame.rotation.z=-v.steer*v.v*[.0033,.0046,.0054][id]*(1+.06*weight)
   crack.visible=!!v.glass;steering.rotation.z=-v.steer*1.87
   for(const {hub,tyre,front} of wheels){hub.position.y=.356+.018*Math.sin(v.spin*.72+hub.position.x*2.2+hub.position.z)*Math.min(1,Math.abs(v.v)/4);hub.rotation.y=front?-v.steer*.41:0;tyre.rotation.x=-v.spin}
   lights.visible=lit;brake.visible=!!v.brake;reverse.visible=v.v<-.12
@@ -228,6 +249,10 @@ export function boat23(scene,id){
  beam(winch,trim,[0,0,0],[.39,1.14,0],.062)
  beam(winch,iron,[.39,1.14,0],[.39,.22,0],.014)
  batch(winch)
+ const spool=group(hull,.64,.865,1.28)
+ for(let j=-3;j<=3;j++)cyl(spool,j===0?stripe:iron,0,j*.036,0,.19,.19,.029,14)
+ box(spool,trim,.174,0,0,.03,.24,.054)
+ batch(spool)
  const history=[]
  box(skin,iron,0,.36,h+.19,.586,1.096,.53,.094)
  box(skin,m,0,.65,h+.19,.597,.115,.535)
@@ -251,6 +276,8 @@ export function boat23(scene,id){
   const speed=Math.abs(v.v),motion=trim24(v,t,wet,h)
   helm.rotation.z=-v.steer*1.23;hands(cab,v.steer)
   winch.visible=v.loaded24||id===5
+  spool.visible=!!v.loaded24
+  spool.rotation.y=(v.pull27||0)*-13.4
   hull.position.set(v.x,-1.27+motion.y-.018*v.cargo-(v.loaded24?.046:0)+Math.min(.082,speed*.005),v.z)
   const dt=t-response.time,rate=id===4?8:id===3?4:5
   const weight=dt<0||dt>.4?1:1-Math.exp(-dt*rate)

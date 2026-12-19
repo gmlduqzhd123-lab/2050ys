@@ -41,6 +41,30 @@ export function machine23(g,i){
   }
   box(slides,grip,0,.087,.045,.052,.04,.01,.003)
  }
+ // Worn, blued edges, inset screws and paired sight dots face the player.
+ if(i===8||i===9){
+  for(const side of [-1,1]){
+   box(slides,rim,side*.033,.103,-.043,.002,.002,.15)
+   for(const z of [-.106,.012]){
+    cyl(g,dark,side*.036,.064,z,.007,.007,.004,10).rotation.z=Math.PI/2
+    box(g,rim,side*.039,.064,z,.001,.002,.009).rotation.x=side*.73
+   }
+   for(let j=0;j<4;j++)box(g,i===9?bronze:rim,.031*side,.073,-.086-j*.011,.003,.008,.004).rotation.x=.29
+  }
+  if(i===8){
+   box(slides,dark,0,.083,.053,.061,.046,.012,.004)
+   box(slides,grip,0,.086,.06,.046,.026,.004)
+   axis(slides,rim,.086,.064,.007,.003)
+   box(slides,grip,0,.086,.067,.009,.002,.001).rotation.z=.46
+   box(g,grip,0,-.113,.015,.066,.014,.077,.005)
+  }else{
+   for(let j=0;j<8;j++)box(g,bronze,0,.1,-.27-j*.032,.009,.016,.012)
+   for(const side of [-1,1])beam(g,rim,[.018*side,.083,-.239],[.018*side,.083,-.545],.002)
+  }
+ }else if(i===4){
+  for(let j=0;j<6;j++)cyl(g,j%2?stripe:grip,0,.143+j*.014,0,.025,.025,.013).rotation.z=.19
+  for(let j=0;j<5;j++)cyl(g,rim,0,.581+j*.006,0,.0354,.0354,.002)
+ }
  const worn=()=>{for(let n=0;n<10;n++){
   const q=(n%5)*.013
   if(blade)box(wear,n%2?rim:stripe,.003,.16+q+(n>4?.18:0),.023,.022,.003,.002).rotation.z=.32
@@ -149,7 +173,11 @@ export function machine23(g,i){
   const recoil=reduced?0:Math.sin(Math.min(1,cycle/5)*Math.PI)
   if(i===14)slides.rotation.z=reload*2.1+recoil*1.04
   else slides.position.z=(i===9?.105*Math.sin(cycle/12*Math.PI):i===16?.068*Math.sin(cycle/12*Math.PI):recoil*.033)+reload*.017
-  if(mag)mag.position.y=mag.userData.high-.179*reload
+  if(mag){
+   mag.position.y=mag.userData.high-.179*reload
+   mag.position.x=-.043*reload*reload
+   mag.rotation.z=.24*reload
+  }
   for(const m of metal.values())m.roughness=(rain?.23:.42)+(100-wearValue)*.002
  }}
 }

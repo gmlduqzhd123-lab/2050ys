@@ -117,6 +117,7 @@ export function worn18(p,first=false){
   const jolt=pulse<span?Math.sin(Math.PI*pulse/span):0
   held.position.set(first?.098:.013,first?.011-.053*reset:-.112,first?-.043+.028*jolt:-.025)
   held.rotation.set(ranged(k)?(first?.095:1.12)+.17*jolt-.53*reset:first?-.79-.92*jolt:1.9,ranged(k)?.1:0,ranged(k)?-.45*reset:-.32+.68*jolt)
+  if(s.blocked27&&ranged(k)&&!first){held.rotation.x-=.54;held.position.y-=.037}
   return held.mechanism.tip
  }
 }

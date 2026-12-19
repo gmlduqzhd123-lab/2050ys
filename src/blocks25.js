@@ -19,6 +19,9 @@ export const rubble25=[
  [13,6.91,1.77,.64],[48,-9.4,1.94,.89],[87,6.81,1.25,.6],
  [157,-9.2,1.92,.91],[181,6.7,1.34,.57]
 ]
+// World coordinates also used for rendering and ballistic cover.
+export const counters27=[[-54.12,-17.43,.94,.58],[-57.99,-21.6,.81,.67]]
+export const inCounters27=(x,z,r=.37)=>z< -16&&Math.abs(x+56)<4&&counters27.some(([cx,cz,w,h])=>Math.abs(x-cx)<w+r&&Math.abs(z-cz)<h+r)
 export function floor25(x,z){
  if(Math.abs(x+66)<1.85&&z< -12)return Math.max(0,Math.min(1.08,(-z-12)*.29,(24+z)*.29))
  return Math.abs(x+76)<2.2&&z< -16.9?Math.max(0,Math.min(1.58,(-16.9-z)*.572)):0

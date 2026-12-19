@@ -1,4 +1,5 @@
 import {T,box,mesh,beam,cyl,ball,label,group,batch} from './art.js'
+import {fishHall27} from './pier27.js'
 import {curve24} from './shore24.js'
 const steel='metal:899091',iron='metal:303c40',warm='lit:ffd397',aqua='lit:9bd7cd'
 
@@ -31,7 +32,9 @@ function tile26(g){
    roughnessFactor=mix(.78,.18,wet26);
    float shine26=pow(max(0.,cos(6.283*p.x+sin(p.y*187.)*.071)),8.)*wet26;
    diffuseColor.rgb*=1.-.37*wet26;
-   diffuseColor.rgb+=vec3(.091,.073,.044)*shine26;
+   float pool27=smoothstep(.27,.95,.5+.5*sin(8.8*p.y+1.3*sin(3.14*p.x)));
+   diffuseColor.rgb+=mix(vec3(.031,.122,.117),vec3(.205,.101,.026),pool27)*shine26;
+   diffuseColor.rgb*=.61+.39*pool27;
   `)
  }
  const tile=mesh(g,new T.PlaneGeometry(5.83,15.12),m,0,.009,-19.51)
@@ -70,7 +73,7 @@ function stall(g,d,j,z){
    for(let b=0;b<3;b++)ball(g,0xabccbf,x-d*.048,h+.074+b*.041,a+.102+.021*Math.sin(b+j),.006,.009,.01,5)
   }
  }
- const height=2.83+.098*Math.cos(j*3.42+d)
+ const height=2.78+.217*Math.cos(j*3.42+d)
  for(let i=0;i<12;i++){
   const cloth=i%2?0xe3c894:d>0?0x983629:0x1c6353
   const u=z+(i-5.5)*.243
@@ -95,7 +98,7 @@ function stall(g,d,j,z){
  box(g,j%3?warm:aqua,d*3.24,2.432,z,.106,.046,2.15)
 }
 export function market26(g){
- tile26(g);arch(g)
+ tile26(g);arch(g);fishHall27(g)
  for(const d of [-1,1]){
   for(let j=0;j<(d<0?4:5);j++)stall(g,d,j,-13.25-j*2.96)
   for(let j=0;j<4;j++){
@@ -137,6 +140,15 @@ export function stairway26(g,x){
   box(g,steel,wall,4.63,-11.9,2.53,1.66,.19)
   for(let i=0;i<3;i++)box(g,i===1&&d===1?warm:0x344853,wall+(i-1)*.79,4.63,-11.79,.73,1.49,.071)
   box(g,'brick:8b7766',x+d*1.71,1.8,-17.87,.13,3.6,11.64,0,2)
+  box(g,'stone:427583',x+d*1.64,1.76,-17.92,.03,3.47,11.63,0,2)
+  // Hand-built shoals follow the stair gradient in both directions.
+  for(let i=0;i<9;i++){
+   const z=-13.13-i*1.19,h=1.28+Math.min(1,(i+.21)*.41,(9-i)*.414)+.23*Math.sin(i*1.2+d)
+   const u=x+d*1.592,c=i%2?0xe3b165:0xbce0cb
+   ball(g,c,u,h,z,.018,.119,.266,8)
+   ball(g,c,u,h,z+.268,.017,.124,.078,6)
+   ball(g,iron,u-d*.016,h+.044,z-.142,.012,.022,.022,6)
+  }
   for(let i=0;i<23;i++){
    const z=-12.36-.486*i,h=1.64+.63*Math.sin(i*.425)
    ball(g,i%3?0x34717e:0x63998e,x+d*1.627,h,z,.026,.25,.38,6)
@@ -158,7 +170,7 @@ export function stairway26(g,x){
  box(g,'stone:777462',x,.53,-18,3.38,1.09,4.53)
  for(let i=0;i<12;i++)for(const side of [-1,1]){
   const z=-18+side*(5.845-i*.31)
-  box(g,'stone:9a8c75',x,i*.09,z,3.39,.166,.32)
+  box(g,'stone:c57447',x,i*.09,z,3.39,.166,.32)
   box(g,i%4?0x747473:0xecc164,x,.087+i*.09,z+.116*side,3.24,.012,.047)
  }
 }

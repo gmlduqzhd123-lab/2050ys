@@ -48,7 +48,7 @@ export function fieldCamera(cam){
  const core=ball(device,'lit:96e6cb',0,0,.012,.013,.013,.008,10)
  const disc=mesh(device,new T.TorusGeometry(.014,.002,5,20),0x7e8a7b,0,0,.014)
  const coils=[0,1,2,3].map(i=>device23(device,i,.026))
- let blend=0
+ let blend=0,lower27=0
  rig.visible=false
  return function update(on,s,ui,dt,step,run){
   rig.visible=!!on
@@ -112,6 +112,12 @@ export function fieldCamera(cam){
    rig.position.z+=response*.029*w*mass
    rig.rotation.x-=response*.164*w
    rig.rotation.y+=response*.035*w
+  }
+  lower27=T.MathUtils.damp(lower27,s.blocked27?1:0,20,dt)
+  if(tool&&lower27>.001){
+   rig.rotation.x-=.47*lower27
+   rig.position.y-=.029*lower27
+   rig.position.z+=.076*lower27
   }
   led.visible=!s.exposure||s.tick%9<5
   const pull=s.pulse?Math.max(0,1-s.pulse.age/6):0

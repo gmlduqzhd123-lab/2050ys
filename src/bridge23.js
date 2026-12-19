@@ -1,6 +1,6 @@
 import {stores25} from './blocks25.js'
 import {inventory25} from './scavenge25.js'
-import {journal26,rainTitle} from './rain26.js'
+import {cache27,canRecover27,journal26,rainTitle} from './rain26.js'
 import {brief24} from './handover24.js'
 import {arms24} from './arsenal24.js'
 import {curve24} from './shore24.js'
@@ -28,6 +28,8 @@ export function deck23(d,b,mapOnly=false){
  for(const p of stores25)shapes+='<circle transform="'+path(p.x,-9)+'" r="3.2" fill="'+(p.id===d.field25?.pin?'#ffd171':d.field25?.taken.includes(p.id)?'#80978e':'#94f5cc')+'"/>'
  for(const e of d.foes)if(!e.down&&(d.field25?.recon||Math.hypot(e.x-v.x,e.z-v.z)<20))shapes+='<path transform="'+path(e.x,e.z)+'" d="M0 -4l4 8h-8Z" fill="#ff8e7d"/>'
  if(d.rain26)shapes+='<path d="M-66 -8V-21H-56V-8" fill="none" stroke="#9ff6cd" stroke-width="2"/><path d="M-59 -11H-53" stroke="'+(d.rain26.closed?'#ff8665':'#ffecb2')+'" stroke-width="2"/>'
+ if(canRecover27(d))shapes+='<g transform="'+path(cache27.x,cache27.z)+'"><rect x="-4" y="-4" width="8" height="8" fill="#ffa758"/><text y="16">비상함</text></g>'
+ if(d.rain26?.engine)shapes+='<circle transform="'+path(d.cars[2].x,d.cars[2].z)+'" r="27" fill="#f6ce8214" stroke="#f6ce82" stroke-width="1.2" stroke-dasharray="4 3"/>'
  const map='<svg role="img" aria-label="해안도로와 선착장, 현재 위치와 구조 목표" viewBox="-174 -51 410 244">'+shapes+'</svg>'
  const tabs='<div class="bayTabs25"><strong aria-hidden="true">'+(mapOnly?'해안 지도':d.seat<0?'배낭과 무기':'정비와 적재함')+'</strong>'+b('resume','계속하기','','primary')+b(mapOnly?'bag':'map',mapOnly?d.seat<0?'배낭 · I':'정비 · I':'지도 · M')+'</div>'
  if(mapOnly)return tabs+'<div class="atlas25">'+map+'<div><b>'+mission23(d)+'</b><p>▲ 위험　● 상점　■ 보급함</p><small>가까운 위험만 표시합니다. 옥상 정찰 후 탐지 범위가 늘어납니다.</small></div></div>'+journal26(d,b,true)+'<div class="routes18">'+stores25.map(p=>b('pin25:'+p.id,d.field25?.signal===p.id+1&&!d.field25.heard?'SOS · '+p.name:p.name,d.field25?.pin===p.id?'안내 끄기':d.field25?.taken.includes(p.id)?'수색 완료':p.label)).join('')+'</div>'+b('tow23','긴급 귀환')

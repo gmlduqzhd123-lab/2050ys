@@ -41,8 +41,19 @@ export function hear25(d,note,danger){
  }
  if(t%60===23){
   if(market||shop){
-   note(market?841:120,.34,.025,0,market?457:119,-.58)
-   note(0,.16,.041,.28,1230,.75)
+   if(market&&v.z< -21){
+    // A short metallic echo at the loading bay.
+    note(213,.45,.032,0,118,.56)
+    note(0,.168,.032,.09,720,.48)
+   }else if(market&&v.z< -14){
+    // Pumps run to the left, droplets on the opposite tiled counter.
+    note(87,.86,.022,0,90,-.62)
+    note(0,.47,.033,.11,1750,-.53)
+    note(610,.093,.024,.37,932,.61)
+   }else{
+    note(market?841:120,.34,.025,0,market?457:119,-.58)
+    note(0,.16,.041,.28,1230,.75)
+   }
   }else{
    note(0,1.67,sea?.13:dock?.097:.048,0,410,Math.cos(yaw)*.65)
    if(dock&&!sea)note(227,.43,.03,.26,142,-.61)

@@ -1,3 +1,4 @@
+import {fit27,carry27,flex27,profile27} from './anatomy27.js'
 import {exposure24,recoil24} from './infected24.js'
 import {portrait24,fieldKit,weight24} from './life24.js'
 import {tailoring,dynamics} from './performance22.js'
@@ -115,10 +116,18 @@ function face(p,infected,k,style=0){
  sculpt(base,heads[sex+'Eye'],infected,style)
  ageFace(base,infected,style);portrait18(base,infected,style);skin20(base,heads[sex+'Eye'],infected,style)
  portrait24(base,infected,style)
+ if(k==='hero'||infected)profile27(base,sex==='male',infected)
  base.computeVertexNormals()
  let m=new T.MeshStandardMaterial({map:sex==='male'?textures.male:textures.face,vertexColors:true,roughness:.84})
  mesh(groupHead,base,m)
  garment(p,skin,[[-.09,.074,.071,.011],[-.038,.061,.063,.009],[.024,.05,.057,.011],[.05,.06,.058,.008],[.078,.067,.071,.009]],.001,23)
+ if(infected||k==='hero'){
+  // Sternomastoid on each side, disappearing under the high collar.
+  for(const d of [-1,1]){
+   curve(p,infected?0x5f5144:0x976857,[[d*.061,.059,.002],[d*.052,.033,-.02],[d*.035,.011,-.035],[d*.016,-.03,-.049]],.0042)
+   curve(p,infected?0x463937:0x704839,[[d*.047,.039,-.024],[d*.034,.023,-.037],[d*.018,.017,-.043],[0,.014,-.046]],.0021)
+  }
+ }
  let [ex,ey,ez]=heads[sex+'Eye']
  let features=[],lids=[],brows=[]
  for(let d of [-1,1]){
@@ -350,6 +359,10 @@ export function actor(kind,high=true,style=0){
  batch(hip);hip.add(knee);hip.scale.set(.89,1,1)
  let sleeve=[[-.261,.052,.049],[-.244,.058,.064],[-.225,.069,.061],[-.208,.069,.07],[-.181,.069,.071],[-.132,.077,.075],[-.076,.083,.087],[-.032,.078,.081],[.014,.084,.085],[.047,.069,.065]]
  cyl(elbow,web,0,-.248,0,.064,.061,.032)
+ if(hero||dead){
+  cyl(elbow,0x2e2621,0,-.265,0,.062,.056,.008,15)
+  cyl(elbow,trim,0,-.235,0,.065,.064,.004,15)
+ }
  for(let j=0;j<5;j++){
  let y=-.191+.027*j
  curve(elbow,coat,[[d*.054,y-.024,.027],[d*.073,y+.004,.012],[d*.07,y+.012,-.027],[d*.032,y+.015,-.061]],.004)
@@ -394,7 +407,9 @@ export function actor(kind,high=true,style=0){
  tailoring(kind,style,head,body,parts,curve)
  if(dead)exposure24(style,body,head,parts,curve)
  if(hero){fieldKit(body,head,parts,curve);detail26(head,bag,parts,curve)}
+ if(hero||dead)fit27(parts,bag,curve)
  let skin=bindActor(rig,jaw)
+ if(hero)bag.userData.harness27.drum.scale.setScalar(.0001)
  let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
  let chest=group(cheap,0,.91,0)
  ball(chest,simple,0,.18,0,.232,.356,.151,8)
@@ -572,6 +587,7 @@ export function actor(kind,high=true,style=0){
   waist.rotation.y+=lead*.13
   body.rotation.z+=lead*.098*run
   followLoad26(puppet,turn+twist*.54,dt,m,phase)
+  carry27(puppet,state,dt,m,phase,turn+twist*.4,run)
   const side=damp(puppet.blend.side25||0,state.side25||0,16)
   puppet.blend.side25=side
   if(Math.abs(side)>.001&&m>.01&&!vault){
@@ -584,6 +600,7 @@ export function actor(kind,high=true,style=0){
   }
  }
  if(!dead&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt,state.field19?pavement26:null)
+ if(hero||dead)flex27(parts)
  tag14.rotation.set(.17+.16*m*Math.sin(phase*2-.34)-.17*(state.grip?Math.sin(state.grip.age*.18):0),dead?-.28:.23,(dead?.28:.014)+.093*m*Math.sin(phase-.28)-turn*.09)
  }
  return {rig,pose,puppet,shade,lod,skin,photo,hand:parts[1].wrist}

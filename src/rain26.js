@@ -1,3 +1,20 @@
+import {stores25} from './blocks25.js'
+export const cache27={x:-53,z:79}
+export const canRecover27=d=>!!d.rain26&&d.passengers24===1&&!d.rain26.cache&&!d.finish
+export function need27(d){
+ const f=d.field25,a=d.run24
+ if(!d.rain26||!f||!a||d.finish||d.seat>=3)return
+ const kinds=[]
+ if(!a.med||a.health<50)kinds.push('drug','aid')
+ if(d.cars.slice(0,3).some(v=>v.hp<50))kinds.push('shop')
+ if(!d.items.fuel)kinds.push('fuel')
+ if(!d.done.includes('구조')&&!f.pack.vest)kinds.push('tackle')
+ if(d.kit?.reserve[2]<6)kinds.push('police')
+ for(const kind of kinds){
+  const p=stores25.find(q=>q.kind===kind&&!f.taken.includes(q.id))
+  if(p)return p
+ }
+}
 export const rainTitle='비가 그치기 전에'
 export const slot26=d=>d.rain26?'rain26':d.run24?'handover24':'harbor23'
 export function begin26(d){
@@ -8,6 +25,10 @@ export function begin26(d){
 export function validRain26(d){
  const m=d.rain26
  if(m==null)return true
+ if(m.cache!=null&&(m.cache!==true||d.passengers24!==1))return false
+ if(m.route!=null&&(!['direct','market','stairs'].includes(m.route)||!d.passengers24))return false
+ if(m.market!=null&&typeof m.market!=='boolean')return false
+ if(m.stairs!=null&&typeof m.stairs!=='boolean')return false
  return m.version===1&&(m.ignition==null||Number.isSafeInteger(m.ignition)&&m.ignition>=0&&m.ignition<=d.clock+22)&&!!d.run24&&!!d.field25&&['closed','engine','alley','flare'].every(k=>typeof m[k]==='boolean')&&
   [m.safe,m.noise,m.used,m.ready].every(n=>Number.isSafeInteger(n)&&n>=0)&&m.safe<5&&m.ready<=d.clock+24&&
   !(m.closed&&d.seat<0&&shutter26(d))
@@ -42,6 +63,8 @@ export function patrol26(d,docks,walkable){
  }
  if(d.seat!==-1)return
  if(d.z< -18&&d.x< -60&&d.x> -68)m.alley=true
+ if(d.z< -16&&d.z> -26.9&&Math.abs(d.x+56)<2.84)m.market=true
+ if(m.alley&&Math.abs(d.x+66)<1.65&&d.z> -15&&d.z< -12)m.stairs=true
  if(d.clock%15!==0)return
  const dock=docks.findIndex(x=>Math.hypot(x-d.x,d.z-7)<4)
  if(dock>=0&&walkable(d,docks[dock],7)&&!d.foes.some(e=>!e.down&&Math.hypot(e.x-d.x,e.z-d.z)<9))m.safe=dock
@@ -51,11 +74,15 @@ export function journal26(d,b,map){
  if(!m)return ''
  const photo=map?'<img class="archive26" alt="기록 장면. 줄무늬 차양과 철골 아치가 있는 수산시장 통로" src="'+(globalThis.files?.archive26||'assets/archive26.webp')+'">':''
  const action=!map&&d.seat===2?b('motor26',m.engine?'하차 시 시동 끄기':'하차 후 시동 유지',m.engine?'연료와 소음 절약':'빠른 재출발 · 적 유인'):''
- const guide=d.done.includes('구조')?'구조자 '+d.passengers24+'명 · 붕대가 있으면 배낭에서 응급처치':d.seat>=3?'조명탄을 쓰면 표류자를 더 빨리 인양합니다. 조명탄이 없으면 폐선 앞에서 3초간 정지하세요.':'무전 A · 광장 부두에서 바로 출항하면 한 명을 구합니다. 무전 B · 시장 하역장의 인양 장치를 실으면 두 명을 구합니다.'
- return '<section class="rain26">'+photo+'<strong>'+rainTitle+'</strong><p>'+guide+'</p><small>시장 셔터 '+(m.closed?'닫힘':'열림')+' · 서쪽 계단 '+(m.alley?'통과':'우회 가능')+' · 화물차 시동 '+(m.engine?'유지':'자동 정지')+'</small>'+action+'</section>'
+ const guide=d.done.includes('구조')?'구조자 '+d.passengers24+'명 · 붕대가 있으면 배낭에서 응급처치':d.seat>=3?'조명탄을 쓰면 표류자를 더 빨리 인양합니다. 조명탄이 없으면 폐선 앞에서 3초간 정지하세요.':'무전 A · 광장 부두에서 바로 출항하면 한 명을 구하고 비상함의 위치를 듣습니다. 무전 B · 시장 하역장의 인양 장치를 실으면 두 명을 구합니다.'
+ const p=map&&need27(d)
+ const cache=canRecover27(d)?'<p>구조자 제보 · 해상 지도에 주황색 비상함을 표시했습니다. 감속 후 회수하면 연료와 붕대를 얻습니다.</p>':m.cache?'<small>비상함 회수 완료</small>':''
+ const pickup=p?b('pin25:'+p.id,d.field25.pin===p.id?'안내 끄기':'추천 보급 · '+p.name,p.kind==='tackle'?'구명조끼 · 조명탄':p.label):''
+ return '<section class="rain26">'+photo+'<strong>'+rainTitle+'</strong><p>'+guide+'</p><small>시장 셔터 '+(m.closed?'닫힘':'열림')+' · 서쪽 계단 '+(m.alley?'통과':'우회 가능')+' · 화물차 시동 '+(m.engine?'유지':'자동 정지')+'</small>'+cache+pickup+action+'</section>'
 }
 export function results26(d){
  const m=d.rain26
  if(!m)return ''
- return '<p>이동 경로　'+(m.alley?'벽화 계단 우회':d.passengers24===2?'시장 통과':'부두 직행')+' · 상점 '+d.field25.taken.length+'곳 수색</p><p>소음　총성·장치·엔진 '+m.noise+'회</p><p>사용 물자　'+m.used+'개 · '+(m.flare?'조명탄으로 신속 인양':'선상 탐색')+'</p>'
+ const route=m.route==='stairs'?'벽화 계단 우회':m.route==='market'?'시장 통과':m.route==='direct'?'부두 직행':'이전 구조 기록'
+ return '<p>이동 경로　'+route+(m.cache?' · 비상함 회수':'')+' · 상점 '+d.field25.taken.length+'곳 수색</p><p>소음　총성·장치·엔진 '+m.noise+'회</p><p>사용 물자　'+m.used+'개 · '+(m.flare?'조명탄으로 신속 인양':'일반 인양')+'</p>'
 }

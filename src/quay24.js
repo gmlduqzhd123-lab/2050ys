@@ -4,6 +4,7 @@ import {plaza,exhibition} from './landmarks.js'
 import {palm} from './coast.js'
 import {curve24} from './shore24.js'
 const ivory=0xe9e5ce,steel='metal:637479',lamp='lit:ffd6a0',red='metal:c53220'
+import {tent27} from './pier27.js'
 export const signs24=['여수여객','좌수영 사진관','동백다방','남도식당','돌산 갓김치','삼치골목','진남문구','여수건어물','갈치조림','바다횟집','해풍상회','금오여관','고소동 책방','종포낚시','여수약국','오동 정비소','밤바다 포차','종포수산','진남식품','해양공원길','여수 낭만카페','등대슈퍼','동문세탁','나루식당','동백상회','하멜길','전시관','자산민박','낭만창고','해오름 수리','동문방앗간','해양장비','오동다방','등대분식','구조본부','남해수협']
 export function street24(g,j){
  // Drain covers, faded kerbs, linked surface cracks, tire marks and patchwork.
@@ -59,12 +60,13 @@ function market(g){
  }
  for(const d of [-1,1])box(g,ivory,4*d,1.57,-12,.38,3.18,.5)
  label(g,'여 수 수 산 시 장',0,5.56,-11.41,9.03,1.27,'#15577a','#fff')
- label(g,'공동 하역장　↓',0,2.55,-26.98,4,.92,'#732f23')
+ label(g,'공동 하역장　↓',0,3.08,-26.98,4,.92,'#733b2d')
  shadow(g,0,.02,-18,8,21)
 }
 function park(g){
  for(const x of [-24,-11,12,24]){
   const z=9.35
+  tent27(g,x,z)
   for(let j=-2;j<=2;j++)box(g,j%2?0xcc6736:0xe4aa66,x+.59*j,2.86,z,.62,.091,2.81).rotation.x=-.18
   for(let d of [-1,1]){
    cyl(g,steel,x+1.36*d,1.42,z,.049,.053,2.85,7)
@@ -109,6 +111,14 @@ function lighthouse(g){
   for(const yaw of [0,2.094,4.189])beam(q,'rock:868178',[0,0,0],[.94*Math.cos(yaw),.54,.94*Math.sin(yaw)],.33,7)
   q.rotation.z=Math.sin(i)*.74
  }
+ for(let side of [-1,1]){
+  for(const [j,c] of [...'하멜등대'].entries())label(p,c,side*(1.268+j*.055),8.48-j*.92,0,.72,.804,'#b93120','#fff',side*Math.PI/2)
+  for(let j=0;j<12;j++)beam(p,ivory,[j-6,side<0?.28:1.05,1.74],[j-5,side<0?1.05:.28,1.74],.021,5)
+ }
+ for(let j=0;j<12;j++){
+  const ang=j*Math.PI/6
+  beam(p,red,[1.05*Math.cos(ang),8.85,1.05*Math.sin(ang)],[1.63*Math.cos(ang),9.76,1.63*Math.sin(ang)],.057)
+ }
  flare(p,0,11.4,0,5.6,0xffdf95)
 }
 export function local24(scene){
@@ -117,6 +127,11 @@ export function local24(scene){
  }
  build(-132,-10,g=>{
   turtle(g);plaza(g)
+  for(let k=-3;k<=3;k++){
+   cyl(g,steel,k*2.1,.145,1.54,.19,.216,.29,8)
+   cyl(g,lamp,k*2.1,.298,1.54,.126,.133,.02,8)
+   flare(g,k*2.1,.454,1.54,1.39,0xffb963)
+  }
   for(let j=-10;j<=10;j++)for(let i=0;i<3;i++){
    box(g,(i+j)%3?0x976950:0xd0a868,j*1.172,.012,14.67+i*.94,1.151,.021,.918)
    if(!i)box(g,ivory,j*1.172,.028,14.27,.94,.007,.058)

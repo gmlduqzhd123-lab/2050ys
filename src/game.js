@@ -282,9 +282,52 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('26.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('27.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
+// A new scene uploads textures and submits its first real frame before the
+// clock, controls and encounters are enabled. Never block the main thread
+// on gl.finish, and never wait indefinitely on a driver that loses a fence.
+let preparing27=null
+function startFrame27(world){
+ if(s!==world||ui.mode!=='play'||loading||!view)return
+ const key=world.harbor23?'harbor':world.room?'room':'street'
+ if(view.prepared27?.has(key))return
+ preparing27={key,world}
+ ui.mode='preparing27';loading=true;hud.hidden=true
+ $('loading').hidden=false
+ text('loadstatus',key==='harbor'?'부두와 선박을 준비하고 있습니다.':'거리와 인물을 준비하고 있습니다.')
+ $('track').removeAttribute('aria-valuenow')
+ $('track').firstElementChild.style.width='94%'
+}
+function firstFrame27(){
+ const job=preparing27
+ const gl=view.renderer.getContext()
+ if(gl.isContextLost()){preparing27=null;return}
+ if(!job.sent){
+  // Give the browser one paint for the progress indicator before uploading.
+  if(!job.painted){job.painted=true;return}
+  job.sent=performance.now()
+  Object.assign(ui,{reduced:opts.reduced,steadyView:opts.steadyView||opts.reduced,followVehicle:opts.followVehicle,
+   time:s.harbor23?(s.harbor23.night?'night':'day'):school?'day':s.expedition18?['day','dusk','night'][s.expedition18.shift]:s.nightRun?'night':opts.time,lens:opts.lens})
+  view.draw(s,ui,0,0,1)
+  job.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+  gl.flush()
+  return
+ }
+ if(job.fence){
+  const wait=gl.clientWaitSync(job.fence,0,0)
+  if(wait===gl.TIMEOUT_EXPIRED&&performance.now()-job.sent<4000)return
+  gl.deleteSync(job.fence)
+ }
+ ;(view.prepared27??=new Set()).add(job.key)
+ preparing27=null;loading=false;last=acc=0
+ $('loading').hidden=true
+ $('track').setAttribute('aria-valuenow','100')
+ if(s===job.world&&ui.mode==='preparing27'){
+  ui.mode='play';hud.hidden=false;hudUpdate()
+ }
+}
 function start(slot=null,chapter=null,trip=null){
  $('lens').style.boxShadow=''
  audio.sound(opts);clearKeys();photoSet(false)
@@ -307,6 +350,8 @@ function start(slot=null,chapter=null,trip=null){
  speed=0;footTime=0;action=null;hint=0;danger={near:99,alert:0};flash=0;lastSave=s.tick;nextMoan=0;checkpointCountdown=0
  active=s.area.length===1?s.area:goal(s)
  menuOpen('play');captionTime=0
+ const world27=s
+ if(view?.renderer?.isWebGLRenderer===true)Promise.resolve().then(()=>startFrame27(world27))
  if(slot&&s.started)say('기록을 불러왔습니다.',1.5)
  else if(!s.started&&!get('intro16',false)&&opts.coach){
   say(touch?'스틱을 끝까지 밀어 달리기 · 두 손가락 줌':'↑ ↓ ← → 달리기  ·  '+displayKeys(opts,'KeyA')+' 공격  ·  '+displayKeys(opts,'KeyS')+' 줍기',3.4)
@@ -1099,6 +1144,10 @@ function coastCommand(c){
     audio.note(0,hall?.27:.13,gun?.072:.04,hall?.089:.041,gun?525:275)
     audio.note(0,.12,.028,hall?.169:.081,380)
    }
+   if(d.shot24.points.some(p=>p.material==='body')){
+    audio.note(0,.077,.087,.026,318)
+    audio.note(86,.069,.077,.042,47)
+   }
    const surface=d.shot24.material
    if(surface==='glass')for(let i=0;i<4;i++)audio.note(1510+i*325,.09,.033,.035*i,744)
    if(surface==='metal')audio.note(811,.19,.086,.02,498,.32)
@@ -1735,7 +1784,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('26.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('27.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2304,6 +2353,14 @@ $('stop23').onpointerdown=e=>{e.preventDefault();$('stop23').setPointerCapture(e
  $('stop23').onlostpointercapture=$('stop23').onpointercancel=$('stop23').onpointerup=()=>held.Space=0
  let nextDraw=0
 function loop(now){
+ if(preparing27){
+  try{firstFrame27()}catch(e){
+   preparing27=null;$('loading').hidden=true;console.error(e)
+   fail('첫 장면을 준비하지 못했습니다. 화질을 낮춰 다시 열어 주세요.')
+   return
+  }
+  requestAnimationFrame(loop);return
+ }
  if(opts.quality==='eco'&&!restorePending){
   if(now<nextDraw-1){requestAnimationFrame(loop);return}
   nextDraw=(now-nextDraw>30?now:nextDraw)+1000/30
@@ -2377,7 +2434,7 @@ function fail(message){
  $('reload').onclick=()=>location.reload()
  $('resetGraphics').onclick=()=>{opts.quality='low';save('prefs',opts);location.reload()}
 }
-viewEl.addEventListener('webglcontextlost',e=>{e.preventDefault();suspend();loading=true;fail('그래픽 연결이 중단되었습니다. 다시 불러온 뒤 이어하기를 선택하세요.')})
+viewEl.addEventListener('webglcontextlost',e=>{e.preventDefault();suspend();preparing27=null;$('loading').hidden=true;loading=true;fail('그래픽 연결이 중단되었습니다. 다시 불러온 뒤 이어하기를 선택하세요.')})
 viewEl.addEventListener('webglcontextrestored',()=>location.reload())
 window.addEventListener('resize',()=>{clearKeys();if(ui.studio)ui.studio.dirty=true})
 let swiped=false
@@ -2438,7 +2495,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='26.6.0')notifyUpdate()
+  if(e.data.release!=='27.6.0')notifyUpdate()
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

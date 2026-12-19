@@ -12,10 +12,12 @@ import {arcadeDetail26,rollingGate26,stairway26} from './market26.js'
 import {attackPose26} from './encounter26.js'
 import {floor25,stores25,shopAt25} from './blocks25.js'
 import {pickup24} from './handover24.js'
+import {cache27,canRecover27} from './rain26.js'
+import {upper27} from './pier27.js'
 import {local24,street24,signs24} from './quay24.js'
 import {position24,curve24,arcade24,alley26} from './shore24.js'
 import {auto23,boat23} from './motors23.js'
-import {nearestDock,docks,towns,fleet,roadblocks,islands,supplies23,position23,gap,seaWork,walkable} from './drive23.js'
+import {barrier27,nearestDock,docks,towns,fleet,roadblocks,islands,supplies23,position23,gap,seaWork,walkable} from './drive23.js'
 import {reverseView24} from './cockpit24.js'
 import {shrub} from './foliage.js'
 import {arms24,range26} from './arsenal24.js'
@@ -50,6 +52,7 @@ function waterfront(scene){
    if(Math.abs(u0+132)<12||u0===-56||Math.abs(u0-110)<14)continue
    if(u0===-66){stairway26(g,a);continue}
    const wall=['stone:b6a583','stone:6b807d','brick:8b5947','stone:c5bfb3'][idx%4]
+   upper27(g,a,h,idx)
    const store=stores25.find(p=>p.x===u0)
    if(store){shop25(g,store,a,h,wall);continue}
    facade25(g,a,h,idx)
@@ -167,11 +170,8 @@ function markers(scene){
  const jobs=seaWork.map(([key,name,p],i)=>{
   const g=group(scene,p.x,-1.18,p.z)
   if(i===0){
-   mesh(g,new T.TorusGeometry(.63,.17,8,24),0xf48429).rotation.x=Math.PI/2
-   ball(g,0xdd6f22,0,.31,0,.32,.43,.25)
-   ball(g,0xc98f62,0,.853,0,.152,.187,.157)
-   ball(g,iron,0,.945,0,.165,.124,.172)
-   beam(g,0xe37c35,[.17,.41,0],[.472,1.27,0],.082)
+   // The swimmer is the same rig that climbs aboard and disembarks.
+   mesh(g,new T.TorusGeometry(.55,.104,8,24),0xf48429).rotation.x=Math.PI/2
   }else if(i===1){
    box(g,wood,0,.21,0,1.63,.929,1.155)
    for(const d of [-1,1])box(g,glow,d*.51,.21,0,.085,.968,1.18)
@@ -183,8 +183,14 @@ function markers(scene){
   }
   const post=cyl(g,i===2?'lit:ff9362':cyan,0,3.74,0,.024,.045,5.5)
   const top=mesh(g,new T.OctahedronGeometry(.42),post.material,0,6.45,0)
-  return (d,t)=>{const done=d.done.includes(key);g.visible=!done||i===2;post.visible=top.visible=!done;g.position.y=-1.235+.12*Math.sin(t*2.5+i);top.rotation.y=t}
+  return (d,t)=>{const done=d.done.includes(key),pull=i===0&&d.hoist24?.key==='구조';g.visible=(!done||i===2)&&!pull;post.visible=top.visible=!done;g.position.y=-1.235+.12*Math.sin(t*2.5+i);top.rotation.y=t}
  })
+ const cache=group(scene,cache27.x,-1.17,cache27.z)
+ box(cache,0xd27029,0,0,0,1.42,.81,1.09,.075)
+ for(const d of [-1,1])box(cache,glow,d*.41,0,0,.125,.83,1.1)
+ cyl(cache,iron,0,1.04,0,.035,.042,1.47)
+ ball(cache,'lit:ffa52e',0,1.86,0,.181,.182,.18)
+ batch(cache)
  // Keep the pickup on the stand until the fingers close around it.
  const token=group(scene)
  box(token,'leather:774231',0,0,0,.16,.105,.067,.014)
@@ -192,6 +198,8 @@ function markers(scene){
  batch(token)
  const palm=new V()
  return (d,t,hero)=>{
+  cache.visible=canRecover27(d)
+  if(cache.visible){cache.position.y=-1.12+.091*Math.sin(t*2);cache.rotation.z=.054*Math.sin(t)}
   const r=d.reach24,u=r?(30*t-r.start)/18:2
   const active=u>=0&&u<1&&hero.rig.visible&&d.seat<0
   const pending=p=>active&&u<.49&&p.x===r.x&&p.z===r.z
@@ -253,6 +261,10 @@ export function bayScene(renderer,high){
   return o
  }
  const passengers=[]
+ const survivors27=()=>passengers[0]??=actor('B',false)
+ const fairlead=new V(),floatAt=new V(-112,-1.26,53),axis27=new V(0,1,0),tether=new V()
+ let assist27=0,rail27=1,lowLight27=1
+ const arc27=new V()
  const berth=group(scene)
  for(const sign of [-1,1])for(let n=0;n<6;n++)box(berth,cyan,sign*1.76,0,-3+n*1.2,.082,.051,.76)
  batch(berth)
@@ -286,7 +298,7 @@ export function bayScene(renderer,high){
   const jump=d.jump25?Math.sin(Math.PI*Math.max(0,moment-d.jump25.at)/24):0
   const step=!riding?floor25(loc.x,loc.z):0
   if(lastSeat!==i||lastBay!==d){
-   lastBay=d;lastSeat=i;wallView=false;convergence=range26(d,s.pitch);stride.x=NaN;armLength=null;reverse=widen=docking=0;chase=facing=v.yaw
+   lastBay=d;lastSeat=i;wallView=false;convergence=range26(d,s.pitch,(x,z)=>barrier27(d,x,z));stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
    zoom=ui.distance23??2.5;offset25=d.left25?-1:1;focus25=0
   }
   marketDetails(v.x,v.z);gate(d,dt)
@@ -311,20 +323,44 @@ export function bayScene(renderer,high){
   const entry=!water&&riding&&d.entry24&&!ui.reduced?T.MathUtils.clamp((moment-d.entry24.at)/21,0,1):1
   models.forEach((update,j)=>{
    const car=i===j?v:position24(d.cars[j]);car.loaded24=d.run24?.winch===j
+   car.pull27=i===j&&d.hoist24?.key==='구조'?1-d.hoist24.left/d.hoist24.span:0
    const q=update(car,t,d.lights&&i===j,i===j,stressed,i===j&&interior,d.weather==='rain',i===j?entry:leaving&&exit.i===j?1-Math.max(0,moment-exit.at)/18:1)
    if(i===j)cab=q
   })
-  rope.visible=d.hoist24?.key==='구조'&&water
-  if(rope.visible){
-   const u=1-d.hoist24.left/d.hoist24.span
-   const base=new V(v.x,-.43,v.z),target=new V(-112,-1.28,53)
-   buoy.position.copy(base).lerp(target,Math.min(1,u*5,(1-u)*2.4))
-   buoy.position.y+=Math.max(0,Math.sin(Math.min(1,u*5)*Math.PI))*1.9
-   line.position.copy(base).lerp(buoy.position,.5)
-   line.scale.y=base.distanceTo(buoy.position)
-   line.quaternion.setFromUnitVectors(new V(0,1,0),target.copy(buoy.position).sub(base).normalize())
+  if(!rope.visible&&d.hoist24?.key==='구조'&&water){
+   rail27=((-112-v.x)*Math.cos(v.yaw)+(53-v.z)*Math.sin(v.yaw))<-.04?-1:1
   }
+  rope.visible=d.hoist24?.key==='구조'&&water
+  const progress27=rope.visible?1-(d.hoist24.left-Math.min(1,Math.max(0,moment-d.clock)))/d.hoist24.span:0
+  assist27=T.MathUtils.damp(assist27,rope.visible&&!ui.hold25&&!ui.reduced?1:0,rope.visible?3.4:2.7,dt)
   for(const p of passengers)p.rig.visible=false
+  if(!d.done.includes('구조')&&gap(loc,seaWork[0][2])<26){
+   const swimmer=survivors27()
+   if(swimmer.rig.parent!==scene)scene.add(swimmer.rig)
+   swimmer.rig.visible=true
+   const u=progress27,cast=T.MathUtils.smoothstep(u,0,.22),pull=T.MathUtils.smoothstep(u,.31,.98)
+   floatAt.set(-112,-1.244+.072*Math.sin(t*2.5),53)
+   if(rope.visible){
+    fairlead.set(1.17*rail27,.78,1.53)
+    cab.hull.localToWorld(fairlead)
+    // Bring the swimmer round the side, never through the cabin.
+    arc27.set(rail27*Math.cos(v.yaw),0,rail27*Math.sin(v.yaw))
+    floatAt.lerp(fairlead,pull).addScaledVector(arc27,1.65*Math.sin(Math.PI*pull))
+    buoy.position.copy(fairlead).lerp(floatAt,cast)
+    buoy.position.y+=Math.sin(Math.PI*cast)*1.44
+    line.position.copy(fairlead).lerp(buoy.position,.5)
+    tether.copy(buoy.position).sub(fairlead)
+    line.scale.y=Math.max(.001,tether.length())
+    if(line.scale.y>.002)line.quaternion.setFromUnitVectors(axis27,tether.normalize())
+   }
+   swimmer.rig.position.copy(floatAt);swimmer.rig.position.y-=1.026-.21*pull
+   swimmer.rig.rotation.y=-Math.atan2(v.x-floatAt.x,floatAt.z-v.z)
+   swimmer.pose(t,0,0,.14,0,cast,0,{waiting:true})
+   for(const {arm,elbow,d:side} of swimmer.puppet.parts){
+    arm.rotation.x=side>0?2.42-.99*cast+.19*Math.sin(4*t)*(1-cast):1.26+.31*pull
+    elbow.rotation.x=.31+.43*pull
+   }
+  }
   if((water||d.finish)&&d.passengers24)for(let j=0;j<d.passengers24;j++){
    const p=passengers[j]??=actor(j?'D':'B',false)
    if(d.finish){
@@ -337,7 +373,7 @@ export function bayScene(renderer,high){
    if(p.rig.parent!==cab.hull)cab.hull.add(p.rig)
    p.rig.visible=true
    const u=ui.reduced?1:T.MathUtils.smoothstep(d.clock-d.rescued24,0,32)
-   p.rig.position.set((j?.423:-.423)*(2.42-1.42*u),-.7+1.012*u,1.72)
+   p.rig.position.set(T.MathUtils.lerp(j?-1.04*rail27:1.17*rail27,j?-.423:.423,u),-.04+.352*u+.24*Math.sin(Math.PI*u),1.53+.19*u)
    p.rig.rotation.y=j?.16:-.16
    p.pose(t+j,0,0,.7,0,.6*(1-u),0,{waiting:true})
    p.puppet.body.rotation.x=-.082+.034*Math.sin(t*3+j)
@@ -346,7 +382,7 @@ export function bayScene(renderer,high){
   const forward=new V(Math.sin(v.yaw),0,-Math.cos(v.yaw)),pos=new V(v.x,water?-.22:1.08,v.z)
   const age=17-(d.ready-d.clock)
   const weapon=arms24[d.kit?.slot||0]
-  wave.visible=!weapon.id&&!riding&&age>=0&&age<13
+  wave.visible=!weapon.id&&!riding&&age>=0&&age<13&&.9+age*.61<(d.waveStop27??10)
   if(wave.visible){
    wave.position.copy(pos).addScaledVector(forward,.9+age*.61)
    wave.rotation.y=-v.yaw;wave.scale.setScalar(.42+age*.109)
@@ -357,9 +393,28 @@ export function bayScene(renderer,high){
   cabinLight.intensity=riding?(water?5.4:d.cab?.78:2.4):2.75
   beamLight.intensity=d.lights?(riding?(i===5?680:335):73)*(d.run24?.power||d.field25?.light>d.clock?1.7:1):0
   if(riding&&!water&&v.hp<60)beamLight.intensity*=.53
+  if(rope.visible){
+   cabinLight.position.copy(floatAt);cabinLight.position.y+=1.89
+   cabinLight.intensity=9.4
+  }
+  if(!riding){
+   let nearest=5
+   for(const e of d.foes)if(!e.down&&(e.x-loc.x)*forward.x+(e.z-loc.z)*forward.z>0)nearest=Math.min(nearest,gap(loc,e))
+   const light=.14+.86*T.MathUtils.smoothstep(nearest,1.2,5)
+   lowLight27=T.MathUtils.damp(lowLight27,light,light<lowLight27?14:4,dt)
+   beamLight.intensity*=lowLight27
+  }
   beamLight.position.copy(pos).addScaledVector(forward,riding?fleet[i][4]+.18:.27)
   beamLight.target.position.copy(beamLight.position).addScaledVector(forward,10);beamLight.target.position.y+=riding?-1.12:Math.sin(pitch)*9-(indoor?1.75:1.12)
-  beamLight.angle=indoor&&!riding?.395:.51
+  beamLight.angle=indoor&&!riding?.35:.51
+  beamLight.penumbra=indoor&&!riding?.41:.62
+  if(!riding&&indoor){
+   // Keep the cone ahead of the shoulder; stop it at the closed shutter.
+   beamLight.position.y+=.28+step
+   beamLight.target.position.y+=.28+step
+   const gateDist=(-15-loc.z)/dz
+   beamLight.distance=d.rain26?.closed&&gateDist>0&&Math.abs(loc.x+56+dx*gateDist)<3?Math.min(28,gateDist+.95):28
+  }else beamLight.distance=28
   signal.visible=d.flare>0
   flareLight.intensity=signal.visible?361:0
   if(signal.visible){flareLight.position.set(v.x,5+d.flare*.028,v.z);signal.position.copy(flareLight.position)}
@@ -387,7 +442,7 @@ export function bayScene(renderer,high){
     const {turn,pace}=gait24(stride,{x:v.x,z:v.z,yaw:facing},dt)
     const reach=d.reach24,progress=reach?Math.max(0,moment-reach.start)/18:2
     const reach24=progress<1?{progress,target:new V(reach.x,.97,reach.z+curve24(reach.x,reach.z))}:null
-    hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{lead25:navigating,side25:ui.follow?.side,hurt25:(d.run24?.health??100)<35,stair25:step,air26:jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
+    hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{carry27:d.run24?.winch===-1,lead25:navigating,side25:ui.follow?.side,hurt25:(d.run24?.health??100)<35,stair25:step,air26:jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
    }
   }
   updateMarkers(d,t,hero)
@@ -410,18 +465,19 @@ export function bayScene(renderer,high){
    o.rig.userData.last25=e
    const lunge26=attackPose26(e,moment)
    const tell=d.run24?(lunge26?.strike||0):!e.down&&range<2?1-range*.48:0
-   o.pose(t+n,(q.phase||0)+n,walk||0,n===4?.78:0,e.turn||0,tell,0,{lunge26,fall26:fall,limp18:e.leg,weakArm18:e.arm,corner:T.MathUtils.clamp(e.turn||0,-1,1),search:!!e.target&&!walk,tell19:tell,hitAge:d.clock-(e.hit??-99),zone:e.zone})
+   o.pose(t+n,(q.phase||0)+n,walk||0,n===4?.78:0,e.turn||0,tell,0,{listen27:!!e.target?.listen,walk27:Math.min(1,(walk||0)*.6),lunge26,fall26:fall,limp18:e.leg,weakArm18:e.arm,corner:T.MathUtils.clamp(e.turn||0,-1,1),search:!!e.target&&!walk,tell19:tell,hitAge:d.clock-(e.hit??-99),zone:e.zone})
   }
   const footDistance=bodyDistance(zoom,weapon.id?3.85:3.55)
   const frame=(1-focus25)*frameWeight(zoom)
   let available=footDistance
   if(interior){
-   const heave=water?cab.heave*(ui.steadyView||d.steady24?1:.7):0
+   const heave=water?cab.heave:0
    cam.position.set(v.x,riding?cab.height-heave:1.61,v.z)
    if(riding)cam.position.addScaledVector(forward,-cab.z).addScaledVector(new V(-forward.z,0,forward.x),cab.x)
   }else{
    let dist=riding?(water?6.2:4.45)+zoom+Math.min(2.7,Math.abs(v.v)*.16):Math.min(indoor?2.64:6,footDistance)
    dist+=1.2*reverse+.55*docking
+   if(water)dist=T.MathUtils.lerp(dist,Math.max(6.6,dist-1.16),assist27)
    const clear=k=>{
     const x=v.x-dx*k,z=v.z-dz*k,offset=z-curve24(x,z)
     return (offset>=-11.32||alley26(x,offset,.11)||arcade24(x,offset,.11)||shopAt25(x,Math.min(-12.01,offset),.11))&&(riding||offset>=9||walkable(d,x,offset))
@@ -442,6 +498,12 @@ export function bayScene(renderer,high){
    const footHeight=1.89-(weapon.id?.41+.41*compact:.23+.12*compact)*frame
    cam.position.set(v.x-dx*dist,water?3.16+1.12*docking:riding?3.41:footHeight,v.z-dz*dist)
    cam.position.y-=Math.sin(pitch)*dist*.75
+   if(water){
+    const azimuth=yaw-rail27*1.28*assist27
+    cam.position.x=v.x-Math.sin(azimuth)*dist
+    cam.position.z=v.z+Math.cos(azimuth)*dist
+    cam.position.y+=assist27*.62
+   }else if(riding)cam.position.y+=reverse*.61
    if(!riding&&weapon.id){
     const shoulder=Math.min(aspect<1?.4:.57,dist*.47)*offset25
     const space=clearFraction(ratio=>{
@@ -459,14 +521,15 @@ export function bayScene(renderer,high){
   cam.rotation.set((interior?-.063:water?-.275-.08*docking-.055*reverse:riding?-.244-.13*reverse:-.134)+pitch,-yaw,0,'YXZ')
   if(!riding&&weapon.id){
    // Converge on the live ray, including the curved shoreline projection.
-   const range=range26(d,pitch)
+   const range=range26(d,pitch,(x,z)=>barrier27(d,x,z))
    convergence=T.MathUtils.damp(convergence,range,15,dt)
    const r=convergence
    const x=loc.x+Math.sin(loc.yaw)*r,z=loc.z-Math.cos(loc.yaw)*r
-   cam.lookAt(x,1.27+Math.tan(pitch)*r+step,z+curve24(x,z))
+   cam.lookAt(x,1.27+Math.tan(pitch)*r+step-(d.cover25?.36:0),z+curve24(x,z))
   }
-  if(water&&interior&&!ui.steadyView&&!d.steady24){
-   cam.rotation.z+=cab.roll*.1;cam.rotation.x+=cab.pitch*.15
+  if(water&&!interior){
+   cam.rotation.y+=rail27*1.28*assist27
+   cam.rotation.x-=.194*assist27
   }
   cam.aspect=aspect;cam.fov=(interior?72:riding?59:55)+(aspect<1?13:0)
   if(riding&&!interior)cam.fov+=3*docking+(ui.steadyView?0:3*T.MathUtils.smoothstep(Math.abs(v.v),5,16))
@@ -474,12 +537,9 @@ export function bayScene(renderer,high){
   const shot=d.shot24,clock=shot?Math.max(0,moment-shot.at):90
   const pulse=clock<22&&shot.id===weapon.id?{...shot,age:clock,place:'port',points:shot.points.map(p=>({...p,z:p.z+curve24(p.x,p.z)}))}:null
   if(pulse){pulse.material=shot.material;pulse.firedAt=shot.at}
-  const recovery=Math.min(1,clock/9)
-  if(armed&&!ui.reduced&&!ui.steadyView&&!d.steady24){
-   const breath=focus25>0&&weapon.id===16?.0019*Math.sin(t*2.24):0
-   cam.rotateX(breath+Math.sin(recovery*Math.PI)*(1-recovery)*(weapon.id===9?.039:weapon.id===16?.024:weapon.cap?.013:.006))
-  }
-  const combat={tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{left:d.kit.reload,span:weapon.load}:null}
+  // Absorb recoil with the wrists instead of rotating the whole viewport.
+  const blocked27=armed&&weapon.cap&&barrier27(d,loc.x+Math.sin(loc.yaw)*.48,loc.z-Math.cos(loc.yaw)*.48)
+  const combat={blocked27,tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{left:d.kit.reload,span:weapon.load}:null}
   if(interior)cam.fov+=(zoom-2.5)*7
   const compensate=!interior&&!riding&&hero.rig.visible
   widen=T.MathUtils.damp(widen,compensate?(roomFov(cam.fov,footDistance,available)-cam.fov)*(1-focus25):0,13,dt)
