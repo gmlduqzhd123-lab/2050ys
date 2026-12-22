@@ -1,7 +1,7 @@
 // Keep a previously assigned G (or any other user binding) when adding actions.
 // Defaults only get a substitute if an older preference occupies their key.
-export function mergeBindings(labels,saved){
- let keys={},used=new Set(['KeyI','KeyH'])
+export function mergeBindings(labels,saved,reserved=[]){
+ let keys={},used=new Set(['KeyI','KeyH',...reserved])
  const actions=Object.keys(labels)
  for(let k of actions){
   let code=saved?.[k]

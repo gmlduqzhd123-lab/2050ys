@@ -305,6 +305,7 @@ export function bayScene(renderer,high){
  const wave=mesh(scene,new T.TorusGeometry(.46,.018,5,32),new T.MeshBasicMaterial({color:0x85fbdf,transparent:true}))
  const stride={}
  const reticle30=new V(),deck30=document.getElementById('deck23')
+ const target31=document.getElementById('target31'),marker31=new V()
  let lastAimX,lastAimY
  let wallView=false,convergence=8,zoom=2.5,frames=0,offset25=.5,focus25=0
  let lastSeat=null,lastBay,armLength,reverse=0,widen=0,facing=0,chase=0,docking=0
@@ -610,6 +611,16 @@ export function bayScene(renderer,high){
     lastAimX=px;lastAimY=py
    }
   }
+  const object=ui.choices31?.point
+  if(object&&!riding&&!ui.aim23&&!scope){
+   cam.updateMatrixWorld()
+   marker31.set(object.x,object.hp!=null?1.58:.98,object.z+curve24(object.x,object.z)).project(cam)
+   target31.hidden=Math.abs(marker31.x)>.87||Math.abs(marker31.y)>.69||Math.abs(marker31.z)>1
+   if(!target31.hidden){
+    target31.style.left=(50+marker31.x*50).toFixed(2)+'%'
+    target31.style.top=(50-marker31.y*50).toFixed(2)+'%'
+   }
+  }else target31.hidden=true
   const showHands=interior||!hero.rig.visible
   const carried=handTool(combat,!scope&&!showHands&&armed,ui.reduced)
   const tip=firstTool(!scope&&showHands&&armed,combat,ui,dt,stride.stride||0,Math.min(1,speed/5))||carried

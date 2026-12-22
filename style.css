@@ -813,7 +813,7 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 #layer .pack16 .display14 .inspect23 button:not(.plain){width:44px;min-height:44px;justify-content:center;padding:3px;font-size:19px;border:1px solid #637a77;border-radius:7px}
 #model14{touch-action:none;cursor:grab;background:radial-gradient(ellipse,#648e915c,transparent 70%)}
 #model14:focus-visible{outline:2px solid #d3fcea;outline-offset:2px}
-#hud.bay23>:not(#horizon,#touch,#deck23,#notices,#stats),#hud.bay23 #support,#hud.bay23 #notices>:not(#rotateTip),#hud.bay23 #watch{display:none!important}
+#hud.bay23>:not(#horizon,#touch,#deck23,#notices,#stats,#next31,#target31),#hud.bay23 #support,#hud.bay23 #notices>:not(#rotateTip),#hud.bay23 #watch{display:none!important}
 #hud.bay23 #horizon{opacity:1;visibility:visible;display:flex}
 #hud.bay23 #area{max-width:42vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #deck23{position:absolute;inset:0;pointer-events:none;color:#fff7e8;font-size:15px;line-height:1.43;letter-spacing:-.02em;text-shadow:0 1px 4px #030708}
@@ -1026,3 +1026,135 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 .cameraPrefs25 [data-description]{color:#b8e2db}
 .cameraPrefs25 label:has(input:disabled){opacity:.62}
 #deck23.aim24::before{translate:var(--aim30,0 0)}
+
+/* PC input profiles */
+.input31{background:#14272c;border:1px solid #91cbbb52;border-radius:10px;padding:12px 16px;margin:12px 0}
+.pane .input31 label{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:bold}
+.pane .input31 select{width:max-content;max-width:100%;font:inherit;color:#aeeddb;background:#091819;min-height:44px;padding:5px 8px;border:1px solid #7ea39d;border-radius:6px}
+.pane .input31 p{color:#d5eae6;line-height:1.6;font-size:.92em;margin:6px 0 0;word-break:keep-all}
+[data-back31]{font-style:normal}
+
+#target31{position:absolute;width:15px;height:15px;pointer-events:none;transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 0 2px #112023c9,0 0 11px #66ffcf8a;border:2px solid #a3ffdf;border-radius:3px;background:#10382e80}
+#next31{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(8% + 56px);color:#a5f6da;border:1px solid #9de9ce85;background:#0a191fef;font-size:14px;white-space:nowrap;min-height:44px}
+.touch #next31{bottom:calc(var(--low) + 74px)}
+
+.guide31{margin:.4rem 0;border-bottom:1px solid #99c7b839;padding-bottom:.35rem}
+.guide31 summary{color:#ffe6b9;cursor:pointer;min-height:44px;padding:.6rem 0;font-weight:700;line-height:1.55}
+.guide31[open] summary{color:#a4f5dc}
+.guide31 .line{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;word-break:keep-all}
+.guide31 .line b{color:#a9e6dc}
+.guide31 p,.guide21 li{word-break:keep-all;overflow-wrap:anywhere}
+.guide21 b{color:#ffdc9e}
+#guideNote31{color:#a4f5dc}
+#guideNote31:empty{display:none}
+
+/* Text remains sharp when resized, without scaling the playfield or touch targets. */
+.pane .input31 .hudScale31{display:grid;grid-template-columns:max-content minmax(48px,1fr) 3.4em;min-height:44px;font-size:.95em}
+.pane .hudScale31 input{width:100%;min-width:0;margin:0}
+.hudScale31 output{font-variant-numeric:tabular-nums;text-align:right;color:#ffe2ac}
+#hud{--read31:var(--hud31,1);--ink31:#061114dd;--mint31:#a9ffe3}
+#hud #notices :is(#mission,#direction,#threat,#caption),#hud.bay23 #deck23 :is(#target23,#line23){
+ font-variant-numeric:tabular-nums;line-height:1.42;word-break:keep-all;overflow-wrap:anywhere;
+ letter-spacing:-.018em;text-shadow:0 1px 3px #000;border-radius:8px;font-weight:700;
+}
+#hud #notices :is(#mission,#direction),#hud.bay23 #deck23 #target23{
+ font-size:calc(18px * var(--read31));color:#fff0ce;background:var(--ink31);padding:7px 15px;
+}
+#hud #notices #direction{color:#c6faea;font-size:calc(16px * var(--read31))}
+#hud #notices #threat{font-size:calc(18px * var(--read31));background:#67251bf2}
+#hud #notices #caption,#hud.bay23 #deck23 #line23{font-size:calc(16px * var(--read31) * var(--subs,1));background:rgba(6,15,19,max(.66,var(--veil)));color:#fffcf2}
+#hud #cue button,#hud #combat button,#hud.bay23 #deck23 #use23{font-size:calc(16px * var(--read31));font-weight:700}
+#hud #cue kbd,#hud #combat kbd{font-size:.94em}
+#hud #notices #mission:before{content:"";display:inline-block;width:.42em;height:.42em;vertical-align:.13em;transform:rotate(45deg);margin-right:.66em;background:#ffca80}
+#hud:not(.bay23) #cue{bottom:max(10%,calc(var(--low) + 62px));width:max-content;max-width:54vw}
+#hud #cue button{line-height:1.45;padding:7px 14px;border-radius:8px}
+#hud #next31{bottom:calc(var(--low) + 123px)}
+@media(max-width:900px),(max-height:560px){
+ #hud{--read31:clamp(.81,calc(.87 * var(--hud31,1)),1.06)}
+ #hud #notices :is(#mission,#direction,#caption,#threat),#hud.bay23 #deck23 :is(#target23,#line23){padding:5px 9px;line-height:1.35}
+ #hud #notices #caption,#hud.bay23 #deck23 #line23{font-size:clamp(13px,calc(16px * var(--read31) * var(--subs,1)),17px)}
+ #hud #combat button{font-size:clamp(14px,calc(16px * var(--hud31)),17px)}
+}
+@media(max-width:380px){.pane .input31 .hudScale31{grid-template-columns:1fr auto}.hudScale31 input{grid-row:2;grid-column:1/-1}}
+
+/* Persistent survival readouts stay outside the central aim and interaction zones. */
+#hud #vitals,#loadout31,#deck23 #coastKills31{
+ display:flex;align-items:center;gap:12px;background:linear-gradient(105deg,#061315ec,#081114cf);
+ padding:9px 14px;border-radius:7px;line-height:1.18;font-variant-numeric:tabular-nums;white-space:nowrap;
+ font-size:calc(15px * var(--read31));color:#dbe7e5;box-shadow:0 2px 9px #05101642
+}
+#hud #vitals:not(:has(>:not([hidden]))){display:none}
+#hud #vitals :is(strong,#healthGauge span),#loadout31 strong,#deck23 #coastKills31{font-size:calc(17px * var(--read31));color:#fff9ed;font-weight:750}
+#hud #vitals #healthGauge span{font-size:inherit}
+#hud #healthGauge,#hud #healthGauge strong{color:var(--mint31)}
+#hud #healthGauge progress{width:clamp(69px,7vw,110px);height:5px}
+#hud #hp::-webkit-progress-value{background:var(--mint31)}
+#hud #healthGauge[data-tone=low] strong,#hud #films31.last31 strong,#hud .low31 #coastHP31{color:#ffcf77}
+#hud #healthGauge[data-tone=low] #hp::-webkit-progress-value{background:#ffcf77}
+#hud #healthGauge[data-tone=critical] strong,#hud #films31.empty31 strong,#hud #loadout31.empty31 #ammo31,#hud .warn25 #coastHP31{color:#ff9481}
+#hud #healthGauge[data-tone=critical] #hp::-webkit-progress-value{background:#ff7562}
+#healthGauge[data-tone=critical] span:before,.warn25 #coastHP31:before{content:"! ";font-weight:bold}
+#hud #films31.empty31 strong:before{content:"소진 ";font-size:.8em}
+#loadout31{position:absolute;right:var(--pad);bottom:calc(var(--low) + 24px);gap:10px}
+#hud #down31 strong,#hud #deck23 #coastKills31,#hud #filmCount{color:#ffda9b}
+#hud #item31:not(:empty){border-inline-start:1px solid #f9ead23d;padding-left:11px}
+#down31[hidden]+#item31{border:0!important;padding:0!important}
+#ammo31:empty,#item31:empty{display:none}
+#item31:not(:empty):before{content:"";display:inline-block;vertical-align:middle;width:6px;height:6px;border-radius:50%;background:#ffc173;margin-right:8px}
+.ready31 #item31:not(:empty):before{background:#87fbd7}
+body:not(.touch) #hud:not(.bay23) #actions{bottom:calc(var(--low) + 84px)}
+#hud #aimDot.locked{filter:drop-shadow(0 0 4px #98ffd9)}
+#hud.bay23 #deck23 #coastKills31{position:absolute;right:var(--edge25);bottom:calc(var(--base25) + var(--pad25) + 58px);padding:5px 10px}
+#hud.bay23 #deck23 #weapon25{font-size:calc(15px * var(--read31));max-width:34vw}
+#hud.bay23 #deck23 #vitals25{opacity:1;font-size:calc(15px * var(--read31));background:#061518df}
+#coastHP31{color:#a9ffe3}
+.touch #hud #loadout31{right:var(--pad);bottom:calc(var(--low) + 8px)}
+.touch #hud #foot{bottom:calc(var(--low) + 8px)}
+.touch #hud #loadout31 :is(#item31,#ammo31),.touch #loadout31:has(#down31[hidden]){display:none}
+.touch.lefty #hud #loadout31,.touch.lefty #hud.bay23 #deck23 #coastKills31{right:auto;left:var(--pad)}
+@media(max-width:900px),(max-height:560px){
+ #hud #vitals,#hud #loadout31{padding:5px 9px;gap:9px;font-size:13px}
+ #hud #vitals progress{width:38px}
+ #hud #vitals #healthGauge{display:flex;align-items:center}
+ #hud #vitals #hp{width:clamp(28px,5vw,52px)}
+ #hud #vitals :is(strong),#hud #loadout31 strong{font-size:clamp(14px,calc(16px * var(--read31)),17px)}
+ #hud #foot{gap:4px}
+ #hud.bay23 #deck23 #coastKills31{font-size:14px}
+ #hud.bay23 #deck23 #weapon25{font-size:13px}
+ #hud.bay23 #deck23 #vitals25{font-size:13px;padding:5px 7px}
+}
+@media(max-width:700px){
+ #hud #vitals #hp,#hud #vitals :is(#staminaGauge,#lightGauge) progress{display:none}
+ #hud #vitals :is(#staminaGauge,#lightGauge){font-size:11px}
+ #hud #vitals :is(#staminaGauge,#lightGauge) progress{display:block;width:23px;height:3px}
+ #hud #posture{position:absolute;bottom:100%}
+ #hud #vitals{gap:7px;padding-inline:6px}
+ #hud #films31.empty31 strong:before{content:""}
+ #hud #vitals #healthGauge strong{font-size:14px}
+}
+
+#hud #notices #mission,#hud.bay23 #directions31>*{text-wrap:balance}
+.touch #hud:not(.bay23) #touch{bottom:max(var(--base),calc(var(--low) + 40px + 24px * var(--read31)))}
+.touch #hud:not(.bay23) #actions{bottom:max(var(--base),calc(var(--low) + 40px + 24px * var(--read31)))}
+.touch #hud.bay23 #touch{bottom:calc(var(--base25) + 52px + min(10vh,var(--rise25)))}
+#hud.bay23 #directions31{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;width:44vw}
+#hud.bay23 #deck23 #directions31 :is(#line23,#target23){position:static;transform:none;max-width:100%;width:fit-content}
+#hud.bay23 #vitals25 meter{flex:none}
+#hud.bay23 #vitals25 b{white-space:nowrap}
+@media(max-width:735px){
+ #hud.bay23 #deck23 #vitals25{display:grid;grid-template-columns:auto 34px;width:auto;gap:2px 4px;padding:4px 5px}
+ #hud.bay23 #deck23 #vitals25 meter{width:34px}
+}
+@media(max-width:735px) and (min-height:441px){
+ #hud.bay23 #directions31{top:calc(var(--top) + 48px);width:88vw}
+ #hud.bay23 #deck23 #coastKills31{bottom:calc(var(--base25) + var(--pad25) + 120px)}
+ #hud.bay23 #deck23.pilot25 #meters23{top:auto;bottom:calc(var(--base25) + var(--pad25) + 17px);max-width:45vw;left:auto;right:var(--edge25)}
+ .touch.lefty #hud.bay23 #deck23.pilot25 #meters23{left:var(--edge25);right:auto}
+ .touch.lefty #hud.bay23 #deck23.pilot25 #use23{left:auto;right:var(--edge25)}
+ #hud.bay23 #deck23.pilot25 #use23{bottom:calc(var(--base25) + 6px);max-width:39vw;left:var(--edge25);transform:none}
+}
+@media(max-height:440px) and (max-width:735px){
+ #hud.bay23 #directions31{width:43vw;gap:3px}
+ #hud.bay23 #deck23 #directions31 :is(#line23,#target23){font-size:14px;line-height:1.23;padding:4px 6px}
+}
+@media(min-width:736px) and (max-width:915px){#hud.bay23 #directions31{width:41vw}}

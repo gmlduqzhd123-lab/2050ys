@@ -46,15 +46,17 @@
  <div id="mark"></div><div id="aimDot" hidden aria-hidden="true"></div>
  <div id="focusTarget" hidden><b id="focusLabel"></b><progress max="1" value="0" id="shotProgress"></progress></div>
  <div id="cue"></div>
+ <i id="target31" hidden aria-hidden="true"></i>
+ <button type="button" id="next31" data-action="next31" hidden>대상 전환</button>
  <div id="deck23" hidden>
-  <span id="meters23"></span><button type="button" id="weapon25" data-action="wheel25" aria-label="무기 선택"></button><button type="button" id="load25" data-action="reload24" aria-label="재장전">장전</button>
-  <div id="vitals25"><b>체력</b><meter min="0" max="100" value="100" aria-label="체력"></meter><b>기력</b><meter min="0" max="100" value="100" aria-label="기력"></meter></div>
-  <i id="hurt25" hidden></i><i id="confirm25" aria-hidden="true"></i><div id="target23"></div><div id="line23" role="status"></div>
+  <span id="coastKills31" hidden></span><span id="meters23"></span><button type="button" id="weapon25" data-action="wheel25" aria-label="무기 선택"></button><button type="button" id="load25" data-action="reload24" aria-label="재장전">장전</button>
+  <div id="vitals25"><b>체력 <strong id="coastHP31"></strong></b><meter min="0" max="100" value="100" aria-label="체력"></meter><b>기력</b><meter min="0" max="100" value="100" aria-label="기력"></meter></div>
+  <i id="hurt25" hidden></i><i id="confirm25" aria-hidden="true"></i><section id="directions31"><div id="target23"></div><div id="line23" role="status"></div></section>
   <div id="pilot23"><button data-action="map" aria-label="해안 지도">지도</button><button data-action="perspective">시점</button><button data-action="light">조명</button><button id="leapBay29" class="jump29" data-action="jump" hidden>점프</button><button id="wave23" data-action="wave23">파동</button><button id="stop23">제동</button></div>
   <button id="use23" data-action="actNow"></button>
  </div>
  <div id="foot">
-  <div id="vitals"><label id="healthGauge">체력 <progress id="hp" max="100"></progress></label><label id="staminaGauge">기력 <progress id="energy" max="100"></progress></label><label id="lightGauge">전지 <progress id="charge" max="100"></progress></label></div>
+  <div id="vitals"><label id="healthGauge"><span>체력 <strong id="hp31"></strong></span><progress id="hp" max="100"></progress></label><span id="films31">필름 <strong id="filmCount"></strong></span><label id="staminaGauge">기력 <progress id="energy" max="100"></progress></label><label id="lightGauge">전지 <progress id="charge" max="100"></progress></label></div>
   <div id="posture"></div>
  </div>
  <div id="touch">
@@ -66,13 +68,14 @@
   </div>
   <div id="stick" role="group" aria-label="이동 스틱 · 끝까지 밀어 달리기 · 키보드는 방향키"><i></i></div>
  </div>
+ <div id="loadout31" hidden><span id="down31">처치 <strong id="kills31"></strong></span><span id="item31"></span><strong id="ammo31"></strong></div>
  <div id="actions">
   <button id="use" data-action="actNow" hidden></button>
   <button id="shutter" data-action="capture" hidden>기억 복원 <kbd id="hotCapture">S</kbd></button>
   <div id="combat" hidden>
    <button id="push" data-action="shove">밀기 <kbd id="hotR">R</kbd></button>
    <button id="dodge" data-action="dodge">회피 <kbd id="hotZ">Z</kbd></button>
-   <button id="develop">처치 <span id="filmCount"></span> <kbd id="hotX">X</kbd></button>
+   <button id="develop">잔상 처치 <kbd id="hotX">X</kbd></button>
   </div>
   <button id="leapOnly29" class="jump29" data-action="jump" hidden>점프</button>
   <div id="weaponControls" hidden>

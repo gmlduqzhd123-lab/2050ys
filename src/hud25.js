@@ -8,6 +8,9 @@ export function drawHud25(d,o,$,text){
  hud.classList.toggle('pilot25',!foot)
  text('area',foot?towns[nearestDock(d)]:o.where)
  text('target23',o.goal)
+ const total=d.foes.reduce((n,e)=>n+(e.down?1:0),0)
+ $('coastKills31').hidden=!foot||!!(d.field25.roof||d.field25.optic)||(!total&&!a)
+ if(!$('coastKills31').hidden)text('coastKills31','처치  '+total)
  text('use23',o.action)
  $('use23').hidden=!o.action
  $('meters23').hidden=foot
@@ -18,11 +21,13 @@ export function drawHud25(d,o,$,text){
  v.hidden=!a||!foot
  if(!v.hidden){
   const life=v.children[1],energy=v.children[3]
+  text('coastHP31',String(Math.ceil(a.health)))
   if(life.value!==a.health)life.value=a.health
   const e=Math.round(d.stamina25??100)
   if(energy.value!==e)energy.value=e
   v.classList.toggle('safe25',a.health>65&&e>=98&&!d.moving24&&!(a.hurt>d.clock))
-  v.classList.toggle('warn25',a.health<35)
+  v.classList.toggle('warn25',a.health<30)
+  v.classList.toggle('low31',a.health>=30&&a.health<70)
  }
  hit.hidden=!foot||!(a?.hurt>d.clock)
  if(!hit.hidden)hit.style.transform='rotate('+((d.incoming25||0)-d.yaw)+'rad)'

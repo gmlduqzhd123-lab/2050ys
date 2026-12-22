@@ -46,7 +46,11 @@ const tail=String(function testNow(){
    }
    held={};cmd('interact')
    if(choice==='kitchen'){
+    const paper=s.bag.paper
     cmd('interact')
+    if(ui.mode!=='spend31'||!paper||s.bag.paper!==paper)throw Error('비상문 확인 전 인화지 검사 실패')
+    cmd('spend31')
+    if(!s.room?.secret||(s.bag.paper||0)!==paper-1)throw Error('비상문 진입 또는 인화지 차감 실패')
     held={ArrowUp:1,ShiftLeft:1};steps(55);held={ArrowLeft:1,ShiftLeft:1};steps(24);held={ArrowUp:1,ShiftLeft:1};steps(16)
     clearKeys();cmd('interact')
    }else cmd('low')

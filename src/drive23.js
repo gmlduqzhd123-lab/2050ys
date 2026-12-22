@@ -99,16 +99,29 @@ export function walk23(d,dx,dz){
  if(walkable(d,d.x+dx,d.z))d.x+=dx
  if(walkable(d,d.x,d.z+dz))d.z+=dz
 }
+function reachable31(d,v,i){
+ const dx=v.x-d.x,dz=v.z-d.z,n=Math.ceil(Math.hypot(dx,dz)/.32)
+ for(let j=1;j<n;j++){
+  const x=d.x+dx*j/n,z=d.z+dz*j/n
+  if(i>=0&&touchesHull27(x,z,v,i,.36))break
+  if(d.rain26?.closed&&shutter26({x,z})||roadblocks.some(b=>rectHit(x,z,.05,b))||rubble25.some(b=>rectHit(x,z,.05,b)))return false
+  if(carAt27(d,x,z))return false
+ }
+ return true
+}
+function canBoard31(d,v,i){
+ return gap(d,v)<(i>=3?5.4:3.5)&&reachable31(d,v,i)
+}
 export function nearVehicle(d){
  let nearest=-1,distance=Infinity
  for(const [i,v] of d.cars.entries()){
   const dist=gap(d,v)
-  if(dist<(i>=3?5.4:3.5)&&dist<distance){nearest=i;distance=dist}
+  if(dist<distance&&canBoard31(d,v,i)){nearest=i;distance=dist}
  }
  return nearest
 }
-export function board23(d,i){
- if(d.air29||d.high29||d.seat!==-1||i<0||i!==nearVehicle(d))return ''
+export function board23(d,i,selected=false){
+ if(d.air29||d.high29||d.seat!==-1||i<0||!d.cars[i]||!canBoard31(d,d.cars[i],i)||!selected&&i!==nearVehicle(d))return ''
  const v=d.cars[i]
  for(const [flag,k,desc] of [['locked','key','자동차 열쇠'],['flat','battery','예비 배터리']]){
   if(v[flag]){
@@ -390,7 +403,12 @@ export function mission23(d){
  const [,label,p]=next||['귀환','하멜등대 정박',{x:docks[4]-4.1,z:16}],v=position23(d)
  return label+'　'+heading24(v,p)
 }
-export function action23(d){
+export function action23(d,choice){
+ const action=interaction23(d,choice)
+ if(choice&&action[0]!=='board'&&action[0]!=='box')choice.reset()
+ return action
+}
+function interaction23(d,choice){
  if(d.jump25||d.air29)return ['none','']
  if(d.high29)return ['descend29','뛰어내리기']
  if(d.field25?.roof||d.field25?.optic)return ['return25',d.field25.roof?'지상으로':'쌍안경 닫기']
@@ -408,15 +426,19 @@ export function action23(d){
   return ['exit',d.seat>=3?'정박 · 하선':'하차']
  }
  if(d.run24?.winch===-2&&!d.done.includes('구조')&&gap(d,pickup24)<2.1)return ['winch','인양 장치 챙기기']
- const crate=supplies23.find(q=>!d.found.includes(q.id)&&gap(q,d)<2)
- if(crate)return ['box','보급함 열기',crate.id]
- const id=nearVehicle(d)
- if(id>=0)return ['board',fleet[id][0]+' 탑승',id]
+ const choices=[]
+ for(const q of supplies23)if(!d.found.includes(q.id)&&gap(q,d)<2&&reachable31(d,q,-1))choices.push(['box','보급함 열기',q.id,q])
+ for(let i=0;i<d.cars.length;i++){
+  const v=d.cars[i]
+  if(canBoard31(d,v,i))choices.push(['board',fleet[i][0]+' 탑승',i,v])
+ }
+ const best=choice?choice.choose(d,choices):choices[0]?.[0]==='box'?choices[0]:choices.reduce((nearest,a)=>!nearest||gap(d,a[3])<gap(d,nearest[3])?a:nearest,null)
+ if(best)return best.slice(0,3)
  if(d.field25&&cover25(d)&&d.stamina25>=22)return ['vault','방호벽 넘기']
  return ['none','']
 }
-export function use23(d){
- const [action,,i]=action23(d)
+export function use23(d,choice){
+ const [action,,i]=action23(d,choice)
  if(action==='cache27'){
   d.rain26.cache=true
   d.items.fuel=Math.min(100,d.items.fuel+1)
@@ -435,7 +457,7 @@ export function use23(d){
   d.reach24={...pickup24,start:d.clock}
   return '인양 장치와 무전기 확보 · 종포로 이동하세요'
  }
- if(action==='board')return board23(d,i)
+ if(action==='board')return board23(d,i,!!choice)
  if(action==='exit'){
   const boat=d.seat>=3,msg=leave23(d)
   if(boat&&d.seat<0&&d.done.length===3&&nearestDock(d)===4&&!d.finish){

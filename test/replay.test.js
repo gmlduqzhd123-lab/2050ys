@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url'
 // Run the production fixed-tick simulation and key handlers without WebGL or audio.
 // The harness is bundled in memory and never inserted in the shipped game.
 const folder=fileURLToPath(new URL('../src/',import.meta.url))
-function replay(){
+function replay(layout=null){
  const source=fs.readFileSync(path.join(folder,'game.js'),'utf8')
  const keyboard=source.slice(source.indexOf('function remapped('),source.indexOf("$('strike').addEventListener"))
  const main=source.split("document.addEventListener('click'")[0]
@@ -27,6 +27,7 @@ function replay(){
  `
  const drive=`
  loading=false;view=nullNode;opts.mute=true
+ if(${JSON.stringify(layout)})selectLayout(opts,keyLabels,${JSON.stringify(layout)})
  function steps(n){for(let i=0;i<n;i++)tick()}
  function walk(goalAt,done){
   held={ArrowUp:1}
@@ -55,6 +56,21 @@ function replay(){
    const pending=ui.mode==='act'&&action.elapsed===149&&s.team.length===0
    steps(1)
    return [label,pending,ui.mode,s.team.join(','),s.echoes.length]
+  },
+  standard31(){
+   const press=code=>{listeners.keydown({code,preventDefault(){}});listeners.keyup({code})}
+   level='normal';start()
+   const before=s.killLog.length
+   press('KeyA');press('KeyS')
+   const after=s.killLog.length
+   s.z=8.1;s.yaw=-Math.PI/2
+   const initial=s.loadout.selected
+   press('KeyE')
+   const picked=s.loadout.selected
+   start(null,'D')
+   Object.assign(s,doorAt('D'));s.z+=1
+   press('KeyE')
+   return [opts.layout31,before,after,initial,picked,s.room?.unit]
   },
   actionKeys(){
    const down=code=>listeners.keydown({code,preventDefault(){}})
@@ -160,6 +176,10 @@ function replay(){
   secret(){
    cmd('trial');Object.assign(s,switchBox,{crouch:true})
    cmd('interact');cmd('interact')
+   if(ui.mode!=='spend31'||!s.bag.paper)throw Error('인화지 확인 누락')
+   cancel()
+   if(ui.mode!=='play'||!s.bag.paper)throw Error('취소 후 인화지 유실')
+   cmd('interact');cmd('spend31')
    const secret=s.room?.secret
    held={ArrowUp:1,ShiftLeft:1};steps(55);held={ArrowLeft:1,ShiftLeft:1};steps(24);held={ArrowUp:1,ShiftLeft:1};steps(16)
    clearKeys();cmd('interact')
@@ -235,7 +255,7 @@ function replay(){
  const code=buildSync({stdin:{contents:prelude+main+keyboard+drive,resolveDir:folder},bundle:true,platform:'node',write:false,format:'cjs'}).outputFiles[0].text
  const context={};runInNewContext(code,{module:context});return context.exports
 }
-const game=replay()
+const game=replay('legacy')
 test('28.1 149틱에서 합류 중단 후 재시도해도 동료는 한 명만 합류',()=>{
  assert.deepEqual([...replay().replayJoin28()],[true,true,'talk','B',0])
 })
@@ -305,7 +325,7 @@ test('15.5 재료 길 안내로 보급함을 쓰고 다른 품목을 챙기면 �
 })
 
 test('15.6.1 A를 누르면 공격하고 떼면 멈추며 S로 무기를 줍고 출입한다',()=>{
- assert.deepEqual([...replay().actionKeys()],[0,1,true,true,true,0,1,'D'])
+ assert.deepEqual([...replay('legacy').actionKeys()],[0,1,true,true,true,0,1,'D'])
 })
 
 test('29.1 본편 출발 전에도 Space로 제자리, 걷기, 달리기 도약',()=>{
@@ -318,4 +338,13 @@ test('29.1 본편 출발 전에도 Space로 제자리, 걷기, 달리기 도약'
  assert.equal(jump([]),0)
  const slow=jump(['ShiftLeft','ArrowUp'])
  assert(slow>1&&jump(['ArrowUp'])>slow+1)
+})
+
+test('31.0 표준형 WASD로 이동하며 A와 S는 공격이나 조사를 실행하지 않고 E로 줍고 입장한다',()=>{
+ const fresh=replay()
+ assert.deepEqual([...fresh.standard31()],['standard',0,0,0,1,'D'])
+ for(const [code,arrow] of [['KeyW','ArrowUp'],['KeyA','ArrowLeft'],['KeyS','ArrowDown'],['KeyD','ArrowRight']]){
+  assert.deepEqual([...fresh.startMotion([code])],[...fresh.startMotion([arrow])])
+ }
+ assert.ok(fresh.space29(['KeyW'])[3]>2)
 })

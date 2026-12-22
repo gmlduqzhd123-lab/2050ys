@@ -1,5 +1,8 @@
 import {walkingDefaults30} from './follow25.js'
 
+import {inputPanel31,look31} from './input31.js'
+const describe=(mode,o)=>modes30.find(([id])=>id===mode)[2].replace('방향키와 스틱','이동 키와 스틱').replace('↓',o.layout31==='standard'?'S':'↓').replace('U는',(o.keys?.KeyU||'KeyU').slice(3)+'는')
+const usage=o=>o.layout31==='standard'?'마우스로 둘러보기 · 오른쪽 버튼을 누른 채 조준 · Esc 일시 정지 · ` 커서 전환':'시점 회전 · '+look31(o)+' / 터치 화면 밀기'
 const labels=[
  ['combatHold','전투 중 시점 고정'],
  ['turnBack','↓ 길게 눌러 뒤돌기'],['followVehicle','자동차·선박 방향 추적'],
@@ -8,6 +11,8 @@ const labels=[
 const ranges=[
  ['turnSpeed','회전 속도',60,140,5,'%'],
  ['sens','시점 감도',.35,2.1,.05,'배'],
+ ['vertical31','마우스 세로 감도',.25,2,.05,'배'],
+ ['aim31','조준 시 감도',.2,1,.02,'배'],
  ['lookDelay','자동 추적 복귀',.5,4,.25,'초']
 ]
 const modes30=[
@@ -18,20 +23,23 @@ const modes30=[
 export function syncMode30(el,opts){
  const mode=opts.controls30
  el.querySelector('select[data-setting="autoFollow"]').value=mode
- el.querySelector('[data-description]').textContent=modes30.find(([id])=>id===mode)[2]
+ el.querySelector('[data-description]').textContent=describe(mode,opts)
+ el.querySelector('[data-look31]').textContent=usage(opts)
+ el.querySelector('[data-setting="mouseLook"]').parentElement.hidden=opts.layout31!=='legacy'
+ el.querySelector('[data-back31]').textContent=opts.layout31==='standard'?'S':'↓'
  const turn=el.querySelector('[data-setting="turnBack"]')
  turn.checked=opts.turnBack
  turn.disabled=mode!=='classic'
  for(const key of ['turnSpeed','combatHold'])el.querySelector('[data-setting="'+key+'"]').disabled=mode==='fixed'
 }
 export function cameraOptions(o){
- const values={...walkingDefaults30,...o}
+ const values={vertical31:1,aim31:.48,...walkingDefaults30,...o}
  const mode=values.controls30,disabled=mode==='fixed'?' disabled':''
- return '<section class="cameraPrefs25" aria-label="카메라 설정"><h3>카메라</h3>'+
+ return inputPanel31(values)+'<section class="cameraPrefs25" aria-label="카메라 설정"><h3>카메라</h3>'+
   '<label class="mode30">도보 시점<select data-setting="autoFollow">'+modes30.map(([id,name])=>'<option value="'+id+'" '+(mode===id?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
-  '<p data-description aria-live="polite">'+modes30.find(([id])=>id===mode)[2]+'</p>'+
-  '<p>왼쪽 버튼을 누르고 끌거나 터치 화면을 밀어 둘러보세요. Ctrl을 누르면 자동 회전이 멈춥니다.</p>'+
-  '<div>'+labels.map(([key,label])=>'<label>'+label+'<input type="checkbox" data-setting="'+key+'" '+(values[key]?'checked':'')+(key==='turnBack'&&mode!=='classic'?' disabled':key==='combatHold'?disabled:'')+'></label>').join('')+'</div>'+
+  '<p data-description aria-live="polite">'+describe(mode,values)+'</p>'+
+  '<p data-look31>'+usage(values)+'</p>'+
+  '<div>'+labels.map(([key,label])=>'<label'+(key==='mouseLook'&&values.layout31!=='legacy'?' hidden':'')+'>'+(key==='turnBack'?'<span><i data-back31>'+(values.layout31==='standard'?'S':'↓')+'</i> 길게 눌러 뒤돌기</span>':label)+'<input type="checkbox" data-setting="'+key+'" '+(values[key]?'checked':'')+(key==='turnBack'&&mode!=='classic'?' disabled':key==='combatHold'?disabled:'')+'></label>').join('')+'</div>'+
   ranges.map(([key,label,min,max,step,unit])=>'<label><span>'+label+'</span><input type="range" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" data-setting="'+key+'" value="'+values[key]+'"'+(key==='turnSpeed'?disabled:'')+'><output data-unit="'+unit+'">'+values[key]+unit+'</output></label>').join('')+
   '<button type="button" data-action="cameraDefaults25">카메라 기본값 복원</button><span role="status"></span></section>'
 }
@@ -40,11 +48,11 @@ export function cameraValue(input){
  if(out)out.value=input.value+out.dataset.unit
 }
 export function resetCameraOptions(el,opts){
- Object.assign(opts,walkingDefaults30)
+ Object.assign(opts,walkingDefaults30,{vertical31:1,aim31:.48})
  syncMode30(el,opts)
  for(const input of el.querySelectorAll('[data-setting]')){
   if(input.tagName==='SELECT')continue
-  const v=walkingDefaults30[input.dataset.setting]
+  const v=opts[input.dataset.setting]
   if(input.type==='checkbox')input.checked=v
   else{input.value=v;cameraValue(input)}
  }
