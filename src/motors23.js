@@ -22,6 +22,21 @@ function paint(id){
  m.onBeforeCompile=clearCoat29
  m.metalness=.24;m.roughness=.34;m.emissive.copy(m.color).multiplyScalar(.18);return m
 }
+// All whitecaps from one crossing share a draw call. The matrices and
+// Object3Ds live for the lifetime of the vehicle, including on low-end devices.
+function particles32(parent,material,n){
+ const batch=new T.InstancedMesh(new T.SphereGeometry(1,6,5),material,n)
+ batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ batch.frustumCulled=false
+ parent.add(batch)
+ const slots=Array.from({length:n},()=>new T.Object3D())
+ return {slots,flush(){
+  let count=0
+  for(const p of slots)if(p.visible){p.updateMatrix();batch.setMatrixAt(count++,p.matrix)}
+  batch.count=count
+  batch.instanceMatrix.needsUpdate=true
+ }}
+}
 function wheel23(root,x,z){
  const hub=group(root,x,.356,z),tyre=group(hub)
  cyl(tyre,rubber,0,0,0,.354,.354,.241,22).rotation.z=Math.PI/2
@@ -203,14 +218,25 @@ export function auto23(scene,id){
  batch(cargoDrum)
  const spray27=group(shell)
  const mist=new T.MeshBasicMaterial({color:0xaabac0,transparent:true,opacity:.27,depthWrite:false})
- const drops=Array.from({length:12},()=>ball(spray27,mist,0,0,0,.024,.02,.07,5))
+ const spray32=particles32(spray27,mist,24),drops=spray32.slots
+ const spring={time:-1,pitch:0,roll:0,y:0}
+ const dents=group(frame)
+ for(let j=0;j<3;j++){
+  const x=.116*(j-1)
+  beam(dents,iron,[x-.073,.458,.02],[x,.513,.057],[.016,.014,.011][j])
+  beam(dents,trim,[x,.513,.057],[x+.076,.522-.042*j,.028],.008)
+ }
+ batch(dents)
  return (v,t,lit,pilot,reduce,cab=false,rain=false,entry=1)=>{
   scars.visible=!!v.damage25&&v.hp<100
   if(scars.visible){
    const side=v.damage25==='left'?-1:v.damage25==='right'?1:0
    scars.position.set(side*(w+.021),0,side?0:(h+.029)*(v.damage25==='rear'?1:-1))
-   scars.rotation.y=side*1.57
+   scars.rotation.y=side*1.57+(v.damage25==='front'?Math.PI:0)
+   dents.rotation.y=scars.rotation.y;dents.position.copy(scars.position)
+   dents.scale.x=.57+1.03*(1-v.hp/100)
   }
+  dents.visible=scars.visible
   door.rotation.y=-1.15*Math.sin(Math.PI*entry)
   const mirror=dashboard(t,rain,cab)
   hands(cab,v.steer)
@@ -220,22 +246,39 @@ export function auto23(scene,id){
   cargoDrum.position.y=(truck?1.64:roof+.618)+(1-entry)*.38
   cargoDrum.rotation.z=luggage.rotation.z
   spray27.visible=pilot&&rain&&!reduce&&Math.abs(v.v)>2.2
-  if(spray27.visible)for(let n=0;n<drops.length;n++){
-   const u=(n*.213+t*2.81)%1,side=n%2?1:-1
-   const p=drops[n]
-   p.position.set(side*(w+.24*u),.084+u*(1-u)*.9,(h-.59+u*Math.abs(v.v)*.089)*Math.sign(v.v))
-   p.scale.setScalar(.8*(1-u));p.rotation.x=u*.94
+  if(spray27.visible){
+   for(let n=0;n<drops.length;n++){
+    const u=(n*.213+t*2.81)%1,side=n%2?1:-1
+    const p=drops[n],axle=n%4<2?h-.59:.59-h
+    p.position.set(side*(w+.034+.27*u),.083+u*(1-u)*.88,axle+v.v*.104*u)
+    p.scale.set(.018,.018,.068).multiplyScalar((1-u)*Math.min(1.3,Math.abs(v.v)/6))
+    p.rotation.x=u*.94
+   }
+   spray32.flush()
   }
   const weight=v.cargo+(v.loaded24?2:0)
-  frame.position.y=-weight*.013+Math.sin(v.spin*.68)*Math.min(.013,Math.abs(v.v)*.001)
+  const dt=t-spring.time,smooth=dt<0||dt>.25?1:1-Math.exp(-dt*(truck?7:11))
+  spring.time=t
+  const road=reduce?0:Math.sin(v.spin*.68)*Math.min(.013,Math.abs(v.v)*.001)
+  const load=Math.min(.082,weight*.012)
+  spring.y+=(road-load-spring.y)*smooth
+  spring.pitch+=(v.tilt*[.107,.144,.169][id]*(1+.08*weight)+load*.21-spring.pitch)*smooth
+  spring.roll+=(-v.steer*v.v*[.0033,.0046,.0054][id]*(1+.05*weight)-spring.roll)*smooth
+  frame.position.y=spring.y
   needles[0].rotation.z=2.11-4.19*Math.abs(v.v)/fleet[id][2]
   needles[1].rotation.z=2.1-4.15*v.fuel/100
   shell.position.set(v.x,0,v.z);shell.rotation.y=-v.yaw
   tyreMaterial.roughness=rain?.36:.78
-  frame.rotation.x=v.tilt*[.107,.144,.169][id]*(1+.09*weight)
-  frame.rotation.z=-v.steer*v.v*[.0033,.0046,.0054][id]*(1+.06*weight)
+  frame.rotation.x=spring.pitch
+  frame.rotation.z=spring.roll
   crack.visible=!!v.glass;steering.rotation.z=-v.steer*1.87
-  for(const {hub,tyre,front} of wheels){hub.position.y=.356+.018*Math.sin(v.spin*.72+hub.position.x*2.2+hub.position.z)*Math.min(1,Math.abs(v.v)/4);hub.rotation.y=front?-v.steer*.41:0;tyre.rotation.x=-v.spin}
+  for(const {hub,tyre,front} of wheels){
+   const compression=spring.y-hub.position.z*spring.pitch+hub.position.x*spring.roll
+   hub.position.y=.356+.006*Math.min(0,compression*9)
+   hub.rotation.y=front?-v.steer*.41:0
+   tyre.rotation.x=-v.spin
+   hub.scale.y=1+(hub.position.y-.356)/.356
+  }
   lights.visible=lit;brake.visible=!!v.brake;reverse.visible=v.v<-.12
   return {wheel:steering,radius:.155,mirror,handle:door.localToWorld(new T.Vector3(-.05,.19,.806)),height:Math.min(roof-.19,1.48),z:seat-.17,x:-.42}
  }
@@ -347,8 +390,9 @@ export function boat23(scene,id){
  batch(skin)
  const wake=group(scene)
  const foam=new T.MeshBasicMaterial({transparent:true,opacity:.52,color:0xb4e9ef,depthWrite:false})
- const spray=Array.from({length:20},()=>ball(wake,foam,0,0,0,.036,.028,.078,5))
- const trail=Array.from({length:34},()=>ball(wake,foam,0,0,0,1,1,1,6))
+ const particles=particles32(wake,foam,68)
+ const spray=particles.slots.slice(0,20),trail=particles.slots.slice(20,54),wash=particles.slots.slice(54)
+ for(const p of spray)p.scale.set(.036,.028,.078)
  const response={time:-1,roll:0,pitch:0}
  return (v,t,lit,pilot,reduce,cab=false,wet=false)=>{
   const speed=Math.abs(v.v),motion=trim24(v,t,wet,h)
@@ -367,7 +411,20 @@ export function boat23(scene,id){
   nav.visible=lit;beacon.visible=lit&&(id!==5||Math.sin(7*t)>0)
   wake.visible=pilot&&speed>.18
   if(wake.visible){
-   wake.position.set(0,0,0);wake.rotation.y=0
+   const scale=id===4?.84:id===5?1.09:1
+   const dx=Math.cos(v.yaw),dz=Math.sin(v.yaw)
+   for(let j=0;j<wash.length;j++){
+    const p=wash[j],a=(j>>1)/6,sign=j%2?1:-1
+    p.visible=!reduce||j<6
+    if(!p.visible)continue
+    const ahead=h*(.81-1.36*a),r=sign*scale*(.49+.62*Math.sin(a*2.27+.22))
+    const x=v.x+r*dx+ahead*dz,z=v.z+r*dz-ahead*dx
+    const wave=swell24(x,z,t,wet),sub=wave-motion.y-ahead*response.pitch-r*response.roll
+    const width=Math.min(1,speed/6)*T.MathUtils.clamp(.76+sub*1.88,.25,1.3)
+    p.position.set(x,-1.414+wave,z)
+    p.scale.set(.17*width,.049*width,.48*width)
+    p.rotation.y=-v.yaw+.31*sign*(1-a)
+   }
    spray.forEach((p,n)=>{
     p.visible=speed>3&&(!reduce||n<8)
     if(!p.visible)return
@@ -386,6 +443,7 @@ export function boat23(scene,id){
     const foam26=Math.min(1,speed/7)
     o.scale.set((.09+u*.23)*foam26,.017+.058*(1-u)*foam26,(.37+.39*u)*(.26+foam26))
    })
+   particles.flush()
   }
   return {hull,wheel:helm,radius:.182,heave:motion.y,height:hull.position.y+1.68,z:.5,x:-.36,roll:hull.rotation.z,pitch:hull.rotation.x}
  }

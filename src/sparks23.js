@@ -36,7 +36,7 @@ export function sparks23(scene){
   if(!root.visible)return
   const gun=[8,9,14,15,16].includes(a.id)&&!a.blocked
   const clock=a.age-(a.touched??a.rebound??0)
-  const ticket=a.firedAt??a
+  const ticket=a.firedAt??a.at??a
   if(old!==ticket){
    old=ticket;age=clock;line.copy(muzzle)
    right.set(-forward.z,0,forward.x)
@@ -94,6 +94,7 @@ export function sparks23(scene){
    const pellet=s.pulse.points[j%s.pulse.points.length]
    const surface=pellet.material||kind
    if(surface==='air'||surface==='body'){p.visible=false;continue}
+   const wood=surface==='wood'
    const spark=surface==='metal'
    p.material.color.setHex(spark&&j%2?0xffedaf:tints[surface]||tint)
    if(pellet.material)p.position.set(pellet.x,pellet.y,pellet.z)
@@ -101,7 +102,7 @@ export function sparks23(scene){
    p.position.addScaledVector(forward,-.38*v)
    p.position.x+=Math.cos(a)*v;p.position.z+=Math.sin(a)*v
    p.position.y+=v*(1.1+.53*Math.cos(j))-u*u*.94
-   p.scale.set(surface==='glass'?.014:.006,spark?.065:surface==='glass'?.041:.018,surface==='glass'?.004:.012).multiplyScalar(1-u)
+   p.scale.set(surface==='glass'?.014:.006,spark?.065:surface==='glass'?.041:wood?.047:.018,surface==='glass'?.004:.012).multiplyScalar(1-u)
    p.rotation.set(a+u*4,j*.3,a)
   }
  }

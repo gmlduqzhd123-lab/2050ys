@@ -1,4 +1,5 @@
 import {T,box,mesh,beam,cyl,ball,label,group,batch} from './art.js'
+import {tanks32} from './light32.js'
 import {mural28} from './marketScene28.js'
 import {fishHall27} from './pier27.js'
 import {curve24} from './shore24.js'
@@ -36,6 +37,14 @@ function tile26(g){
    float pool27=smoothstep(.27,.95,.5+.5*sin(8.8*p.y+1.3*sin(3.14*p.x)));
    diffuseColor.rgb+=mix(vec3(.031,.122,.117),vec3(.205,.101,.026),pool27)*shine26;
    diffuseColor.rgb*=.61+.39*pool27;
+   float wall32=abs(p.x-1.);
+   float row32=smoothstep(.28,1.28,p.y);
+   float lamp32=exp(-11.*pow(abs(fract(p.y*1.28+.17)-.5),2.));
+   float wash32=pow(wall32,2.)*row32;
+   float spill32=exp(-5.*abs(p.y-.91));
+   vec3 pool32=mix(vec3(.019,.21,.25),vec3(.45,.18,.036),smoothstep(2.,3.6,p.y));
+   diffuseColor.rgb*=.69+.37*lamp32;
+   diffuseColor.rgb+=pool32*(wash32*(.25+wet26*.84)*lamp32+spill32*wet26*.34);
   `)
  }
  const tile=mesh(g,new T.PlaneGeometry(5.83,15.12),m,0,.009,-19.51)
@@ -128,9 +137,13 @@ export function market26(g){
 // Keep close detail in a separate chunk so water and highway views skip it.
 export function arcadeDetail26(scene){
  const g=group(scene,-56,0,curve24(-56))
+ const update=tanks32(g)
  market26(g);batch(g)
  g.updateMatrix();g.matrix.elements[2]=(curve24(-55)-curve24(-57))/2;g.matrixAutoUpdate=false
- return (x,z)=>{g.visible=Math.abs(x+56)<44&&z<33}
+ return (x,z,d,t,low,reduced,pumping)=>{
+  g.visible=Math.abs(x+56)<44&&z<33
+  if(g.visible&&d)update(d,t,low,reduced,pumping)
+ }
 }
 
 export function stairway26(g,x){

@@ -1,3 +1,4 @@
+import {phase32} from './hit32.js'
 import {salvage} from './gear19.js'
 // The first four indices are stable across 13–17 saves.
 export const tools18=[
@@ -43,6 +44,19 @@ export function service(s,id,job){
  if(job==='supply'&&w.cap){s.parts18--;o.spare+=id===10?4:w.cap;return '예비 탄약 '+o.spare+'발'}
  return ''
 }
+// Campaign saves keep the original magazine and reserve as a transaction.
+// The load phase determines how many shells can be fired or kept on interruption.
+export function staged32(s){
+ const j=s.loading18,o=s.stock?.[9],cap=spec(9).cap
+ if(j?.id!==9||!o||s.loadout.selected!==9)return 0
+ return Math.min(o.spare,cap-o.ammo,Math.floor(phase32(j.left,j.span,cap)))
+}
+export function interrupt32(s){
+ if(s.loading18?.id!==9)return
+ const n=staged32(s),o=s.stock?.[9]
+ if(n>0){o.ammo+=n;o.spare-=n}
+ delete s.loading18
+}
 export function tickMagazine(s){
  const job=s.loading18
  if(!job||--job.left>0)return
@@ -55,6 +69,7 @@ export function tickMagazine(s){
 export function spend(s,id){
  const w=spec(id),o=s.stock?.[id]
  if(!w)return true
+ if(id===9&&o?.wear&&(o.ammo||staged32(s)))interrupt32(s)
  if(!o||s.loading18||!o.wear)return false
  if(w.cap&&!o.ammo){service(s,id,'reload');return false}
  if(w.cap)o.ammo--
@@ -64,6 +79,7 @@ export function spend(s,id){
 export function loadText(s,id){
  const w=spec(id),o=s.stock?.[id]
  if(!w||!o)return ''
+ if(id===9&&s.loading18?.id===9)return '장전 '+(o.ammo+staged32(s))+' / '+(o.spare-staged32(s))
  return !o.wear?'수리 필요':s.loading18?.id===id?'장전 '+(s.loading18.left/30).toFixed(1):w.cap?o.ammo+' / '+o.spare:'내구 '+o.wear+'%'
 }
 export function bench(s,i){

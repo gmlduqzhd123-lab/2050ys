@@ -2,7 +2,7 @@ import {materialAt23} from './clearance.js'
 import {across22} from './crowd22.js'
 import {melee,ranged,contactTick} from './gear19.js'
 import {line18} from './district18.js'
-import {tools18,spec,kitOrder,provision,stockUp,loadText,spend,tickMagazine,streetGear} from './supplies18.js'
+import {interrupt32,tools18,spec,kitOrder,provision,stockUp,loadText,spend,tickMagazine,streetGear} from './supplies18.js'
 import {reportSound,strikeZone,transferForce} from './combat17.js'
 import {targetPoint,muzzleBlocked} from './target14.js'
 import {angle,dist,delta,sites} from './rules.js'
@@ -32,7 +32,7 @@ export function arm(s){
 }
 export function equip(s,n){
  if(!s.loadout.owned.includes(n))return false
- if(s.loadout.selected!==n){delete s.loading18;if(s.swing19&&!s.pulse?.hit)delete s.pulse;delete s.swing19}
+ if(s.loadout.selected!==n){interrupt32(s);delete s.loading18;if(s.swing19&&!s.pulse?.hit)delete s.pulse;delete s.swing19}
  s.loadout.selected=n;s.exposure=null;s.handPose={age:0,loot:false}
  return true
 }

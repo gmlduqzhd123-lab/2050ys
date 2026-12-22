@@ -128,6 +128,15 @@ export function makeSurfaces(t,high){
  diffuseColor.rgb*=1.-.32*wick27;
  float fold27=sin(137.*anchor.y+anchor.z*41.+sin(anchor.x*47.));
  diffuseColor.rgb*=1.+.086*fold27*(knee27+shoulder);
+ // Dry high ridges and damp valleys in the fabric. Fade microdetail at distance.
+ float near32=1.-smoothstep(1.6,6.2,length(vViewPosition));
+ float creases32=sin(anchor.y*212.+anchor.z*71.+2.1*sin(anchor.x*42.+anchor.y*12.));
+ float tension32=smoothstep(.14,.24,abs(anchor.x))*(1.-smoothstep(.07,.23,abs(anchor.y-.99)));
+ float gather32=near32*max(knee27,tension32);
+ diffuseColor.rgb*=1.+gather32*(.089*creases32-.12);
+ roughnessFactor=clamp(roughnessFactor+gather32*(.062*creases32-.077*rain),.22,.91);
+ float salt32=(1.-smoothstep(.015,.055,abs(anchor.y-.15+anchor.x*.19+anchor.z*.23)))*near32;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.174,.105),salt32*.29);
  }
  if(tile==7.){
   float grain26=sin(473.*anchor.y+sin(147.*anchor.z))*sin(286.*anchor.x+anchor.y*61.);
@@ -150,6 +159,7 @@ export function makeSurfaces(t,high){
   diffuseColor.rgb+=vec3(.032,.007,.003)*temple22;
   diffuseColor.rgb*=1.-.12*smoothstep(1.505,1.524,anchor.y)*socket;
   diffuseColor.rgb+=vec3(.018,.003,.0015)*lip*zone;
+  diffuseColor.rgb*=vec3(1.032,.99,.956)-vec3(.13,.165,.18)*socket*zone;
   roughnessFactor=.74-.108*zone-.107*rain-.18*lip*zone-.08*eyel;
   diffuseColor.rgb*=vec3(1.+.16*cheek,1.+.055*cheek,1.+.033*cheek);
   diffuseColor.rgb+=vec3(.035,.014,.008)*cheek*(1.-zone);

@@ -1,3 +1,4 @@
+import {balance32,rescueGear32} from './outfit32.js'
 import {trail29,wear29} from './wardrobe29.js'
 import {fit27,carry27,flex27,profile27} from './anatomy27.js'
 import {exposure24,recoil24} from './infected24.js'
@@ -424,7 +425,7 @@ export function actor(kind,high=true,style=0){
  tailoring(kind,style,head,body,parts,curve)
  if(dead)exposure24(style,body,head,parts,curve)
  if(hero){fieldKit(body,head,parts,curve);detail26(head,bag,parts,curve)}
- if(hero)trail29(bag,body,parts,curve)
+ if(hero){trail29(bag,body,parts,curve);rescueGear32(body,bag,parts,curve)}
  if(dead)wear29(style,body,parts,curve)
  if(hero||dead)fit27(parts,bag,curve)
  let skin=bindActor(rig,jaw)
@@ -663,6 +664,7 @@ export function actor(kind,high=true,style=0){
    }
   }
  }
+ if(hero)balance32(puppet,state,m,run,phase,turn,dt)
  if(!dead&&!state.air29&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt,state.field19?pavement26:null)
  if(!dead){
   const stress=state.hurt25?1:run*.68
@@ -690,7 +692,8 @@ function drape(source,id,sleeve){
   const a=Math.atan2(x,z)
   const w=sleeve?Math.exp(-((y+.307)**2)/.0052):Math.exp(-((y-.087)**2)/.0144)
   const pull=sleeve?0:Math.exp(-((Math.abs(x)-.144)**2)/.0006)*T.MathUtils.smoothstep(y,.09,.39)
-  const f=.0039*w*Math.sin(y*114+a*2+id+.65*Math.sin(5*a+y*27))+.0019*Math.sin(y*56+4*a+id)-.0047*pull
+  const compression=.0051*w*Math.sin(91*y+2.4*Math.sin(a*3.7-id)+a+id)
+  const f=compression+.0039*w*Math.sin(y*114+a*2+id+.65*Math.sin(5*a+y*27))+.0019*Math.sin(y*56+4*a+id)-.0047*pull
   const compress=sleeve?1:1-(id===1?.086:.029)*w
   p.setXYZ(i,(x+Math.sin(a)*f)*compress,y+.0013*w*Math.cos(a*6+id),z+Math.cos(a)*f)
  }

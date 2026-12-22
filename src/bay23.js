@@ -1,3 +1,4 @@
+import {shopRows32,stairs32,moor32} from './coast32.js'
 import {pane29,asphalt29} from './harbor29.js'
 import {jumpPose29} from './leap29.js'
 import {T,V,group,mesh,box,cyl,ball,beam,label,batch,flare,skySea} from './art.js'
@@ -16,6 +17,7 @@ import {floor25,stores25,shopAt25} from './blocks25.js'
 import {pickup24} from './handover24.js'
 import {cache27,canRecover27} from './rain26.js'
 import {upper27} from './pier27.js'
+import {pumping32} from './signal32.js'
 import {local24,street24,signs24} from './quay24.js'
 import {position24,curve24,arcade24,alley26} from './shore24.js'
 import {auto23,boat23} from './motors23.js'
@@ -31,8 +33,9 @@ import {gait24,takeHold} from './life24.js'
 import {actor} from './actors.js'
 const stone='stone:8d9190',iron='metal:33413f',glow='lit:ffca7d',wood='wood:886140',cyan='lit:63efd9'
 const poleOffset=j=>j===3?1:[0,8].includes(j)?-13:3
-function waterfront(scene){
- local24(scene);debris25(scene)
+function* waterfront(scene){
+ yield '광장과 수산시장을 준비하고 있습니다.'
+ const layout32=local24(scene);debris25(scene)
  const palette=['#254c53','#974932','#3b6256','#345073']
  const segments=[]
  for(let j=0;j<12;j++){
@@ -53,7 +56,8 @@ function waterfront(scene){
    const a=-10+10*i,idx=j*3+i,h=7+((idx*17)%5)*2.6
    const u0=x+a
    if(Math.abs(u0+132)<12||u0===-56||Math.abs(u0-110)<14)continue
-   if(u0===-66){stairway26(g,a);continue}
+   if([-86,-76,-66,-46,-36,14,24,54,94,144].includes(u0))shopRows32(g,a,u0)
+   if(u0===-66){stairway26(g,a);stairs32(g,a);continue}
    const wall=['stone:b6a583','stone:6b807d','brick:8b5947','stone:c5bfb3'][idx%4]
    upper27(g,a,h,idx)
    const store=stores25.find(p=>p.x===u0)
@@ -92,9 +96,12 @@ function waterfront(scene){
    beam(g,iron,at(k),at(k+1),.021)
   }
   street24(g,j);batch(g)
+  yield `해안도로를 준비하고 있습니다.  ${j+1} / 12`
  }
+ yield '부두와 해상 표지를 배치하고 있습니다.'
  for(const [i,x] of docks.entries()){
   const g=group(scene,x,0,curve24(x))
+  moor32(g)
   for(let n=0;n<22;n++)box(g,wood,0,-.091,9.22+n*.5,3.56,.176,.471)
   for(let d of [-1,1]){
    for(let n=0;n<4;n++)cyl(g,iron,d*1.72,-1.253,9.5+n*3.31,.136,.19,3.4)
@@ -102,7 +109,7 @@ function waterfront(scene){
    for(let j=-2;j<=2;j++)box(g,0xf4e9ce,d*5.9,.01,j*1.24+.18,1.84,.014,.57)
    cyl(g,iron,d*2,2.52,8.6,.053,.053,5.6)
   }
-  for(let d of [-1,1])label(g,towns[i]+' 선착장',0,4.35,8.6+d*.049,4.34,.857,'#145a66','#f0fffa',d<0?Math.PI:0)
+  for(let d of [-1,1])label(g,(i?towns[i]:'여수항 서부')+' 선착장',0,4.35,8.6+d*.049,4.34,.857,'#145a66','#f0fffa',d<0?Math.PI:0)
   box(g,cyan,0,3.85,8.6,4.28,.069,.116)
   batch(g)
  }
@@ -155,7 +162,7 @@ function waterfront(scene){
   box(scene,stone,x,.56,-1,.41,1.22,20)
   label(scene,'해안도로 종점',x-d*.25,1.53,-2,5,.96,'#7d3d2a','#fff',-d*1.57)
  }
- return segments
+ return {segments,layout32}
 }
 function markers(scene){
  const crates=supplies23.map(p=>{
@@ -240,13 +247,28 @@ function steerPose(hero,v,cab,forward,t){
   }
  }
 }
+// Advance between frames while loading. Synchronous previews use the same builder.
 export function bayScene(renderer,high){
+ const builder=buildBay32(renderer,high)
+ let step
+ do{step=builder.next()}while(!step.done)
+ return step.value
+}
+export function* buildBay32(renderer,high){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.055,520)
  scene.userData.rescueBay=true
- const sky=skySea(scene,high),segments=waterfront(scene),marketDetails=arcadeDetail26(scene),gate=rollingGate26(scene),updateMarkers=markers(scene)
+ const sky=skySea(scene,high)
+ const {segments,layout32}=yield* waterfront(scene)
+ yield '시장 통로와 정박지를 준비하고 있습니다.'
+ const marketDetails=arcadeDetail26(scene),gate=rollingGate26(scene),updateMarkers=markers(scene)
  const mirror=reverseView24(renderer,scene)
  const live25=weather25(scene,segments)
- const models=fleet.map((_,i)=>(i<3?auto23:boat23)(scene,i))
+ const models=[]
+ for(let i=0;i<fleet.length;i++){
+  yield `차량과 선박을 준비하고 있습니다.  ${i+1} / ${fleet.length}`
+  models.push((i<3?auto23:boat23)(scene,i))
+ }
+ yield '구조대원과 인양 장치를 준비하고 있습니다.'
  const beamLight=new T.SpotLight(0xffe2a5,127,28,.51,.618,1.48)
  beamLight.castShadow=high&&renderer.shadowMap.enabled
  beamLight.shadow.mapSize.set(512,512)
@@ -255,7 +277,7 @@ export function bayScene(renderer,high){
  beamLight.shadow.camera.near=.34
  const flareLight=new T.PointLight(0xff6a3d,0,37,1.52)
  const signal=flare(scene,0,0,0,9,0xff8056)
- const reflected28=new T.Color(0x99d8e7)
+ const reflected28=new T.Color(0x82e5ec)
  const cabinLight=new T.PointLight(0xffddb1,6,7,1.53)
  const fill=new T.DirectionalLight(0xb9e5ff,1.03)
  fill.position.set(-3,5,2)
@@ -320,10 +342,11 @@ export function bayScene(renderer,high){
   const clear29=(x,z)=>walkable(d,x,z)||(d.high29&&Math.hypot(x-d.high29.tx,z-d.high29.tz)<2.24&&(d.high29.id===3||onLand(x,z,.13)))
   const step=!riding?floor25(loc.x,loc.z):0
   if(lastSeat!==i||lastBay!==d){
-   lastBay=d;lastSeat=i;wallView=false;convergence=range26(d,s.pitch,(x,z,y)=>barrier27(d,x,z,y));stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
+   layout32(!!d.signal32)
+   lastBay=d;lastSeat=i;wallView=false;convergence=range26(d,s.pitch,(x,z,y)=>barrier27(d,x,z,y),ui.help32);stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
    zoom=ui.distance23??2.5;offset25=d.left25?-1:1;focus25=0
   }
-  marketDetails(v.x,v.z);gate(d,dt)
+  marketDetails(v.x,v.z,d,t,stressed||!high,ui.reduced,pumping32(d));gate(d,dt)
   const indoor=!!shopAt25(d.x,d.z)||arcade24(d.x,d.z,.1)
   zoom=T.MathUtils.damp(zoom,ui.distance23??2.5,12,dt)
   focus25=T.MathUtils.damp(focus25,ui.aim23&&!riding?1:0,15,dt)
@@ -360,7 +383,7 @@ export function bayScene(renderer,high){
   }
   rope.visible=d.hoist24?.key==='구조'&&water
   const progress27=rope.visible?1-(d.hoist24.left-Math.min(1,Math.max(0,moment-d.clock)))/d.hoist24.span:0
-  assist27=T.MathUtils.damp(assist27,rope.visible&&!ui.hold25&&!ui.reduced?1:0,rope.visible?3.4:2.7,dt)
+  assist27=T.MathUtils.damp(assist27,rope.visible&&!ui.hold25&&!ui.steadyView&&!ui.reduced?1:0,rope.visible?3.4:2.7,dt)
   for(const p of passengers)p.rig.visible=false
   if(!d.done.includes('구조')&&gap(loc,seaWork[0][2])<26){
    const swimmer=survivors27()
@@ -388,6 +411,15 @@ export function bayScene(renderer,high){
     arm.rotation.x=side>0?2.42-.99*cast+.19*Math.sin(4*t)*(1-cast):1.26+.31*pull
     elbow.rotation.x=.31+.43*pull
    }
+   if(rope.visible&&pull>.06){
+    for(const [index,part] of swimmer.puppet.parts.entries()){
+     seatGrip28.copy(floatAt)
+     seatGrip28.x+=part.d*.183*Math.cos(v.yaw)
+     seatGrip28.z+=part.d*.183*Math.sin(v.yaw)
+     seatGrip28.y+=.066
+     support(swimmer,index,seatGrip28,T.MathUtils.smoothstep(pull,.06,.41))
+    }
+   }
   }
   if((water||d.finish)&&d.passengers24)for(let j=0;j<d.passengers24;j++){
    const p=passengers[j]??=actor(j?'D':'B',false)
@@ -400,11 +432,11 @@ export function bayScene(renderer,high){
    }
    if(p.rig.parent!==cab.hull)cab.hull.add(p.rig)
    p.rig.visible=true
-   const u=ui.reduced?1:T.MathUtils.smoothstep(d.clock-d.rescued24,0,32)
+   const u=ui.reduced?1:T.MathUtils.smoothstep(moment-d.rescued24-j*5,0,38)
    p.rig.position.set(T.MathUtils.lerp(j?-1.04*rail27:1.17*rail27,j?-.377:.377,u),-.04+.19*u+.392*Math.sin(Math.PI*u),1.53+.58*u)
    p.rig.rotation.y=(j?.16:-.16)*(1-u)
    p.pose(t+j,0,0,.7,0,.6*(1-u),0,{waiting:true})
-   p.puppet.body.rotation.x=-.082+.034*Math.sin(t*3+j)
+   p.puppet.body.rotation.x=-.082+.034*Math.sin(t*3+j)-.24*(1-u)
    p.puppet.waist.position.y=.91
    p.puppet.waist.rotation.set(0,0,0)
    for(const [ix,part] of p.puppet.parts.entries()){
@@ -412,7 +444,11 @@ export function bayScene(renderer,high){
     part.knee.rotation.set(-1.49*u,0,0)
     part.ankle.rotation.set(0,0,0)
     seatGrip28.set((j?-.377:.377)+part.d*.193,1.164,1.859)
-    support(p,ix,cab.hull.localToWorld(seatGrip28),u)
+    if(u<1){
+     const side=(j?-1:1)*rail27
+     seatGrip28.lerp(fairlead.set(side*1.13,.994,1.5+part.d*.14),1-u)
+    }
+    support(p,ix,cab.hull.localToWorld(seatGrip28),ui.reduced?1:.94)
    }
   }
   const forward=new V(Math.sin(v.yaw),0,-Math.cos(v.yaw)),pos=new V(v.x,water?-.22:1.08,v.z)
@@ -459,7 +495,17 @@ export function bayScene(renderer,high){
   hero.rig.visible=!interior
   if(!interior){
    hero.lod(2,high);hero.rig.rotation.y=-v.yaw
-   if(entry<.74){
+   if(water&&d.entry24&&!ui.reduced&&moment-d.entry24.at<20){
+    const u=T.MathUtils.smoothstep(moment-d.entry24.at,0,20),from=position24(d.entry24)
+    steerPose(hero,v,cab,forward,t)
+    hero.rig.position.lerp(seatGrip28.set(from.x,.018,from.z),1-u)
+    hero.rig.position.y+=.32*Math.sin(u*Math.PI)
+    hero.puppet.waist.position.y=.89*(1-u)
+    for(const part of hero.puppet.parts){
+     part.hip.rotation.x*=u;part.knee.rotation.x*=u
+     part.hip.rotation.x+=Math.sin(Math.PI*u)*(part.d>0?.61:.17)
+    }
+   }else if(entry<.74){
     const start=position24(d.entry24),h=cab.handle
     const w=T.MathUtils.smoothstep(entry,0,.48)
     hero.rig.position.set(start.x,.013,start.z).lerp(new V(h.x+.32*forward.z,.01,h.z-.32*forward.x),w)
@@ -470,7 +516,9 @@ export function bayScene(renderer,high){
     hero.rig.position.set(v.x,.018+step+1.08*jump+rise,v.z)
     if(leaving){
      const from=position24(d.cars[exit.i]),u=1-T.MathUtils.smoothstep(moment-exit.at,0,18)
-     hero.rig.position.lerp(new V(from.x,.08,from.z),u*.67)
+     const ferry=exit.i>=3
+     hero.rig.position.lerp(seatGrip28.set(from.x,ferry?-.64:.08,from.z),u*(ferry?.8:.67))
+     if(ferry)hero.rig.position.y+=.36*Math.sin(Math.PI*u)
     }
     const navigating=ui.follow?.active&&!ui.follow.backing
     const heading=navigating?position24({x:loc.x,z:loc.z,yaw:ui.follow.heading}).yaw:v.yaw
@@ -505,7 +553,7 @@ export function bayScene(renderer,high){
    o.rig.userData.last25=e
    const lunge26=attackPose26(e,moment)
    const tell=d.run24?(lunge26?.strike||0):!e.down&&range<2?1-range*.48:0
-   o.pose(fall===1?((e.hit??0)+18)/30+n:t+n,(q.phase||0)+n,walk||0,n===4?.78:0,e.turn||0,tell,0,{listen27:!!e.target?.listen,walk27:Math.min(1,(walk||0)*.6),lunge26,fall26:fall,fold28:e.fold28,limp18:e.leg,weakArm18:e.arm,corner:T.MathUtils.clamp(e.turn||0,-1,1),search:!!e.target&&!walk,tell19:tell,hitAge:d.clock-(e.hit??-99),zone:e.zone})
+   o.pose(fall===1?((e.hit??0)+18)/30+n:t+n,(q.phase||0)+n,walk||0,n===4?.78:0,e.turn||0,tell,0,{notice32:e.target?moment-e.notice:null,listen27:!!e.target?.listen,walk27:Math.min(1,(walk||0)*.6),lunge26,fall26:fall,fold28:e.fold28,limp18:e.leg,weakArm18:e.arm,corner:T.MathUtils.clamp(e.turn||0,-1,1),search:!!e.target&&!walk,tell19:tell,hitAge:d.clock-(e.hit??-99),zone:e.zone})
   }
   const footDistance=bodyDistance(zoom,weapon.id?3.85:3.55)
   const frame=(1-focus25)*frameWeight(zoom)
@@ -561,7 +609,7 @@ export function bayScene(renderer,high){
   cam.rotation.set((interior?-.063:water?-.275-.08*docking-.055*reverse:riding?-.244-.13*reverse:-.134)+pitch,-yaw,0,'YXZ')
   if(!riding&&weapon.id){
    // Converge on the live ray, including the curved shoreline projection.
-   const range=range26(d,pitch,(x,z,y)=>barrier27(d,x,z,y))
+   const range=range26(d,pitch,(x,z,y)=>barrier27(d,x,z,y),ui.help32)
    convergence=T.MathUtils.damp(convergence,range,15,dt)
    const r=convergence
    const x=loc.x+Math.sin(loc.yaw)*r,z=loc.z-Math.cos(loc.yaw)*r
@@ -581,7 +629,7 @@ export function bayScene(renderer,high){
   if(pulse){pulse.material=shot.material;pulse.firedAt=shot.at}
   // Absorb recoil with the wrists instead of rotating the whole viewport.
   const blocked27=armed&&weapon.cap&&barrier27(d,loc.x+Math.sin(loc.yaw)*.48,loc.z-Math.cos(loc.yaw)*.48,muzzleHeight28(d,pitch))
-  const combat={blocked27,tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{left:d.kit.reload,span:weapon.load}:null}
+  const combat={blocked27,tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{id:weapon.id,left:d.kit.reload,span:weapon.load,cap:weapon.cap}:null}
   if(interior)cam.fov+=(zoom-2.5)*7
   const compensate=!interior&&!riding&&hero.rig.visible
   widen=T.MathUtils.damp(widen,compensate?(roomFov(cam.fov,footDistance,available)-cam.fov)*(1-focus25):0,ui.steadyView?6:13,dt)
@@ -633,18 +681,22 @@ export function bayScene(renderer,high){
    const row=Math.max(0,Math.min(1,(-loc.z-12)*.08))
    cabinLight.position.set(-56+Math.cos(row*Math.PI)*1.67,2.31,curve24(-56)+loc.z-.97)
    cabinLight.intensity=d.rain26?.circuit28==='market'?18:sky25.cut&&!d.run24?.power?3.6:10.8
-   cabinLight.color.lerp(reflected28,row)
+   cabinLight.color.lerp(reflected28,1-T.MathUtils.smoothstep(row,.23,.87))
   }
   if(shop&&shop.kind!=='roof'&&!riding){
    cabinLight.position.set(shop.x,2.64,curve24(shop.x)-15.76)
    cabinLight.intensity=sky25.cut&&!d.run24?.power?2.4:13
   }
   lightCycle.dusk.value=sky25.sky;lightCycle.power.value=sky25.cut?.11:1;lightCycle.wet.value=.18+.82*sky25.rain
+  // Smooth the doorway transition without moving the view or strobing exposure.
+  const hall=Math.max(0,Math.min(1,(Math.min(4.35-Math.abs(loc.x+56),-loc.z-9))*.5))
+  fill.intensity=1.03+hall*.46
+  cabinLight.distance=7+hall*1.35
   live25(sky25,v,t,stressed,ui.reduced)
   sky(cam,t,s,false,false,ui.reduced,stressed)
   scene.fog.density=Math.min(scene.fog.density,water?.0084:.0103)+sky25.mist
   renderer.shadowMap.needsUpdate=frames++%(stressed?4:2)===0
-  renderer.toneMappingExposure=1.19
+  renderer.toneMappingExposure=1.19-hall*.09
   if(interior&&riding&&!water){
    cab.mirror.scale.setScalar(reversing?1.55:1)
    mirror(cab.mirror,v,t,fleet[i][4]+.28)
@@ -652,7 +704,7 @@ export function bayScene(renderer,high){
   clearPlayerView(enemies,hero.rig,cam.position,!riding&&hero.rig.visible)
   renderer.render(scene,cam)
  }
- // Start program compilation while the mission selector is on screen.
+ // Start program compilation before the first interactive frame.
  // Older WebGL drivers can still compile at the first real render.
  drawBay.warm=()=>{
   prepareEnemy(0)

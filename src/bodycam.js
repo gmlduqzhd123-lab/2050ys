@@ -1,3 +1,4 @@
+import {insert32} from './hit32.js'
 import {device23} from './finish23.js'
 import {melee,recoil19,contactTick} from './gear19.js'
 import {prop18,worn18} from './models18.js'
@@ -48,6 +49,9 @@ export function fieldCamera(cam){
  const core=ball(device,'lit:96e6cb',0,0,.012,.013,.013,.008,10)
  const disc=mesh(device,new T.TorusGeometry(.014,.002,5,20),0x7e8a7b,0,0,.014)
  const coils=[0,1,2,3].map(i=>device23(device,i,.026))
+ const round=group(rig)
+ cyl(round,'metal:c64525',0,0,0,.011,.011,.054,10)
+ cyl(round,'metal:e2b267',0,.03,0,.012,.012,.014,10)
  let blend=0,lower27=0
  rig.visible=false
  return function update(on,s,ui,dt,step,run){
@@ -77,6 +81,15 @@ export function fieldCamera(cam){
    const u=Math.sin(Math.PI*s.loading18.left/s.loading18.span)
    rig.rotation.z-=.21*u
    palms[0].visible=true;palms[0].position.y-=.14*u
+  }
+  round.visible=!!(tool&&selected===9&&s.loading18&&!ui.reduced)
+  if(round.visible){
+   const reach=insert32(s.loading18)
+   palms[0].position.set(-.024+.091*reach,-.137+.092*reach,-.118+.028*reach)
+   round.position.copy(palms[0].position)
+   round.position.y+=.043
+   round.rotation.x=1.05+.51*reach
+   round.rotation.z=.37*(1-reach)
   }
   const tip=portable(s,tool,ui.reduced)
   if(tip&&tool&&!melee(selected)&&!s.loading18){

@@ -6,6 +6,7 @@ import {plaza,exhibition} from './landmarks.js'
 import {palm} from './coast.js'
 import {curve24} from './shore24.js'
 const ivory=0xe9e5ce,steel='metal:637479',lamp='lit:ffd6a0',red='metal:c53220'
+import {roof32,rail32} from './coast32.js'
 import {tent27} from './pier27.js'
 export const signs24=['여수여객','좌수영 사진관','동백다방','남도식당','돌산 갓김치','삼치골목','진남문구','여수건어물','갈치조림','바다횟집','해풍상회','금오여관','고소동 책방','종포낚시','여수약국','오동 정비소','밤바다 포차','종포수산','진남식품','해양공원길','여수 낭만카페','등대슈퍼','동문세탁','나루식당','동백상회','하멜길','전시관','자산민박','낭만창고','해오름 수리','동문방앗간','해양장비','오동다방','등대분식','구조본부','남해수협']
 export function street24(g,j){
@@ -38,6 +39,7 @@ export function street24(g,j){
 }
 
 function market(g){
+ roof32(g)
  box(g,'stone:72675e',0,-.13,-20,12,.25,19)
  for(const d of [-1,1])box(g,'metal:426276',d*4.63,5.98,-20,.74,.42,17)
  box(g,'stone:726a5a',0,3,-27.2,10,6,.28)
@@ -67,6 +69,7 @@ function market(g){
  shadow(g,0,.02,-18,8,21)
 }
 function park(g){
+ rail32(g)
  for(const x of [-24,-11,12,24]){
   const z=9.35
   tent27(g,x,z)
@@ -100,7 +103,9 @@ function lighthouse(g){
  box(p,'rock:625d54',0,-1.1,0,13,2.46,3.6)
  for(let x=-6;x<=6;x++)cyl(p,ivory,x,.6,1.74,.042,.047,1)
  box(p,ivory,0,1.08,1.74,12.3,.065,.076)
- cyl(p,red,0,5.26,0,1.06,1.68,10.3,28)
+ const paint=new T.MeshStandardMaterial({color:0xc42c14,roughness:.51,emissive:0x7c0a04})
+ cyl(p,paint,0,5.26,0,1.06,1.68,10.3,36)
+ for(let i=0;i<6;i++)box(p,'lit:a1dbea',-5+i*2,.24,1.75,.71,.056,.075)
  for(const y of [1.2,9.76,10.34,12.17])cyl(p,red,0,y,0,1.64,1.72,.154,28)
  for(let i=0;i<20;i++){
   let a=i*Math.PI/10
@@ -138,9 +143,9 @@ function lighthouse(g){
 }
 export function local24(scene){
  const build=(x,z,fn)=>{
-  const g=group(scene,x,0,z+curve24(x));fn(g);batch(g)
+  const g=group(scene,x,0,z+curve24(x));fn(g);batch(g);return g
  }
- build(-132,-10,g=>{
+ const square=build(-132,-10,g=>{
   turtle(g);plaza(g)
   for(let i=0;i<12;i++){
    const a=-5.5+i
@@ -173,4 +178,9 @@ export function local24(scene){
    for(const a of [-1,1])for(let j=1;j<=12;j++)beam(g,0xd8bab1,[x,31-j*.53,3],[x+a*j*3.23,8,3],.067)
   }
  })
+ return signal=>{
+  const x=signal?-6:-132
+  square.scale.setScalar(signal?.5:1)
+  square.position.set(x,0,(signal?-6.7:-10)+curve24(x))
+ }
 }

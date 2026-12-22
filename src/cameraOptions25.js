@@ -13,6 +13,7 @@ const ranges=[
  ['sens','시점 감도',.35,2.1,.05,'배'],
  ['vertical31','마우스 세로 감도',.25,2,.05,'배'],
  ['aim31','조준 시 감도',.2,1,.02,'배'],
+ ['assist32','해안 조준 보조',0,100,5,'%'],
  ['lookDelay','자동 추적 복귀',.5,4,.25,'초']
 ]
 const modes30=[
@@ -33,7 +34,7 @@ export function syncMode30(el,opts){
  for(const key of ['turnSpeed','combatHold'])el.querySelector('[data-setting="'+key+'"]').disabled=mode==='fixed'
 }
 export function cameraOptions(o){
- const values={vertical31:1,aim31:.48,...walkingDefaults30,...o}
+ const values={vertical31:1,aim31:.48,assist32:globalThis.navigator?.maxTouchPoints?70:0,...walkingDefaults30,...o}
  const mode=values.controls30,disabled=mode==='fixed'?' disabled':''
  return inputPanel31(values)+'<section class="cameraPrefs25" aria-label="카메라 설정"><h3>카메라</h3>'+
   '<label class="mode30">도보 시점<select data-setting="autoFollow">'+modes30.map(([id,name])=>'<option value="'+id+'" '+(mode===id?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
@@ -48,7 +49,7 @@ export function cameraValue(input){
  if(out)out.value=input.value+out.dataset.unit
 }
 export function resetCameraOptions(el,opts){
- Object.assign(opts,walkingDefaults30,{vertical31:1,aim31:.48})
+ Object.assign(opts,walkingDefaults30,{vertical31:1,aim31:.48,assist32:globalThis.navigator?.maxTouchPoints?70:0})
  syncMode30(el,opts)
  for(const input of el.querySelectorAll('[data-setting]')){
   if(input.tagName==='SELECT')continue

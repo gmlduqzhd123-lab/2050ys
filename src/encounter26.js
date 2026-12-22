@@ -37,6 +37,8 @@ export function engagement26(d,passable){
   const dx=d.x-e.x,dz=e.z-d.z
   if(d.jump25||Math.hypot(dx,dz)>=(e.arm?.64:.9))continue
   if(!passable(d,e.x+dx*.5,e.z-dz*.5))continue
+  // An arm cannot pass through the attacker at the front of the aisle.
+  if(d.foes.some(q=>q!==e&&!q.down&&q.swing26&&Math.hypot(q.x-e.x,q.z-e.z)<1.15&&d.clock-q.swing26.at<q.swing26.delay+6))continue
   e.swing26={at:d.clock,angle:Math.atan2(dx,dz),delay:e.kind25===1?9:e.arm?16:12}
  }
  if(d.jump25||d.seat>=0)return

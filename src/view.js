@@ -1,6 +1,6 @@
 import {jumpPose29} from './leap29.js'
 import {bodyDistance,frameWeight,roomFov,clearPlayerView} from './camera23.js'
-import {bayScene} from './bay23.js'
+import {bayScene,buildBay32} from './bay23.js'
 import {sparks23} from './sparks23.js'
 import {across22,movingLimit} from './crowd22.js'
 import {rescuePoint} from './passage22.js'
@@ -499,10 +499,22 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  return {left:(p.x+1)*50,top:(1-p.y)*50,inside:p.z<1&&p.z>0&&Math.abs(p.x)<.95&&Math.abs(p.y)<.9}
  }
+ let builder32
  const prepareCoast=()=>{
   if(bay)return
-  bay=bayScene(renderer,high)
-  bay.warm()
+  builder32??=buildBay32(renderer,high)
+  const start=performance.now()
+  let step
+  do{
+   step=builder32.next()
+   if(step.done){
+    bay=step.value
+    builder32=null
+    bay.warm()
+    return
+   }
+  }while(performance.now()-start<6)
+  return step.value
  }
  return {motion,prepareCoast,inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
 }

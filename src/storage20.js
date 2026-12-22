@@ -2,7 +2,7 @@ import {validCoast} from './drive23.js'
 import {hydrate} from './journey.js'
 import {inside18,ids18,relocate19} from './district18.js'
 export const prefix='ys2050.v3.'
-export const keys20=['slot','backup','outpost18','outpostBackup','start18','level','best','intro16','prefs','daily20','tutorial20','restored20','harbor23','handover24','rain26']
+export const keys20=['slot','backup','outpost18','outpostBackup','start18','level','best','intro16','prefs','daily20','tutorial20','restored20','harbor23','handover24','rain26','signal32']
 const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)
 const object=p=>p&&typeof p==='object'&&!Array.isArray(p)
 export function safeTree(v,depth=0){
@@ -45,7 +45,7 @@ export function readMain(slot){
  const list=Array.isArray(slot.points)?slot.points:[slot.safe]
  return {current,points:list.slice(0,3).map(v=>read20(v)).filter(Boolean)}
 }
-const limits={hud31:[85,135],vertical31:[.25,2],aim31:[.2,1],turnSpeed:[60,140],lookDelay:[.5,4],stick25:[80,135],alpha25:[50,100],rise25:[0,65],distance23:[.8,6],sub:[85,150],type20:[100,140],sens:[.35,2.1],inset:[0,40],buttons:[85,120],opacity:[25,100]}
+const limits={assist32:[0,100],hud31:[85,135],vertical31:[.25,2],aim31:[.2,1],turnSpeed:[60,140],lookDelay:[.5,4],stick25:[80,135],alpha25:[50,100],rise25:[0,65],distance23:[.8,6],sub:[85,150],type20:[100,140],sens:[.35,2.1],inset:[0,40],buttons:[85,120],opacity:[25,100]}
 const choices={layout31:['standard','keyboard','legacy'],controls30:['fixed','soft','classic'],weather:['auto','sun','mist','rain','storm'],time:['auto','sunset','night'],quality:['auto','high','balanced','low','eco']}
 const flags='autoFollow combatHold turnBack followVehicle steadyView slow25 input29 mouseLook radioStop coach mute tap continuous voice invert toggle reduced lens stats read guidance hearing cinema assist left swap tight'.split(' ')
 export function validPrefs(v){
@@ -94,7 +94,7 @@ export function valid20(k,v){
    object(run)&&safeTree(run)&&['best','count','quiet','bonus'].every(f=>count(run[f])))
  }
  if(!safeTree(v))return false
- if(k==='harbor23'||k==='handover24'||k==='rain26')return validCoast(v)&&!!v.run24===(k!=='harbor23')&&!!v.rain26===(k==='rain26')
+ if(['harbor23','handover24','rain26','signal32'].includes(k))return validCoast(v)&&!!v.run24===(k!=='harbor23')&&!!v.rain26===(k==='rain26'||k==='signal32')&&!!v.signal32===(k==='signal32')
  if(k==='level')return ['story','normal','hard','free','last','saga'].includes(v)
  if(k==='intro16')return typeof v==='boolean'
  if(k==='restored20')return unique(v)&&v.every(c=>/^[A-E]$/.test(c))
@@ -142,7 +142,7 @@ export function makeStore(getStorage,privateTab=false){
  }
  function write(k,v){
   if(!keys20.includes(k))return false
-  if(['rain26','handover24','harbor23'].includes(k)){
+  if(['rain26','handover24','harbor23','signal32'].includes(k)){
    v=coastRecord(k,v)
    if(!valid20(k,v))return false
   }

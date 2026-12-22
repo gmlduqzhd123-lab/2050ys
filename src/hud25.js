@@ -1,3 +1,4 @@
+import {area32} from './signal32.js'
 import {speed28} from './hoist28.js'
 import {cameraOptions} from './cameraOptions25.js'
 import {arms24} from './arsenal24.js'
@@ -6,7 +7,7 @@ export function drawHud25(d,o,$,text){
  const foot=d.seat<0,k=d.kit,w=arms24[k?.slot||0],a=d.run24
  const hud=$('deck23'),v=$('vitals25'),hit=$('hurt25')
  hud.classList.toggle('pilot25',!foot)
- text('area',foot?towns[nearestDock(d)]:o.where)
+ text('area',foot?area32(d,nearestDock(d),towns):o.where)
  text('target23',o.goal)
  const total=d.foes.reduce((n,e)=>n+(e.down?1:0),0)
  $('coastKills31').hidden=!foot||!!(d.field25.roof||d.field25.optic)||(!total&&!a)
@@ -39,7 +40,7 @@ export function drawHud25(d,o,$,text){
  $('stick').hidden=!!survey
  $('load25').hidden=!!survey||!foot||!w.cap||!!k.reload||k.clip[k.slot]===w.cap||!k.reserve[k.slot]
  if(foot){
-  const label=w.name+(w.cap?k.reload?' · 장전 중':'  '+k.clip[k.slot]+' / '+k.reserve[k.slot]:'')
+  const label=w.name+(w.cap?k.reload?' · 장전 중'+(w.id===9?' '+k.clip[k.slot]+' / '+k.reserve[k.slot]:''):'  '+k.clip[k.slot]+' / '+k.reserve[k.slot]:'')
   text('weapon25',label)
   const el=$('weapon25')
   if(el.getAttribute('aria-label')!==label+' · 무기 선택')el.setAttribute('aria-label',label+' · 무기 선택')

@@ -1,3 +1,4 @@
+import {zone32,shell32} from './hit32.js'
 import {floor25} from './blocks25.js'
 export const arms24=[
  {name:'파동 장갑',id:0},
@@ -25,7 +26,15 @@ export function charge24(d){
  const k=d.kit
  if(!k?.reload)return
  if(d.seat>=0){k.reload=0;return}
- if(--k.reload===0){
+ --k.reload
+ if(k.slot===3){
+  if(shell32(k.reload,arms24[3].load,arms24[3].cap)&&k.reserve[3]&&k.clip[3]<arms24[3].cap){
+   k.clip[3]++;k.reserve[3]--
+  }
+  if(!k.reserve[3]||k.clip[3]===arms24[3].cap)k.reload=0
+  return
+ }
+ if(k.reload===0){
   const i=k.slot,n=Math.min(k.reserve[i],arms24[i].cap-k.clip[i])
   k.reserve[i]-=n;k.clip[i]+=n
  }
@@ -37,7 +46,7 @@ export function validKit24(k){
 // Shared by the crosshair and the actual shot. Distances use flat road
 // coordinates, height uses the same stair profile as the actor rig.
 export const muzzleHeight28=(d,pitch,r=.48)=>1.27+(d.high29?.h||0)+floor25(d.x,d.z)-(d.cover25?.36:0)+Math.tan(pitch)*r
-export function ray27(d,pitch,yaw,limit,obstacle){
+export function ray27(d,pitch,yaw,limit,obstacle,help=0,melee=false){
  const sx=Math.sin(yaw),cz=Math.cos(yaw),slope=Math.tan(pitch)
  const eye=1.27+(d.high29?.h||0)+floor25(d.x,d.z)-(d.cover25?.36:0)
  for(let r=.18;r<limit;r+=.09){
@@ -45,32 +54,34 @@ export function ray27(d,pitch,yaw,limit,obstacle){
   const surface=obstacle?.(x,z,y)
   const floor=floor25(x,z)
   if(surface||y<floor)return {r,x,z,y:Math.max(floor+.02,y),material:typeof surface==='string'?surface:surface?'metal':'stone'}
-  const rad=.42+r*.013
-  let e=null,nearest=rad*rad,rel=0
+  const rad=.63+Math.min(.25,r*.02)
+  let e=null,nearest=rad*rad,rel=0,zone
   for(const q of d.foes){
    if(q.down)continue
    const dx=q.x-x,dz=q.z-z,dist=dx*dx+dz*dz
    if(dist>=nearest)continue
-   const h=y-floor25(q.x,q.z)+(q.kind25===4?.39:0)
-   if(h<0||h>=1.94)continue
-   nearest=dist;e=q;rel=h
+   const h=y-floor25(q.x,q.z)
+   const part=zone32(q,x,z,h,yaw,r,help,melee)
+   if(!part)continue
+   if(help&&dist>.066&&obstacle?.((x+q.x)*.5,(z+q.z)*.5,y))continue
+   nearest=dist;e=q;rel=h;zone=part
   }
-  if(e)return {r,x,y,z,e,rel}
+  if(e)return {r,x,y,z,e,rel,zone}
   if(r+.09>=limit)return {r,x,y,z,miss:true}
  }
 }
-export function range26(d,pitch,obstacle){
+export function range26(d,pitch,obstacle,help=0){
  const w=arms24[d.kit?.slot]
  if(!w?.cap)return 1.8
- const p=ray27(d,pitch,d.yaw,w.range,obstacle)
+ const p=ray27(d,pitch,d.yaw,w.range,obstacle,help)
  return p.miss?8:p.r
 }
-export function strike24(d,pitch,obstruction){
+export function strike24(d,pitch,obstruction,help=0){
  const k=d.kit,w=arms24[k.slot],melee=!w.cap
- if(k.reload)return '재장전 중'
+ if(k.reload&&!(w.id===9&&k.clip[k.slot]))return '재장전 중'
  if(!melee&&!k.clip[k.slot])return reload24(d)
  if(!melee&&obstruction(d.x+Math.sin(d.yaw)*.48,d.z-Math.cos(d.yaw)*.48,muzzleHeight28(d,pitch)))return '총구 앞 장애물'
- if(!melee)k.clip[k.slot]--
+ if(!melee){k.reload=0;k.clip[k.slot]--}
  if(d.rain26&&!melee)d.rain26.noise++
  d.ready=d.clock+w.delay
  d.sound24={x:d.x,z:d.z,until:d.clock+18,radius:w.noise}
@@ -80,11 +91,11 @@ export function strike24(d,pitch,obstruction){
  // Sample the whole spread at the same instant. Dropping a target on
  // the first pellet must not open a path for the other four pellets.
  const offsets=w.id===9?[-.126,-.067,0,.067,.126]:melee?[0,.28,-.28]:[0]
- const spread=w.id===9?offsets.map(a=>ray27(d,pitch,d.yaw+a,w.range,obstruction)):null
+ const spread=w.id===9?offsets.map(a=>ray27(d,pitch,d.yaw+a,w.range,obstruction,help)):null
  for(const [n,offset] of offsets.entries()){
   const yaw=d.yaw+offset
-  const ray=spread?spread[n]:ray27(d,pitch,yaw,w.range,obstruction)
-  const {x,y,z,e,rel:height,material}=ray
+  const ray=spread?spread[n]:ray27(d,pitch,yaw,w.range,obstruction,help,melee)
+  const {x,y,z,e,zone,material}=ray
   if(material){
    shot.points.push({x,y,z,material});shot.material=material
    if(melee){
@@ -95,7 +106,6 @@ export function strike24(d,pitch,obstruction){
     }else result=material==='metal'?'금속 충격 · 소음 발생':'충격 · 소음 발생'
    }
   }else if(e){
-    const zone=height>1.45?'head':height<.76?'leg':Math.abs((e.x-d.x)*Math.cos(yaw)+(e.z-d.z)*Math.sin(yaw))>.29?'arm':'chest'
     const guarded=e.kind25===2&&zone==='chest'&&Math.cos((e.face??yaw+Math.PI)-yaw)<-.32
     shot.points.push({x,y,z,material:guarded?'metal':'body'})
     // Preserve one damage event per target, favouring the sighted pellet.

@@ -54,7 +54,7 @@ export function brief24(d,b){
  if(!a)return ''
  const winch=a.winch===-2?'시장 하역장':a.winch===-1?'가방':a.winch<3?'차량 적재함':'갑판'
  let html='<div class="report24"><b>야간 인계　·　체력 '+a.health+'　·　구조 '+(d.passengers24||0)+'명</b><p>인양 장치　'+winch+'　/　응급처치 '+(a.treated?'완료':'대기')+'</p>'
- html+='<small>광장에서 바로 출항하면 한 명을 구합니다. 시장 아치 안쪽의 인양 장치를 챙긴 뒤 종포 부두에서 배에 실으면 두 명을 구조합니다. 승하차할 때 짐은 자동으로 옮겨집니다.</small><div class="routes18">'
+ html+='<small>'+(d.signal32?'':'광장에서 바로 출항하면 한 명을 구합니다. ')+'시장 아치 안쪽의 인양 장치를 챙긴 뒤 종포 부두에서 배에 실으면 두 명을 구조합니다. 승하차할 때 짐은 자동으로 옮겨집니다.</small><div class="routes18">'
  if(a.med)html+=b('aid24:med',d.passengers24&&!a.treated?'구조자 응급처치':'붕대 사용','보유 '+a.med+(a.spareMed?' · 예비 '+a.spareMed:''))
  if(a.food&&a.health<100)html+=b('aid24:food','식량 사용','체력 +25')
  if(a.lure&&d.seat<0)html+=b('aid24:lure','유인기 던지기','보유 '+a.lure)

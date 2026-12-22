@@ -193,6 +193,14 @@ export function skySea(scene,high){
  float lights=abs(fract((x-56.)/5.+.5)-.5);
  float gold=exp(-lights*13.)*smoothstep(-.08,.6,a)*(1.-smoothstep(.09,.48,abs(p.y)));
  if(p.z>.02&&x>55.&&x<246.) c+=vec3(1.13,.43,.084)*gold*uDusk*uPower;
+ // Fragment-space streaks from the red tower and the cold lamps under its rail.
+ if(p.z<-.05&&v.z>10.&&cameraPosition.z>11.){
+  float crossing=cameraPosition.x+(9.-cameraPosition.z)*p.x/p.z;
+  float ray32=abs(crossing-212.+swell*2.+ripple*.45);
+  float strength=exp(-.49*ray32)*smoothstep(-.24,.89,ripple)*uDusk;
+  c+=vec3(1.16,.042,.009)*strength;
+  c+=vec3(.048,.24,.41)*exp(-.26*abs(crossing-207.+ripple))*gold*uDusk;
+ }
  gl_FragColor=vec4(mix(c,mix(vec3(.238,.253,.265),vec3(.024,.04,.065),uDusk),smoothstep(88.,205.,length(v-cameraPosition))),1.);
  `)}),85,-1.46,-10)
  sky.renderOrder=-6;sea.rotation.x=-pi/2

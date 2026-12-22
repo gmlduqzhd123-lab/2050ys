@@ -1170,3 +1170,21 @@ body:not(.touch) #hud:not(.bay23) #actions{bottom:calc(var(--low) + 84px)}
   max-width:min(265px,calc(29vw - var(--edge25)));text-align:left;line-height:1.35
  }
 }
+
+/* Keep the horizon and roof line clear when navigating by boat. */
+@media(min-width:740px) and (min-height:470px){
+ #hud.bay23 #deck23.pilot25 #directions31{left:var(--edge,22px);top:calc(var(--top) + 104px);transform:none;align-items:flex-start;max-width:32vw}
+}
+
+/* Coastal archive. Keep the route visible alongside the original credit. */
+.record32,.sortie32{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;align-items:center;margin:10px 0}
+.record32 figure{margin:0;min-width:0}
+.record32 img{display:block;width:100%;max-height:clamp(115px,23vh,240px);object-fit:contain;background:#0a1519;border:1px solid #486367;border-radius:6px}
+.record32 figcaption{color:#c2d6d7;font-size:12px;line-height:1.5;margin-top:5px;word-break:keep-all}
+.sortie32{border-bottom:1px solid #4f5d60;padding-bottom:10px;margin-top:0}
+.sortie32 .record32{margin:0}
+.sortie32>div{min-width:0}
+.sortie32 button{width:100%;margin-top:7px}
+@media(max-width:500px){.sortie32{gap:4px}.sortie32 .record32 img{height:108px}}
+.sortie32 button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left;word-break:keep-all}
+.sortie32 button small{max-width:none;text-align:left}

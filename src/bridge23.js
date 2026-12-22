@@ -1,3 +1,4 @@
+import {title32,photo32} from './signal32.js'
 import {speed28} from './hoist28.js'
 import {stores25} from './blocks25.js'
 import {inventory25} from './scavenge25.js'
@@ -13,8 +14,9 @@ export function deck23(d,b,mapOnly=false,opts){
  const lane=Array.from({length:13},(_,i)=>{const x=-151+30*i;return x+','+(curve24(x)-2)}).join(' ')
  let shapes='<polyline points="'+lane+'" stroke-width="21" fill="none" stroke="#625d50"/><polyline points="'+lane+'" fill="none" stroke="#f6ce82" stroke-dasharray="5 3"/>'
  for(const [i,x] of docks.entries()){
-  shapes+='<g transform="'+path(x,0)+'"><path d="M0 7V20" stroke="#a6e7e1" stroke-width="3"/><text y="-18">'+towns[i]+'</text></g>'
+  shapes+='<g transform="'+path(x,0)+'"><path d="M0 7V20" stroke="#a6e7e1" stroke-width="3"/><text y="-18">'+(d.signal32&&!i?'여객선터미널':towns[i])+'</text></g>'
  }
+ if(d.signal32)shapes+='<g transform="'+path(-6,0)+'"><path d="M0 10v13" stroke="#ffcb77"/><text y="34">이순신광장</text></g>'
  for(const [x,z,r] of islands)shapes+='<circle cx="'+x+'" cy="'+z+'" r="'+r+'" fill="#547567"/>'
  shapes+='<path d="M54 78H246" stroke="#91afbd" stroke-dasharray="4 3"/><text x="63" y="72">거북선대교</text><text x="-148" y="176">↙ 돌산대교 방면</text><text x="148" y="130">오동도 인근</text>'
  for(const [i,p] of d.cars.entries()){
@@ -26,10 +28,10 @@ export function deck23(d,b,mapOnly=false,opts){
   shapes+='<g transform="'+path(p.x,p.z)+'"><circle r="5" fill="'+(d.done.includes(k)?'#5f9383':'#ffcd75')+'"/><text y="17">'+(d.done.includes(k)?'✓ ':'')+name+'</text></g>'
  }
  shapes+='<g transform="'+path(v.x,v.z)+'"><circle r="9" stroke="white" fill="#131e22"/><path d="M0 -7L5 5L0 3L-5 5Z" fill="#fff" transform="rotate('+v.yaw*180/Math.PI+')"/></g>'
- if(d.run24?.winch===-2&&!d.done.includes('구조'))shapes+='<path d="M-56 -8V-30" stroke="#ffa456" stroke-width="2"/><text x="-56" y="-34">인양 장치</text>'
+ if((!d.signal32||d.signal32.photo)&&d.run24?.winch===-2&&!d.done.includes('구조'))shapes+='<path d="M-56 -8V-30" stroke="#ffa456" stroke-width="2"/><text x="-56" y="-34">인양 장치</text>'
  for(const p of stores25)shapes+='<circle transform="'+path(p.x,-9)+'" r="3.2" fill="'+(p.id===d.field25?.pin?'#ffd171':d.field25?.taken.includes(p.id)?'#80978e':'#94f5cc')+'"/>'
  for(const e of d.foes)if(!e.down&&(d.field25?.recon||Math.hypot(e.x-v.x,e.z-v.z)<20))shapes+='<path transform="'+path(e.x,e.z)+'" d="M0 -4l4 8h-8Z" fill="#ff8e7d"/>'
- if(d.rain26)shapes+='<path d="M-66 -8V-21H-56V-8" fill="none" stroke="#9ff6cd" stroke-width="2"/><path d="M-59 -11H-53" stroke="'+(d.rain26.closed?'#ff8665':'#ffecb2')+'" stroke-width="2"/>'
+ if(d.rain26&&(!d.signal32||d.signal32.photo))shapes+='<path d="M-66 -8V-21H-56V-8" fill="none" stroke="#9ff6cd" stroke-width="2"/><path d="M-59 -11H-53" stroke="'+(d.rain26.closed?'#ff8665':'#ffecb2')+'" stroke-width="2"/>'
  if(canRecover27(d))shapes+='<g transform="'+path(cache27.x,cache27.z)+'"><rect x="-4" y="-4" width="8" height="8" fill="#ffa758"/><text y="16">비상함</text></g>'
  if(d.rain26?.engine)shapes+='<circle transform="'+path(d.cars[2].x,d.cars[2].z)+'" r="27" fill="#f6ce8214" stroke="#f6ce82" stroke-width="1.2" stroke-dasharray="4 3"/>'
  if(d.rain26&&d.sound24&&d.sound24.until+72>d.clock){
@@ -53,8 +55,11 @@ export function engineUI(d,touch,opts,choice){
   action:action[1]&&action[0]!=='slow'?(touch?'':key31(opts,'KeyS')+'　')+action[1]:'',goal:action[0]==='slow'?action[1]:mission23(d)
  }
 }
-export function sailingMenu(b,resume,touch,night,rain,opts){
- return '<p>이순신광장 앞에서 차를 타고 해안도로를 따라가세요. 부두에서 배로 갈아타고 해상 임무 세 가지를 마친 뒤 하멜등대에 정박하세요.</p>'+
+export function sailingMenu(b,resume,touch,night,rain,opts,signal){
+ return '<div class="sortie32">'+photo32()+'<div><small>사진 속 시장을 찾아 두 명을 구하세요.</small>'+
+ (signal?b('continue32',title32+' 이어하기',signal.finish?'구조 완료 · '+signal.run24.reward+'점':'해상 임무 '+signal.done.length+'/3','primary'):'')+
+ b('signal32',signal?'세 지붕 새로 시작':title32,'사진 단서 · 잠입 · 육해상 구조',signal?'':'primary')+'</div></div>'+
+ '<p>해안도로에서 배로 갈아타고 해상 임무 세 가지를 마친 뒤 하멜등대에 정박하세요.</p>'+
  (rain?b('continue26',rainTitle+' 이어하기',rain.finish?'구조 완료 · '+rain.run24.reward+'점':'구조 '+rain.done.length+'/3','primary'):'')+
  b('rain26',rainTitle,'시장 셔터 · 벽화 계단 · 조명탄 1개 · 별도 저장',rain?'':'primary')+
  (night?b('continue24','야간 인계 이어하기',night.finish?'구조 완료 · '+night.run24.reward+'점':'구조 '+night.done.length+'/3','primary'):'')+

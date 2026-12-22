@@ -1,4 +1,4 @@
-import {group,ball,box,cyl} from './art.js'
+import {T,mesh,group,ball,box,cyl} from './art.js'
 export const workers=['시장 상인','질주자','항만 반장','표류자','부상자','관광객','구조대원','배회자']
 export function exposure24(k,body,head,parts,curve){
  const d=k%2?1:-1
@@ -6,11 +6,25 @@ export function exposure24(k,body,head,parts,curve){
   // Waterproof apron, ties and a rolled edge.
   box(body,'leather:24545a',0,.206,-.151,.317,.357,.033,.014)
   const skirt=body.userData.skirt27=group(body,0,.053,-.169)
-  for(let i=-4;i<=4;i++){
-   const tip=.015*Math.cos(i*2.08),h=.246+.022*Math.sin(i+1)
-   const panel=box(skirt,i%3?'leather:275557':'leather:325e5b',i*.035,-h*.47,tip,.047,h,.024,.007)
-   panel.rotation.x=-.12+tip*5
-   box(skirt,0x8da39a,i*.035,-h+.013,tip-.028,.037,.008,.009)
+  // Flexible waxed cloth with a folded wet edge and an uneven split hem.
+  const apron=new T.PlaneGeometry(.364,.32,20,10),p=apron.attributes.position
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),a=.5-p.getY(i)/.32
+   const split=Math.exp(-(((x-.062)/.012)**2))
+   p.setXYZ(i,x*(.88+.12*a),-.32*a+split*.075*a*a+.011*a*Math.sin(52*x),-.012+.85*x*x-.05*a+.016*a*Math.sin(84*x+2.6*a))
+  }
+  // Local front of the rig points down -Z.
+  for(let i=0;i<apron.index.count;i+=3){
+   const a=apron.index.getX(i);apron.index.setX(i,apron.index.getX(i+1));apron.index.setX(i+1,a)
+  }
+  apron.computeVertexNormals()
+  mesh(skirt,apron,'leather:286264')
+  const hem=[]
+  for(let i=p.count-21;i<p.count;i++)hem.push([p.getX(i),p.getY(i)+.012,p.getZ(i)-.002])
+  curve(skirt,'cloth:94aaa1',hem,.0036)
+  for(let i=0;i<9;i++){
+   const x=Math.cos(i*3.47)*.127
+   curve(body,i%3?0x193533:0x738578,[[x,.32,-.169],[x+.002,.265,-.170],[x-.004,.241-.096*Math.sin(i+1),-.169]],.001+i%3*.0008)
   }
   for(const {d,wrist} of parts){
    cyl(wrist,'leather:584231',0,.013,0,.056,.052,.058,10)
@@ -50,7 +64,7 @@ export function exposure24(k,body,head,parts,curve){
  }
  // Frayed cuffs, two-tone rubber soles, and occupation-specific silhouettes.
  for(const {ankle,knee,elbow,d} of parts){
-  const boot=k===0||k===2||k===3||k===6
+  const boot=k===0&&d<0||k===2||k===3||k===6
   if(boot){
    const rubber=k===0?0x254343:0x2d2d29
    cyl(knee,rubber,0,-.278,0,.096,.076,.24,12)
@@ -65,6 +79,14 @@ export function exposure24(k,body,head,parts,curve){
   const color=k===1?0x86352b:0x6d694d
   ball(head,color,0,.155,.014,.101,.058,.114,14)
   ball(head,color,.018,.132,k===1?.115:-.116,.095,.011,.071,14).rotation.z=.14
+ }
+ // Rim wear under the cap catches oblique light on approach.
+ if(k===0||k===2||k===5)curve(head,k===2?0xf0c16a:0xaea488,[[-.083,.136,-.098],[-.043,.129,-.154],[.014,.126,-.162],[.082,.137,-.111]],.0027)
+ if(k===2){
+  for(const y of [.105,.179,.253]){
+   box(body,'metal:4a5153',0,y,-.184,.254,.072,.031,.009)
+   for(const a of [-1,1])ball(body,0xa3a8a3,.107*a,y,-.202,.006,.006,.004,6)
+  }
  }
  if(k===6){
   box(body,0x30322d,.122,.275,-.211,.075,.13,.052,.009)
@@ -104,6 +126,32 @@ export function recoil24(p,s,t,phase){
  }
  if(k===6){right.arm.rotation.z+=.32*free;left.arm.rotation.x+=.31*shift}
  if(k===7){body.rotation.y+=.26*shift;head.rotation.z+=.22*stride}
+ // Per-person asymmetry. Keep the silhouette on the committed strike line.
+ const open=free*(1-(s.fall26||0)),ready=s.lunge26?.wind||0
+ const foot=Math.max(0,side*Math.sin(phase-.65))*stride*open
+ const load=[.93,.24,.82,.57,1,.45,.68,.78][k]*foot
+ const start=s.notice32
+ if(start!=null&&start>=0&&start<14&&!s.lunge26){
+  const listen=Math.sin(Math.PI*start/14)*open
+  head.rotation.z+=side*listen*.21
+  head.rotation.y+=T.MathUtils.clamp(s.corner||0,-.45,.45)*listen
+  body.rotation.x+=listen*.11
+  waist.position.y-=.039*listen
+ }
+ const drag=parts[k%2]
+ drag.knee.rotation.x-=.23*load
+ drag.hip.rotation.x+=.094*load
+ drag.ankle.rotation.x+=.16*load
+ if(k===0){right.arm.rotation.z+=.16*foot;left.elbow.rotation.x-=.21*load}
+ if(k===2){body.rotation.x-=.14*stride*open;right.arm.rotation.z+=.14*ready}
+ if(k===5){body.rotation.z-=.19*foot;right.wrist.rotation.x+=.28*foot}
+ if(ready){
+  const support=parts[1-k%2]
+  support.hip.rotation.x+=.23*ready
+  support.knee.rotation.x-=.41*ready
+  body.rotation.z+=side*.18*ready
+  head.rotation.z-=side*.15*ready
+ }
  if(s.fold28&&s.fall26){
   const curl=s.fold28*s.fall26
   waist.position.y-=.54*curl

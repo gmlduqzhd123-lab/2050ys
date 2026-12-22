@@ -185,6 +185,28 @@ export function machine23(g,i){
   }
   if(!pistol)for(let j=0;j<9;j++)box(g,j===8?accent:dark,0,.106,-.08-j*.016,.057,.013,.008)
  }
+ if(i===8||i===9||i===16){
+  const length=i===16?.48:i===9?.29:.12
+  for(const side of [-1,1]){
+   // Polished chamfers and chipped enamel on the sides facing the player.
+   beam(slides,rim,[side*.029,.105,.042],[side*.029,.105,-length],.0016)
+   for(let j=0;j<9;j++){
+    const z=.033-.009*j
+    beam(slides,j%3?0x282b2d:0xa8a296,[side*.036,.076,z],[side*.036,.099,z-.007],.0014,4)
+   }
+  }
+  if(i===16){
+   const lens=new T.MeshStandardMaterial({color:0x144e5b,roughness:.13,metalness:.52,emissive:0x0a3645})
+   axis(g,lens,.171,.071,.027,.002)
+   for(let j=0;j<7;j++)axis(g,rim,.171,-.176-j*.003,.041,.0013)
+  }
+  if(i===9){
+   for(let j=0;j<7;j++)box(slides,'wood:865032',0,.015,-.265-j*.019,.078,.055,.014,.005)
+  }
+ }else if(i===13){
+  for(let n=0;n<4;n++)box(g,'metal:c78a4f',.032,.548+n*.018,.039,.052,.003,.003)
+  for(let n=0;n<8;n++)box(g,0xbeb3a2,.136,.53+n*.013,.034,.022,.002,.003).rotation.z=.16*n
+ }
  // Keep independent mechanisms movable and combine their static siblings.
  for(const piece of [slides,wear]){
   if(piece.children.length)batch(piece)
@@ -200,7 +222,15 @@ export function machine23(g,i){
   if(m.map!==mat(dark).map)return
   if(!metal.has(m)){
    const clone=m.clone();clone.metalness=.45;clone.roughness=.43
-   clone.emissive.copy(clone.color).multiplyScalar(.13);metal.set(m,clone)
+   clone.emissive.copy(clone.color).multiplyScalar(.25)
+   clone.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+     float rim32=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+     vec3 cold32=vec3(.136,.18,.196)*(.54+.46*normal.y);
+     outgoingLight+=cold32*(.15+rim32)*(.65+.35*diffuseColor.r);
+     #include <opaque_fragment>`)
+   }
+   metal.set(m,clone)
   }
   o.material=metal.get(m)
  })
