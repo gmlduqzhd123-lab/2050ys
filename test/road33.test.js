@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {startRoad33,open33,supplies33,route33,safe33,last33} from '../src/route33.js'
 import {newCoast,prepare25,coastTick,walkable,action23,use23,wave23,tow23,jumpCoast29,clear23,barrier27,mission23} from '../src/drive23.js'
 import {nightShift24} from '../src/handover24.js'
+import {menu} from '../src/panels.js'
 import {slot26} from '../src/rain26.js'
 import {valid20,makeStore} from '../src/storage20.js'
 import {cameraDefaults,travelCamera,initialCamera33} from '../src/follow25.js'
@@ -77,4 +78,14 @@ test('33.6 비상 복귀 위치가 주차 차량과 겹치면 옆으로 피하�
  d.road33.stage=3;Object.assign(d.cars[0],route33[3])
  d.seat=0;tow23(d)
  assert(d.seat<0&&walkable(d,d.x,d.z));assert(Math.hypot(d.x+86,d.z+68)<6);valid(d)
+})
+test('33.6 처음 화면에 저장한 경유 단계와 정문 도착 후 탐험을 표시한다',()=>{
+ const store=makeStore(()=>null,true), d=city()
+ const home=()=>menu(null,'normal','','',undefined,false,store.get('road33'))
+ assert.match(home(),/data-action="route33"/)
+ Object.assign(d,{x:-148,z:-322});d.road33.stage=7
+ assert(store.write('road33',d));assert.match(home(),/한려초까지 이어하기<em>도심 경로 · 7\/8/)
+ for(let i=0;i<127&&!d.road33.arrived;i++)coastTick(d,0,1,false,false)
+ assert(d.road33.arrived);assert(store.write('road33',d))
+ assert.match(home(),/data-action="resume33">도착 후 탐험<em>여수한려초등학교/)
 })

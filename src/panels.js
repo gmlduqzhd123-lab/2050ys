@@ -29,8 +29,8 @@ export const keyLabels={KeyE:'재장전',KeyA:'무기 공격',KeyS:'줍기 · �
 import {key31,move31,attack31,look31,hint31} from './input31.js'
 export const displayKeys=key31
 const picture=(k)=>window.files?.[k]||'assets/'+k+'.webp'
-export function menu(load,mode='normal',front='',notice='',keys={keys:{}},touch=false,road=null){
- const old=load?.current
+export function menu(load,mode='normal',front='',notice='',keys={keys:{}},touch=false,roadSave=null){
+ const old=load?.current,road=roadSave?.road33
  const first='이순신광장에서 출발해 여수한려초등학교까지 살아남으세요.'
  const journey=road?button('resume33',road.arrived?'도착 후 탐험':'한려초까지 이어하기',road.arrived?'여수한려초등학교':'도심 경로 · '+road.stage+'/8','play resume'):button('route33','<i></i>새 게임','여수한려초등학교로','play')
  const keysHint=touch?'왼쪽 스틱으로 이동 · 오른쪽을 밀어 둘러보기':hint31(keys)
