@@ -49,10 +49,11 @@
  <i id="target31" hidden aria-hidden="true"></i>
  <button type="button" id="next31" data-action="next31" hidden>대상 전환</button>
  <div id="deck23" hidden>
-  <span id="coastKills31" hidden></span><span id="meters23"></span><button type="button" id="weapon25" data-action="wheel25" aria-label="무기 선택"></button><button type="button" id="load25" data-action="reload24" aria-label="재장전">장전</button>
-  <div id="vitals25"><b>체력 <strong id="coastHP31"></strong></b><meter min="0" max="100" value="100" aria-label="체력"></meter><b>기력</b><meter min="0" max="100" value="100" aria-label="기력"></meter></div>
-  <i id="hurt25" hidden></i><i id="confirm25" aria-hidden="true"></i><section id="directions31"><div id="target23"></div><div id="line23" role="status"></div></section>
-  <div id="pilot23"><button data-action="map" aria-label="해안 지도">지도</button><button data-action="perspective">시점</button><button data-action="light">조명</button><button id="leapBay29" class="jump29" data-action="jump" hidden>점프</button><button id="wave23" data-action="wave23">파동</button><button id="stop23">제동</button></div>
+  <button type="button" id="radar34" data-action="map" aria-label="미니맵 · 전체 경로 열기"><canvas id="map34" width="320" height="232" aria-hidden="true"></canvas><strong id="dist34"></strong></button>
+  <span id="coastKills31" hidden></span><span id="meters23"></span><section id="arms34" aria-label="무기와 장전"><button type="button" id="weapon25" data-action="wheel25" aria-label="무기 선택"></button><button type="button" id="load25" data-action="reload24" aria-label="재장전">장전</button></section>
+  <div id="vitals25"><b>체력 <strong id="coastHP31"></strong></b><meter min="0" max="100" value="100" aria-label="체력"></meter><b>기력</b><meter min="0" max="100" value="100" aria-label="기력"></meter><button data-action="med34" id="heal34" hidden>치료</button></div>
+  <i id="hurt25" hidden></i><i id="confirm25" aria-hidden="true"></i><section id="directions31"><button type="button" data-action="map" id="help34" hidden>경로 도움</button><div id="target23"></div><div id="line23" role="status"></div></section>
+  <div id="pilot23"><button class="jump29" id="evade34" data-action="dodge34" hidden>회피</button><button data-action="map" aria-label="해안 지도">지도</button><button data-action="perspective">시점</button><button data-action="light">조명</button><button id="leapBay29" class="jump29" data-action="jump" hidden>점프</button><button id="wave23" data-action="wave23">파동</button><button id="stop23">제동</button></div>
   <button id="use23" data-action="actNow"></button>
  </div>
  <div id="foot">

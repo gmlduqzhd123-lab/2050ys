@@ -1,3 +1,5 @@
+import {variantName34} from './fleet34.js'
+import {buoy34} from './services34.js'
 import {title32,photo32} from './signal32.js'
 import {speed28} from './hoist28.js'
 import {stores25} from './blocks25.js'
@@ -24,7 +26,7 @@ export function deck23(d,b,mapOnly=false,opts){
   shapes+='<path d="'+box+'" transform="'+path(p.x,p.z)+'" fill="'+(i<3?'#ffad5e':'#81fff4')+'"/>'
  }
  for(const q of supplies23)if(!d.found.includes(q.id))shapes+='<rect x="'+q.x+'" y="'+(5+curve24(q.x))+'" width="4" height="4" fill="#fff"/>'
- for(const [k,name,p] of seaWork){
+ if(!d.return34)for(const [k,name,p] of seaWork){
   shapes+='<g transform="'+path(p.x,p.z)+'"><circle r="5" fill="'+(d.done.includes(k)?'#5f9383':'#ffcd75')+'"/><text y="17">'+(d.done.includes(k)?'✓ ':'')+name+'</text></g>'
  }
  shapes+='<g transform="'+path(v.x,v.z)+'"><circle r="9" stroke="white" fill="#131e22"/><path d="M0 -7L5 5L0 3L-5 5Z" fill="#fff" transform="rotate('+v.yaw*180/Math.PI+')"/></g>'
@@ -38,8 +40,10 @@ export function deck23(d,b,mapOnly=false,opts){
   const p=d.sound24
   shapes+='<circle transform="'+path(p.x,p.z)+'" r="'+p.radius+'" fill="none" stroke="#ff9f57" stroke-width="1.6" stroke-dasharray="3 2"/>'
  }
+ if(d.return34&&!d.lift34)shapes+='<g transform="'+path(buoy34.x,buoy34.z)+'"><circle r="7" fill="#ffe192"/><text x="10" y="4">보급 부표</text></g>'
  const map='<svg role="img" aria-label="해안도로와 선착장, 현재 위치와 구조 목표" viewBox="-174 -51 410 244">'+shapes+'</svg>'
  const tabs='<div class="bayTabs25"><strong aria-hidden="true">'+(mapOnly?'해안 지도':d.seat<0?'배낭과 무기':'정비와 적재함')+'</strong>'+b('resume','계속하기','','primary')+b(mapOnly?'bag':'map',mapOnly?d.seat<0?'배낭 · I':'정비 · I':'지도 · M')+'</div>'
+ if(d.return34&&mapOnly)return tabs+b('return34','도심으로 복귀',d.lift34?'연료통 2개 · 수리 키트 1개 · 탄약':'미회수 · 도심에서 재출항 가능')+'<div class="atlas25">'+map+'<p>'+mission23(d)+'</p></div>'+b('tow23','가까운 선착장으로 귀환')
  if(mapOnly)return tabs+'<div class="atlas25">'+map+'<div><b>'+mission23(d)+'</b><p>▲ 위험　● 상점　■ 보급함</p><small>가까운 위험만 표시합니다. 옥상 정찰 후 탐지 범위가 늘어납니다.</small></div></div>'+journal26(d,b,true)+'<div class="routes18">'+stores25.map(p=>b('pin25:'+p.id,d.field25?.signal===p.id+1&&!d.field25.heard?'SOS · '+p.name:p.name,d.field25?.pin===p.id?'안내 끄기':d.field25?.taken.includes(p.id)?'수색 완료':p.label)).join('')+'</div>'+b('tow23','긴급 귀환')
  const stock=Object.entries(cargoNames).map(([key,name])=>name+' '+d.items[key]).join('　')
  const ops=d.seat<0?arms24.map((w,i)=>b('kit24:'+i,(i+1)+' '+w.name,(d.kit?.slot??0)===i?'장착 중':'장착')).join('')+(arms24[d.kit?.slot]?.cap?b('reload24','재장전 · '+key31(opts,'KeyE')):''):b('fuel23','주유')+b('repair23','수리')+b('stow23','연료 보관')+b('cargo23','연료 회수')+(d.seat>=3?b('flare23','조명탄 발사'):'')
@@ -50,7 +54,7 @@ export function engineUI(d,touch,opts,choice){
  const action=action23(d,choice)
  const v=d.cars[d.seat]
  return {
-  where:v?fleet[d.seat][0]:d.run24?'야간 인계 · 체력 '+d.run24.health:'해안 구조대',
+  actionId:action[0],where:v?variantName34(v,fleet[d.seat][0]):d.run24?'야간 인계 · 체력 '+d.run24.health:'해안 구조대',
   info:d.seat===-1&&d.kit?.slot?'도보 · '+arms24[d.kit.slot].name+(d.kit.reload?' 장전 중':arms24[d.kit.slot].cap?' '+d.kit.clip[d.kit.slot]+'/'+d.kit.reserve[d.kit.slot]:''):v?(d.seat>=3?speed28(v.v):Math.round(Math.abs(v.v)*3.6))+' km/h　연료 '+Math.ceil(v.fuel)+'%　내구 '+v.hp+'%':'도보　·　구조 '+d.done.length+'/3',
   action:action[1]&&action[0]!=='slow'?(touch?'':key31(opts,'KeyS')+'　')+action[1]:'',goal:action[0]==='slow'?action[1]:mission23(d)
  }

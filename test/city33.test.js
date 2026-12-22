@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Raycaster,Scene,Texture,Vector3} from 'three'
 import {textures} from '../src/art.js'
 import {buildTown33} from '../src/town33.js'
+import {shops34} from '../src/services34.js'
 import {route33} from '../src/route33.js'
 
 // No GPU in Node. Skip painting label pixels only. Intersect the same merged
@@ -21,6 +22,11 @@ test('33.6 광장부터 정문까지의 주행로와 서시장 뒤 샛길은 3D 
  const surfaces=[]
  scene.traverse(o=>{if(o.isMesh)surfaces.push(o)})
  assert(surfaces.length>100)
+ for(const q of shops34)for(const h of [.42,1.36,1.83]){
+  const ray=new Raycaster(new Vector3(q.x-q.side*2,h,q.z),new Vector3(q.side,0,0),0,8.5)
+  const wall=ray.intersectObjects(surfaces,false)[0]
+  assert(wall&&wall.distance>7&&wall.distance<7.65,q.name+'의 통로와 후면 벽 '+wall?.distance)
+ }
  const main=route33.map(p=>[p.x,p.z])
  const side=[[-18,-68],[-18,-84],[-69,-84],[-69,-68]]
  for(const path of [main,side])for(let i=1;i<path.length;i++){

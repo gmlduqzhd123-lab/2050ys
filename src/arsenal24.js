@@ -1,3 +1,4 @@
+import {wear34} from './field34.js'
 import {zone32,shell32} from './hit32.js'
 import {floor25} from './blocks25.js'
 export const arms24=[
@@ -125,5 +126,6 @@ export function strike24(d,pitch,obstruction,help=0){
  }
  const primary=shot.points.find(p=>p.material==='metal')||shot.points.find(p=>p.material!=='body'&&p.material!=='air')
  if(primary)shot.material=primary.material
+ wear34(d,melee)
  return result||w.name+(melee?' 휘두르기':' 발사')
 }

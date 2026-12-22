@@ -1,3 +1,4 @@
+import {interior34} from './services34.js'
 import {shopAt25,stores25} from './blocks25.js'
 import {arcade24} from './shore24.js'
 const limit=n=>Math.max(0,Math.min(1,n))
@@ -23,7 +24,14 @@ export function radio25(d){
 }
 export function hear25(d,note,danger){
  const t=d.clock,v=d.cars[d.seat]||d,yaw=v.yaw+(d.look||0)
- const market=arcade24(v.x,v.z,.1),shop=shopAt25(v.x,v.z),sea=d.seat>=3,dock=v.z>8
+ const market=d.road33?Math.abs(v.z+68)<9&&v.x< -18&&v.x> -70:arcade24(v.x,v.z,.1)
+ const shop=d.road33?interior34(v.x,v.z):shopAt25(v.x,v.z),sea=d.seat>=3,dock=!d.road33&&v.z>8
+ if(d.road33&&d.seat<0)for(const e of d.foes)if(e.swing26?.at===t){
+  const pan=Math.sin(Math.atan2(e.x-v.x,v.z-e.z)-yaw)
+  note(146+e.kind25*8,.22,.084,0,68,pan)
+  note(0,.18,.073,.045,760,pan)
+  break
+ }
  if(d.howl25===t)danger(Math.sin(d.foes[5].face-yaw))
  if(t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof){
   const pan=t%20?.21:-.21

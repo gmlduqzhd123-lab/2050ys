@@ -1,0 +1,74 @@
+import {move31,look31,key31,attack31} from './input31.js'
+import {sensed34} from './guideMap34.js'
+import {interior34} from './services34.js'
+import {safe33} from './route33.js'
+const legs=['중앙동 상가까지 직진하세요','서시장 표지에서 왼쪽으로 도세요','붉은 간판 아래로 직진하세요','시장 끝에서 오른쪽으로 도세요','여서동 큰길을 따라가세요','문화의 거리에서 왼쪽으로 가세요','오른쪽으로 돌아 횡단보도까지 가세요','횡단보도에서 학교 정문으로 가세요']
+const turns={1:'서시장 쪽으로 좌회전',2:'시장 끝에서 우회전',4:'문화의 거리로 좌회전',5:'여문1로로 우회전'}
+export function guidanceLevel34(o){return o.coach===false?'survival':o.guide34||'friendly'}
+export function progress34(d){
+ const a=d.road33
+ return a.lessons??={moved:false,attacked:false,healed:false,looted:false,rides:false,deaths:0}
+}
+export function trainer34(){
+ let last,clock,stage,seat,x,z,yaw,stuck=0,near=false
+ return (d,plan,o,touch,aim,action,caption)=>{
+  const p=d.cars[d.seat]||d,a=d.road33,vehicle=d.seat>=0,k=d.kit,l=progress34(d)
+  const reset=d!==last||stage!==a.stage||seat!==d.seat||clock>d.clock
+  if(reset){
+   last=d;stage=a.stage;seat=d.seat;clock=d.clock;stuck=0;near=false
+   x=p.x;z=p.z;yaw=p.yaw
+  }
+  const elapsed=d.clock-clock
+  if(reset||elapsed>=4){
+   near=d.foes.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<13&&sensed34(d,e))
+   const motion=Math.hypot(p.x-x,p.z-z)>.42
+   if(motion)l.moved=true
+   const looking=Math.abs(p.yaw-yaw)>.22
+   const engaged=aim||near||d.cover25||d.shot24&&d.clock-d.shot24.at<70||k.reload
+   if(motion||looking||engaged){stuck=0;x=p.x;z=p.z;yaw=p.yaw}
+   else stuck+=elapsed
+   clock=d.clock
+  }
+  if(d.shot24)l.attacked=true
+  if(a.found.length)l.looted=true
+  if(vehicle)l.rides=true
+  const mode=guidanceLevel34(o),friendly=mode==='friendly',road=plan?.path[1]
+  const guide={text:caption||'',trail:null,help:false,level:0}
+  if(mode==='survival'||a.arrived||!road)return guide
+  const act=touch?'누르기':key31(o,'KeyS'),turn=turns[stage]
+  const pack=touch?'배낭':'I',level=stuck>=900?4:stuck>=450?3:stuck>=300?2:stuck>=150?1:0
+  guide.level=level
+  const behind=Math.abs(plan.theta)>1.94
+  const skip=action&&action!=='photo33'&&action!=='none'&&action!=='exit'
+  if(friendly&&!near&&!aim&&!skip&&!vehicle&&level>=3&&!safe33(p.z)&&!behind)guide.trail=road
+  if(caption)return guide
+  const store=interior34(p.x,p.z)
+  if(safe33(p.z))guide.text=vehicle?(Math.abs(p.v)>.6?(touch?'제동을 눌러 멈추세요':'Space로 차를 멈추세요'):(touch?'하차를 누르세요':act+' · 차에서 내리세요')):'안전지대 · 정문까지 걸어가세요'
+  else if(vehicle&&p.fuel<12)guide.text=pack+' · 연료를 보충하세요'
+  else if(!vehicle&&k.slot>=2&&k.slot!==4&&k.clip[k.slot]===0)guide.text=k.reload?'재장전 중':k.reserve[k.slot]?(touch?'장전 버튼을 누르세요':key31(o,'KeyE')+' · 재장전하세요'):pack+' · 다른 무기로 바꾸세요'
+  else if(!vehicle&&d.run24.health<55&&d.run24.med&&!near)guide.text=touch?'치료를 눌러 회복하세요':key31(o,'KeyV')+' · 붕대로 회복하세요'
+  else if(!vehicle&&near&&!k.reload&&!d.road33.evade&&d.stamina25>=24&&d.foes.some(e=>!e.down&&e.swing26&&d.clock-e.swing26.at<e.swing26.delay))guide.text=touch?'공격 준비 · 회피하세요':key31(o,'KeyZ')+' · 회피하세요'
+  else if(!vehicle&&near)guide.text=!l.attacked?(touch?'감염자를 향해 공격을 누르세요':attack31(o)+' · 감염자를 향해 공격하세요'):'감염자 접근 · 거리를 확보하세요'
+  else if(store){
+   guide.trail=null
+   guide.text=action==='visit34'?(touch?'수색을 눌러 ':act+' · ')+store.loot+' 확보':a.visited?.includes(store.id)?'수색 완료 · 입구로 돌아가세요':'가게 안쪽으로 더 들어가세요'
+  }
+  else if(!vehicle&&action==='box')guide.text=touch?'보급함 열기를 누르세요':act+' · 보급품을 챙기세요'
+  else if(action==='board'&&friendly&&!l.rides)guide.text=touch?'탑승을 누르거나 걸어가도 됩니다':act+' · 탑승 또는 도보로 진행'
+  else if(friendly&&level===4&&!skip){
+   guide.help=true;guide.text=touch?'막히면 경로 도움을 누르세요':'길이 막혔나요? '+key31(o,'KeyM')+' · 경로 도움'
+  }
+  else if(vehicle&&stage===7)guide.text=touch?'정문 앞에서 제동 후 하차하세요':'정문 앞에서 Space 제동 후 '+act+' 하차'
+  else if(behind)guide.text=plan.arrow+' 뒤쪽 경유지로 돌아가세요'
+  else if(friendly&&!aim&&Math.abs(plan.theta)>.84)guide.text=plan.arrow+' '+(plan.theta<0?'왼쪽':'오른쪽')+' 길로 이동하세요'
+  else if(!vehicle&&friendly&&!l.moved&&level<2)guide.text=level?(touch?'왼쪽 둥근 스틱을 위로 밀어 보세요':(o.layout31==='standard'?'W':'↑')+' 키를 누르고 앞으로 가세요'):(touch?'왼쪽 스틱으로 이동하세요':move31(o)+' 이동 · '+look31(o)+' 시점')
+  else if(level>=2&&friendly)guide.text=plan.arrow+(level===3&&!vehicle?' 바닥의 화살표를 따라가세요':' '+plan.title+' 방향으로 이동하세요')
+  else if(turn&&plan.remaining<(vehicle?38:14))guide.text=turn
+  else if(turn&&friendly&&!aim)guide.text=plan.arrow+' 다음 교차로까지 직진하세요'
+  else if(friendly&&level===1)guide.text=plan.arrow+' '+plan.title+' 방향으로 계속 이동하세요'
+  else if(vehicle&&p.model34==='medic'&&!p.treated34&&d.run24.health<70)guide.text='정차 후 '+pack+' · 구급차 응급 처치'
+  else if(friendly&&vehicle)guide.text=touch?'왼쪽 스틱 운전 · 제동으로 정차':move31(o)+' 운전 · Space 제동'
+  else if(friendly&&!aim)guide.text=plan.arrow+' '+legs[stage]
+  return guide
+ }
+}

@@ -1,0 +1,25 @@
+export const dispatch34=d=>!!d.road33&&!d.road33.lockedFleet&&d.seat===-1&&!d.road33.stage&&!d.air29&&!d.high29&&!d.jump25&&!d.road33.evade&&d.z>=-6
+export const variantName34=(car,base)=>car?.model34==='bike'?'순찰 오토바이':car?.model34==='medic'?'구급차':base
+export function assignFleet34(d,i){
+ if(!dispatch34(d)||![0,1].includes(i))return false
+ const v=d.cars[i]
+ if(v.v||v.spin||Math.hypot(d.x-v.x,d.z-v.z)<3||v.cargo)return false
+ if(v.model34)delete v.model34
+ else v.model34=i?'medic':'bike'
+ return true
+}
+export function validFleet34(d){
+ if(!Array.isArray(d.cars))return false
+ if(d.road33?.lockedFleet!==undefined&&typeof d.road33.lockedFleet!=='boolean')return false
+ return d.cars.every((v,i)=>v?.model34===undefined&&v?.treated34===undefined||!!d.road33&&
+  (i===0&&v?.model34==='bike'&&v.cargo<=1&&v.treated34===undefined||
+   i===1&&v?.model34==='medic'&&(v.treated34===undefined||v.treated34===true)))
+}
+export function ambulance34(d){
+ const v=d.cars[d.seat]
+ if(!d.road33||v?.model34!=='medic'||v.treated34)return ''
+ if(Math.abs(v.v)>.42)return '제동 후 구급 장비를 사용하세요.'
+ if(d.run24.health===100)return '체력이 가득 찼습니다.'
+ d.run24.health=100;v.treated34=true
+ return '구급차에서 응급 처치 완료'
+}

@@ -112,7 +112,7 @@ export function worn18(p,first=false){
   held.visible=true
   const n=s.loading18,pulse=s.pulse?.age??30
   const reset=n?Math.sin(Math.PI*n.left/n.span):0
-  held.mechanism.update(s.pulse?.blocked?99:pulse,reset,s.stock?.[k]?.wear??100,['rain','storm'].includes(s.weather),reduced)
+  held.mechanism.update(s.pulse?.blocked?99:pulse,reset,s.wear34??s.stock?.[k]?.wear??100,['rain','storm'].includes(s.weather),reduced)
   const span=melee(k)?Math.max(2,(s.pulse?.rebound||contactTick(k))*2):8
   const jolt=(reduced?.26:1)*(pulse<span?Math.sin(Math.PI*pulse/span):0)
   held.position.set(first?.098:.013,first?.011-.053*reset:-.112,first?-.043+.028*jolt:-.025)

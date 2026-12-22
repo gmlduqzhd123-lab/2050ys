@@ -18,7 +18,7 @@ export function need27(d){
  }
 }
 export const rainTitle='비가 그치기 전에'
-export const slot26=d=>d.road33?'road33':d.signal32?'signal32':d.rain26?'rain26':d.run24?'handover24':'harbor23'
+export const slot26=d=>d.road33||d.return34?'road33':d.signal32?'signal32':d.rain26?'rain26':d.run24?'handover24':'harbor23'
 export function begin26(d){
  d.rain26={version:1,closed:false,engine:false,alley:false,flare:false,safe:0,noise:0,used:0,ready:0}
  d.items.flare=1

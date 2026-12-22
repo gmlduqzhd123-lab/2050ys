@@ -207,6 +207,22 @@ export function machine23(g,i){
   for(let n=0;n<4;n++)box(g,'metal:c78a4f',.032,.548+n*.018,.039,.052,.003,.003)
   for(let n=0;n<8;n++)box(g,0xbeb3a2,.136,.53+n*.013,.034,.022,.002,.003).rotation.z=.16*n
  }
+ // Rescue issue enamel, sling eyes and a stitched leather cheek pad.
+ if(i===16||i===9){
+  box(g,grip,0,.056,.212,.078,.038,.144,.011).rotation.x=.18
+  for(const side of [-1,1]){
+   for(let j=0;j<7;j++)box(g,0xba915c,side*.04,.062-.003*j,.165+.016*j,.002,.002,.009)
+   ring(g,bronze,side*.041,-.036,.228,.015,.003).rotation.y=Math.PI/2
+  }
+ }else if(i===8){
+  for(const side of [-1,1]){
+   box(g,0x283940,side*.035,-.045,.008,.004,.056,.04).rotation.x=.26
+   for(let j=-1;j<=1;j++)box(g,j?stripe:rim,side*.038,-.045,.007+.011*j,.003,.025,.005).rotation.x=-.31
+  }
+ }else if(i===4||i===13){
+  ring(g,bronze,0,-.181,0,.025,.004)
+  for(const side of [-1,1])beam(g,grip,[side*.018,-.191,0],[0,-.261,.008],.006)
+ }
  // Keep independent mechanisms movable and combine their static siblings.
  for(const piece of [slides,wear]){
   if(piece.children.length)batch(piece)

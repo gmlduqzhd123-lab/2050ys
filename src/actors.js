@@ -207,6 +207,7 @@ function face(p,infected,k,style=0){
  return {features,lids,sway,brows}
 }
 
+import {outfitting34,settle34} from './portrait34.js'
 export function actor(kind,high=true,style=0){
  const hero=kind==='hero',dead=kind==='dead',rig=group(null),waist=group(rig,0,.925,0),body=group(waist),head=group(body,0,.514,-.014),parts=[]
  let coat=hero?'cloth:da9c5a':dead?['cloth:b9a68a','leather:ac654f','cloth:e2b36e','cloth:779b91','cloth:c8b7ab','leather:687369','cloth:807467','cloth:464941'][style]:kind==='B'?'cloth:ffc6ac':kind==='D'?'cloth:8cb3b6':'cloth:cad4a9'
@@ -428,6 +429,7 @@ export function actor(kind,high=true,style=0){
  if(hero){trail29(bag,body,parts,curve);rescueGear32(body,bag,parts,curve)}
  if(dead)wear29(style,body,parts,curve)
  if(hero||dead)fit27(parts,bag,curve)
+ if(hero||dead)outfitting34({body,bag,parts,head,style},curve)
  let skin=bindActor(rig,jaw)
  if(hero)bag.userData.harness27.drum.scale.setScalar(.0001)
  let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
@@ -664,6 +666,7 @@ export function actor(kind,high=true,style=0){
    }
   }
  }
+ if(hero||dead)settle34(puppet,state,dt,m,phase,t)
  if(hero)balance32(puppet,state,m,run,phase,turn,dt)
  if(!dead&&!state.air29&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt,state.field19?pavement26:null)
  if(!dead){

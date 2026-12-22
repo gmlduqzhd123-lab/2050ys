@@ -1,4 +1,5 @@
 import {T,group,mesh,box,cyl,beam,label,batch,prune,flare,shadow,canvas,mat} from './art.js'
+import {shops34,fixtures34} from './services34.js'
 import {turtle,tree} from './world.js'
 import {pane29,asphalt29} from './harbor29.js'
 import {lanes33,roadside33,supplies33,blocks33,photo33} from './route33.js'
@@ -20,12 +21,53 @@ function cable(p,x0,y,z,length){
   beam(p,ink,point(j),point(j+1),.016,4)
  }
 }
-function store(p,w,seed,zone){
+function shopWindow34(p,w,q){
+ const hue=[0x247470,0x9e4b42,0x365e7d][q.id]
+ box(p,pave,0,.006,-2.52,w,.044,6.2,0,1.2)
+ box(p,'wall:b5b3a7',0,1.57,-5.62,w,3.17,.26)
+ box(p,hue,0,.6,-5.47,w,1.2,.06)
+ label(p,q.loot,0,1.95,-5.446,3.58,.74,q.color)
+ label(p,q.name,0,3.32,.28,w-.24,1.05,q.color,'#fff6e1')
+ for(const s of [-1,1]){
+  box(p,'wall:ccbfaa',s*(4.18+w*.5)*.5,1.6,-2.87,w*.5-4.18,3.26,5.82)
+  box(p,steel,s*1.68,1.49,.03,.1,3,.18)
+  box(p,hue,s*2.97,.55,.018,2.47,1.1,.17)
+  pane29(p,s*2.97,1.92,.12,2.47,1.64,q.id)
+  box(p,lit,s*1.73,1.47,.14,.045,2.84,.048)
+  box(p,0x42433c,s*1.33,2.98,-2.77,.34,.21,4.31)
+  box(p,'lit:fff8dd',s*1.33,2.86,-2.77,.24,.04,4.12)
+  const sign=box(p,ink,s*3.78,3.32,.9,.084,.8,1.49)
+  for(const face of [-1,1])label(p,'보급',sign.position.x+face*.052,3.32,.9,1.44,.72,'#165348','#bcffe5',face*half)
+  for(let j=0;j<3;j++)box(p,0x696557,s*2.98,.39+j*.168,.104,1.23,.037,.027)
+ }
+ box(p,lit,0,2.77,.12,3.3,.075,.19)
+ for(const [side,v,u,r,h] of fixtures34){
+  const x=v*side
+  box(p,ink,x+side*.44,1,-u,.1,1.99,h*2)
+  for(const edge of [-1,1])box(p,steel,x,1,-u+edge*(h-.025),1.02,1.99,.05)
+  box(p,hue,x,1.98,-u,1.08,.13,h*2)
+  for(let j=0;j<4;j++){
+   const y=.22+j*.45
+   box(p,steel,x,y,-u,r*2,.043,h*2)
+   for(let i=0;i<8;i++){
+    const z=-u+(i-3.5)*.39,c=[0xb99263,0x719993,0xb8b79e,0x7f5441][(i+j)%4]
+    const a=x-side*.28
+    if(q.id===0){cyl(p,c,a,y+.18,z,.072,.11,.29,7);cyl(p,white,a,y+.34,z,.055,.055,.041,7)}
+    else if(q.id===1)box(p,i%3?white:c,a,y+.164,z,.32,.29,.32)
+    else cyl(p,i%3?0x242525:c,a,y+.17,z,.162,.162,.32,9).rotation.z=half
+   }
+  }
+ }
+ for(let i=0;i<6;i++)box(p,0x96816b,0,.031,-.44-i,.044,.005,.73)
+ for(let i=0;i<4;i++)box(p,0x61584e,0,.03,-.145*i,2.92,.014,.095)
+}
+function store(p,w,seed,zone,shop){
  const market=zone===1,night=zone===3
  const n=market?2+(seed%2):night?4+seed%3:2+(seed*7%4)
  const h=n*3.1+1,front=walls[seed%walls.length]
  const i=seed%8,bright=i===1||i===4
- box(p,front,0,h*.5,-4.8,w,h,9.6,0,3.7)
+ const base=shop?3.05:0
+ box(p,front,0,(base+h)*.5,-4.8,w,h-base,9.6,0,3.7)
  box(p,steel,0,h-.06,-4.75,w+.2,.2,10)
  box(p,front,0,h+.22,.01,w,.36,.23,0,3)
  if(seed%2)cyl(p,0x466b79,-w*.31,h+.75,-1.52,.89,.91,1.45,10)
@@ -47,6 +89,7 @@ function store(p,w,seed,zone){
    beam(p,steel,[x-.46,y-.9,.36],[x-.45,y-1.42,.11],.033)
   }
  }
+ if(shop)return shopWindow34(p,w,shop)
  const closed=seed%4===2
  box(p,0x30302e,0,1.44,.1,w-.35,2.88,.22)
  for(let j=0;j<count;j++){
@@ -91,11 +134,11 @@ function store(p,w,seed,zone){
  }
  shadow(p,0,.2,.3,w*1.28,3.7)
 }
-function row(root,x,z,yaw,length,zone,seed=0,depth=1){
+function row(root,x,z,yaw,length,zone,seed=0,depth=1,shop=null){
  const g=plan(root,x,z,yaw)
  g.scale.z=depth
  const count=Math.max(1,Math.round(length/(zone===1?7.9:9.6))),w=length/count
- for(let k=0;k<count;k++)store(group(g,(k+.5-count/2)*w,0,0),w-.07,seed+k,zone)
+ for(let k=0;k<count;k++)store(group(g,(k+.5-count/2)*w,0,0),w-.07,seed+k,zone,k===1?shop:null)
 }
 function apartments(p,x,z,yaw,seed){
  const a=plan(p,x,z,yaw),floors=8+(seed*5)%8,h=floors*2.84+2.8
@@ -417,7 +460,7 @@ export function* buildTown33(scene){
      // The first east-facing block borders the west exit of the market.
      // Neither a deep shell nor a raised apartment terrace fits behind it.
      const alley=zone===2&&side===1&&i===0
-     row(path,side*(w+.54),-size*.5,-side*half,size,zone,seed,alley?.21:1)
+     row(path,side*(w+.54),-size*.5,-side*half,size,zone,seed,alley?.21:1,shops34.find(q=>q.zone===zone&&q.slice===i&&q.side===side))
      if(!alley&&(zone===2||zone===4||zone===3&&i===1)){
       const terrace=group(path,0,zone===2?i*2.4+2:2,0)
       apartments(terrace,side*(w+13),-size*.5,-side*half,seed)

@@ -883,7 +883,7 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 #vitals25 meter{width:clamp(36px,5vw,86px);height:10px}
 #vitals25 meter::-webkit-meter-bar{background:#627478;border:0}
 #vitals25 meter::-webkit-meter-optimum-value{background:#82ebc9}
-#vitals25 meter:last-child::-webkit-meter-optimum-value{background:#ffd690}
+#vitals25 meter:last-of-type::-webkit-meter-optimum-value{background:#ffd690}
 #hud.bay23 #deck23 #line23{top:auto;bottom:calc(var(--base25) + 72px);font-size:14px;width:max-content;max-width:42vw;padding:6px 10px;background:#091819df;border:none}
 #hud.bay23 #deck23 #use23{left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--base25) + 12px);min-width:100px;max-width:38vw}
 #hud.bay23 #deck23 #target23{border:none;border-radius:6px;background:#071517c9;padding:7px 11px;font-weight:700}
@@ -1210,4 +1210,62 @@ body:not(.touch) #hud:not(.bay23) #actions{bottom:calc(var(--low) + 84px)}
  #layer .road33 ol{font-size:14px;line-height:1.32}
  #layer .road33 strong{font-size:15px}
  #layer .road33~p{font-size:14px;margin:6px 0}
+}
+
+/* 34 · route and instructions share one channel, leaving the centre clear */
+#hud.bay23 #deck23 #radar34{display:block;position:absolute;top:var(--top);left:max(var(--edge25),env(safe-area-inset-left));width:clamp(106px,14vw,164px);padding:0;overflow:hidden;z-index:4;border:1px solid #a0c9b974;background:#0b1d20f2;text-align:center;pointer-events:auto;box-shadow:0 3px 14px #030d1280;contain:layout paint}
+#radar34 canvas{display:block;position:static;width:100%;height:auto;pointer-events:none;aspect-ratio:160/116}
+#radar34 strong{display:block;max-width:100%;overflow-wrap:anywhere;padding:5px 2px;font-size:clamp(12px,1.15vw,16px);color:#ffde9f;line-height:1.25;font-variant-numeric:tabular-nums}
+#hud.bay23.mini34 #location,#hud.bay23.mini34 #pilot23 button[data-action=map],#hud.bay23.town34.mini34 #target23{display:none}
+#hud.bay23.mini34 #deck23.pilot25 #meters23{inset:auto auto var(--base25) max(var(--edge25),env(safe-area-inset-left));max-width:30vw;transform:none;font-size:14px}
+#hud.bay23.mini34 #deck23 #directions31{top:var(--top);left:50%;width:44%;max-width:none;align-items:center;transform:translateX(-50%);pointer-events:none}
+#hud.bay23.town34.mini34 #deck23 #directions31{top:auto;bottom:calc(var(--base25) + 12px);width:min(43%,650px)}
+#hud.bay23.mini34 #deck23 #directions31 #line23{position:static;max-width:100%;margin:0;transform:none;text-align:center;color:#ffedcd;background:#091b20ed;font-weight:650;border-radius:7px;line-height:1.38;overflow-wrap:anywhere}
+#hud.bay23.town34.mini34 #deck23:has(#use23:not([hidden])) #directions31{bottom:auto;top:var(--top)}
+#hud.bay23.town34 #coastKills31{opacity:.85}
+#hud.bay23.town34 #deck23 #use23{box-shadow:none}
+#hud.bay23.town34 #deck23 #line23:empty{display:none}
+@media(max-width:1100px),(max-height:560px){
+ #hud.bay23 #deck23 #radar34{width:clamp(91px,14vw,125px)}
+ #hud.bay23.town34.mini34 #deck23 #directions31{top:var(--top);bottom:auto;width:43%;left:48%}
+ #hud.bay23.mini34 #deck23 #directions31 #line23{font-size:clamp(13px,calc(15px * var(--read31)),17px);padding:5px 9px}
+}
+@media(max-width:735px){
+ #hud.bay23.mini34 #deck23 #directions31,#hud.bay23.town34.mini34 #deck23 #directions31,#hud.bay23.town34.mini34 #deck23:has(#use23:not([hidden])) #directions31{left:112px;top:calc(var(--top) + 51px);width:calc(100% - 125px);transform:none;align-items:end}
+ #hud.bay23.mini34 #deck23 #directions31 #target23{max-width:100%}
+ #hud.bay23.mini34 #deck23.pilot25 #meters23{right:var(--edge25);left:auto;bottom:calc(var(--base25) + var(--pad25) + 8px);max-width:43vw;font-size:12px;padding:6px}
+ .touch.lefty #hud.bay23.mini34 #deck23.pilot25 #meters23{right:auto;left:var(--edge25)}
+ #hud.bay23 #deck23 #radar34{width:88px}
+}
+@media(max-height:430px){
+ #hud.bay23 #deck23 #radar34{width:clamp(84px,12vw,105px)}
+ #radar34 strong{font-size:12px;padding:3px 1px}
+}
+@media(max-height:430px) and (min-width:530px) and (max-width:735px){
+ #hud.bay23.mini34 #deck23 #directions31,#hud.bay23.town34.mini34 #deck23 #directions31,#hud.bay23.town34.mini34 #deck23:has(#use23:not([hidden])) #directions31{left:105px;top:var(--top);width:calc(100% - 274px);align-items:center}
+}
+#upgrade15{font-weight:700;max-width:94vw;white-space:normal;min-height:46px}
+body:has(#upgrade15:not([hidden])) #layer.home .entry21{padding-bottom:85px}
+
+#hud.bay23.mini34 #horizon{justify-content:flex-end}
+#hud.bay23.mini34 #tools{margin-left:auto}
+#hud.bay23 #deck23 #radar34.lost34{border-color:#ffd382;box-shadow:0 0 0 2px #ffbd5d65}
+#hud.bay23 #deck23 #help34:not([hidden]){display:block;color:#0a2224;background:#ffda9c;padding:6px 14px;min-height:44px}
+#hud.bay23 #deck23 #help34:not([hidden])~#line23{display:none}
+
+#hud.bay23 #deck23 #heal34{color:#bcffe9;background:#14413f;min-height:44px;padding:6px;grid-row:1/3;grid-column:3}
+.touch #hud.bay23 #pilot23:has(#evade34:not([hidden])) :is([data-action=perspective],[data-action=light]){display:none}
+
+
+#hud.bay23 #arms34{position:absolute;right:var(--edge25);bottom:calc(var(--base25) + var(--pad25) + 8px);display:flex;flex-direction:row-reverse;gap:6px;align-items:end}
+.touch.lefty #hud.bay23 #arms34{right:auto;left:var(--edge25);flex-direction:row}
+#hud.bay23 #deck23 #arms34 button{position:static;box-sizing:border-box;line-height:1.22}
+#hud.bay23 #deck23 #arms34 #weapon25{min-width:min(122px,33vw);padding:5px 8px}
+#hud.bay23 #deck23 #arms34 #weapon25.worn34{border-bottom-color:#ff9761;color:#ffd696}
+#hud.bay23 #deck23 #arms34 #weapon25.worn34::before{content:'!';margin-right:4px;font-weight:900}
+@media(max-width:370px){
+ #hud.bay23 #deck23 #vitals25:has(#heal34:not([hidden])){grid-template-columns:max-content 46px;align-items:center;font-size:12px;gap:0;padding:1px 3px}
+ #hud.bay23 #deck23 #vitals25:has(#heal34:not([hidden])) meter{display:none}
+ #hud.bay23 #deck23 #vitals25:has(#heal34:not([hidden])) b:nth-of-type(2){display:none}
+ #hud.bay23 #deck23 #heal34{grid-column:2;padding:2px 4px;margin-left:3px}
 }

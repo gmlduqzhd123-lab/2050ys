@@ -1,3 +1,9 @@
+import {validField34} from './field34.js'
+import {interior34,shops34,fixtures34} from './services34.js'
+function validLessons34(v){
+ return v===undefined||!!v&&Number.isInteger(v.deaths)&&v.deaths>=0&&v.deaths<=99&&
+ ['moved','attacked','healed','looted','rides'].every(name=>typeof v[name]==='boolean')
+}
 // A walkable, compressed version of the city. Geometry, collision, save
 // validation, the map and the HUD all use the same local metre coordinates.
 export const route33=[
@@ -41,6 +47,7 @@ for(const [x,z,west,len,w,area] of lanes33){
   blocks33.push([X,Z,.28,.28,4,kind])
  }
 }
+for(const q of shops34)for(const [side,v,u,w,h] of fixtures34)blocks33.push([q.x+q.side*u,q.z+side*v,h,w,1.95,'shelf'])
 const buckets=new Map()
 const cell=(x,z)=>Math.floor(x/16)*128+Math.floor(z/16)
 for(const b of blocks33){
@@ -61,6 +68,7 @@ export function street33(x,z,r=0){
   ||Math.abs(x+148)<=11-r&&z<=-200-r&&z>=-342+r
   // Service alley behind the covered stalls and its two access lanes.
   ||x<=-16-r&&x>=-72+r&&z<=-76-r&&z>=-87+r&&(x>=-21+r||x<=-67-r||z<=-82-r)
+  ||!!interior34(x,z,r)
 }
 export function wall33(x,z,r=0,y=0){
  if(!street33(x,z,r))return 'stone'
@@ -82,7 +90,7 @@ export function startRoad33(d){
 }
 export function validRoad33(d){
  const a=d.road33
- return !!a&&a.v===1&&Number.isInteger(a.stage)&&a.stage>=0&&a.stage<=last33&&
+ return !!a&&validField34(d)&&(a.visited===undefined||Array.isArray(a.visited)&&new Set(a.visited).size===a.visited.length&&a.visited.every(i=>Number.isInteger(i)&&!!shops34[i]))&&validLessons34(a.lessons)&&a.v===1&&Number.isInteger(a.stage)&&a.stage>=0&&a.stage<=last33&&
   Array.isArray(a.found)&&a.found.length===new Set(a.found).size&&a.found.every(i=>Number.isInteger(i)&&i>=0&&i<supplies33.length)&&
   typeof a.photo==='boolean'&&a.arrived===(a.stage===last33)&&d.seat<3&&d.run24?.winch===-2&&!!d.field25&&!d.field25.roof&&!d.signal32&&!d.rain26&&!d.finish&&!d.hoist24
 }
@@ -117,6 +125,7 @@ export function roadTick33(d){
 }
 export function respawn33(d,walkable){
  const q=route33[Math.min(last33-1,d.road33.stage)],next=route33[Math.min(last33,d.road33.stage+1)]
+ delete d.road33.evade
  if(d.seat>=0)d.cars[d.seat].v=0
  d.seat=-1;d.cab=false;d.look=0;d.moveX25=d.moveZ25=0
  d.yaw=Math.atan2(next.x-q.x,q.z-next.z)

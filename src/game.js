@@ -1,5 +1,10 @@
 import {install28} from './route28.js'
 import {roadPanel33,result33} from './roadPanels33.js'
+import {assignFleet34,variantName34,ambulance34} from './fleet34.js'
+import {embark34,disembark34} from './voyage34.js'
+import {dodge34,service34} from './field34.js'
+import {trainer34,progress34} from './trainer34.js'
+import {miniMap34} from './guideMap34.js'
 import {startRoad33,route33} from './route33.js'
 import {start32,title32,area32,reserve32,pumping32} from './signal32.js'
 import {begin26,rainTitle,slot26,engine26,results26} from './rain26.js'
@@ -86,7 +91,7 @@ function save(k,v){
 }
 let lockTime=0,points=[],chapterRun=false,sceneTime=0,mapSignature='',insight='',suggestion=null,holdLook=0,level=get('level','normal'),s=setup(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,binding='',walkLock=false
 if(!modes[level])level="normal"
-let opts=Object.assign({assist32:touch?70:0,vertical31:1,aim31:.48,hud31:100,stick25:100,rise25:0,alpha25:90,slow25:false,...cameraDefaults,type20:100,radioStop:false,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record={wins:0,max:0,...get('best',{})}
+let opts=Object.assign({map34:true,assist32:touch?70:0,vertical31:1,aim31:.48,hud31:100,stick25:100,rise25:0,alpha25:90,slow25:false,...cameraDefaults,type20:100,radioStop:false,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record={wins:0,max:0,...get('best',{})}
 mousePrefs29(opts)
 initialCamera33(opts,!!get('prefs'))
 const mouse29=mouseGesture29(),choices=choices31(),stick=movementStick()
@@ -110,6 +115,8 @@ const canPoint31=()=>standard31()&&!touch&&!ui.photo&&!focusGuard.held
 function engage31(){
  if(pointer31&&canPoint31()&&walking()&&navigator.userActivation?.isActive)pointer31.capture()
 }
+const guide34=trainer34()
+const drawMap34=miniMap34($,text)
 const follow=travelCamera(opts)
 ui.follow=follow
 ui.choices31=choices
@@ -282,6 +289,7 @@ function menuOpen(mode,html){
  if(mode!=='studio'){ui.studio?.dispose?.();ui.studio=null}
  ui.mode=mode
  hud.classList.toggle('bay23',!!s.harbor23)
+ if(!s.harbor23)hud.classList.remove('mini34','town34')
  $('pilot23')?.querySelector?.('[data-action="map"]')?.setAttribute('aria-label',s.harbor23?.road33?'한려초 경로 지도':'해안 지도')
  $('deck23').hidden=!s.harbor23
  if(s.harbor23)$('stick').hidden=false
@@ -336,7 +344,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('33.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('34.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -782,7 +790,7 @@ function menuCommand20(key,id){
 function cmd(c){
  if(loading)return
  if(c==='againGuide31'&&ui.mode==='help'){
-  learned31={};save('tutorial20',learned31);opts.coach=true;save('prefs',opts);save('intro16',false)
+  learned31={};save('tutorial20',learned31);opts.coach=true;opts.guide34='friendly';save('prefs',opts);save('intro16',false)
   text('guideNote31','플레이 중에 상황별 안내가 다시 표시됩니다.');return
  }
  if(c==='align31'&&ui.mode==='map'){menuOpen('play');align();return}
@@ -970,7 +978,7 @@ function dailyResult20(win){
 }
 let learned31=get('tutorial20',{}),nextHint31=0
 function teach31(){
- if(!opts.coach||!walking()||ui.photo||school||captionTime>0||s.exposure||s.tick<nextHint31)return
+ if(s.harbor23?.road33||!opts.coach||!walking()||ui.photo||school||captionTime>0||s.exposure||s.tick<nextHint31)return
  nextHint31=s.tick+12
  const tip=coachHint31(s,opts,touch,danger,learned31)
  if(tip)step20(...tip)
@@ -1184,16 +1192,44 @@ function coastCommand(c){
   Object.assign(s,{harbor23:h,bodyCam:false,pitch:0,yaw:h.yaw,started:true,weather:h.weather})
   h.cars.forEach(v=>{v.v=0;v.steer=0;v.tilt=0;v.hold=false})
   menuOpen('play');suspend()
-  say(resume?'이전 위치에서 임무 재개':road?(touch?'스틱으로 이동 · 지도에서 경로 확인':move31(opts)+' 이동 · '+displayKeys(opts,'KeyM')+' 경로 지도 · '+displayKeys(opts,'KeyS')+' 조사'):signal?'광장 무전 · 사진 속 시장에서 인양 장치를 찾아주세요':rain?'무전 2건 · 지도에서 시장 기록 장면 확인':night?'무전 수신 · 시장 아치 안에 인양 장치':touch?'스틱으로 이동 · 오른쪽 화면을 밀어 둘러보기':displayKeys(opts,'KeyS')+' 탑승 · '+move31(opts)+' 이동 · '+displayKeys(opts,'KeyM')+' 지도 · I 정비',3)
+  if(road&&!resume&&storage&&!privateTab)captionTime=0
+  if(!road||resume)say(resume?'이전 위치에서 임무 재개':signal?'광장 무전 · 사진 속 시장에서 인양 장치를 찾아주세요':rain?'무전 2건 · 지도에서 시장 기록 장면 확인':night?'무전 수신 · 시장 아치 안에 인양 장치':touch?'스틱으로 이동 · 오른쪽 화면을 밀어 둘러보기':displayKeys(opts,'KeyS')+' 탑승 · '+move31(opts)+' 이동 · '+displayKeys(opts,'KeyM')+' 지도 · I 정비',3)
   return
  }
  if(!d)return
  const v=d.cars[d.seat]
+ if(ui.mode==='bayChart'&&(c==='sail34'||c==='return34')){
+  const sailing=c==='sail34',h=sailing?embark34(d):disembark34(d)
+  if(!h)return
+  clearKeys();ui.trail34=null;ui.aim23=false
+  Object.assign(s,{harbor23:h,bodyCam:false,pitch:0,yaw:h.yaw,weather:h.weather})
+  speed=0;menuOpen('play');suspend()
+  say(sailing?(touch?'스틱을 위로 밀고 부표 앞에서 제동하세요':move31(opts)+' 운항 · 부표 앞에서 Space로 제동'):d.lift34?'도심 복귀 · 연료, 수리 키트와 탄약 지급':'보관한 위치로 돌아왔습니다.',3)
+  if(view?.renderer?.isWebGLRenderer===true)startFrame27(s)
+  return
+ }
+ if(ui.mode==='bayChart'&&c.startsWith('fleet34:')){
+  if(assignFleet34(d,Number(c.slice(8)))){
+   suspend()
+   menuOpen('bayChart',pane('이순신광장　/　출발 차량','한려초까지 가는 길',roadPanel33(d,button,true,opts,touch)))
+  }
+  return
+ }
+ if(c==='medic34'&&ui.mode==='bayBag25'&&d.road33){
+  const report=ambulance34(d)
+  if(report){suspend();menuOpen('play');say(report,2)}
+  return
+ }
+ if(c==='restartGuide34'&&d.road33&&ui.mode==='bayChart'){
+  delete d.road33.lessons
+  opts.guide34='friendly';opts.coach=true;opts.map34=true;save('prefs',opts)
+  menuOpen('play');suspend();say('친절한 안내를 다시 시작합니다.',1.6);return
+ }
  if(c==='home'){suspend();home();return}
  if(c==='pause'){
   suspend()
   menuOpen('pause',pane(d.road33?'여수한려초등학교까지　/　'+d.road33.stage+'/8':'여수 해안 구조대　/　'+d.done.length+'·3','일시 정지',
-   button('resume','계속하기','','primary')+zoomMenu()+button('map',d.road33?'경로 지도':'해안 지도')+button('bag',d.seat<0?'배낭과 무기':'정비와 적재함')+button('controls25','조작과 화면 설정')+
+   button('resume','계속하기','','primary')+zoomMenu()+button('map',d.return34?'해상 보급 · 도심 복귀':d.road33?'경로 지도':'해안 지도')+button('bag',d.seat<0?'배낭과 무기':'정비와 적재함')+button('controls25','조작과 화면 설정')+
    (d.seat<0?button('shoulder25','어깨 시점 전환 · Q')+button('cover25',d.cover25?'엄폐 해제 · C':'엄폐 · C'):'')+button('perspective','시점 전환')+button('light',d.lights?'조명 끄기':'조명 켜기')+button('change23','날씨 바꾸기',d.weather==='sun'?'맑음 → 비':'비 → 맑음')+
    button('steady24','수평선 고정',d.steady24?'켜짐':'꺼짐')+
    button('auto25','시간 흐름과 정전',d.field25.auto?'자동 · 누르면 현재 낮 또는 밤으로 고정':'고정 · 누르면 자동 변화')+
@@ -1211,7 +1247,7 @@ function coastCommand(c){
   if(ui.mode===mode){menuOpen('play');return}
   suspend()
   if(d.road33){
-   menuOpen(mode,pane(route33[d.road33.stage].name+'　/　'+d.road33.stage+'/8',map?'한려초까지 가는 길':'배낭과 정비',roadPanel33(d,button,map)))
+   menuOpen(mode,pane(route33[d.road33.stage].name+'　/　'+d.road33.stage+'/8',map?'한려초까지 가는 길':'배낭과 정비',roadPanel33(d,button,map,opts,touch)))
    return
   }
   menuOpen(mode,pane('해상 임무 '+d.done.length+'/3　·　'+area32(d,nearestDock(position23(d)),towns),map?'해안 지도':d.seat<0?'배낭과 무기':'정비와 적재함',deck23(d,button,map,opts)))
@@ -1240,9 +1276,27 @@ function coastCommand(c){
   menuOpen('play');suspend();return
  }
  let msg=''
- if(c.startsWith('aid24:')&&ui.mode==='bayBag25'){
+ if(c==='assist34'&&ui.mode==='bayChart'&&d.road33?.lessons?.deaths>=2&&!d.road33.rescue34){
+  d.road33.rescue34=true;d.run24.health=100;d.field25.pack.armor=Math.min(20,(d.field25.pack.armor||0)+2)
+  menuOpen('play');suspend();say('구조 지원 도착 · 체력 회복과 보호구 지급',2);return
+ }
+ if(c==='service34'&&d.road33&&ui.mode==='bayBag25'){
+  msg=service34(d);menuOpen('play');say(msg,2);suspend();return
+ }
+ if(c==='dodge34'&&d.road33&&walking()){
+  const right=key('ArrowRight')-key('ArrowLeft')+stick.x
+  const up=key('ArrowUp')-key('ArrowDown')-stick.z
+  const note=dodge34(d,right,up,follow.basis??d.yaw)
+  if(note&&note!=='회피')say(note,1.2)
+  return
+ }
+ if(c==='med34'&&d.road33&&walking())c='aid24:med'
+ if(c.startsWith('aid24:')&&(ui.mode==='bayBag25'||walking()&&d.road33)){
+  const hp=d.run24?.health
   msg=supplies24(d,c.split(':')[1])
-  menuOpen('play');say(msg,2);suspend();return
+  if(d.road33&&d.run24.health>hp)progress34(d).healed=true
+  if(!walking())menuOpen('play')
+  say(msg||'회복이 필요할 때 사용할 수 있습니다.',2);suspend();return
  }
  if(c==='wave23'&&walking()&&!v){
   if(d.clock<(d.ready||0))return
@@ -1294,7 +1348,7 @@ function coastCommand(c){
   if(!album&&d.road33?.photo){audio.note(710,.14,.09);coastCommand('map');return}
   if(!photo&&d.signal32?.photo){audio.note(710,.14,.09);coastCommand('map');return}
   if(d.field25.roof!==wasRoof){d.yaw=0;s.pitch=0}
-  if(before<0&&d.seat>=0)msg=fleet[d.seat][0]+' 탑승 · '+(touch?'왼쪽 스틱':move31(opts))+'으로 이동'
+  if(before<0&&d.seat>=0)msg=variantName34(d.cars[d.seat],fleet[d.seat][0])+' 탑승 · '+(touch?'왼쪽 스틱':move31(opts))+'으로 이동'
   if(d.run24&&before!==d.seat&&d.run24.winch!==-2&&!d.finish)msg+=' · 인양 장치 '+(d.seat<0?'가방 회수':'적재')
   if(!finished&&d.finish){
    suspend();audio.success()
@@ -1343,7 +1397,7 @@ function tick(){
   const x=clamp(lateral,-1,1),up=clamp(fw,-1,1)
   if(!v){
    const fighting=d.clock<d.ready||d.shot24&&d.clock-d.shot24.at<17||d.run24?.hurt>d.clock
-   const lock=ui.aim23||d.field25?.roof||d.field25?.optic||d.jump25||d.cover25||opts.combatHold&&fighting
+   const lock=ui.aim23||d.field25?.roof||d.field25?.optic||d.jump25||d.road33?.evade||d.cover25||opts.combatHold&&fighting
    follow.plan(s,x,up,!!lock,cameraHeld(),!horizontal&&!forward)
   }
   const beforeX=d.x,beforeZ=d.z
@@ -1388,7 +1442,7 @@ function tick(){
    if(speed>3)audio.note(0,.24,.019,0,d.seat>=3?860:310)
   }
   if(!msg&&captionTime<=0){
-   const signal=!d.road33&&radio25(d)
+   const signal=!d.road33&&!d.return34&&radio25(d)
    if(signal){audio.note(526,.16,.08);audio.note(711,.17,.07,.18);say(signal,4);suspend()}
   }
   if(!opts.mute)hear25(d,audio.note,audio.danger)
@@ -1560,10 +1614,21 @@ function hudUpdate(){
  if(s.harbor23){
   const d=s.harbor23,o=engineUI(d,touch,opts,choices)
   drawHud25(d,o,$,text)
+  const plan34=drawMap34(d,opts)
+  hud.classList.toggle('mini34',!$('radar34').hidden)
+  hud.classList.toggle('town34',!!d.road33)
   showChoice31()
   $('leapBay29').hidden=!touch||d.seat>=0||!!(d.field25.roof||d.field25.optic)
-  $('leapBay29').disabled=!!(d.air29||d.jump25)
-  text('line23',captionTime>0?caption:'')
+  $('leapBay29').disabled=!!(d.air29||d.jump25||d.road33?.evade)
+  $('evade34').hidden=!touch||!d.road33||d.seat>=0||!d.foes.some(e=>!e.down&&Math.hypot(e.x-d.x,e.z-d.z)<9)
+  $('evade34').disabled=!!(d.road33?.evade||d.air29||d.jump25||d.stamina25<24)
+  $('heal34').hidden=!touch||!d.road33||!d.run24.med||d.run24.health>=65
+  const line=captionTime>0?caption:''
+  const tip=d.road33?guide34(d,plan34,opts,touch,ui.aim23,o.actionId,line):null
+  ui.trail34=tip?.trail
+  $('help34').hidden=!tip?.help
+  $('radar34').classList.toggle('lost34',tip?.level>=2&&!!tip.text)
+  text('line23',tip?tip.text:line)
   text('wave23',d.kit?.slot?'공격':'파동')
   $('deck23').classList.toggle('aim24',d.seat===-1&&!!d.kit?.slot&&!d.field25.roof&&!d.field25.optic)
   $('stop23').hidden=d.seat<0;$('wave23').hidden=d.seat>=0||!!(d.field25.roof||d.field25.optic)
@@ -1989,7 +2054,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('33.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('34.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2428,6 +2493,7 @@ document.addEventListener('input',e=>{
  const panel=e.target.closest('.cameraPrefs25')
  if(panel){cameraValue(e.target);panel.querySelector('[role="status"]').textContent=''}
  if(k==='hud31')e.target.parentElement.querySelector('output').value=e.target.value+'%'
+ if(k==='guide34')opts.coach=true
  if(k==='layout31'){
   clearKeys()
   selectLayout(opts,keyLabels,e.target.value)
@@ -2508,7 +2574,7 @@ addEventListener('keydown',e=>{
   else if(c==='Space'&&s.harbor23.seat<0)cmd('jump')
   else if(['Equal','Minus','Digit0'].includes(c))cameraControls.key(c)
   else if(/^Digit[1-6]$/.test(c))cmd('kit24:'+(Number(c.slice(-1))-1))
-  else {const action=({KeyC:'cover25',KeyQ:'shoulder25',KeyE:'reload24',KeyA:'wave23',KeyM:'map',KeyI:'bag',KeyS:'actNow',KeyL:'light',KeyB:'perspective',KeyP:'pause'})[c];if(action)cmd(action)}
+  else {const action=({KeyZ:'dodge34',KeyV:'med34',KeyC:'cover25',KeyQ:'shoulder25',KeyE:'reload24',KeyA:'wave23',KeyM:'map',KeyI:'bag',KeyS:'actNow',KeyL:'light',KeyB:'perspective',KeyP:'pause'})[c];if(action)cmd(action)}
   return
  }
  if(school&&!walking())return
@@ -2797,10 +2863,11 @@ boot().catch(e=>{console.error(e);fail(view?'화면을 준비하지 못했습니
 
 if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  const workers=navigator.serviceWorker
- function notifyUpdate(){
+ function notifyUpdate(release){
   if($('upgrade15'))return
   const note=document.createElement('button')
-  note.id='upgrade15';note.textContent='새 버전 준비 완료　·　저장하고 갱신'
+  note.id='upgrade15';note.setAttribute('aria-live','polite')
+  note.textContent='새 버전 '+release+' · 저장하고 갱신'
   note.hidden=!['home','pause','end'].includes(ui.mode)
   if(note.hidden)say('새 버전이 준비됐습니다. 일시 정지에서 저장하고 갱신하세요.',4)
   note.onclick=()=>{
@@ -2823,7 +2890,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='33.6.0')notifyUpdate()
+  if(e.data.release!=='34.6.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

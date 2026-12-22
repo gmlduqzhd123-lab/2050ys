@@ -1,4 +1,5 @@
 import {T,group,mesh,box,cyl,beam,ball,shadow,batch,mat,label} from './art.js'
+import {medicalCab34} from './rides34.js'
 import {trim24,swell24,trail24} from './swell24.js'
 import {pilotHands,dashboard24} from './cockpit24.js'
 import {fleet} from './drive23.js'
@@ -52,12 +53,17 @@ function wheel23(root,x,z){
   box(q,trim,d*.154,.129,0,.017,.146,.038)
   cyl(q,rubber,d*.17,.057,0,.012,.012,.012,6).rotation.z=Math.PI/2
  }
+ for(let j=0;j<14;j++){
+  const a=j*Math.PI/7
+  box(tyre,trim,d*.139,.276*Math.cos(a),.276*Math.sin(a),.005,.012,.044).rotation.x=a
+ }
  batch(tyre)
  return {hub,tyre,front:z<0}
 }
 // The local forward axis is -Z for both the camera and every vehicle.
-export function auto23(scene,id){
+export function auto23(scene,id,medic=false){
  const shell=group(scene),frame=group(shell),skin=group(frame),m=paint(id),h=fleet[id][4],truck=id===2
+ if(medic){m.color.setHex(0xdedecd);medicalCab34(skin,h)}
  const w=id===0?.86:.974,roof=id===0?1.55:1.86,front=truck?-1.96:-.55,back=truck?-.34:h-.34
  shadow(shell,0,.022,0,2.78,h*2.67)
  box(skin,iron,0,.392,0,w*1.94,.228,h*1.95,.095)
@@ -140,7 +146,6 @@ export function auto23(scene,id){
   box(skin,iron,0,.484,d*h,w*2,.154,.16,.039)
   box(skin,trim,0,.503,d*(h+.082),w*1.54,.04,.012)
  }
- label(skin,'여수  '+(5023+id*67),0,.681,h+.03,.53,.149,'#c4af78','#1b2223')
  for(let j=0;j<4;j++)box(skin,iron,0,.618+.075*j,-h-.011,.852,.046,.044)
  box(skin,iron,0,1.051,front-.06,1.71*w,.142,.24,.039)
  const steering=mesh(frame,new T.TorusGeometry(.155,.015,6,24),rubber,-.42,1.151,front+.14)
@@ -186,6 +191,18 @@ export function auto23(scene,id){
  for(let d of [-1,1])for(let z of [-1,1])wheels.push(wheel23(shell,d*(w-.02),z*(h-.59)))
  const lights=group(frame),brake=group(frame),reverse=group(frame)
  box(brake,red,0,roof-.048,back+.07,.44,.041,.039)
+ // Inset tailgate, tiedown straps and segmented stop lamps are visible from chase view.
+ box(skin,iron,0,.616,h+.043,.632,.186,.059,.016)
+ label(skin,medic?'구조 04':['여수 2050','구호 02','보급 03'][id],0,.613,h+.076,.544,.142,'#d9d5bc','#132927')
+ for(const d of [-1,1]){
+  box(skin,rubber,d*(w-.14),.264,h-.29,.31,.295,.04)
+  for(let j=0;j<4;j++)box(brake,red,d*(w-.09-j*.079),.86,h+.086,.049,.048,.032)
+  if(truck){
+   beam(skin,trim,[d*(w-.05),1.272,.35],[d*(w-.05),1.27,h-.12],.024)
+   for(let j=0;j<5;j++)box(skin,j%2?trim:stripe,d*(.31+.128*j),.491,h+.057,.089,.051,.028).rotation.z=.33
+  }
+ }
+ batch(brake)
  const tyreMaterial=mat(rubber).clone()
  for(const {tyre} of wheels)tyre.traverse(o=>{if(o.material===mat(rubber))o.material=tyreMaterial})
  for(let d of [-1,1]){
@@ -377,6 +394,19 @@ export function boat23(scene,id){
  const history=[]
  box(skin,iron,0,.36,h+.19,.586,1.096,.53,.094)
  box(skin,m,0,.65,h+.19,.597,.115,.535)
+ const rudder=group(hull,0,.166,h+.448)
+ box(rudder,rubber,0,.14,.11,.43,.57,.23,.059)
+ for(let j=0;j<5;j++)box(rudder,trim,0,.081+j*.055,.232,.34,.015,.012)
+ batch(rudder)
+ for(const side of [-1,1]){
+  const x=side*.82
+  for(let j=0;j<2;j++){
+   const z=h*(.26+.46*j)
+   beam(skin,trim,[x,.943,z],[side*1.072,.666,z],.015)
+   cyl(skin,0xd9c9ac,side*1.073,.417,z,.117,.092,.53,10)
+   cyl(skin,0x375d66,side*1.073,.595,z,.119,.118,.065,10)
+  }
+ }
  const nav=group(hull)
  for(let d of [-1,1]){
   box(skin,trim,d*.886,.635,1.16,.096,.29,1.71)
@@ -396,6 +426,7 @@ export function boat23(scene,id){
  const response={time:-1,roll:0,pitch:0}
  return (v,t,lit,pilot,reduce,cab=false,wet=false)=>{
   const speed=Math.abs(v.v),motion=trim24(v,t,wet,h)
+  rudder.rotation.y=-v.steer*.48
   helm.rotation.z=-v.steer*1.23;hands(cab,v.steer)
   winch.visible=v.loaded24||id===5
   spool.visible=!!v.loaded24
