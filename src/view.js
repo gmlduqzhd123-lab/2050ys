@@ -99,7 +99,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let lampGain,shoulder=1,shoulderGoal=1,clearTime=0
  let spring=0,prevSpeed=0,boom=0,floorY=null,titleTime=0,focus=0,poseTime=0
  const motion=motionFrames()
- let bay
+ const bays=[],builders=[]
  function draw(s,ui,dt,speed,fraction=1){
  motion.begin(s,fraction)
  speed=motion.pace(speed)
@@ -119,7 +119,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  if(s.harbor23){
  document.body.classList.remove("scope24")
-  bay??=bayScene(renderer,high)
+  const index=Number(!!s.harbor23.road33)
+  const bay=bays[index]??=bayScene(renderer,high,!!index)
   bay(s,ui,dt,speed,cam.aspect,throttle||eco||balanced||!high,motion)
   document.body.classList.toggle('raining',s.weather==='rain')
   return
@@ -499,18 +500,18 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  return {left:(p.x+1)*50,top:(1-p.y)*50,inside:p.z<1&&p.z>0&&Math.abs(p.x)<.95&&Math.abs(p.y)<.9}
  }
- let builder32
- const prepareCoast=()=>{
-  if(bay)return
-  builder32??=buildBay32(renderer,high)
+ const prepareCoast=(road=false)=>{
+  const index=Number(road)
+  if(bays[index])return
+  const builder32=builders[index]??=buildBay32(renderer,high,road)
   const start=performance.now()
   let step
   do{
    step=builder32.next()
    if(step.done){
-    bay=step.value
-    builder32=null
-    bay.warm()
+    bays[index]=step.value
+    builders[index]=null
+    bays[index].warm()
     return
    }
   }while(performance.now()-start<6)

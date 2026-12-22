@@ -114,6 +114,31 @@ function inFrontOfPlayer(eye,player,enemy){
  const across=dx*z-dz*x
  return across*across<.46*.46*length
 }
+function ghostMaterials(rig){
+ const saved=new Map()
+ rig.traverse(node=>{
+  if(!node.isMesh||!node.material)return
+  const m=node.material
+  saved.set(node,m)
+  node.material=Array.isArray(m)?m.map(fadeMaterial):fadeMaterial(m)
+ })
+ return saved
+}
+function restoreMaterials(saved){
+ for(const [mesh,m] of saved)mesh.material=m
+}
+// Compilation gathers the materials synchronously. Restore the live rig before
+// any draw, even when the driver reports a context loss during compilation.
+export function warmGhost33(renderer,scene,cam,rig,draw){
+ if(!renderer.compileAsync)return
+ const saved=ghostMaterials(rig),visible=rig.visible
+ try{
+  rig.visible=true
+  const prepared=renderer.compileAsync(rig,cam,scene)
+  draw?.()
+  return prepared
+ }finally{rig.visible=visible;restoreMaterials(saved)}
+}
 export function clearPlayerView(actors,player,eye,enabled){
  for(const actor of actors){
   const rig=actor?.rig
@@ -121,16 +146,9 @@ export function clearPlayerView(actors,player,eye,enabled){
   const old=originals.get(rig)
   if(enabled&&rig.visible&&inFrontOfPlayer(eye,player.position,rig.position)){
    if(old)continue
-   const saved=new Map()
-   rig.traverse(node=>{
-    if(!node.isMesh||!node.material) return
-    const m=node.material
-    saved.set(node,m)
-    node.material=Array.isArray(m)?m.map(fadeMaterial):fadeMaterial(m)
-   })
-   originals.set(rig,saved)
+   originals.set(rig,ghostMaterials(rig))
   }else if(old){
-   for(const [mesh,m] of old)mesh.material=m
+   restoreMaterials(old)
    originals.delete(rig)
   }
  }

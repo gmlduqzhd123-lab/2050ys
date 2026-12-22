@@ -17,6 +17,7 @@ const ranges=[
  ['lookDelay','자동 추적 복귀',.5,4,.25,'초']
 ]
 const modes30=[
+ ['travel','자연스러운 추적형','이동 키와 스틱으로 몸을 돌리면 카메라가 따라갑니다. ↓는 뒤돌아 달리기, 조준 중에는 뒷걸음질입니다.'],
  ['fixed','고정형','방향키와 스틱으로 이동해도 화면 방향을 유지합니다. ↓는 뒷걸음질, U는 뒤돌기입니다.'],
  ['soft','부드러운 추적형','한 방향으로 1.2초 이상 걸으면 화면이 최대 30°까지 천천히 따라옵니다. 후진할 때는 회전하지 않습니다.'],
  ['classic','기존 추적형','화면을 이동 방향으로 돌립니다. ↓를 길게 눌러 뒤도는 동작을 끌 수 있습니다.']
@@ -49,7 +50,7 @@ export function cameraValue(input){
  if(out)out.value=input.value+out.dataset.unit
 }
 export function resetCameraOptions(el,opts){
- Object.assign(opts,walkingDefaults30,{vertical31:1,aim31:.48,assist32:globalThis.navigator?.maxTouchPoints?70:0})
+ Object.assign(opts,walkingDefaults30,{controls30:opts.reduced?'fixed':'travel',autoFollow:!opts.reduced,picked33:true,vertical31:1,aim31:.48,assist32:globalThis.navigator?.maxTouchPoints?70:0})
  syncMode30(el,opts)
  for(const input of el.querySelectorAll('[data-setting]')){
   if(input.tagName==='SELECT')continue

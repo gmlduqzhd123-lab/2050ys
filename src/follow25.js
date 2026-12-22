@@ -9,9 +9,16 @@ export const cameraDefaults={
 }
 export const walkingDefaults30={...cameraDefaults,controls30:'fixed',autoFollow:false,turnBack:false}
 export function setMode30(o,mode){
- o.controls30=mode==='classic'||mode==='soft'?mode:'fixed'
+ o.controls30=mode==='classic'||mode==='soft'||mode==='travel'?mode:'fixed'
  o.autoFollow=o.controls30!=='fixed'
  o.turnBack=o.controls30==='classic'
+}
+// Old versions saved a default fixed flag indistinguishable from a user
+// choice. Keep it for old journeys and offer the new view on the new route.
+export function initialCamera33(o,hasPrefs){
+ walkingPrefs30(o)
+ if(!hasPrefs&&!o.reduced)setMode30(o,'travel')
+ return o
 }
 export function walkingPrefs30(o){
  // v29 saved autoFollow, turnBack and radioStop even when nobody chose them.
@@ -31,19 +38,69 @@ const duration=a=>a<=pi/2?.1+.3*a/(pi/2):.4+.25*(a-pi/2)/(pi/2)
 // the camera must never rotate that heading again on the next simulation tick.
 export function travelCamera(opts){
  let owner,origin,seat,axis,reference,age,delay,blend,from,arc,frames,locked,strafe
+ let manualInput,turnSign,airborne
  const camera={reset,plan,advance,manual,heading:0,backing:false,active:false}
  function reset(){
   owner=null;axis=null;age=delay=blend=frames=0;camera.basis=null
+  manualInput=airborne=false;turnSign=1
   locked=strafe=false;camera.active=camera.backing=camera.looking=camera.reverse=false;camera.side=0
  }
  function manual(){
+  manualInput=true
   delay=Math.round(opts.lookDelay/fixedStep)
   blend=frames=0
+ }
+ // Use the camera angle *at the beginning* of a gesture. Feeding a later
+ // yaw back into a held direction would walk a circle. Ignore stick noise
+ // near the south pole and coalesce staggered keys into one diagonal.
+ function travel33(eye,x,z,lock,freeze,stick){
+  const yaw=eye.yaw,n=Math.hypot(x,z)
+  let angle=Math.atan2(x,z)
+  if(stick&&Math.abs(angle)>pi-.105)angle=pi
+  const change=axis==null||Math.abs(delta(angle,axis))>(stick?.066:.0001)
+  const moving=n>.11
+  const look=manualInput||freeze
+  const aim=lock||freeze
+  if(delay>0)delay--
+  if(!moving){
+   age=blend=frames=0;axis=null;reference=yaw
+  }else{
+   if(axis==null||look||aim||strafe||change&&!stick&&age>=4)reference=yaw
+   if(axis==null||change&&!stick||aim||strafe)age=0
+   if(change||aim||look)axis=angle
+   age++
+  }
+  camera.heading=reference+(moving?axis:0)
+  camera.basis=reference
+  camera.active=moving&&!aim
+  camera.looking=!!(look||delay)
+  camera.backing=!!aim
+  camera.reverse=!!(moving&&aim&&reverseStride(Math.cos(angle),camera.reverse))
+  camera.side=moving&&aim?Math.sin(angle)*(camera.reverse?-1:1):0
+  locked=!moving||aim||look||delay>0||age<3
+  if(locked)frames=blend=0
+  manualInput=false;strafe=aim
+  return camera.heading
  }
  function plan(s,x,z,lock=false,freeze=false,stick=false){
   const d=s.harbor23,place=d||s.room,eye=d||s
   if(owner!==s||place!==origin||seat!==d?.seat){
    reset();owner=s;origin=place;seat=d?.seat
+  }
+  if(opts.controls30==='travel'){
+   if(eye.air29||eye.jump25){
+    if(!airborne){
+     airborne=true;locked=true;frames=blend=0
+     if(axis==null){
+      camera.basis=eye.yaw
+      camera.heading=eye.yaw+Math.atan2(x,z)
+      camera.active=Math.hypot(x,z)>.11&&!lock
+     }
+    }
+    return camera.heading
+   }
+   airborne=false
+   return travel33(eye,x,z,lock,freeze,stick)
   }
   const yaw=eye.yaw,offset=Math.atan2(x,z)
   const fixed=opts.controls30==='fixed',soft=opts.controls30==='soft'
@@ -97,11 +154,16 @@ export function travelCamera(opts){
    if(Math.abs(gap)>.00001)eye.yaw+=clamp(gap*.092,-limit,limit)
    return
   }
-  const angle=delta(camera.heading,eye.yaw)
+  const travel=opts.controls30==='travel'
+  let angle=delta(camera.heading,eye.yaw)
+  // South can be represented as either -π or +π. Commit to one shoulder.
+  if(travel&&Math.abs(angle)>pi-.04)angle=turnSign*Math.abs(angle)
   if(Math.abs(angle)<.00001){frames=blend=0;return}
   if(!frames||Math.abs(delta(camera.heading,from+arc))>.20){
    from=eye.yaw;arc=angle;blend=0
-   frames=Math.max(4,Math.round(duration(Math.abs(arc))*100/opts.turnSpeed/fixedStep))
+   turnSign=Math.sign(angle)||turnSign
+   const time=travel?.06+.773*Math.abs(arc)/pi:duration(Math.abs(arc))
+   frames=Math.max(4,Math.round(time*100/opts.turnSpeed/fixedStep))
   }
   const u=Math.min(1,++blend/frames)
   const goal=from+(arc+delta(camera.heading,from+arc))*u*u*(3-2*u)

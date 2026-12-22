@@ -45,14 +45,14 @@ export function validKit24(k){
 }
 // Shared by the crosshair and the actual shot. Distances use flat road
 // coordinates, height uses the same stair profile as the actor rig.
-export const muzzleHeight28=(d,pitch,r=.48)=>1.27+(d.high29?.h||0)+floor25(d.x,d.z)-(d.cover25?.36:0)+Math.tan(pitch)*r
+export const muzzleHeight28=(d,pitch,r=.48)=>1.27+(d.high29?.h||0)+(d.road33?0:floor25(d.x,d.z))-(d.cover25?.36:0)+Math.tan(pitch)*r
 export function ray27(d,pitch,yaw,limit,obstacle,help=0,melee=false){
  const sx=Math.sin(yaw),cz=Math.cos(yaw),slope=Math.tan(pitch)
- const eye=1.27+(d.high29?.h||0)+floor25(d.x,d.z)-(d.cover25?.36:0)
+ const eye=1.27+(d.high29?.h||0)+(d.road33?0:floor25(d.x,d.z))-(d.cover25?.36:0)
  for(let r=.18;r<limit;r+=.09){
   const x=d.x+r*sx,z=d.z-r*cz,y=eye+slope*r
   const surface=obstacle?.(x,z,y)
-  const floor=floor25(x,z)
+  const floor=d.road33?0:floor25(x,z)
   if(surface||y<floor)return {r,x,z,y:Math.max(floor+.02,y),material:typeof surface==='string'?surface:surface?'metal':'stone'}
   const rad=.63+Math.min(.25,r*.02)
   let e=null,nearest=rad*rad,rel=0,zone
@@ -60,7 +60,7 @@ export function ray27(d,pitch,yaw,limit,obstacle,help=0,melee=false){
    if(q.down)continue
    const dx=q.x-x,dz=q.z-z,dist=dx*dx+dz*dz
    if(dist>=nearest)continue
-   const h=y-floor25(q.x,q.z)
+   const h=y-(d.road33?0:floor25(q.x,q.z))
    const part=zone32(q,x,z,h,yaw,r,help,melee)
    if(!part)continue
    if(help&&dist>.066&&obstacle?.((x+q.x)*.5,(z+q.z)*.5,y))continue

@@ -16,5 +16,5 @@ export function coachHint31(s,opts,touch,danger,seen){
  if(!seen.attack31&&!d&&s.enemies?.length&&(danger.near<8||!s.started)&&!s.killLog.length)
   return ['attack31',(touch?'공격 버튼':attack31(opts))+' · 감염자를 향해 공격하세요.']
  if(!seen.vault31&&d?.cover25)return ['vault31',(touch?'점프':'Space')+' · 낮은 방호벽 넘기']
- if(!seen.ride31&&d&&d.seat<0&&d.clock>35&&d.clock<200)return ['ride31','차량이나 배 옆에서 '+(touch?'탑승을 누르세요.':key('S')+' 키로 타세요.')]
+ if(!seen.ride31&&d&&d.seat<0&&d.clock>35&&d.clock<200)return ['ride31',(d.road33?'차량 옆에서 ':'차량이나 배 옆에서 ')+(touch?'탑승을 누르세요.':key('S')+' 키로 타세요.')]
 }

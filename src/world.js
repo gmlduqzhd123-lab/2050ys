@@ -103,7 +103,7 @@ function wet(k){
  wetMaterials[k]=m;return m
 }
 let leaves,wind={value:0}
-function tree(p,x,z,h=5){
+export function tree(p,x,z,h=5){
  let g=group(p,x,0,z)
  cyl(g,'trunk:6d6853',0,h*.34,0,.09,.19,h*.71,8).rotation.z=.048
  if(!leaves){

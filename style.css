@@ -1035,7 +1035,7 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 .pane .input31 p{color:#d5eae6;line-height:1.6;font-size:.92em;margin:6px 0 0;word-break:keep-all}
 [data-back31]{font-style:normal}
 
-#target31{position:absolute;width:15px;height:15px;pointer-events:none;transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 0 2px #112023c9,0 0 11px #66ffcf8a;border:2px solid #a3ffdf;border-radius:3px;background:#10382e80}
+#target31{position:absolute;width:16px;height:16px;box-sizing:border-box;margin:-8px 0 0 -8px;pointer-events:none;border:2px solid #a3ffdf;outline:2px solid #112023;background:#10382e80}
 #next31{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(8% + 56px);color:#a5f6da;border:1px solid #9de9ce85;background:#0a191fef;font-size:14px;white-space:nowrap;min-height:44px}
 .touch #next31{bottom:calc(var(--low) + 74px)}
 
@@ -1188,3 +1188,26 @@ body:not(.touch) #hud:not(.bay23) #actions{bottom:calc(var(--low) + 84px)}
 @media(max-width:500px){.sortie32{gap:4px}.sortie32 .record32 img{height:108px}}
 .sortie32 button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left;word-break:keep-all}
 .sortie32 button small{max-width:none;text-align:left}
+
+/* 도심 경로 지도 */
+.road33{display:grid;grid-template-columns:minmax(76px,37%) 1fr;gap:clamp(10px,2vw,24px);align-items:center;margin:18px 0}
+.road33 svg{background:#11262c;border:1px solid #94c2cc44;width:100%;max-height:355px;border-radius:8px}
+.road33 text{fill:#ffdcad;font:600 17px sans-serif}
+.road33 ol{padding-left:1.6em;font-size:clamp(14px,2.6vw,17px);line-height:1.64;word-break:keep-all}
+.road33 strong,.road33 li[aria-current]{color:#ffd18f;font-weight:800}
+.road33 .archive33{margin:0;grid-column:1/-1;font-size:14px;color:#e8d6bb}
+.road33 .archive33 img{width:100%;border-radius:6px}
+#layer .road33 ol{margin:.44em 0 0;padding-left:1.4em}
+#layer .road33 li{margin:0}
+#layer.home .restart33{padding:8px 12px;color:#fff4e2;min-height:44px;border:1px solid #f6d8ac69;border-radius:8px;background:#15272deb;font-size:15px}
+@media(min-width:680px){
+ .road33:has(figure){grid-template-columns:minmax(118px,24%) 1fr minmax(150px,35%)}
+ .road33 .archive33{grid-column:auto}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .road33{grid-template-columns:minmax(75px,24%) 1fr;gap:12px;margin:6px 0 0}
+ .road33 svg{max-height:56dvh}
+ #layer .road33 ol{font-size:14px;line-height:1.32}
+ #layer .road33 strong{font-size:15px}
+ #layer .road33~p{font-size:14px;margin:6px 0}
+}
