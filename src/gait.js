@@ -2,6 +2,11 @@
 // The support foot travels backwards relative to the pelvis at ground speed.
 const period=Math.PI*2,thigh=.435,shin=.394
 const saturate=x=>Math.min(1,Math.max(0,x))
+// Keep a nearly sideways step in one phase while the thumb crosses the
+// boundary. Use a stronger backwards component to enter than to stay in it.
+export function reverseStride(forward,previous){
+ return forward<(previous?-.20:-.35)
+}
 export function strideLength(running,crouching){
  return (1.48+running*.94)*(1-.34*crouching)
 }

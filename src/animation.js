@@ -6,7 +6,7 @@ import {surface,sight,clamp} from './rules.js'
 import {solveLeg,supportArm,support} from './gait.js'
 
 const step=M.smoothstep,mix=M.lerp
-const up=new Vector3(0,1,0)
+const up=new Vector3(0,1,0),ankleLocal=new Vector3()
 export function transfer(time){
  const offer=step(time,.27,1.75),take=step(time,2.05,3.62)
  const tilt=.08*(1-offer)-.22*take,roll=.054*(1-offer)-.102*take
@@ -153,7 +153,7 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
   if(leg.replant>0)leg.replant=Math.max(0,leg.replant-dt)
   if(m>.48&&stepNow.weight>.26&&(effort<.82||turn*d>0)&&!leg.replant){
    // Turn the supporting foot path sideways while the torso stays on target.
-   const side=clamp(lateral*stepNow.forward,-.155,.155)
+   const side=d*clamp(d*lateral*stepNow.forward,-.04,.155)
    const anchor=new Vector3(d*.103+side,0,-stepNow.forward*along).applyQuaternion(root.quaternion).add(root.position)
    if(leg.stance&&Math.hypot(leg.stance.x-anchor.x,leg.stance.z-anchor.z)>.17){
     leg.stance=null;leg.replant=.15
@@ -240,6 +240,19 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
   const tilt=toe&&heel&&Math.abs(toe.y-heel.y)<.115?clamp(Math.atan2(toe.y-heel.y,.253),-.34,.34):0
   leg.tilt=M.damp(leg.tilt||0,tilt,20,dt)
   ankle.rotation.x+=leg.tilt*w
+ }
+ // Keep each boot on its side of the pelvis after blending swing and contact.
+ // Project just the two leg segments, without a scene-wide matrix update.
+ if(p.hero&&Math.abs(lateral)>.02){
+  for(const {d,hip,knee,ankle} of parts){
+   ankleLocal.copy(ankle.position).applyQuaternion(knee.quaternion).add(knee.position)
+    .applyQuaternion(hip.quaternion).add(hip.position).applyQuaternion(waist.quaternion)
+   const shortfall=.065-d*ankleLocal.x
+   if(shortfall>0){
+    const spread=d*Math.min(.36,shortfall/Math.max(.38,-ankleLocal.y))
+    hip.rotation.z+=spread;ankle.rotation.z-=spread
+   }
+  }
  }
 }
 export function landing(e,room){

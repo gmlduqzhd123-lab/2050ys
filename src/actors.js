@@ -646,7 +646,10 @@ export function actor(kind,high=true,style=0){
    body.rotation.x-=.24*bend+.14*arc
    head.rotation.x+=.12*bend+.09*arc
    body.rotation.z+=.055*arc
-   for(const {d,arm,elbow,hip,knee,ankle} of parts){
+   for(const part of parts){
+    const {d,arm,elbow,hip,knee,ankle}=part
+    // A contact saved before takeoff is no longer under the foot at landing.
+    part.stance=part.lock=null;part.replant=0
     const lead=d<0,tuck=arc*(lead?1.44-.54*u:.23+.26*u)
     hip.rotation.z+=d*.16*arc
     hip.rotation.x=hip.rotation.x*(1-arc)+.58*bend+tuck

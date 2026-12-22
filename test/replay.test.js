@@ -348,3 +348,12 @@ test('31.0 표준형 WASD로 이동하며 A와 S는 공격이나 조사를 실�
  }
  assert.ok(fresh.space29(['KeyW'])[3]>2)
 })
+
+test('31.7 WASD와 방향키로 대각선 이동 중 점프해도 속도가 유지되고 중복 점프가 없다',()=>{
+ const pc=replay()
+ for(const pair of [['KeyW','KeyD'],['KeyS','KeyA'],['ArrowUp','ArrowLeft'],['ArrowDown','ArrowRight']]){
+  const [apex,held,air,dist]=pc.space29(pair)
+  assert.deepEqual([apex,held,air],[12,12,false])
+  assert(Math.abs(dist-4.3*28/30)<1e-6)
+ }
+})

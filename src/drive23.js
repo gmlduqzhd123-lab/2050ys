@@ -550,26 +550,32 @@ function landing29(d,id,x,z){
  }
  return {...top,x,z,id}
 }
-export function jumpCoast29(d){
+export function jumpCoast29(d,direction){
  if(d.seat>=0||d.air29||d.jump25||d.field25?.roof||d.field25?.optic)return ''
  if(d.high29){
   launch29(d);d.air29.down=true
   return ''
  }
+ const angle=direction??d.yaw,sin=Math.sin(angle),cos=Math.cos(angle)
  const block=cover25(d)
- if(block&&(block[0]-d.x)*Math.sin(d.yaw)+(d.z-block[1])*Math.cos(d.yaw)>.2)return vault25(d)
+ if(block){
+  const [x,z,w,h]=block
+  const side=Math.abs(d.x-x)-w>Math.abs(d.z-z)-h
+  if((side?Math.sign(x-d.x)*sin:Math.sign(d.z-z)*cos)>.5)return vault25(d)
+ }
  if(d.stamina25<10)return '숨을 고른 뒤 점프하세요.'
  for(let id=0;id<4;id++){
   const p=landing29(d,id,d.x,d.z)
   if(!p)continue
   const dx=p.tx-d.x,dz=p.tz-d.z
-  if(dx*Math.sin(d.yaw)-dz*Math.cos(d.yaw)<.77*Math.hypot(dx,dz))continue
+  if(dx*sin-dz*cos<.77*Math.hypot(dx,dz))continue
   if(!d.foes.some(e=>!e.down&&gap(e,{x:p.tx,z:p.tz})<.8))d.high29=p
   break
  }
  if(d.field25)d.stamina25-=10
  d.cover25=false
- launch29(d,d.moveX25||0,d.moveZ25||0)
+ const stride=direction==null?0:Math.min(.17,Math.hypot(d.moveX25||0,d.moveZ25||0))
+ launch29(d,sin*stride,-cos*stride)
  return ''
 }
 function mounted29(d,x,z){

@@ -5,7 +5,7 @@
   },
   "name": "yeosu-2050",
   "type": "module",
-  "version": "31.6.0",
+  "version": "31.7.0",
   "scripts": {
     "build": "node build.cjs",
     "test": "node --test test/*.test.js",

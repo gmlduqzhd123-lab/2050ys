@@ -457,7 +457,7 @@ body.wearable #hud:before{content:"";position:absolute;inset:0;box-shadow:inset 
 .touch #weaponControls #strike:active{background:var(--gold);color:#171211}
 #cycle{border-color:var(--tint)}
 #stick{pointer-events:auto;touch-action:none;width:var(--stick);height:var(--stick);display:grid;place-items:center;border-radius:50%;border:1.4px solid #ffffff6b;background:#07111747}
-#stick i{width:42%;height:42%;border-radius:50%;background:#fcf9e98a;border:1px solid #ffffff82;box-shadow:0 2px 8px #0004}
+#stick i{pointer-events:none;width:42%;height:42%;border-radius:50%;background:#fcf9e98a;border:1px solid #ffffff82;box-shadow:0 2px 8px #0004}
 #stick[data-gait="달리기"]{border-color:var(--gold);box-shadow:0 -2px 6px #e5ba7438}
 #support{gap:6px;flex-wrap:wrap;max-width:min(35vw,155px)}
 #support button{font-size:12px;padding:0 8px}
@@ -1017,6 +1017,7 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 
 #hud .jump29{display:none}
 .touch #hud #actions .jump29:not([hidden]),.touch #hud.bay23 #pilot23 .jump29:not([hidden]){display:grid;place-items:center;align-self:center;min-width:48px;width:calc(var(--strike,68px)*.76);min-height:48px;height:calc(var(--strike,68px)*.76);border-radius:50%;border:1px solid #fff9;padding:0;background:#0d1a20dc;color:#fff;font-size:14px;touch-action:manipulation}
+#hud .jump29,#hud.bay23 #deck23 .jump29{touch-action:none;user-select:none}
 .touch #hud .jump29:disabled{opacity:.55}
 @media(max-width:375px){.touch #hud.bay23 #pilot23{gap:4px}.touch #hud.bay23 #pilot23 button[data-action=map]{padding:0;width:46px;height:46px}}
 
@@ -1158,3 +1159,14 @@ body:not(.touch) #hud:not(.bay23) #actions{bottom:calc(var(--low) + 84px)}
  #hud.bay23 #deck23 #directions31 :is(#line23,#target23){font-size:14px;line-height:1.23;padding:4px 6px}
 }
 @media(min-width:736px) and (max-width:915px){#hud.bay23 #directions31{width:41vw}}
+
+/* On a short display the player's head reaches the second HUD row in flight. */
+.touch #hud:not(.bay23):has(.jump29:disabled:not([hidden])) :is(#mark,#target31){visibility:hidden}
+@media(orientation:landscape) and (max-height:500px) and (min-width:500px){
+ .touch #hud.bay23 #deck23:not(.pilot25) #directions31{width:100%;left:0;transform:none}
+ .touch #hud.bay23 #deck23:not(.pilot25) #directions31 #target23{max-width:41vw}
+ .touch #hud.bay23 #deck23:not(.pilot25) #directions31 #line23{
+  position:absolute;left:var(--edge25);top:48px;bottom:auto;
+  max-width:min(265px,calc(29vw - var(--edge25)));text-align:left;line-height:1.35
+ }
+}

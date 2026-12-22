@@ -1,5 +1,6 @@
 import {clamp,delta} from './rules.js'
 import {fixedStep} from './motionFrame.js'
+import {reverseStride} from './gait.js'
 
 // Prior profile remains available to explicit classic-mode callers.
 export const cameraDefaults={
@@ -72,8 +73,9 @@ export function travelCamera(opts){
   const retreat=enabled&&moving&&Math.abs(axis)>pi*.91&&(!opts.turnBack||age<12)
   camera.backing=!!(fixed||soft||lock||retreat)
   const relative=camera.heading-yaw
-  camera.reverse=moving&&camera.backing&&Math.cos(relative)<-.28
-  camera.side=moving&&camera.backing?Math.sin(relative)*(Math.cos(relative)<-.28?-1:1):0
+  const forward=Math.cos(relative)
+  camera.reverse=moving&&camera.backing&&(stick?reverseStride(forward,camera.reverse):forward<-.28)
+  camera.side=moving&&camera.backing?Math.sin(relative)*(camera.reverse?-1:1):0
   camera.looking=delay>0||freeze
   // Soft follow keeps a straight path in world space. Never turn to
   // follow a retreat, or turn a stationary player against an obstruction.

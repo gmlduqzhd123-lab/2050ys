@@ -1,5 +1,5 @@
 import {T,V,box} from './art.js'
-import {advance} from './gait.js'
+import {advance,reverseStride} from './gait.js'
 const {clamp,damp,smoothstep}=T.MathUtils
 
 // Derive cadence from distance actually covered, including collision and reversal.
@@ -7,10 +7,12 @@ export function gait24(p,v,dt){
  const dx=v.x-p.x,dz=v.z-p.z,distance=Math.hypot(dx,dz)
  const turn=Math.atan2(Math.sin(v.yaw-p.yaw),Math.cos(v.yaw-p.yaw))
  Object.assign(p,{x:v.x,z:v.z,yaw:v.yaw})
- if(!dt||!(distance<1.2)){p.stride=0;p.speed=0;return {turn:0,pace:0}}
+ if(!dt||!(distance<1.2)){p.stride=0;p.speed=0;p.reverse=false;return {turn:0,pace:0}}
  const speed=Math.min(5.1,distance/dt)
  p.speed=damp(p.speed,speed,16,dt)
- p.stride+=advance(distance,clamp((p.speed-2.3)/2,0,1),0)*(dx*Math.sin(v.yaw)-dz*Math.cos(v.yaw)<-distance*.15?-1:1)
+ if(distance>.0001)p.reverse=reverseStride((dx*Math.sin(v.yaw)-dz*Math.cos(v.yaw))/distance,p.reverse)
+ else if(p.speed<.1)p.reverse=false
+ p.stride+=advance(distance,clamp((p.speed-2.3)/2,0,1),0)*(p.reverse?-1:1)
  return {turn:clamp(turn/Math.max(.02,dt)*.24,-1,1),pace:p.speed}
 }
 

@@ -6,7 +6,7 @@ const MathUtils={damp:(x,y,k,dt)=>y+(x-y)*Math.exp(-k*dt)}
 const beat=(t,a,b,c)=>smooth(t,a,b)*(1-smooth(t,b,c))
 
 // Movement is evaluated at 30 Hz. No inertia is applied while buttons are released.
-export function travelPose(s,a,velocity,oldSpeed,holdView=false){
+export function travelPose(s,a,velocity,oldSpeed,holdView=false,reverse){
  const backing=holdView||!!s.exposure||s.pulse?.age<10
  const yaw=backing?s.yaw:a
  // A held direction isn't a second reversal while the body is still turning.
@@ -20,7 +20,7 @@ export function travelPose(s,a,velocity,oldSpeed,holdView=false){
  const phase=s.pivot||0
  const w=phase?(s.pivotWeight??1):0,limit=.29+.125*w
  s.facing+=clamp(turn,-limit,limit)
- s.backstep=!!backing&&Math.cos(delta(a,s.yaw))<-.28
+ s.backstep=!!backing&&(reverse??(Math.cos(delta(a,s.yaw))<-.28))
  s.plant=w*beat(9-phase,0,3,9)
  if(phase)s.pivot--
  return velocity*(1-.925*w*(1-smooth(9-phase,2,9)))

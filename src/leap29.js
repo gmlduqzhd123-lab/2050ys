@@ -21,8 +21,14 @@ export function advance29(p){
 // Retain the direction at takeoff. A small fraction of steering is available in flight.
 export function velocity29(a,x,z){
  if(!a||a.age>22)return [x,z]
- if(a.age<=2){a.vx=x;a.vz=z}
- else{
+ if(a.age<=2){
+  // The finger can lift between pointerdown and the first physics step.
+  // Keep the launch velocity through compression, but allow steering.
+  const next=x*x+z*z
+  if(next>=a.vx*a.vx+a.vz*a.vz||next>.000004&&x*a.vx+z*a.vz<=0){
+   a.vx=x;a.vz=z
+  }
+ }else{
   const rate=Math.hypot(x,z)>.002?.059:.009
   a.vx+=(x-a.vx)*rate;a.vz+=(z-a.vz)*rate
  }
