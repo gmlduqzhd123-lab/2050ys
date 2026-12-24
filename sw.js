@@ -1,4 +1,4 @@
-const VERSION='ys2050-956ba88de684d4'
+const VERSION='ys2050-049593a534c55c'
 const files=["./","index.html","game.js","style.css","manifest.webmanifest","ys-install.js","ys-qr.js","qr.svg","assets/A.webp","assets/B.webp","assets/C.webp","assets/D.webp","assets/E.webp","assets/F.webp","assets/archive26.webp","assets/black-OFL.txt","assets/bob.webp","assets/braid.webp","assets/brick.webp","assets/brickN.webp","assets/bun.webp","assets/cast.glb","assets/cloth.webp","assets/clothN.webp","assets/dirt.webp","assets/dirtN.webp","assets/dolsan.webp","assets/face.webp","assets/icon-192.png","assets/icon-512.png","assets/icon-maskable-512.png","assets/leather.webp","assets/leatherN.webp","assets/male.webp","assets/memory0.webp","assets/memory1.webp","assets/memory2.webp","assets/memory3.webp","assets/memory4.webp","assets/memory5.webp","assets/memory6.webp","assets/memory7.webp","assets/memory8.webp","assets/metal.webp","assets/metalN.webp","assets/plaza.webp","assets/quay.webp","assets/return32.webp","assets/road.webp","assets/roadN.webp","assets/rock.webp","assets/rockN.webp","assets/roof.webp","assets/roofN.webp","assets/rust.webp","assets/rustN.webp","assets/sand.webp","assets/sandN.webp","assets/short.webp","assets/sky.webp","assets/skyline.webp","assets/stone.webp","assets/stoneN.webp","assets/three-license.txt","assets/threeRoofs32.webp","assets/title.woff2","assets/trunk.webp","assets/trunkN.webp","assets/wall.webp","assets/wallN.webp","assets/wood.webp","assets/woodN.webp"]
 const base=self.registration.scope
 const urls=new Set(files.map(f=>new URL(f,base).href))
@@ -9,7 +9,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  for(let i=0;i<files.length;i+=6)await c.addAll(files.slice(i,i+6).map(path=>new Request(new URL(path,base),{cache:'reload'})))
  // Pages can finish propagating the worker before the JS or shell. Stay on the
  // previous release until the three files come from this same build.
- const expected={"index.html":"61f2c5d1a10a1edd1693b16e2aaa8cd95d70a4864fe3fa1327e715cf2b13cd95","style.css":"7261b4e956f0179a48314c7d58d086d3b4ad23aaf6e15ab70e61d69e61231b11","game.js":"d0d25e2f439495bc5fb2e97476999ab9a31cb6cf75868f1f1c526d6fe2a2ed33"}
+ const expected={"index.html":"98a1c796dd0441e87e8754aede7fbe4540fb2e35e5e467570734c9cdb9659c00","style.css":"820bfdbc8eb4cae901abc38379c6a38ff13050f1ab4b5f02fd86a03a973cf498","game.js":"61c42d64ed4ae145e6098d12c5c898a1424c1f3e87628e7bc5eb59b71e67798e"}
  for(const [file,hash] of Object.entries(expected)){
   const source=await (await c.match(new URL(file,base).href)).text()
   const bytes=new TextEncoder().encode(source.replace(/\r\n/g,'\n'))
@@ -27,13 +27,13 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  }
 })()))
 self.addEventListener('message',e=>{
- if(e.data==='version')e.source?.postMessage({release:'34.7.0',cache:VERSION})
+ if(e.data==='version')e.source?.postMessage({release:'34.8.0',cache:VERSION})
 })
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(let key of await caches.keys())if(key.startsWith('ys2050-')&&key!==VERSION)await caches.delete(key)
  await self.clients.claim()
  const pages=await self.clients.matchAll({type:'window'})
- for(const page of pages)if(page.url.startsWith(base))page.postMessage({release:'34.7.0',cache:VERSION})
+ for(const page of pages)if(page.url.startsWith(base))page.postMessage({release:'34.8.0',cache:VERSION})
 })()))
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return

@@ -281,7 +281,7 @@ export function* buildBay32(renderer,high,road=false){
  scene.userData.rescueBay=true
  const sky=skySea(scene,high)
  const {segments,layout32,visit33}=hill?yield* buildTown35(scene,high):road?yield* buildTown33(scene):yield* waterfront(scene)
- yield hill?'한재로와 한재터널을 준비하고 있습니다.':road?'이순신광장과 도심 경로를 준비하고 있습니다.':'시장 통로와 정박지를 준비하고 있습니다.'
+ yield hill?'이순신광장 주변을 준비하고 있습니다.':road?'이순신광장과 도심 경로를 준비하고 있습니다.':'시장 통로와 정박지를 준비하고 있습니다.'
  const trail=road?floorTrail34(scene):null
  const marketDetails=road?flat:arcadeDetail26(scene),gate=road?flat:rollingGate26(scene),updateMarkers=road?flat:markers(scene)
  const mirror=reverseView24(renderer,scene)

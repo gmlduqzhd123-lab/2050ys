@@ -247,6 +247,9 @@ export function skySea(scene,high){
  let wet=s.weather==='rain'||s.weather==='storm',storm=s.weather==='storm',mist=s.weather==='mist'||(s.eventUntil>s.tick&&s.eventId===1),outage=!s.grid&&s.eventUntil>s.tick&&s.eventId===0
  // The field set lives 517 m east, beyond the main water plane.
  sea.position.x=s.room?.trip>=0?517:85
+ // 실제 거리 구간은 바다가 북쪽 광장 앞에 있고 산길에서는 보이지 않는다.
+ const shore=scene.userData.sea35
+ if(shore){sea.position.set(shore.x,shore.y,shore.z);sea.visible=shore.on}
  let dt=clamp(time-prev,0,.1);prev=time
  let dim=room?.6:storm?.49:wet?.62:mist?.82:1
  let night=lightCycle.dusk.value

@@ -1,5 +1,6 @@
 import {canSail34} from './services34.js'
-import {validCoast} from './drive23.js'
+import {validCoast,walkable,clear23} from './drive23.js'
+import {renew35} from './route35.js'
 import {hydrate} from './journey.js'
 import {inside18,ids18,relocate19} from './district18.js'
 export const prefix='ys2050.v3.'
@@ -109,8 +110,24 @@ export function valid20(k,v){
  if(k==='daily20')return Object.entries(v).every(([d,n])=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)&&count(n)&&n>0)
  return k==='tutorial20'&&Object.values(v).every(x=>typeof x==='boolean')
 }
+// 옮긴 자리가 벽에 살짝 닿으면 가까운 빈 곳으로 비켜 세운다.
+function settle35(d,old){
+ if(d===old||valid20('road35',d))return d
+ const copy={...d,cars:d.cars.map(v=>({...v}))},near=(p,ok)=>{
+  if(ok(p.x,p.z))return
+  for(let r=.15;r<3;r+=.15)for(let a=0;a<6.28;a+=.4){const x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(ok(x,z)){p.x=x;p.z=z;return}}
+ }
+ // 점프하거나 보닛에 올라선 채 저장된 기록은 그 동작을 끝낸 자리에서 잇는다.
+ if(copy.jump25)Object.assign(copy,{x:copy.jump25.x,z:copy.jump25.z})
+ else if(copy.high29)Object.assign(copy,{x:copy.high29.x,z:copy.high29.z})
+ delete copy.jump25;delete copy.high29;delete copy.air29
+ copy.cars.forEach((v,i)=>near(v,(x,z)=>clear23(copy,i,x,z,v.yaw)))
+ if(copy.seat<0)near(copy,(x,z)=>walkable(copy,x,z))
+ return valid20('road35',copy)?copy:old
+}
 // Recover only a provable legacy overflow. The original bytes remain untouched on read.
 function coastRecord(k,v){
+ if(k==='road35')return settle35(renew35(v),v)
  if(!['rain26','handover24'].includes(k)||!v?.run24)return v
  const {med,spareMed}=v.run24
  if(spareMed!==undefined||!Number.isInteger(med)||med<6||med>8||!Array.isArray(v.found))return v
@@ -126,7 +143,7 @@ export function readArchive(raw){
  if(typeof raw!=='string'||raw.length>archiveLimit||new TextEncoder().encode(raw).length>archiveLimit)throw Error('size')
  const doc=JSON.parse(raw)
  checkFields(raw)
- if(object(doc?.data))for(const key of ['rain26','handover24'])if(Object.hasOwn(doc.data,key))doc.data[key]=coastRecord(key,doc.data[key])
+ if(object(doc?.data))for(const key of ['rain26','handover24','road35'])if(Object.hasOwn(doc.data,key))doc.data[key]=coastRecord(key,doc.data[key])
  if(doc?.format!=='ys2050-1'||!validData(doc.data))throw Error('schema')
  return doc.data
 }

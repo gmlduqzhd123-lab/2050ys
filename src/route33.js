@@ -1,6 +1,6 @@
-import {validField34,kits35} from './field34.js'
+import {validField34} from './field34.js'
 import {interior34,shops34,fixtures34} from './services34.js'
-import {far35,wall35} from './street35.js'
+import {far35,wall35,kits35} from './street35.js'
 import {course35,goal35,roadTick35,validRoad35,haven35,inside35} from './route35.js'
 function validLessons34(v){
  return v===undefined||!!v&&Number.isInteger(v.deaths)&&v.deaths>=0&&v.deaths<=99&&

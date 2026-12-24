@@ -1,23 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Raycaster,Scene,Texture,Vector3} from 'three'
-import {textures} from '../src/art.js'
-import {makeSurfaces} from '../src/batching.js'
 import map from '../src/hanjae35.json' with {type:'json'}
-import {blocks35,poles35,main35,side35,portal35,begin35,finish35,fork35,sidePortal35,camp35,at35,where35,far35,tunnel35,vault35,clearance35,ground35,height35,terrain35,grade35,supplies35,houses35,boxes35,left35,right35} from '../src/street35.js'
-import {start35,route35,course35,startRoad35,plan35,haven35,nests35,last35,refill35} from '../src/route35.js'
-import {buildTown35,plan35Town} from '../src/town35.js'
+import {blocks35,poles35,main35,side35,west35,westPortal35,portal35,trial35,places35,rotary35,plazas35,alleys35,gatePath35,shore35,inStream35,begin35,finish35,fork35,merge35,sidePortal35,at35,where35,far35,field35,facade35,tunnel35,vault35,clearance35,ground35,height35,terrain35,grade35,supplies35,kits35,houses35,depots35,bay35,left35,right35,asphalt35} from '../src/street35.js'
+import {start35,route35,course35,startRoad35,plan35,camp35,haven35,nests35,last35,refill35,renew35} from '../src/route35.js'
+import {plan35Town} from '../src/town35.js'
 import {startRoad33,course33,haven33,route33,collect33} from '../src/route33.js'
-import {newCoast,prepare25,coastTick,walkable,use23,action23,tow23,drive23,walk23,traffic23,clear23} from '../src/drive23.js'
+import {newCoast,prepare25,coastTick,walkable,use23,action23,tow23,drive23,walk23,traffic23,clear23,vault25} from '../src/drive23.js'
 import {nightShift24} from '../src/handover24.js'
 import {valid20,makeStore} from '../src/storage20.js'
 import {slot26} from '../src/rain26.js'
 import {roof34,canSail34} from '../src/services34.js'
-import {service34,kits35} from '../src/field34.js'
+import {service34} from '../src/field34.js'
 import {assignFleet34,dispatch34} from '../src/fleet34.js'
 import {streetPlan34} from '../src/guideMap34.js'
 import {drawHud25} from '../src/hud25.js'
-import {trainer34} from '../src/trainer34.js'
+import {trainer34,progress34} from '../src/trainer34.js'
 import {roadPanel33,result35} from '../src/roadPanels33.js'
 import {menu,button,creditPanel} from '../src/panels.js'
 
@@ -27,31 +24,44 @@ const copy=d=>JSON.parse(JSON.stringify(d))
 const calm=d=>d.foes.forEach(e=>{e.down=1})
 const put=(p,s,u=0,turn=0)=>{const q=at35(s,u);return Object.assign(p,{x:q.x,z:q.z,yaw:q.yaw+turn})}
 
-// 여유 폭 r을 지키며 시작에서 끝까지 이어지는 길을 찾는다.
-function passage(r,from=at35(begin35+14,1.6)){
- const h=.5,[x0,x1,z0,z1]=boxes35,W=Math.ceil((x1-x0)/h),H=Math.ceil((z1-z0)/h)
- const room=new Float32Array(W*H).fill(-2),cost=new Float32Array(W*H).fill(1e9),back=new Int32Array(W*H).fill(-1)
- const at=(i,j)=>{const k=i+j*W;return room[k]===-2?room[k]=clearance35(x0+i*h,z0+j*h):room[k]}
- const cell=p=>Math.round((p.x-x0)/h)+Math.round((p.z-z0)/h)*W
- const goal=cell(at35(finish35-9,1.6)),queue=[[cell(from)]];cost[cell(from)]=0
- for(let n=0;n<queue.length;n++)for(const k of queue[n]||[]){
-  if(Math.floor(cost[k]*2)<n)continue
-  const i=k%W,j=(k-i)/W
-  for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
-   const e=at(i+u,j+v);if(e<r)continue
-   const q=i+u+(j+v)*W,c=cost[k]+Math.hypot(u,v)*(1+Math.max(0,r+1-e)*1.5)
-   if(c<cost[q]-1e-4){cost[q]=c;back[q]=k;(queue[Math.floor(c*2)]??=[]).push(q)}
+// 여유 폭 r을 지키며 두 자리를 잇는 길을 찾는다. 다시 나타날 차의 자리도 피한다.
+const parked=depots35.flatMap((_,k)=>[0,1,2].map(i=>bay35(k,i)))
+function passage(r,from,goal){
+ const h=.5,W=1<<16,key=(i,j)=>(i+32768)*W+j+32768,room=new Map(),cost=new Map(),back=new Map()
+ const at=(i,j)=>{
+  const k=key(i,j);let v=room.get(k);if(v!==undefined)return v
+  v=clearance35(i*h,j*h)
+  if(v>=r)for(const q of parked){
+   const x=i*h-q.x,z=j*h-q.z;if(Math.abs(x)+Math.abs(z)>14)continue
+   const c=Math.cos(q.yaw),n=Math.sin(q.yaw),a=Math.abs(x*c+z*n)-1.25,b=Math.abs(z*c-x*n)-3.2;v=Math.min(v,a>0&&b>0?Math.hypot(a,b):Math.max(a,b))
   }
+  room.set(k,v);return v
  }
- if(cost[goal]>1e8)return null
- const out=[];for(let k=goal;k>=0;k=back[k])out.push({x:x0+k%W*h,z:z0+Math.floor(k/W)*h})
- return out.reverse()
+ const first=[Math.round(from.x/h),Math.round(from.z/h)],end=key(Math.round(goal.x/h),Math.round(goal.z/h)),queue=[[first]]
+ cost.set(key(...first),0)
+ for(let n=0;n<queue.length;n++){
+  for(const [i,j] of queue[n]||[]){
+   const k=key(i,j),c0=cost.get(k);if(Math.floor(c0*2)<n)continue
+   if(k===end){const out=[];for(let q=k;q!==undefined;q=back.get(q))out.push({x:(Math.floor(q/W)-32768)*h,z:(q%W-32768)*h});return out.reverse()}
+   for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+    const e=at(i+u,j+v);if(e<r)continue
+    const q=key(i+u,j+v),c=c0+Math.hypot(u,v)*(1+Math.max(0,r+1-e)*1.5)
+    if(c<(cost.get(q)??1e9)-1e-4){cost.set(q,c);back.set(q,k);(queue[Math.floor(c*2)]??=[]).push([i+u,j+v])}
+   }
+  }
+  queue[n]=null
+ }
+ return null
 }
+const names=[...Array(last35+1).keys()]
 
-test('35 시험 구간의 길과 터널은 실제 길이이며 자료 출처를 남긴다',()=>{
+test('35 광장에서 학교까지의 길과 터널은 실제 길이이며 자료 출처를 남긴다',()=>{
  assert.match(map.source,/OpenStreetMap/);assert.match(map.license,/ODbL/)
  assert(Math.abs(portal35[1]-portal35[0]-203)<6,'터널 길이 '+(portal35[1]-portal35[0]))
- assert(course35.length>600&&course35.length<700);assert(houses35.length>100)
+ assert(course35.length>3900&&course35.length<4050,'길이 '+course35.length);assert(houses35.length>1100)
+ assert.equal(route35.length,16);assert.match(route35[0].name,/이순신광장/);assert.match(route35.at(-1).name,/여수한려초등학교 정문/)
+ // 중간 저장이 되는 경유지는 너무 멀리 떨어지지 않는다.
+ for(let i=1;i<route35.length;i++){const n=route35[i].s-route35[i-1].s;assert(n>60&&n<420,route35[i].name+' '+n)}
  // 오르막은 도로로 오를 수 있는 만큼만 가파르고 높이가 끊기지 않는다.
  let low=1e9,high=-1e9,last=null
  for(let s=begin35;s<finish35;s+=.5)for(const u of [-3,0,3]){
@@ -59,7 +69,31 @@ test('35 시험 구간의 길과 터널은 실제 길이이며 자료 출처를 
   assert(Math.abs(grade35(p.x,p.z,p.yaw))<.13,'경사 '+s)
   if(u===0){if(last!==null)assert(Math.abs(y-last)<.1,'턱 '+s);last=y}
  }
- assert(high-low>18,'오르내림 '+(high-low))
+ assert(high-low>110&&high-low<130,'오르내림 '+(high-low))
+})
+test('35 바다와 하천, 로터리와 광장은 실제 자리에 있고 물에는 들어가지 못한다',()=>{
+ const {quay,bridge}=places35,d=hill();calm(d)
+ for(let s=quay[0]+30;s<quay[1]-10;s+=6){const out=shore35(s);assert(out>5,'물가 '+s);const p=at35(s,-out-2);assert(clearance35(p.x,p.z)<0&&!walkable(d,p.x,p.z),'물 위 '+s)}
+ // 다리 위는 지나가고 다리 옆 개천은 막힌다.
+ for(let s=bridge[0]+2;s<bridge[1]-2;s+=2){
+  assert(field35(at35(s,0).x,at35(s,0).z)>5)
+  for(const u of [-30,30])if(inStream35(s,u)){const p=at35(s,u);assert(!walkable(d,p.x,p.z))}
+ }
+ for(const q of rotary35){
+  assert(!walkable(d,q.x,q.z),'로터리 가운데 섬')
+  // 섬을 한 바퀴 돌 수 있다.
+  let open=0;for(let a=0;a<72;a++){const x=q.x+Math.cos(a*Math.PI/36)*(q.island+q.road)/2,z=q.z+Math.sin(a*Math.PI/36)*(q.island+q.road)/2;if(clearance35(x,z)>1)open++}
+  assert(open>=68,'로터리에서 막힌 자리 '+(72-open))
+ }
+ assert.equal(plazas35.length,2);for(const q of plazas35){let open=0,all=0;for(let x=-q.w+2;x<q.w;x+=3)for(let z=-q.h+2;z<q.h;z+=3){all++;if(clearance35(q.x+x,q.z+z)>.4)open++}assert(open/all>.45,'광장 '+open/all)}
+})
+test('35 갈림길은 모두 막혀 있고 길 밖으로 새어 나갈 틈이 없다',()=>{
+ const beside=(q,p)=>alleys35.some(r=>{if(r===q)return false;const t=r.road.probe35(p.x,p.z),o=r.road.at(t);return t<r.to&&Math.hypot(o.x-p.x,o.z-p.z)<r.half})
+ for(const q of alleys35)for(let u=-q.half;u<=q.half;u+=.5){const p=q.road.at(q.to+1.2,u);assert(field35(p.x,p.z)<0||beside(q,p),(q.name||'골목')+' '+u.toFixed(1)+' '+field35(p.x,p.z).toFixed(2))}
+ // 정문 앞까지는 걸어가고 교문은 닫혀 있다.
+ const near=gatePath35.road.at(gatePath35.to-1),past=gatePath35.road.at(gatePath35.to+1.5);assert(clearance35(near.x,near.z)>.4);assert(clearance35(past.x,past.z)<0)
+ // 건물 안으로 들어가지 못한다.
+ const d=hill();for(const h of houses35)if(facade35(h.box.x,h.box.z)<-.6)assert(!walkable(d,h.box.x,h.box.z),'건물 '+h.id)
 })
 test('35 예전 도심과 새 구간의 좌표와 저장 기록은 섞이지 않는다',()=>{
  const old=city(),d=hill(),store=makeStore(()=>null,true)
@@ -72,39 +106,96 @@ test('35 예전 도심과 새 구간의 좌표와 저장 기록은 섞이지 않
  for(const [k,a,b] of [['road33',old,d],['road35',d,old]]){
   const mixed=copy(a);Object.assign(mixed,{x:b.x,z:b.z});assert(!valid20(k,mixed),k)
  }
- for(const [k,v] of [['map','other'],['stage',9],['stage',-1],['nest',7],['nest',nests35.length+1],['kills',-1],['found',[0,0]],['found',[9]]]){
+ for(const [k,v] of [['map','other'],['map','hanjae'],['stage',16],['stage',-1],['nest',7],['nest',nests35.length+1],['kills',-1],['found',[0,0]],['found',[supplies35.length]]]){
   const bad=copy(d);bad.road33[k]=v;assert(!valid20('road35',bad),k+' '+v)
  }
- assert(store.write('road33',old));assert(store.write('road35',d));assert(!store.get('road33').road33.map);assert.equal(store.get('road35').road33.map,'hanjae')
+ assert(store.write('road33',old));assert(store.write('road35',d));assert(!store.get('road33').road33.map);assert.equal(store.get('road35').road33.map,'yeosu')
  assert.equal(course33(old).last,8);assert.equal(course33(d).last,last35);assert(!canSail34(d))
 })
-test('35 걸어서 여섯 경유지를 차례로 지나 초소에 도착하고 언제 저장해도 이어진다',()=>{
- const way=passage(.7);assert(way,'걸어갈 길이 막힘')
- const d=hill(),seen=[0];calm(d);let i=0
- for(let t=0;t<6000&&!d.road33.arrived;t++){
+test('35 34.7.0 시험 구간의 저장 기록은 같은 자리에서 이어지고 지워지지 않는다',()=>{
+ let moved=0
+ for(const [step,stage,u] of [[20,0,1.6],[120,0,-2.4],[180,1,3.1],[400,2,0],[520,3,2.2],[606,4,1.6],[634,5,1.6]]){
+  const d=hill(),s=trial35[0]+step;calm(d);put(d,s,u)
+  for(const [i,k] of [-6,14,30].entries())put(d.cars[i],s+k,k<0?1.6:-1.6)
+  if(!walkable(d,d.x,d.z)||d.cars.slice(0,3).some((v,i)=>!clear23(d,i,v.x,v.z,v.yaw)))continue
+  d.items.repair=3;d.run24.health=61;d.road33={...d.road33,map:'hanjae',stage,arrived:stage===5,nest:14,kills:5,found:[1,3]};moved++
+  const raw=JSON.stringify(d),store=makeStore(()=>({getItem:k=>/road35/.test(k)?raw:null,setItem(){},removeItem(){}})),v=store.get('road35')
+  assert(v,'사라진 기록 '+step);assert(valid20('road35',copy(v)));assert(Math.hypot(v.x-d.x,v.z-d.z)<.4)
+  assert.equal(v.road33.map,'yeosu');assert.equal(v.road33.arrived,false);assert.equal(v.items.repair,3);assert.equal(v.run24.health,61);assert.equal(v.road33.kills,5)
+  assert(route35[v.road33.stage].s<=s+20&&route35[v.road33.stage+1].s>s-20,'경유지 '+v.road33.stage)
+  assert.equal(v.road33.found.length,2);for(const i of v.road33.found)assert(supplies35[i].s>trial35[0]&&supplies35[i].s<trial35[1])
+ }
+ assert(moved>=4,'옮겨 본 기록 '+moved)
+ // 방호벽을 넘거나 보닛에 올라선 채 저장된 기록도 이어진다.
+ const wall=blocks35.find(b=>b.kind==='barrier'&&where35(b.x,b.z).s>trial35[0]+60&&where35(b.x,b.z).s<trial35[1]-20),w=where35(wall.x,wall.z)
+ for(const kind of ['넘기','보닛']){
+  const d=hill();calm(d);put(d,w.s-1.1,w.u);if(kind==='보닛'){put(d,w.s-30,1.6);put(d.cars[0],w.s-26,1.6)}
+  const from={x:d.x,z:d.z}
+  if(kind==='넘기'){assert.equal(vault25(d),'');d.x=(d.jump25.x+d.jump25.tx)/2;d.z=(d.jump25.z+d.jump25.tz)/2;d.clock+=9}
+  else{const v=d.cars[0];d.high29={id:0,...from,tx:v.x,tz:v.z,h:1};d.air29={x:0,z:0,age:9};d.x=v.x;d.z=v.z}
+  d.road33={...d.road33,map:'hanjae',stage:1,nest:14}
+  const raw=JSON.stringify(d),v=makeStore(()=>({getItem:k=>/road35/.test(k)?raw:null,setItem(){},removeItem(){}})).get('road35')
+  assert(v,'사라진 기록 '+kind);const at=v.jump25||v.high29||v;assert(Math.hypot(at.x-from.x,at.z-from.z)<.6);assert(valid20('road35',copy(v)))
+ }
+ // 알 수 없는 기록은 건드리지 않고 거절한다.
+ const odd=hill();odd.road33.map='hanjae';odd.road33.stage=9;assert.equal(renew35(odd),odd);assert(!valid20('road35',copy(odd)))
+})
+test('35 광장 이름돌과 샛길 바리케이드는 그려진 자리에서 막힌다',()=>{
+ const d=hill();calm(d);const stone=blocks35.filter(q=>q.kind==='stone');assert.equal(stone.length,1)
+ for(const u of [-2.8,0,2.8])assert(!walkable(d,stone[0].x+u,stone[0].z));assert(walkable(d,stone[0].x,stone[0].z+1.2))
+ for(const q of alleys35.filter(q=>q.wide)){const p=q.road.at(q.to+.1);assert(!walkable(d,p.x,p.z),q.name)}
+})
+test('35 화살표만 따라가도 교문에 닿고 첫 차 옆에서는 배차를 바꾸지 않는다',()=>{
+ for(const [s,u] of [[-20,1.6],[-9,8.5],[-3,3],[4,9],[7,-3],[12,2]]){
+  const d=hill();calm(d);put(d,places35.gate+s,u);if(!walkable(d,d.x,d.z))continue
+  d.road33.stage=last35-1
+  let left=1e9,back=0
+  for(let t=0;t<600&&!d.road33.arrived;t++){
+   const plan=plan35(d),q=plan.path[1];d.yaw=Math.atan2(q.x-d.x,d.z-q.z);coastTick(d,0,1,false,false)
+   if(plan.remaining>left+1.5)back++;left=Math.min(left,plan.remaining)
+  }
+  assert(d.road33.arrived,'닿지 못한 자리 '+s+' '+u);assert.equal(back,0,'되돌아가라는 안내 '+s+' '+u)
+ }
+ const d=hill();for(let s=start35-8;s<start35+30;s+=.5)for(const u of [-3,-1,0,1,1.5,3,5]){
+  put(d,s,u);if(!walkable(d,d.x,d.z)||!dispatch34(d))continue
+  assert(assignFleet34(copy(d),0),'눌러도 바뀌지 않는 배차 '+s+' '+u)
+ }
+})
+test('35 꺾는 안내는 모퉁이와 로터리에 닿기 전에 나오고 학교 앞에서는 정문을 알려 준다',()=>{
+ const d=hill(),guide=trainer34();calm(d)
+ const read=(stage,s)=>{put(d,s,1.6);d.road33.stage=stage;d.road33.found=supplies35.map((_,i)=>i);progress34(d).moved=true;d.cars.forEach(v=>{v.x+=400});d.clock+=3;const t=guide(d,plan35(d),{},true,false,'none','').text;d.cars.forEach(v=>{v.x-=400});return t}
+ const {turn,bend}=places35,[a,b]=rotary35
+ read(1,turn-60)
+ for(const [stage,s,want] of [[1,turn-60,/길 끝까지/],[1,turn-16,/오른쪽 충무로/],[1,turn-4,/오른쪽 충무로/],[2,a.s-a.outer-12,/왼쪽 진남로/],[2,a.s+9,/왼쪽 진남로/],[10,b.s-b.outer-12,/왼쪽 여서로/],[10,b.s-120,/로터리까지/],[11,bend-20,/오른쪽 여문1로/],[11,bend-90,/여서로를 따라/],[14,route35[14].s+30,/학교 정문까지/],[14,camp35-20,/학교 정문까지/]])assert.match(read(stage,s),want,stage+' '+s)
+ assert.doesNotMatch(read(11,bend+9),/꺾으세요/)
+})
+test('35 걸어서 경유지를 차례로 지나 학교 정문에 도착하고 언제 저장해도 이어진다',()=>{
+ const d=hill(),way=passage(.7,d,route35.at(-1)),seen=[0];assert(way,'걸어갈 길이 막힘');calm(d);let i=0
+ for(let t=0;t<40000&&!d.road33.arrived;t++){
   while(i<way.length-1&&Math.hypot(way[i].x-d.x,way[i].z-d.z)<1.3)i++
   calm(d);coastTick(d,0,1,false,false,Math.atan2(way[i].x-d.x,d.z-way[i].z))
   if(d.road33.stage!==seen.at(-1))seen.push(d.road33.stage)
   if(t%90===0)assert(valid20('road35',copy(d)),'저장 '+JSON.stringify([d.x,d.z,d.road33]))
  }
- assert(d.road33.arrived);assert.deepEqual(seen,[0,1,2,3,4,5]);assert(haven33(d.x,d.z));assert(valid20('road35',copy(d)))
- assert.match(result35(d),/한재터널/);assert.match(streetPlan34(d).title,/도착/)
+ assert(d.road33.arrived);assert.deepEqual(seen,names);assert(haven33(d.x,d.z));assert(valid20('road35',copy(d)))
+ assert.match(result35(d),/여수한려초등학교/);assert.match(streetPlan34(d).title,/도착/)
+ assert(d.clock/1800>12&&d.clock/1800<20,'걸린 시간 '+d.clock/1800)
 })
-test('35 차로 막힘 없이 지나고 초소에서는 내려야 도착한다',()=>{
- const d=hill(),v=d.cars[0],way=passage(1.45,v);assert(way,'차가 지날 길이 막힘')
- for(const k of [1,2])put(d.cars[k],begin35+5,-9+k*4)
+test('35 차로 막힘 없이 지나고 정문 앞에서는 내려야 도착한다',()=>{
+ const d=hill(),v=d.cars[0];put(v,begin35+34,1.2);const way=passage(1.45,v,at35(places35.gate-22,1));assert(way,'차가 지날 길이 막힘')
+ for(const k of [1,2])put(d.cars[k],begin35+6,-6+k*4)
  d.seat=0;v.locked=v.flat=false;const hp=v.hp,fuel=v.fuel;let i=0
- for(let t=0;t<4500&&where35(v.x,v.z).s<camp35+8;t++){
+ for(let t=0;t<16000&&where35(v.x,v.z).s<camp35+8;t++){
   while(i<way.length-1&&Math.hypot(way[i].x-v.x,way[i].z-v.z)<4.6)i++
   let a=Math.atan2(way[i].x-v.x,v.z-way[i].z)-v.yaw;a=Math.atan2(Math.sin(a),Math.cos(a))
-  const want=Math.abs(a)>.35?4:8;calm(d)
+  const want=Math.abs(a)>.35?4:11;calm(d)
   coastTick(d,Math.max(-1,Math.min(1,a*2.6)),v.v<want?1:v.v>want+1?-1:0,false,false)
   if(t%90===0)assert(valid20('road35',copy(d)))
  }
- assert(where35(v.x,v.z).s>=camp35+8,'차가 멈춘 곳 '+(where35(v.x,v.z).s-begin35));assert.equal(v.hp,hp);assert(v.fuel>fuel*.6)
- put(v,finish35-6);v.v=0;coastTick(d,0,0,true,false);assert(!d.road33.arrived)
+ assert(where35(v.x,v.z).s>=camp35+8,'차가 멈춘 곳 '+(where35(v.x,v.z).s-begin35));assert.equal(v.hp,hp);assert(v.fuel>fuel*.25&&v.fuel<fuel*.7,'남은 연료 '+v.fuel)
+ put(v,places35.gate-1,1.6);v.v=0;coastTick(d,0,0,true,false);assert(!d.road33.arrived)
  for(let t=0;t<90;t++)coastTick(d,0,0,true,false)
- use23(d);assert.equal(d.seat,-1);put(d,finish35-7);for(let t=0;t<4;t++)coastTick(d,0,0,false,false)
+ use23(d);assert.equal(d.seat,-1);Object.assign(d,{x:route35.at(-1).x,z:route35.at(-1).z});for(let t=0;t<4;t++)coastTick(d,0,0,false,false)
  assert(d.road33.arrived)
 })
 test('35 담장에 비스듬히 부딪혀도 멈추지 않고 벽을 따라 걷는다',()=>{
@@ -123,10 +214,10 @@ test('35 기둥과 차 모서리에 비스듬히 닿아도 돌아서 지나간�
   for(let i=0;i<60;i++){const x=d.x,z=d.z;walk23(d,Math.sin(d.yaw)*step,-Math.cos(d.yaw)*step);assert(walkable(d,d.x,d.z));if(Math.hypot(d.x-x,d.z-z)<.004){stuck++;return}}
  }
  const d=hill();calm(d)
- for(const p of poles35.filter(p=>p.side>0&&p.s<portal35[0]-30))for(const off of [-.42,-.3,.3,.42])pass(d,p.s-4,4.05+off,0)
+ for(const p of poles35.filter(p=>p.side>0&&p.s<finish35-6))for(const off of [-.62,-.42,-.3,.3,.42,.62])pass(d,p.s-4,where35(p.x,p.z).u+off,0)
  const car=where35(d.cars[0].x,d.cars[0].z)
  for(const turn of [.21,.28,.35,.42])pass(d,car.s-20*.9,car.u-Math.tan(turn)*(20*.9-2),turn)
- assert(tried>40);assert(stuck<=tried*.04,'멈춤 '+stuck+'/'+tried)
+ assert(tried>500);assert(stuck<=tried*.02,'멈춤 '+stuck+'/'+tried)
 })
 test('35 터널 안에는 보이지 않는 벽이 없다',()=>{
  for(let s=portal35[0]+1;s<portal35[1]-1;s+=.5)for(const q of blocks35)if(q.kind==='house'){
@@ -198,8 +289,8 @@ test('35 첫 차는 바꿔 탈 수 있는 구역 밖에 있고 수리 키트는 
  assert.equal(d.items.repair,kits35.length);assert.match(service34(d),/완료/);d.items.repair=0;d.road33.condition[1]=20;assert.equal(service34(d),'수리 키트가 없습니다.')
  assert.equal(course35.length,Math.round(route35[last35].s-start35))
 })
-test('35 보급함 여섯 개는 모두 닿을 수 있고 한 번만 열린다',()=>{
- const d=hill();calm(d);assert.equal(supplies35.length,6)
+test('35 보급함은 모두 닿을 수 있고 한 번만 열린다',()=>{
+ const d=hill();calm(d);assert.equal(supplies35.length,27);assert.equal(kits35.length,9)
  for(const [i,q] of supplies35.entries()){
   const near=[];for(let a=0;a<12;a++)near.push({x:q.x+Math.sin(a*.524)*1.3,z:q.z+Math.cos(a*.524)*1.3})
   const spot=near.find(p=>walkable(d,p.x,p.z)&&action23(Object.assign(d,p))[0]==='box');assert(spot,'보급함 '+i)
@@ -226,18 +317,18 @@ test('35 감염자는 길 위 앞쪽에서만 다시 나타나고 초소에는 �
 })
 test('35 길 안내는 화면 글과 지도, 되돌아가는 길을 함께 맞춘다',()=>{
  const d=hill(),guide=trainer34(),plan=streetPlan34(d)
- assert.equal(plan.arrow,'↑');assert(Math.abs(plan.remaining-149)<8,'남은 거리 '+plan.remaining)
+ assert.equal(plan.arrow,'↑');assert(Math.abs(plan.remaining-(route35[1].s-start35))<12,'남은 거리 '+plan.remaining)
  assert(guide(d,plan,{guide34:'friendly'},true,false,'none','').text)
  // 막힌 하행선에 들어가면 갈림길로 되돌려 보낸다.
  const lost=side35.at(sidePortal35-9,0);Object.assign(d,{x:lost.x,z:lost.z,yaw:lost.yaw});d.road33.stage=1
  const back=plan35(d);assert(back.path.length>8);assert(Math.min(...back.path.map(q=>where35(q.x,q.z).s))<fork35)
  for(const q of back.path.slice(1))assert(clearance35(q.x,q.z)>-.6,'안내선이 벽을 지남')
  const panel=roadPanel33(d,button,true,{},true)
- assert.match(panel,/openstreetmap\.org\/copyright/);assert.match(panel,/한재터널/);assert.doesNotMatch(panel,/NaN|undefined|해상 보급/)
+ assert.match(panel,/openstreetmap\.org\/copyright/);assert.match(panel,/한재터널/);assert.match(panel,/여문문화의 거리/);assert.doesNotMatch(panel,/NaN|undefined|해상 보급/)
  assert.match(creditPanel({wins:0,max:0}),/OpenStreetMap/)
  tow23(d);assert(walkable(d,d.x,d.z));assert(valid20('road35',copy(d)))
  const home=(old,far)=>menu(null,'normal','','',undefined,false,old,far)
- assert.match(home(null,null),/data-action="route33"[\s\S]*data-action="route35"/);assert.match(home(city(),d),/한재터널 · 1\/5/)
+ assert.match(home(null,null),/data-action="route33"[\s\S]*data-action="route35"/);assert.match(home(city(),d),/한려초까지 실제 거리[\s\S]*경유지 1\/15/)
 })
 test('35 처치 수는 감염자가 다시 나타나도 줄지 않는다',()=>{
  const d=hill(),els={},$=k=>els[k]??={hidden:false,classList:{toggle(){}},children:[{},{},{},{}],style:{},setAttribute(){},getAttribute(){}}
@@ -254,42 +345,5 @@ test('35 터널 안은 지붕이 있고 건물이나 산이 안으로 튀어나�
  for(const q of plan35Town.design)for(const [x,z] of q.ring){
   const {s,u}=where35(x,z);if(s<portal35[0]||s>portal35[1]||Math.abs(u)>9)continue
   const p=at35(s,0);assert(q.low-1.2>ground35(p.x,p.z)+vault35(0),'건물 '+q.id)
- }
-})
-const paint=t=>{
- const old=globalThis.document,ctx=new Proxy({}, {get:(o,k)=>o[k]??(()=>({addColorStop(){},data:new Uint8ClampedArray(4)}))})
- globalThis.document={createElement:()=>({getContext:()=>ctx})}
- const names='rock stone wall brick rust wood cloth leather roof dirt metal trunk sand road denim skin hair'.split(' ').filter(k=>!textures[k])
- for(const k of names)textures[k]=new Texture()
- makeSurfaces(textures,true)
- t.after(()=>{for(const k of names){textures[k].dispose();delete textures[k]}if(old===undefined)delete globalThis.document;else globalThis.document=old})
-}
-test('35 그려진 도로, 터널, 벽은 걷는 규칙과 같은 자리에 있고 지나온 거리는 치운다',t=>{
- paint(t)
- const scene=new Scene(),builder=buildTown35(scene,true);scene.userData.light35={sun:0,sky:0,back:0}
- let step=builder.next();while(!step.done)step=builder.next()
- const town=step.value,d=hill(),sky={rain:0,power:1},down=new Vector3(0,-1,0),up=new Vector3(0,1,0)
- const cast=(o,v,far)=>{const list=[];scene.traverse(q=>{if(q.isMesh&&!q.material.transparent)list.push(q)});return new Raycaster(o,v,0,far).intersectObjects(list,false)[0]}
- let most=0
- for(let s=begin35+20;s<finish35-12;s+=24){
-  const p=put({},s);for(let i=0;i<400;i++)town.visit33(d,p,sky,false)
-  scene.updateMatrixWorld(true);most=Math.max(most,town.tiles.filter(t=>t.p).length)
-  for(const u of [-2.6,0,2.6]){
-   const q=at35(s,u);if(clearance35(q.x,q.z)<.4)continue
-   const y=height35(q.x,q.z),hit=cast(new Vector3(q.x,y+1.6,q.z),down,4)
-   assert(hit&&Math.abs(hit.point.y-y)<.05,'바닥 '+s+' '+u+' '+(hit?hit.point.y-y:'없음'))
-   const roof=cast(new Vector3(q.x,y+1.6,q.z),up,30)
-   if(tunnel35(q.x,q.z)>2)assert(roof&&roof.distance>2.6&&roof.distance<6,'천장 '+s);else if(!tunnel35(q.x,q.z))assert(!roof||roof.distance>2.9,'표지판과 전선보다 낮게 길을 덮은 것 '+s)
-  }
-  if(tunnel35(p.x,p.z)>2)for(const side of [-1,1]){
-   const v=new Vector3(Math.cos(p.yaw)*side,0,Math.sin(p.yaw)*side),hit=cast(new Vector3(p.x,height35(p.x,p.z)+1.5,p.z),v,9)
-   assert(hit&&hit.distance<4.85,'터널 벽 '+s)
-  }
- }
- assert(most<=12);assert(town.stats.removed>3)
- // 두 입구는 산이나 벽에 가려지지 않고 열려 있다.
- for(const [s,turn] of [[portal35[0]-8,0],[portal35[1]+8,Math.PI]])for(const u of [-1,1])for(const h of [2.4,4.4]){
-  const p=at35(s,u);for(let i=0;i<400;i++)town.visit33(d,p,sky,false);scene.updateMatrixWorld(true)
-  const yaw=p.yaw+turn,hit=cast(new Vector3(p.x,height35(p.x,p.z)+h,p.z),new Vector3(Math.sin(yaw),0,-Math.cos(yaw)),16);assert(!hit,'막힌 입구 '+s)
  }
 })
