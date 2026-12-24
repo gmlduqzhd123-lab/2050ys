@@ -639,6 +639,14 @@ export function jumpCoast29(d,direction){
  launch29(d,sin*stride,-cos*stride)
  return ''
 }
+// On a hood the car under the player must not pull the camera in. Walls still
+// do, and downtown has its own streets instead of the shoreline.
+export function cameraClear29(d,x,z){
+ if(walkable(d,x,z))return true
+ const p=d.high29
+ if(!p||Math.hypot(x-p.tx,z-p.tz)>=2.24)return false
+ return p.id===3||(d.road33?open33(x,z,.13):onLand(x,z,.13))
+}
 function mounted29(d,x,z){
  const p=d.high29
  if(!p)return false
