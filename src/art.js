@@ -1,4 +1,5 @@
 import {regionalTones} from './climate.js'
+import {sheltered34} from './services34.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 export const patterns={}
 import {lightCycle} from './evening.js'
@@ -255,7 +256,7 @@ export function skySea(scene,high){
  back.intensity=.45-.31*night
  scene.fog.density=room?.013:mist?.027:storm?.024:wet?.017:.0107
  scene.fog.color.set(mist?0x9fadb0:wet?0x778c96:0x948c84).lerp(new T.Color(mist?0x475d6f:0x233652),night)
- rain.visible=wet&&!room&&!(s.harbor23?.seat<0&&s.harbor23.z< -12&&Math.abs(s.harbor23.x+76)>3)
+ rain.visible=wet&&!room&&!sheltered34(s.harbor23)
  if(rain.visible){
  rain.position.copy(cam.position)
  rain.material.opacity=s.harbor23?.09+.21*lightCycle.wet.value:storm?.35:.21

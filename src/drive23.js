@@ -311,10 +311,10 @@ export function traffic23(d){
   const rush=k===1&&d.field25?.type?Math.min(1.12,.52+Math.max(0,d.clock-e.notice-8)*.054):1
   const pressure=d.field25?1-gaitPressure32[k%8]*Math.sin((e.phase||0)+k*.7):1
   const pace=pressure*rush*(d.field25&&k===7?2.3+1.64*Math.sin(d.clock*.13):k===1||k===7?3.8:k===4?.94:k===2?1.34:k===3?2.54:1.86)*(e.leg?.42:1)
-  // Stop at the quay. Try both shoulders to route around vehicles and neighbours.
+  // Stop at the coast quay. Downtown the plaza walls are the limit. Try both shoulders to route around vehicles and neighbours.
   for(const steer of [0,.63,-.63,1.32,-1.32]){
    const a=e.face+steer*(k%2?1:-1),x=e.x+Math.sin(a)*pace/30,z=e.z-Math.cos(a)*pace/30
-   if(z>8.35||d.road33&&safe33(z)||!walkable(d,x,z)||d.foes.some(q=>q!==e&&!q.down&&gap(q,{x,z})<.73))continue
+   if((d.road33?safe33(z):z>8.35)||!walkable(d,x,z)||d.foes.some(q=>q!==e&&!q.down&&gap(q,{x,z})<.73))continue
    e.x=x;e.z=z;e.pace=pace;e.phase=(e.phase||0)+pace*.132;break
   }
  }
@@ -639,8 +639,8 @@ export function jumpCoast29(d,direction){
  launch29(d,sin*stride,-cos*stride)
  return ''
 }
-// On a hood the car under the player must not pull the camera in. Walls still
-// do, and downtown has its own streets instead of the shoreline.
+// Near a hood, ignore the car underfoot so it does not pull the camera in. Its
+// far end and walls still do. Downtown has streets instead of the shoreline.
 export function cameraClear29(d,x,z){
  if(walkable(d,x,z))return true
  const p=d.high29
@@ -761,7 +761,7 @@ export function validCoast(d){
  if(!d||d.ready!=null&&!num(d.ready,0,1e10)||d.weather!=null&&!['sun','rain'].includes(d.weather)||d.night!=null&&typeof d.night!=='boolean'||d.v!==1||!Number.isInteger(d.seat)||!num(d.seat,-1,5)||!num(d.x)||!num(d.z)||!num(d.yaw)||!num(d.look)||!num(d.clock,0,1e10)||!num(d.flare,0,360))return false
  if(!['lights','cab'].every(k=>typeof d[k]==='boolean')||d.finish!==undefined&&typeof d.finish!=='boolean')return false
  if(!list(d.done,seaWork.map(j=>j[0]))||!list(d.found,[0,1,2,3,4])||!Object.keys(cargoNames).every(k=>Number.isSafeInteger(d.items?.[k])&&num(d.items[k],0,100)))return false
- if(!Array.isArray(d.foes)||d.foes.length!==8||!d.foes.every(e=>e&&num(e.x,d.road33?-160:-152,212)&&num(e.z,d.road33?-317:-28,10)&&num(e.down,0,30)))return false
+ if(!Array.isArray(d.foes)||d.foes.length!==8||!d.foes.every(e=>e&&num(e.x,d.road33?-160:-152,212)&&num(e.z,d.road33?-317:-28,d.road33?16:20)&&num(e.down,0,30)))return false
  if(!validRain26(d))return false
  if(!Array.isArray(d.cars)||d.cars.length!==fleet.length||!d.cars.every(p=>p&&num(p.x)&&num(p.z)&&num(p.yaw)&&num(p.v,-10,22)&&num(p.spin,-1e10,1e10)&&num(p.tilt,-2,2)&&num(p.steer,-1,1)&&num(p.hp,0,100)&&num(p.fuel,0,100)&&Number.isInteger(p.cargo)&&num(p.cargo,0,5)&&(p.glass==null||typeof p.glass==='boolean')&&(p.hold==null||typeof p.hold==='boolean')&&['locked','flat','brake'].every(k=>typeof p[k]==='boolean')))return false
  if(!validField25(d))return false
