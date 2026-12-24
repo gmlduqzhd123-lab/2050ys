@@ -1,9 +1,10 @@
 import {T,ball,box,group} from './art.js'
 import {curve24} from './shore24.js'
 import {floor25} from './blocks25.js'
+import {far35,height35} from './street35.js'
 
 export function pavement26(x,z){
- return {y:.004+floor25(x,z-curve24(x))}
+ return {y:.004+(far35(z)?height35(x,z):floor25(x,z-curve24(x)))}
 }
 
 // Skin these small parts with their owner. No transparent hair cards or extra lights.

@@ -23,6 +23,11 @@ test('주인공, 동료 3명, 감염자 8종의 눈과 입꼬리, 손 관절, �
    if(b.userData.bend?.soft===.039)wrist.push(b)
   })
   assert.equal(eyes.length,2);assert.equal(wrist.length,2)
+  // 붕대나 소품이 몸 밖으로 길게 뻗지 않는다.
+  a.rig.updateMatrixWorld(true)
+  let top=0;const at=new T.Vector3()
+  for(let i=0;i<a.skin.geometry.attributes.position.count;i+=5)top=Math.max(top,a.skin.localToWorld(a.skin.getVertexPosition(i,at)).y)
+  assert.ok(top>1&&top<2.4,'인물 '+k+' 높이 '+top)
   const {skinIndex,skinWeight,uv,position}=a.skin.geometry.attributes
   assert.equal(position.count,uv.count)
   const bones=a.skin.skeleton.bones,used=new Set()

@@ -71,7 +71,7 @@ export function exposure24(k,body,head,parts,curve){
    for(const y of [-.168,-.192,-.336])cyl(knee,k===0?0x98723f:0x544338,0,y,0,.098,.097,.012,12)
    ball(ankle,rubber,0,-.015,-.084,.078,.051,.112,10)
   }
-  if(k===4&&d===1)for(let j=0;j<5;j++)cyl(knee,j===2?0x854c39:0xb5ab90,0,-.064-j*.028,.102,.098,.032,10).rotation.z=.09*Math.sin(j*3)
+  if(k===4&&d===1)for(let j=0;j<5;j++)cyl(knee,j===2?0x854c39:0xb5ab90,0,-.064-j*.028,0,.102,.098,.032,10).rotation.z=.09*Math.sin(j*3)
   if(k===1||k===7)for(let j=0;j<4;j++)curve(ankle,0xb6ab98,[[-.054,.016,-.091+j*.02],[0,.04,-.077+j*.02],[.054,.016,-.058+j*.02]],.003)
   if(k===3||k===6)for(const y of [-.14,-.16])cyl(elbow,0xd7c493,0,y,0,.081,.079,.012,12)
  }

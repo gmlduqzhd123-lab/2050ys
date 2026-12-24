@@ -66,7 +66,7 @@ export function bike34(scene){
  batch(skin);batch(handle)
  const grip=new T.Vector3()
  return (v,t,lights,pilot,reduce)=>{
-  root.position.set(v.x,0,v.z);root.rotation.y=-v.yaw
+  root.position.set(v.x,v.y35||0,v.z);root.rotation.set(v.lean35||0,-v.yaw,v.roll35||0,'YXZ')
   handle.rotation.y=-v.steer*.38
   frame.rotation.z=pilot&&!reduce?-v.steer*Math.min(.21,Math.abs(v.v)*.021):0
   frame.rotation.x=reduce?0:v.tilt*.071

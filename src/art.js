@@ -136,6 +136,7 @@ export function skySea(scene,high){
  sun.shadow.normalBias=.028;sun.shadow.bias=-.00032;scene.add(sun,sun.target)
  let skyL=new T.HemisphereLight(0xd2e5ff,0xad9b8f,1.75);scene.add(skyL)
  let back=new T.DirectionalLight(0xffe3d0,.45);back.position.set(-15,7,-22);scene.add(back)
+ scene.userData.light35={sun,sky:skyL,back}
  const uniforms={uSky:{value:textures.sky},uTime:lightCycle.time,uDusk:lightCycle.dusk,uWet:lightCycle.wet,uPower:lightCycle.power}
  const commonGL=`
  uniform sampler2D uSky;uniform float uTime,uDusk,uWet,uPower;
@@ -144,7 +145,10 @@ export function skySea(scene,high){
  vec3 p=normalize(dir);
  float u=atan(p.z,p.x)*.15915494+.554;
  float v=.5+asin(clamp(p.y,-1.,1.))*.31831;
- vec3 raw=texture2D(uSky,vec2(u+.000122*uTime,v)).rgb;
+ // 정서쪽에서 좌표가 한 바퀴 돌아가는 자리의 세로줄을 없앤다.
+ vec2 st=vec2(u+.000122*uTime,v),sx=dFdx(st),sy=dFdy(st);
+ sx.x-=floor(sx.x+.5);sy.x-=floor(sy.x+.5);
+ vec3 raw=textureGrad(uSky,st,sx,sy).rgb;
  float d=length(p-normalize(vec3(.94,.139-.201*uDusk,.34)));
  raw=pow(raw,vec3(1.2))*vec3(.84,.78,.82);
  vec3 evening=raw*vec3(.029,.063,.143)+vec3(.003,.006,.017);
@@ -271,7 +275,7 @@ export function skySea(scene,high){
  }
  motes.visible=!room&&!wet;silhouettes.visible=!room
 
- coast(time,room);uniforms.uTime.value=time;sky.position.copy(cam.position);ridge.position.set(cam.position.x,0,cam.position.z)
+ coast(time,room);uniforms.uTime.value=time;sky.position.copy(cam.position);ridge.position.set(cam.position.x,scene.userData.base35||0,cam.position.z)
  motes.position.set(Math.round(cam.position.x/20)*20+Math.sin(time*.56)*4,cam.position.y+Math.sin(time*.5),Math.round(cam.position.z/20)*20+Math.cos(time*.29)*1.4)
  sun.target.position.copy(cam.position);sun.position.copy(cam.position).add(new V(s.harbor23?39*Math.cos(time*.008):42,22-night*12,s.harbor23?20+14*Math.sin(time*.008):15))
  }

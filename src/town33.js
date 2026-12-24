@@ -271,7 +271,7 @@ function roadWear(g,len){
  }
  mesh(g,new T.PlaneGeometry(10.9,len),scars,0,.004,-len*.5).rotation.x=-half
 }
-function abandoned(g,x,z,width,length,bus){
+export function abandoned(g,x,z,width,length,bus){
  const horizontal=width>length
  const p=plan(g,x,z,horizontal?half:0)
  const h=bus?3.04:1.68,l=Math.max(width,length)-.12,w=bus?1.27:.93
@@ -329,7 +329,7 @@ function abandoned(g,x,z,width,length,bus){
   for(let n=0;n<6;n++)box(p,steel,0,h+.315,-.79+n*.27,1.23,.025,.096)
  }
 }
-function barricade(g,x,z,w,h){
+export function barricade(g,x,z,w,h){
  const p=plan(g,x,z,w<h?half:0),l=Math.max(w,h)
  box(p,0xb6482a,0,.51,0,l*2,.96,.7,.08)
  for(let j=-1;j<=1;j+=2)for(let i=-l+.38;i<l-.12;i+=.66)box(p,white,i,.51,.351*j,.27,.81,.03).rotation.z=-.38
@@ -411,7 +411,7 @@ function square(g){
  row(g,19.36,0,-half,34,0,4)
  for(const s of [-1,1])row(g,s*14.8,-17.4,0,9.4,0,s+4)
 }
-function supply(g,p){
+export function supply(g,p){
  const a=group(g,p.x,0,p.z)
  box(a,0x3d5146,0,.42,0,1,.8,.76,.06)
  box(a,0x89987d,0,.84,0,1.09,.12,.84,.036)

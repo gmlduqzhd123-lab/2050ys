@@ -1,3 +1,4 @@
+import {tunnel35} from './street35.js'
 // Shop fronts use local metres, positive u toward the back of the shop.
 // Walls, actor navigation, sight lines and the art pass share these dimensions.
 export const shops34=[
@@ -17,6 +18,7 @@ export function interior34(x,z,r=0){
 // on where downtown is under a roof.
 export function roof34(p){
  if(Math.abs(p.z+68)<10&&p.x< -19&&p.x> -68.2)return 'market'
+ if(tunnel35(p.x,p.z)>1)return 'tunnel'
  return interior34(p.x,p.z)?'shop':''
 }
 export function sheltered34(d){
@@ -35,4 +37,4 @@ export function harvest34(d,q){
 }
 
 export const buoy34={x:-127.9,z:39}
-export const canSail34=d=>!!d?.road33&&!d.road33.sailed&&!d.road33.evade&&d.seat===-1&&!d.air29&&!d.high29&&!d.jump25
+export const canSail34=d=>!!d?.road33&&!d.road33.map&&!d.road33.sailed&&!d.road33.evade&&d.seat===-1&&!d.air29&&!d.high29&&!d.jump25

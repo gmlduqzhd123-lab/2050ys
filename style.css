@@ -1197,8 +1197,12 @@ body:not(.touch) #hud:not(.bay23) #actions{bottom:calc(var(--low) + 84px)}
 .road33 strong,.road33 li[aria-current]{color:#ffd18f;font-weight:800}
 .road33 .archive33{margin:0;grid-column:1/-1;font-size:14px;color:#e8d6bb}
 .road33 .archive33 img{width:100%;border-radius:6px}
+.road33.hill35{grid-template-columns:minmax(150px,58%) 1fr}#layer .hill35 text{font-size:32px}.hill35+p+p+p a{color:#a9efff}
 #layer .road33 ol{margin:.44em 0 0;padding-left:1.4em}
 #layer .road33 li{margin:0}
+#layer.home .restart33:not(.trial35){margin-bottom:6px}
+#layer.home .trial35{display:flex;align-items:center;gap:10px;width:min(100%,440px);margin-bottom:6px;text-align:left}
+#layer.home .trial35 em{margin-left:auto;font:600 14px/1.3 "Malgun Gothic",sans-serif;color:#cfe3d8}
 #layer.home .restart33{padding:8px 12px;color:#fff4e2;min-height:44px;border:1px solid #f6d8ac69;border-radius:8px;background:#15272deb;font-size:15px}
 @media(min-width:680px){
  .road33:has(figure){grid-template-columns:minmax(118px,24%) 1fr minmax(150px,35%)}
@@ -1269,3 +1273,10 @@ body:has(#upgrade15:not([hidden])) #layer.home .entry21{padding-bottom:85px}
  #hud.bay23 #deck23 #vitals25:has(#heal34:not([hidden])) b:nth-of-type(2){display:none}
  #hud.bay23 #deck23 #heal34{grid-column:2;padding:2px 4px;margin-left:3px}
 }
+/* 이어할 기록이 있으면 작은 화면에서 소개 글을 접고 두 버튼을 한 줄에 놓는다. */
+@media(max-height:760px){#layer.home .entry21:has(.resume) :is(.story,.hint21){display:none}}
+@media(max-height:520px) and (min-width:520px){
+ #layer.home .restart33+.trial35{display:inline-flex;width:calc(min(100%,440px) - 170px);margin-left:6px;vertical-align:top}
+ #layer.home .restart33+.trial35 em{display:none}
+}
+@media(max-width:340px){#layer.home .trial35 em{display:none}}
