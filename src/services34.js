@@ -13,6 +13,17 @@ export function interior34(x,z,r=0){
   if(v<1.63-r||u>.45+r&&v<4.18-r)return q
  }
 }
+// The covered market spans the whole street. Rain, footsteps and gunfire agree
+// on where downtown is under a roof.
+export function roof34(p){
+ if(Math.abs(p.z+68)<10&&p.x< -19&&p.x> -68.2)return 'market'
+ return interior34(p.x,p.z)?'shop':''
+}
+export function sheltered34(d){
+ if(!d)return false
+ if(d.road33)return !!roof34(d.cars[d.seat]||d)
+ return d.seat<0&&d.z< -12&&Math.abs(d.x+76)>3
+}
 export function harvest34(d,q){
  const a=d.road33,k=d.run24
  if(!q||d.seat!==-1||a.visited?.includes(q.id)||(d.x-q.x)*q.side<1)return ''
