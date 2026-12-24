@@ -567,14 +567,72 @@ for(const s of [...cuts35.flat().filter(q=>q.half>=4.5).flatMap(q=>[q.s-q.w-3.4,
  if(!zebras.some(v=>Math.abs(v-s)<17)&&!quiet(s-1.4,s+1.4)&&s<gate-6&&(s<P0-40||s>merge35+40))zebras.push(s)
 const nearZebra=(a,b)=>zebras.some(v=>b>v-3.4&&a<v+3.4)
 
+// 그 자리에서 바깥으로 곧장 나가면 건물에 닿는가. 옆에 선 건물은 틈을 막아 주지 못한다.
+function backed(x,z,X,Z,far=1.3){
+ const n=Math.hypot(X-x,Z-z)||1
+ for(let t=0;t<=far;t+=.2)if(facade35(x+(X-x)/n*t,z+(Z-z)/n*t)<.1)return true
+ return false
+}
+// 로터리 둘레는 길과 샛길이 비스듬히 만나 가장자리 선이 접힌다.
+// 이 안에서는 걸을 수 있는 땅의 테두리를 직접 따라가며 담을 세운다.
+const RIM=9,ringed=(x,z,k=0)=>rotary35.some(r=>Math.hypot(x-r.x,z-r.z)<r.outer+RIM+k)
+function outline(q){
+ const R=q.outer+RIM,n=Math.ceil(R)+1,w=n*2+1,f=[],next=new Map(),list=[]
+ for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++)f.push(field35(q.x+i,q.z+j))
+ // 1 m 칸마다 열린 쪽을 왼쪽에 두고 지나는 선을 찾아 잇는다.
+ const at=(i,j)=>f[(j+n)*w+i+n]
+ // 열린 점과 막힌 점 사이를 반씩 좁혀 경계를 찾는다. 길이 갈리는 곳에서는 폭이 갑자기 바뀐다.
+ const cut=(a,b)=>{
+  const k=Math.min(a[0],b[0])+'/'+Math.min(a[1],b[1])+(a[1]===b[1]?'x':'z');if(at(...a)<=0)[a,b]=[b,a]
+  let lo=0,hi=1;for(let i=0;i<5;i++){const t=(lo+hi)/2;if(field35(q.x+a[0]+(b[0]-a[0])*t,q.z+a[1]+(b[1]-a[1])*t)>0)lo=t;else hi=t}
+  const t=(lo+hi)/2;return [k,[q.x+a[0]+(b[0]-a[0])*t,q.z+a[1]+(b[1]-a[1])*t]]
+ }
+ for(let j=-n;j<n;j++)for(let i=-n;i<n;i++){
+  const c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],open=c.map(p=>at(...p)>0),enter=[],leave=[]
+  for(let k=0;k<4;k++){const o=(k+1)%4;if(open[k]&&!open[o])leave.push(cut(c[k],c[o]));else if(!open[k]&&open[o])enter.push(cut(c[k],c[o]))}
+  enter.forEach((e,k)=>next.set(e[0],{p:e[1],to:leave[k]}))
+ }
+ const starts=new Set(next.keys());for(const v of next.values())starts.delete(v.to[0])
+ const ends=alleys35.map(o=>({o,p:o.road.at(o.to,0)}))
+ while(next.size){
+  let k=[...starts].find(k=>next.has(k))??next.keys().next().value;const line=[]
+  while(next.has(k)){const v=next.get(k);next.delete(k);if(!line.length)line.push(v.p);line.push(v.to[1]);k=v.to[0]}
+  // 선을 반 미터 간격으로 고르고 토막마다 무엇이 막는지 정한다.
+  const dots=[line[0]];let left=.5
+  for(let i=1;i<line.length;i++){
+   let [a,b]=line[i-1];const [c,e]=line[i];let m=Math.hypot(c-a,e-b)
+   while(m>=left){a+=(c-a)/m*left;b+=(e-b)/m*left;dots.push([a,b]);m-=left;left=.5}
+   left-=m
+  }
+  dots.push(line.at(-1))
+  const part=[]
+  for(let i=1;i<dots.length;i++){
+   const [a,b]=dots[i-1],[c,e]=dots[i],m=Math.hypot(c-a,e-b)||1,x=(a+c)/2,z=(b+e)/2,ox=(e-b)/m,oz=(a-c)/m;let kind='rail'
+   if(!ringed(x,z)||Math.hypot(x-q.x,z-q.z)<q.road-2||ends.some(({o,p})=>Math.hypot(x-p.x,z-p.z)<o.half+1&&Math.abs(Math.sin(p.yaw)*(x-p.x)-Math.cos(p.yaw)*(z-p.z))<.7))kind=''
+   else if(backed(x,z,x+ox,z+oz))kind='face'
+   else for(let t=1.5;t<9;t+=.5)if(facade35(x+ox*t,z+oz*t)<.1){kind='yard';break}
+   part.push(kind)
+  }
+  // 몇 걸음마다 담과 방호책이 번갈아 나오지 않게 짧은 토막은 담으로 맞춘다.
+  for(let i=0;i<part.length;){let j=i;while(j<part.length&&part[j]===part[i])j++;if(part[i]==='rail'&&j-i<12)part.fill('yard',i,j);i=j}
+  for(let i=0;i<part.length;){
+   const kind=part[i];let j=i+1
+   const turn=k=>Math.atan2(dots[k+1][1]-dots[k][1],dots[k+1][0]-dots[k][0])
+   while(j<part.length&&part[j]===kind&&j-i<5&&Math.abs(Math.sin(turn(j)-turn(i)))<.16)j++
+   if(kind&&kind!=='face'){const [x,z]=dots[i+(j-i>>1)];list.push({a:dots[i],b:dots[j],face:-1,kind,s:where35(x,z).s})}
+   i=j
+  }
+ }
+ return list
+}
 // 길 가장자리가 무엇으로 막혀 있는지 고른다: 건물, 담장, 옹벽, 방호책, 물가, 갈림길 입구.
 function edgeKind(s,d){
  const e=d>0?right35(s):left35(s),p=at35(s,d*(e+.45))
- if(field35(p.x,p.z)>.02||rotary35.some(r=>Math.abs(r.s-s)<60&&Math.hypot(p.x-r.x,p.z-r.z)<r.outer-.6))return ''
+ if(field35(p.x,p.z)>.02||ringed(p.x,p.z))return ''
  if(s>bridge[0]-1&&s<bridge[1]+1)return 'bridge'
  if(d<0&&s>quay[0]&&shore35(s)>0)return 'quay'
  const q=at35(s,d*e)
- if(facade35(q.x,q.z)<1.25)return 'face'
+ if(facade35(q.x,q.z)<1.25&&backed(q.x,q.z,p.x,p.z))return 'face'
  if(bank35(s,d)>.3)return 'bank'
  const n=open(s,d)
  if(town(s))return n<9?'yard':s>R2.s&&s<bend?'hedge':'rail'
@@ -584,23 +642,24 @@ function edgeKind(s,d){
 const rims=new Map()
 function rim(q){
  if(rims.has(q))return rims.get(q)
+ if(q.island){const list=outline(q);rims.set(q,list);return list}
  const line=[],list=[]
  if(q.kind==='plaza')for(const [x,z] of [[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]])line.push([q.x+x*q.w,q.z+z*q.h])
- else if(q.island)for(let i=0;i<=72;i++)line.push([q.x+Math.cos(i*Math.PI/36)*q.outer,q.z+Math.sin(i*Math.PI/36)*q.outer])
  else for(const d of [-1,1]){
-  // 로터리에서 비스듬히 나가는 길은 한쪽 가장자리가 먼저 시작된다.
-  const from=rotary35.some(r=>Math.hypot(q.road.at(0).x-r.x,q.road.at(0).z-r.z)<r.outer)?0:Math.max(0,(q.edge||0)-1.5),pts=[]
-  for(let t=from;t<q.to;t+=1.5)pts.push(t);pts.push(q.to)
+  const pts=[]
+  for(let t=0;t<q.to-.1;t+=1.5)pts.push(t);pts.push(q.to)
   const row=pts.map(t=>{const p=q.road.at(t,d*q.half);return [p.x,p.z]});line.push(...(d>0?row:row.reverse()),null)
  }
  for(let i=1;i<line.length;i++){
   if(!line[i]||!line[i-1])continue
-  const [a,b]=line[i-1],[c,e]=line[i],n=Math.hypot(c-a,e-b),m=Math.max(1,Math.round(n/2.2))
+  // 반 미터마다 살펴 바깥쪽이 막힌 토막만 2 m 남짓씩 이어 붙인다.
+  const [a,b]=line[i-1],[c,e]=line[i],n=Math.hypot(c-a,e-b),m=Math.max(1,Math.round(n/.5)),ox=(e-b)/n*.4,oz=-(c-a)/n*.4;let last=null,k=0
   for(let j=0;j<m;j++){
-   const x=a+(c-a)*j/m,z=b+(e-b)*j/m,X=a+(c-a)*(j+1)/m,Z=b+(e-b)*(j+1)/m,mx=(x+X)/2,mz=(z+Z)/2,ox=(e-b)/n*.4,oz=-(c-a)/n*.4
-   const f=field35(mx+ox,mz+oz),g=field35(mx-ox,mz-oz)
-   if(Math.max(f,g)<.02||Math.min(f,g)>.02||facade35(mx,mz)<.9||rotary35.some(r=>r!==q&&Math.hypot(mx-r.x,mz-r.z)<r.outer-.6))continue
-   list.push({a:[x,z],b:[X,Z],face:g>f?1:-1,s:where35(mx,mz).s})
+   const x=a+(c-a)*j/m,z=b+(e-b)*j/m,X=a+(c-a)*(j+1)/m,Z=b+(e-b)*(j+1)/m,mx=(x+X)/2,mz=(z+Z)/2
+   const f=field35(mx+ox,mz+oz),g=field35(mx-ox,mz-oz),face=g>f?-1:1
+   if(Math.max(f,g)<.02||Math.min(f,g)>.02||facade35(mx,mz)<.9&&backed(mx,mz,mx-ox*face,mz-oz*face)||ringed(mx,mz)){last=null;continue}
+   if(last&&last.face===face&&k<5){last.b=[X,Z];k++;continue}
+   list.push(last={a:[x,z],b:[X,Z],face,s:where35(mx,mz).s});k=1
   }
  }
  rims.set(q,list);return list
@@ -676,7 +735,8 @@ function* corner(pens,[sa,sb]){
    const [p,q]=[rays[i-1],rays[i]],a=p.cross(lane(d)),b=q.cross(lane(d)),e=p.cross(out(d)),f=q.cross(out(d))
    if(!cut(p.at(a-d*.4),q.at(b-d*.4)))wall(solid,p.at(a),q.at(b),kerb35,kerb35,d,0xa9a79d,'',1.5,.85)
    const o=p.at((e+f)/2-d*.45),g=q.at((e+f)/2-d*.45),x=(o[0]+g[0])/2,z=(o[2]+g[2])/2,w=where35(x,z)
-   if(field35(x,z)>.02||facade35(x,z)<1.1)continue
+   if(field35(x,z)>.02)continue
+   const m=p.at((e+f)/2),t=q.at((e+f)/2);if(facade35(x,z)<1.1&&backed((m[0]+t[0])/2,(m[2]+t[2])/2,x,z))continue
    guard(solid,p.at(e),q.at(f),open(w.s,d)<9?'yard':'rail',d,0,0,w.s)
   }
   yield
@@ -763,13 +823,17 @@ function* build(k,pens,high){
    if(wedge){guard(solid,put(main,s,u(s)),put(main,e,u(e)),'jersey',d,0,0,s);continue}
    // 조각 길이가 반 미터로 떨어지지 않아도 마지막 토막까지 세운다.
    const n=Math.max(1,Math.ceil((e-s)/.5-.02)),kindAt=j=>edgeKind(Math.min(s+j*.5+.25,(s+j*.5+e)/2),d)
-   let from=s,kind=kindAt(0)
+   let from=s,kind=kindAt(0),last=null
    for(let j=1;j<=n;j++){
     const v=j<n?s+j*.5:e,next=j<n?kindAt(j):null
     if(next===kind)continue
-    if(kind&&kind!=='face')guard(solid,put(main,from,u(from)),put(main,v,u(v)),kind,d,bank35(from,d)-.02,bank35(v,d)-.02,s)
+    if(kind&&kind!=='face'){
+     // 건물과 맞닿는 쪽은 살짝 겹쳐 틈을 남기지 않는다.
+     const g=last==='face'?Math.max(s,from-.25):from,h=next==='face'?Math.min(e,v+.25):v
+     guard(solid,put(main,g,u(g)),put(main,h,u(h)),kind,d,bank35(g,d)-.02,bank35(h,d)-.02,s)
+    }
     if(kind==='hedge'||kind==='rail'&&town(mid)&&mid>R2.s)for(let t=from;t<v;t+=1.3){const p=main35.at(t+.6,u(t)+d*.55);bush(leaf,p.x,ground35(p.x,p.z)-.05,p.z,.62+.25*noise(t,d),t+d)}
-    from=v;kind=next
+    from=v;last=kind;kind=next
    }
    const wild=!town(mid)&&edgeKind(mid,d)
    if(wild==='rail'||wild==='bank')for(let j=0;j<2;j++)if(noise(s+j,d*3)>.45){
@@ -943,7 +1007,7 @@ function* squares(pens,a,b){
  }
  for(const q of [...plazas35,...rotary35])for(const o of rim(q))if(o.s>=a&&o.s<b||a<5&&o.s<a){
   const P=([x,z])=>[x,ground35(x,z),z],sea=q.kind==='plaza'&&o.a[1]>-950&&o.b[1]>-950
-  guard(solid,P(o.a),P(o.b),sea?'quay':q.kind==='plaza'?'post':'rail',o.face,0,0,o.s)
+  guard(solid,P(o.a),P(o.b),o.kind||(sea?'quay':'post'),o.face,0,0,o.s)
  }
  yield
 }
@@ -1104,6 +1168,8 @@ export function* buildTown35(scene,high=true){
  const tiles=[]
  for(let k=0;k*TILE<main35.length-8;k++)tiles.push({k,a:k*TILE,b:(k+1)*TILE,p:null,seen:0})
  const paint=surface35(),stats={built:0,removed:0,worst:0}
+ // 로터리 테두리는 달리는 동안 끊기지 않게 미리 구해 둔다.
+ for(const q of rotary35){rim(q);yield}
  let job=null
  const begin=tile=>{for(const p of Object.values(pens))p.clear();job={tile,step:build(tile.k,pens,high)}}
  function finish(){
