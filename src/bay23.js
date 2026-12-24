@@ -25,7 +25,7 @@ import {pumping32} from './signal32.js'
 import {local24,street24,signs24} from './quay24.js'
 import {position24,curve24,arcade24,alley26} from './shore24.js'
 import {auto23,boat23} from './motors23.js'
-import {barrier27,nearestDock,docks,towns,fleet,roadblocks,islands,supplies23,position23,gap,seaWork,walkable,onLand} from './drive23.js'
+import {barrier27,nearestDock,docks,towns,fleet,roadblocks,islands,supplies23,position23,gap,seaWork,walkable,cameraClear29} from './drive23.js'
 import {reverseView24} from './cockpit24.js'
 import {shrub} from './foliage.js'
 import {arms24,range26,muzzleHeight28} from './arsenal24.js'
@@ -387,7 +387,7 @@ export function* buildBay32(renderer,high,road=false){
   if(cache34){cache34.visible=!!d.return34&&!d.lift34;cache34.position.y=-.92+.085*Math.sin(t*2.11);cache34.rotation.x=.035*Math.cos(t*1.75)}
   const jump=d.jump25?Math.sin(Math.PI*Math.max(0,moment-d.jump25.at)/24):0
   const {air,rise,shadowDrop,cameraRise}=jumpPose29(d,motion,ui,s.bodyCam)
-  const clear29=(x,z)=>walkable(d,x,z)||(d.high29&&Math.hypot(x-d.high29.tx,z-d.high29.tz)<2.24&&(d.high29.id===3||onLand(x,z,.13)))
+  const clear29=(x,z)=>cameraClear29(d,x,z)
   const step=!riding?floor25(loc.x,loc.z):0
   if(lastSeat!==i||lastBay!==d){
    layout32(!!d.signal32)
