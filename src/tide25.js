@@ -24,12 +24,13 @@ export function radio25(d){
 }
 // Length of the tail behind a shot: a long hall, a small shop or open air.
 export function echo25(d){
- if(d.road33)return {market:'hall',shop:'shop'}[roof34(d)]||''
+ if(d.road33)return {market:'hall',tunnel:'hall',shop:'shop'}[roof34(d)]||''
  return d.z< -12?Math.abs(d.x+56)<3?'hall':'shop':''
 }
 export function hear25(d,note,danger){
  const t=d.clock,v=d.cars[d.seat]||d,yaw=v.yaw+(d.look||0)
  const roof=d.road33&&roof34(v)
+ const tunnel=roof==='tunnel'
  const market=d.road33?roof==='market':arcade24(v.x,v.z,.1)
  const shop=d.road33?roof==='shop':shopAt25(v.x,v.z),sea=d.seat>=3,dock=!d.road33&&v.z>8
  if(d.road33&&d.seat<0)for(const e of d.foes)if(e.swing26?.at===t){
@@ -41,9 +42,11 @@ export function hear25(d,note,danger){
  if(d.howl25===t)danger(Math.sin(d.foes[5].face-yaw))
  if(t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof){
   const pan=t%20?.21:-.21
-  note(0,.106,d.cover25?.025:.071,0,dock?515:market?1500:shop?920:d.weather==='rain'?2020:784,pan)
+  note(0,.106,d.cover25?.025:.071,0,dock?515:tunnel?1120:market?1500:shop?920:d.weather==='rain'?2020:784,pan)
   note(dock?153:82,.123,.038,.01,46,pan)
   if(shop||market)note(0,.12,.026,.094,1340,-pan)
+  // 콘크리트 벽에 두 번 되돌아오는 발소리.
+  if(tunnel){note(0,.17,.031,.12,980,-pan);note(0,.22,.017,.25,760,pan)}
  }
  if(t%45===0){
   const close=d.foes.filter(e=>!e.down&&Math.hypot(e.x-v.x,e.z-v.z)<16)
@@ -54,7 +57,10 @@ export function hear25(d,note,danger){
   }
  }
  if(t%60===23){
-  if(market||shop){
+  if(tunnel){
+   note(54,1.9,.034,0,51,.2);note(t%240===23?930:610,.09,.021,.42,t%240===23?1180:905,-.55)
+   note(610,.08,.011,.61,905,.5)
+  }else if(market||shop){
    if(market&&v.z< -21){
     // A short metallic echo at the loading bay.
     note(213,.45,.032,0,118,.56)

@@ -278,6 +278,9 @@ function coat(g,m){
  g.setAttribute('atlasIndex',new T.BufferAttribute(new Float32Array(n).fill(id),1))
  return g
 }
+// 구역마다 직접 채우는 지형과 건물도 같은 재질 한 장으로 그린다.
+export const surface35=()=>paint||new T.MeshStandardMaterial({vertexColors:true})
+export const slot35=name=>slots.indexOf(name)
 export function packScenery(root){
  let bins=[[],[]],remove=[]
  root.updateWorldMatrix(true,true)

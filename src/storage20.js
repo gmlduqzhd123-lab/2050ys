@@ -3,7 +3,7 @@ import {validCoast} from './drive23.js'
 import {hydrate} from './journey.js'
 import {inside18,ids18,relocate19} from './district18.js'
 export const prefix='ys2050.v3.'
-export const keys20=['slot','backup','outpost18','outpostBackup','start18','level','best','intro16','prefs','daily20','tutorial20','restored20','harbor23','handover24','rain26','signal32','road33']
+export const keys20=['slot','backup','outpost18','outpostBackup','start18','level','best','intro16','prefs','daily20','tutorial20','restored20','harbor23','handover24','rain26','signal32','road33','road35']
 const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)
 const object=p=>p&&typeof p==='object'&&!Array.isArray(p)
 export function safeTree(v,depth=0){
@@ -100,7 +100,7 @@ export function valid20(k,v){
   return k==='road33'&&canSail34(city)&&typeof v.lift34==='boolean'&&city.return34===undefined&&city.lift34===undefined&&
    !v.road33&&!v.rain26&&!v.signal32&&!!v.run24&&validCoast(city)&&validCoast(v)
  }
- if(['harbor23','handover24','rain26','signal32','road33'].includes(k))return validCoast(v)&&!!v.road33===(k==='road33')&&!!v.run24===(k!=='harbor23')&&!!v.rain26===(k==='rain26'||k==='signal32')&&!!v.signal32===(k==='signal32')
+ if(['harbor23','handover24','rain26','signal32','road33','road35'].includes(k))return validCoast(v)&&!!v.road33===(k==='road33'||k==='road35')&&!!v.road33?.map===(k==='road35')&&!!v.run24===(k!=='harbor23')&&!!v.rain26===(k==='rain26'||k==='signal32')&&!!v.signal32===(k==='signal32')
  if(k==='level')return ['story','normal','hard','free','last','saga'].includes(v)
  if(k==='intro16')return typeof v==='boolean'
  if(k==='restored20')return unique(v)&&v.every(c=>/^[A-E]$/.test(c))
@@ -148,7 +148,7 @@ export function makeStore(getStorage,privateTab=false){
  }
  function write(k,v){
   if(!keys20.includes(k))return false
-  if(['rain26','handover24','harbor23','signal32','road33'].includes(k)){
+  if(['rain26','handover24','harbor23','signal32','road33','road35'].includes(k)){
    v=coastRecord(k,v)
    if(!valid20(k,v))return false
   }

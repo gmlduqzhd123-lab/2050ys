@@ -2,6 +2,17 @@
 
 [GitHub Pages에서 플레이](https://gmlduqzhd123-lab.github.io/2050ys/)
 
+## 34.7.0 · 실제 거리 시험 구간, 한재터널
+
+제목 화면의 **실제 거리 시험 구간**에서 한재로 오르막과 한재터널을 실제 길이로 걸어 볼 수 있습니다. 여수한려초등학교까지 가는 길을 현실에 가깝게 다시 만들기 위한 첫 구간입니다. 원래의 새 게임과 저장 기록은 그대로입니다.
+
+- 광무동 쪽 한재로에서 출발해 터널 너머 임시 초소까지 약 620 m입니다. 터널은 약 203 m입니다. 걸어서 2분 남짓, 차로 1분 남짓 걸립니다.
+- 도로의 길이와 굽이, 갈라지는 하행선, 골목 세 곳, 건물 118채의 윤곽은 OpenStreetMap 자료를 따랐습니다. 높이는 지형을 참고해 다듬었고, 건물 층수와 색, 간판 이름은 지어냈습니다.
+- 오르막에서는 차에 속도가 덜 붙고 내리막에서는 조금 더 멀리 밀려 내려갑니다. 멈춰 둔 차는 구르지 않습니다. 터널 안에서는 하늘빛이 줄고 나트륨등이 켜지며, 비가 들이치지 않고 소리가 울립니다.
+- 담장이나 옹벽에 비스듬히 부딪히면 멈추지 않고 벽을 따라 움직입니다. 이 구간에만 적용합니다.
+- 진행은 `road35` 기록에 따로 저장합니다. `src/hanjae35.json`이 지도 자료, `src/street35.js`가 지형과 충돌, `src/route35.js`가 규칙, `src/town35.js`가 화면을 담당합니다. 지도 자료는 `node tools/osm35.cjs <osm.json>`으로 다시 만듭니다.
+- 감염자 한 종류의 무릎 붕대가 하늘까지 길게 뻗던 문제와, 다른 감염자의 울음을 듣고 온 감염자가 방향을 바꾸지 못하던 문제를 고쳤습니다. 두 수정은 이순신광장에서 시작하는 길에도 적용됩니다.
+
 ## 34.6.2 · 도심 비와 감염자, 저장, 소리 수정
 
 - 날씨를 비로 바꾸면 도심 거리 전체에 비가 내립니다. 서시장 지붕 아래와 수색할 수 있는 상점 안에서는 그칩니다.
@@ -581,6 +592,7 @@ node build.cjs --offline
 - [MakeHuman 코어 데이터](https://static.makehumancommunity.org/about/license.html)의 [기본 인체 중 머리와 손](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/3dobjs), [MPFB 변형 데이터](https://github.com/makehumancommunity/mpfb2/tree/master/src/mpfb/data/targets/macrodetails), [OnlyTheGhosts의 얼굴 질감](https://static.makehumancommunity.org/assets/assetpacks/skins01.html)을 가공했습니다. 모두 CC0입니다.
 - [MakeHuman Community CC0 에셋 팩](https://static.makehumancommunity.org/assets/assetpacks.html) 중 hair01의 Elvs, Cortu, RehmanPolanski, Toigo가 제작한 헤어 메시와 질감, skins02의 OnlyTheGhosts 얼굴 부분을 사용했습니다. 머리와 손은 게임 크기에 맞게 좌표를 변환했고 머리카락은 캐릭터 머리에 맞춰 변형했습니다.
 - 보행과 달리기 각도는 [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/)의 02_01과 02_03 구간을 선택해 휴머노이드용으로 재구성했습니다. [Bruce Hahne BVH 변환본](https://github.com/una-dinosauria/cmu-mocap)에서 추출했습니다. The collection of the data in this database was supported by NSF Grant #0196217.
+- 한재터널 시험 구간의 도로와 건물 윤곽은 [© OpenStreetMap 기여자](https://www.openstreetmap.org/copyright)의 자료이며 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)을 따릅니다. 가공한 자료 `src/hanjae35.json`도 같은 조건으로 공개합니다.
 - Three.js의 MIT 라이선스와 Black Han Sans 부분 글꼴의 SIL OFL 사본은 assets에 있습니다.
 
 게임 안의 2050년 도시, 인물, 지리, 물때와 배편은 창작한 설정입니다. 실제 길 안내와 관계없습니다.

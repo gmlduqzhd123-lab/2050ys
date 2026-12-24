@@ -1,5 +1,5 @@
 import {guidanceLevel34} from './trainer34.js'
-import {route33} from './route33.js'
+import {course33} from './route33.js'
 import {area32} from './signal32.js'
 import {speed28} from './hoist28.js'
 import {cameraOptions} from './cameraOptions25.js'
@@ -9,9 +9,9 @@ export function drawHud25(d,o,$,text){
  const foot=d.seat<0,k=d.kit,w=arms24[k?.slot||0],a=d.run24
  const hud=$('deck23'),v=$('vitals25'),hit=$('hurt25')
  hud.classList.toggle('pilot25',!foot)
- text('area',d.road33?route33[d.road33.stage].name:foot?area32(d,nearestDock(d),towns):o.where)
+ text('area',d.road33?course33(d).route[d.road33.stage].name:foot?area32(d,nearestDock(d),towns):o.where)
  text('target23',o.goal)
- const total=d.foes.reduce((n,e)=>n+(e.down?1:0),0)
+ const total=d.foes.reduce((n,e)=>n+(e.down?1:0),d.road33?.kills||0)
  $('coastKills31').hidden=!foot||!!(d.field25.roof||d.field25.optic)||(!total&&!a)
  if(!$('coastKills31').hidden)text('coastKills31','처치  '+total)
  text('use23',o.action)
@@ -56,7 +56,7 @@ export function options25(o,b,pane){
  const toggle=(key,name)=>'<label><input type="checkbox" data-setting="'+key+'" '+(o[key]?'checked':'')+'>'+name+'</label>'
  return pane('플레이 설정','조작과 화면', '<div class="controls25">'+
   slider('stick25','이동 스틱 크기',80,135)+slider('rise25','스틱 높이',0,65)+slider('alpha25','버튼 불투명도',50,100)+slider('buttons','터치 버튼 크기',85,120)+
-  '<label>한려초 길 안내<select data-setting="guide34">'+[['friendly','친절한 안내'],['normal','기본 안내'],['survival','생존 · 최소 안내']].map(([key,name])=>'<option value="'+key+'" '+(guidanceLevel34(o)===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+toggle('map34','실시간 미니맵')+toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+cameraOptions(o)+
+  '<label>길 안내<select data-setting="guide34">'+[['friendly','친절한 안내'],['normal','기본 안내'],['survival','생존 · 최소 안내']].map(([key,name])=>'<option value="'+key+'" '+(guidanceLevel34(o)===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+toggle('map34','실시간 미니맵')+toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+cameraOptions(o)+
   b('resume','게임으로 돌아가기','','primary')+b('pause','일시 정지 메뉴'))
 }
 

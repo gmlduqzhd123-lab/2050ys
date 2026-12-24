@@ -1,5 +1,7 @@
 import {shops34,interior34,buoy34} from './services34.js'
-import {route33,supplies33,blocks33} from './route33.js'
+import {route33,blocks33,course33} from './route33.js'
+import {plan35} from './route35.js'
+import {trace35,side35,alleys35,houses35,portal35,sidePortal35,boxes35,blocks35} from './street35.js'
 import {islands,docks,position23,nearestDock,towns,supplies23,gap,seaWork,openSight27} from './drive23.js'
 import {curve24} from './shore24.js'
 
@@ -8,6 +10,7 @@ const alley=[{x:-18,z:-68},{x:-18,z:-84},{x:-69,z:-84},{x:-69,z:-68}]
 const short=['광장','중앙동','서시장 길목','서시장','여서동','문화의 거리','여문1로','횡단보도','학교 정문']
 const limit=(v,a,b)=>Math.max(a,Math.min(v,b))
 export function streetPlan34(d){
+ if(d.road33.map)return plan35(d)
  const p=position23(d),a=d.road33,stage=a.stage,goal=route33[stage+1]
  if(!goal)return {path:[p],title:'도착 · 탐험',remaining:0}
  // Recover the same path on backtracking. The rear aisle joins at its two ends.
@@ -48,6 +51,25 @@ function stroke(c,path,color,width,dash=[]){
 }
 function dot(c,x,z,r,fill){
  c.fillStyle=fill;c.beginPath();c.arc(x,z,r,0,Math.PI*2);c.fill()
+}
+// 실제 도로와 건물 윤곽으로 그린 밑그림.
+function hillMap(){
+ const [x0,x1,z0,z1]=boxes35,bitmap=document.createElement('canvas')
+ bitmap.width=Math.ceil(x1-x0)*2;bitmap.height=Math.ceil(z1-z0)*2
+ const c=bitmap.getContext('2d'),ox=-x0,oz=-z0
+ c.scale(2,2);c.translate(ox,oz);c.fillStyle='#1c3a2f';c.fillRect(x0,z0,x1-x0,z1-z0)
+ c.lineJoin='round'
+ const line=(road,a,b)=>{const out=[];for(let s=a;s<b;s+=4)out.push(road.at(s,0));out.push(road.at(b,0));return out}
+ c.fillStyle='#3d5a55'
+ for(const {ring} of houses35){c.beginPath();ring.forEach(([x,z],i)=>i?c.lineTo(x,z):c.moveTo(x,z));c.fill()}
+ for(const q of alleys35)stroke(c,line(q.road,0,q.to),'#54706b',q.half*2)
+ stroke(c,line(side35,0,sidePortal35),'#567270',9)
+ stroke(c,trace35.filter(q=>q.s<=portal35[0]),'#56726f',10)
+ stroke(c,trace35.filter(q=>q.s>=portal35[1]),'#56726f',12)
+ const tube=trace35.filter(q=>q.s>=portal35[0]-2&&q.s<=portal35[1]+2)
+ stroke(c,tube,'#10201c',11);stroke(c,tube,'#7f9a92',11,[2,3]);stroke(c,tube,'#2c4640',8)
+ for(const q of blocks35)if(['van','bus','barrier','crate'].includes(q.kind)){c.save();c.translate(q.x,q.z);c.rotate(q.yaw);c.fillStyle='#223137';c.fillRect(-q.w,-q.h,q.w*2,q.h*2);c.restore()}
+ return {bitmap,ox,oz}
 }
 function baseMap(road){
  const bitmap=document.createElement('canvas')
@@ -91,14 +113,16 @@ export function miniMap34($,text){
   text('dist34',title)
   const label='미니맵 · '+title+' · 전체 경로 열기'
   if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label)
-  const key=road?1:0,base=bases[key]??=baseMap(road)
+  const hill=!!d.road33?.map,key=hill?2:road?1:0,base=bases[key]??=hill?hillMap():baseMap(road)
   c.setTransform(2,0,0,2,0,0);c.fillStyle=road?'#172e31':'#15485d';c.fillRect(0,0,160,116)
   c.translate(80,58);c.scale(k,k);c.translate(-p.x,-y(p))
   c.drawImage(base.bitmap,-base.ox,-base.oz,base.bitmap.width/2,base.bitmap.height/2)
   if(road){
    c.lineJoin='round'
-   stroke(c,[...route33.slice(0,stage+1),p],mint,2/k,[3/k,3/k])
-   stroke(c,[...plan.path,...route33.slice(stage+2)],gold,3/k)
+   const passed=hill?trace35.filter(q=>q.s<plan.s):route33.slice(0,stage+1)
+   const later=hill?trace35.filter(q=>q.s>(plan.goal??1e9)):route33.slice(stage+2)
+   stroke(c,[...passed,p],mint,2/k,[3/k,3/k])
+   stroke(c,[...plan.path,...later],gold,3/k)
    if(plan.path.length>1){
     const dest=plan.path[1],dx=dest.x-p.x,dz=dest.z-p.z
     const n=Math.max(1,Math.abs(dx*k)/71,Math.abs(dz*k)/48)
@@ -115,7 +139,7 @@ export function miniMap34($,text){
    c.beginPath();c.moveTo(-6,-3);c.lineTo(0,-8);c.lineTo(6,-3);c.fill()
    c.fillStyle=dark;c.fillRect(-1,0,2,4);c.restore()
   }
-  const boxes=road?supplies33:supplies23
+  const boxes=road?course33(d).supplies:supplies23
   for(let j=0;j<boxes.length;j++){
    const q=boxes[j]
    if(!(road?d.road33:d).found.includes(j)&&gap(q,p)<42){c.fillStyle=mint;c.fillRect(q.x-3/k,y(q)-3/k,6/k,6/k)}

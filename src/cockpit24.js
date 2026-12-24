@@ -61,8 +61,8 @@ export function reverseView24(renderer,scene){
  return (mirror,v,t,back)=>{
   if(!mirror||t-last>=0&&t-last<.09)return
   last=t
-  cam.position.set(v.x-back*Math.sin(v.yaw),1.38,v.z+back*Math.cos(v.yaw))
-  cam.rotation.set(-.053,Math.PI-v.yaw,0,'YXZ')
+  cam.position.set(v.x-back*Math.sin(v.yaw),1.38+(v.y35||0),v.z+back*Math.cos(v.yaw))
+  cam.rotation.set(-.053-(v.lean35||0),Math.PI-v.yaw,0,'YXZ')
   const prior=renderer.getRenderTarget()
   mirror.visible=false
   try{renderer.setRenderTarget(rt);renderer.render(scene,cam)}

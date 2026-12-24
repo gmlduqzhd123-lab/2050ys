@@ -1,7 +1,9 @@
 import {bike34} from './rides34.js'
 import {buoy34,shops34} from './services34.js'
 import {buildTown33} from './town33.js'
+import {buildTown35} from './town35.js'
 import {open33} from './route33.js'
+import {far35,height35,grade35,where35,tunnel35,vault35} from './street35.js'
 import {shopRows32,stairs32,moor32} from './coast32.js'
 import {pane29,asphalt29} from './harbor29.js'
 import {jumpPose29} from './leap29.js'
@@ -236,6 +238,11 @@ function steerPose(hero,v,cab,forward,t){
  hero.rig.position.set(v.x,cab.height-.645,v.z).addScaledVector(forward,-cab.z)
  hero.rig.position.x-=forward.z*cab.x
  hero.rig.position.z+=forward.x*cab.x
+ // 손이 운전대를 잡기 전에 비탈의 높이와 기울기를 먼저 맞춘다.
+ if(v.y35!==undefined){
+  hero.rig.position.y+=v.y35-cab.z*Math.tan(v.lean35)
+  hero.rig.rotation.set(v.lean35,-v.yaw,v.roll35,'YXZ')
+ }
  waist.position.set(0,0,0)
  waist.rotation.set(0,0,0)
  body.rotation.set(cab.bike?-.29:-.06-v.tilt*.08,-v.steer*.14,cab.bike?(cab.roll||0)*.73:-v.steer*.07)
@@ -262,15 +269,19 @@ export function bayScene(renderer,high,road=false){
  return step.value
 }
 const coastGeometry={position24,curve24,floor25}
-const flat=()=>0
+const lay35=new T.Quaternion(),tilt35=new T.Quaternion(),slope=new T.Vector3(),up35=new T.Vector3(0,1,0)
+const flat=()=>0,dusk35=new T.Color(0x1c1712)
 const townGeometry={position24:p=>({...p}),curve24:flat,floor25:flat}
+// 규칙은 모두 땅에서 잰 높이로 계산한다. 화면에서만 실제 경사를 더한다.
+const hillGeometry={...townGeometry,floor25:height35}
 export function* buildBay32(renderer,high,road=false){
- const {position24,curve24,floor25}=road?townGeometry:coastGeometry
+ const hill=road===2,{position24,curve24,floor25}=hill?hillGeometry:road?townGeometry:coastGeometry
+ const lift=hill?height35:flat
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.055,520)
  scene.userData.rescueBay=true
  const sky=skySea(scene,high)
- const {segments,layout32,visit33}=road?yield* buildTown33(scene):yield* waterfront(scene)
- yield road?'이순신광장과 도심 경로를 준비하고 있습니다.':'시장 통로와 정박지를 준비하고 있습니다.'
+ const {segments,layout32,visit33}=hill?yield* buildTown35(scene,high):road?yield* buildTown33(scene):yield* waterfront(scene)
+ yield hill?'한재로와 한재터널을 준비하고 있습니다.':road?'이순신광장과 도심 경로를 준비하고 있습니다.':'시장 통로와 정박지를 준비하고 있습니다.'
  const trail=road?floorTrail34(scene):null
  const marketDetails=road?flat:arcadeDetail26(scene),gate=road?flat:rollingGate26(scene),updateMarkers=road?flat:markers(scene)
  const mirror=reverseView24(renderer,scene)
@@ -367,6 +378,7 @@ export function* buildBay32(renderer,high,road=false){
  const target31=document.getElementById('target31'),marker31=new V()
  let lastAimX,lastAimY
  let wallView=false,convergence=8,zoom=2.5,frames=0,offset25=.5,focus25=0
+ let slope35=0
  let lastSeat=null,lastBay,armLength,reverse=0,widen=0,facing=0,chase=0,docking=0
  // Only reuse a visual guide between renders of the same simulation tick.
  // Shooting still casts an independent ray for every projectile.
@@ -388,7 +400,8 @@ export function* buildBay32(renderer,high,road=false){
   const jump=d.jump25?Math.sin(Math.PI*Math.max(0,moment-d.jump25.at)/24):0
   const {air,rise,shadowDrop,cameraRise}=jumpPose29(d,motion,ui,s.bodyCam)
   const clear29=(x,z)=>cameraClear29(d,x,z)
-  const step=!riding?floor25(loc.x,loc.z):0
+  const step=!riding?floor25(loc.x,loc.z):0,base=riding?lift(loc.x,loc.z):0
+  const above=(x,z)=>hill?height35(x,z):step
   if(lastSeat!==i||lastBay!==d){
    layout32(!!d.signal32)
    lastBay=d;lastSeat=i;wallView=false;convergence=visualRange(d,s.pitch,ui.help32);stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
@@ -412,6 +425,7 @@ export function* buildBay32(renderer,high,road=false){
   else if(!riding||interior)chase=v.yaw
   else if(ui.followVehicle&&!ui.hold25)chase=chaseYaw(chase,v,dt,water,!ui.reduced&&!ui.steadyView&&!nearPier)
   const yaw=chase+(riding?motion.glance(d.look):0),dx=Math.sin(yaw),dz=-Math.cos(yaw)
+  slope35=hill?T.MathUtils.damp(slope35,Math.atan(grade35(loc.x,loc.z,yaw)),6,dt):0
   const guide28=d.rain26?.circuit28==='dock'
   berth.visible=water&&Math.abs(loc.x-dock)<(guide28?42:22)&&loc.z<(guide28?59:34)
   berth.scale.z=guide28?2:1
@@ -426,6 +440,7 @@ export function* buildBay32(renderer,high,road=false){
    root.visible=i===j||dx*dx+dz*dz<(stressed?96*96:158*158)
    if(!root.visible)return
    const car=i===j?v:position24(d.cars[j]);car.loaded24=d.run24?.winch===j
+   if(hill){car.y35=height35(car.x,car.z);car.lean35=Math.atan(grade35(car.x,car.z,car.yaw));car.roll35=Math.atan(grade35(car.x,car.z,car.yaw+Math.PI/2))}
    car.pull27=i===j&&d.hoist24?.key==='구조'?1-d.hoist24.left/d.hoist24.span:0
    const q=update(car,t,d.lights&&i===j,i===j,stressed,i===j&&interior,d.weather==='rain',i===j?entry:leaving&&exit.i===j?1-Math.max(0,moment-exit.at)/18:1)
    if(i===j)cab=q
@@ -503,7 +518,7 @@ export function* buildBay32(renderer,high,road=false){
     support(p,ix,cab.hull.localToWorld(seatGrip28),ui.reduced?1:.94)
    }
   }
-  const forward=new V(Math.sin(v.yaw),0,-Math.cos(v.yaw)),pos=new V(v.x,water?-.22:1.08,v.z)
+  const forward=new V(Math.sin(v.yaw),0,-Math.cos(v.yaw)),pos=new V(v.x,water?-.22:1.08+(hill?step+base:0),v.z)
   const age=17-(d.ready-d.clock)
   const weapon=arms24[d.kit?.slot||0]
   const limit=d.waveStop27??10
@@ -531,7 +546,7 @@ export function* buildBay32(renderer,high,road=false){
    beamLight.intensity*=lowLight27
   }
   beamLight.position.copy(pos).addScaledVector(forward,riding?fleet[i][4]+.18:.27)
-  beamLight.target.position.copy(beamLight.position).addScaledVector(forward,10);beamLight.target.position.y+=riding?-1.12:Math.sin(pitch)*9-(indoor?1.75:1.12)
+  beamLight.target.position.copy(beamLight.position).addScaledVector(forward,10);beamLight.target.position.y+=(riding?-1.12:Math.sin(pitch)*9-(indoor?1.75:1.12))+10*Math.tan(slope35)
   beamLight.angle=indoor&&!riding?.35:.51
   beamLight.penumbra=indoor&&!riding?.41:.62
   if(!riding&&indoor){
@@ -543,10 +558,10 @@ export function* buildBay32(renderer,high,road=false){
   }else beamLight.distance=28
   signal.visible=d.flare>0
   flareLight.intensity=signal.visible?361:0
-  if(signal.visible){flareLight.position.set(v.x,5+d.flare*.028,v.z);signal.position.copy(flareLight.position)}
+  if(signal.visible){flareLight.position.set(v.x,5+d.flare*.028+(hill?step+base:0),v.z);signal.position.copy(flareLight.position)}
   hero.rig.visible=!interior
   if(!interior){
-   hero.lod(2,high);hero.rig.rotation.y=-v.yaw
+   hero.lod(2,high);hero.rig.rotation.set(0,-v.yaw,0)
    if(water&&d.entry24&&!ui.reduced&&moment-d.entry24.at<20){
     const u=T.MathUtils.smoothstep(moment-d.entry24.at,0,20),from=position24(d.entry24)
     steerPose(hero,v,cab,forward,t)
@@ -560,7 +575,7 @@ export function* buildBay32(renderer,high,road=false){
    }else if(entry<.74){
     const start=position24(d.entry24),h=cab.handle
     const w=T.MathUtils.smoothstep(entry,0,.48)
-    hero.rig.position.set(start.x,.013,start.z).lerp(new V(h.x+.32*forward.z,.01,h.z-.32*forward.x),w)
+    hero.rig.position.set(start.x,.013+lift(start.x,start.z),start.z).lerp(new V(h.x+.32*forward.z,.01+lift(h.x,h.z),h.z-.32*forward.x),w)
     hero.rig.rotation.y=-Math.atan2(h.x-hero.rig.position.x,hero.rig.position.z-h.z)
     hero.pose(t,entry*6,1.22,.29*w,0,0,0,{reach24:{progress:entry,target:h}})
    }else if(riding){stride.x=NaN;steerPose(hero,v,cab,forward,t)}
@@ -569,7 +584,7 @@ export function* buildBay32(renderer,high,road=false){
     if(leaving){
      const from=position24(d.cars[exit.i]),u=1-T.MathUtils.smoothstep(moment-exit.at,0,18)
      const ferry=exit.i>=3
-     hero.rig.position.lerp(seatGrip28.set(from.x,ferry?-.64:.08,from.z),u*(ferry?.8:.67))
+     hero.rig.position.lerp(seatGrip28.set(from.x,(ferry?-.64:.08)+lift(from.x,from.z),from.z),u*(ferry?.8:.67))
      if(ferry)hero.rig.position.y+=.36*Math.sin(Math.PI*u)
     }
     const navigating=ui.follow?.active&&!ui.follow.backing
@@ -579,8 +594,8 @@ export function* buildBay32(renderer,high,road=false){
     const gaze=delta(facing,navigating&&!ui.follow.looking?heading:v.yaw)
     const {turn,pace}=gait24(stride,{x:v.x,z:v.z,yaw:facing},dt)
     const reach=d.reach24,progress=reach?Math.max(0,moment-reach.start)/18:2
-    const reach24=progress<1?{progress,target:new V(reach.x,.97,reach.z+curve24(reach.x,reach.z))}:null
-    hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,evade34:d.road33?.evade?Math.sin(Math.PI*T.MathUtils.clamp((moment-d.road33.evade.at)/10,0,1)):0,kick34:weapon.cap&&d.shot24?Math.max(0,1-Math.abs(moment-d.shot24.at-1.6)/4)**2:0,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:ui.follow?.side,reverse30:ui.follow?.reverse,hurt25:(d.run24?.health??100)<35,stair25:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
+    const reach24=progress<1?{progress,target:new V(reach.x,.97+lift(reach.x,reach.z),reach.z+curve24(reach.x,reach.z))}:null
+    hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,evade34:d.road33?.evade?Math.sin(Math.PI*T.MathUtils.clamp((moment-d.road33.evade.at)/10,0,1)):0,kick34:weapon.cap&&d.shot24?Math.max(0,1-Math.abs(moment-d.shot24.at-1.6)/4)**2:0,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:ui.follow?.side,reverse30:ui.follow?.reverse,hurt25:(d.run24?.health??100)<35,stair25:hill?0:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24})
    }
   }
   updateMarkers(d,t,hero)
@@ -601,6 +616,7 @@ export function* buildBay32(renderer,high,road=false){
    const heading=q.face??Math.atan2(v.x-q.x,q.z-v.z)
    const impact=(e.fallYaw28??e.push25??heading)-heading
    o.rig.rotation.set(-fall*1.54,-heading-Math.atan2(Math.sin(impact),Math.cos(impact))*T.MathUtils.smoothstep(fall,0,.62),0,'YXZ')
+   if(hill&&fall)o.rig.quaternion.premultiply(lay35.identity().slerp(tilt35.setFromUnitVectors(up35,slope.set(-grade35(q.x,q.z,Math.PI/2),1,grade35(q.x,q.z,0)).normalize()),fall))
    if(range>19&&frames%3!==n%3&&e.hit!==d.clock&&o.rig.userData.last25===e)continue
    o.rig.userData.last25=e
    const lunge26=attackPose26(e,moment)
@@ -612,7 +628,7 @@ export function* buildBay32(renderer,high,road=false){
   let available=footDistance
   if(interior){
    const heave=water?cab.heave:0
-   cam.position.set(v.x,riding?cab.height-heave:1.61,v.z)
+   cam.position.set(v.x,riding?cab.height-heave-cab.z*Math.tan(slope35):1.61,v.z)
    if(riding)cam.position.addScaledVector(forward,-cab.z).addScaledVector(new V(-forward.z,0,forward.x),cab.x)
   }else{
    let dist=riding?(water?6.2:4.45)+zoom+Math.min(2.7,Math.abs(v.v)*.16):Math.min(indoor?2.64:6,footDistance)
@@ -658,16 +674,22 @@ export function* buildBay32(renderer,high,road=false){
     if(wallView)hero.rig.visible=false
    }
   }
-  cam.position.y=Math.max(water?-.37:.33,cam.position.y)+step+cameraRise+jump*.61-(d.cover25&&!riding?.36:0)
-  cam.rotation.set((interior?-.063:water?-.275-.08*docking-.055*reverse:riding?-.244-.13*reverse:-.134)+pitch,-yaw,0,'YXZ')
+  cam.position.y=Math.max(water?-.37:.33,cam.position.y)+step+base+cameraRise+jump*.61-(d.cover25&&!riding?.36:0)
+  if(hill&&!interior){
+   // 오르내리는 땅과 터널 천장 사이에 렌즈를 둔다.
+   const {x,z}=cam.position,floor=height35(x,z)
+   cam.position.y=Math.max(cam.position.y,floor+.42)
+   if(tunnel35(x,z))cam.position.y=Math.min(cam.position.y,floor+vault35(where35(x,z).u)-.32)
+  }
+  cam.rotation.set((interior?-.063:water?-.275-.08*docking-.055*reverse:riding?-.244-.13*reverse:-.134)+pitch+slope35,-yaw,0,'YXZ')
   if(!riding&&weapon.id){
    // Converge on the live ray, including the curved shoreline projection.
    const range=visualRange(d,pitch,ui.help32)
    convergence=T.MathUtils.damp(convergence,range,15,dt)
    const r=convergence
    const x=loc.x+Math.sin(loc.yaw)*r,z=loc.z-Math.cos(loc.yaw)*r
-   reticle30.set(x,1.27+Math.tan(pitch)*r+step+cameraRise-(d.cover25?.36:0),z+curve24(x,z))
-   if(fixed30)cam.rotation.x=pitch-(interior?.046:.071)
+   reticle30.set(x,1.27+Math.tan(pitch)*r+above(x,z)+cameraRise-(d.cover25?.36:0),z+curve24(x,z))
+   if(fixed30)cam.rotation.x=pitch+slope35-(interior?.046:.071)
    else cam.lookAt(reticle30)
   }
   if(water&&!interior){
@@ -678,7 +700,7 @@ export function* buildBay32(renderer,high,road=false){
   if(riding&&!interior)cam.fov+=3*docking+(ui.steadyView?0:3*T.MathUtils.smoothstep(Math.abs(v.v),5,16))
   const armed=!riding&&!!weapon.id
   const shot=d.shot24,clock=shot?Math.max(0,moment-shot.at):90
-  const pulse=clock<22&&shot.id===weapon.id?{...shot,age:clock,place:'port',points:shot.points.map(p=>({...p,z:p.z+curve24(p.x,p.z)}))}:null
+  const pulse=clock<22&&shot.id===weapon.id?{...shot,age:clock,place:'port',points:shot.points.map(p=>({...p,y:p.y+lift(p.x,p.z),z:p.z+curve24(p.x,p.z)}))}:null
   if(pulse){pulse.material=shot.material;pulse.firedAt=shot.at}
   // Absorb recoil with the wrists instead of rotating the whole viewport.
   const blocked27=armed&&weapon.cap&&barrier27(d,loc.x+Math.sin(loc.yaw)*.48,loc.z-Math.cos(loc.yaw)*.48,muzzleHeight28(d,pitch))
@@ -716,7 +738,7 @@ export function* buildBay32(renderer,high,road=false){
   const object=ui.choices31?.point
   if(object&&!riding&&!ui.aim23&&!scope){
    cam.updateMatrixWorld()
-   marker31.set(object.x,object.hp!=null?1.58:.98,object.z+curve24(object.x,object.z)).project(cam)
+   marker31.set(object.x,(object.hp!=null?1.58:.98)+lift(object.x,object.z),object.z+curve24(object.x,object.z)).project(cam)
    target31.hidden=Math.abs(marker31.x)>.87||Math.abs(marker31.y)>.69||Math.abs(marker31.z)>1
    if(!target31.hidden){
     const left=Math.round((1+marker31.x)*innerWidth*.5)+'px',top=Math.round((1-marker31.y)*innerHeight*.5)+'px'
@@ -747,8 +769,9 @@ export function* buildBay32(renderer,high,road=false){
   const hall=road?0:Math.max(0,Math.min(1,(Math.min(4.35-Math.abs(loc.x+56),-loc.z-9))*.5))
   fill.intensity=1.03+hall*.46
   cabinLight.distance=7+hall*1.35
+  let cave=null
   if(road){
-   if(!riding)for(const q of shops34){
+   if(!riding&&!hill)for(const q of shops34){
     const u=(v.x-q.x)*q.side
     if(u< -6||Math.abs(v.z-q.z)>7)continue
     cabinLight.position.set(q.x+q.side*2.2,2.44,q.z)
@@ -756,11 +779,18 @@ export function* buildBay32(renderer,high,road=false){
     cabinLight.intensity=18*T.MathUtils.smoothstep(u,-6,.5)*(1-T.MathUtils.smoothstep(Math.abs(v.z-q.z),4,7))
    }
    trail(v,ui.trail34,d)
-   visit33(d,v,sky25,stressed)
+   cave=visit33(d,v,{...sky25,power:lightCycle.power.value},stressed)
+   if(hill)scene.userData.base35=lift(loc.x,loc.z)-14
   }
   else live25(sky25,v,t,stressed,ui.reduced)
   sky(cam,t,s,false,false,ui.reduced,stressed)
   scene.fog.density=Math.min(scene.fog.density,water?.0084:.0103)+sky25.mist
+  if(cave?.shade){
+   // 산 아래로 들어갈수록 햇빛과 하늘빛이 닿지 않는다.
+   const {sun,sky,back}=scene.userData.light35,k=cave.shade
+   sun.intensity*=1-.985*k;sky.intensity*=1-.8*k;back.intensity*=1-.9*k;fill.intensity*=1-.78*k
+   scene.fog.color.lerp(dusk35,k*.94);scene.fog.density+=.004*k
+  }
   renderer.shadowMap.needsUpdate=frames++%(stressed?4:2)===0
   renderer.toneMappingExposure=1.19-hall*.09
   if(interior&&riding&&!water&&cab.mirror){
@@ -859,7 +889,7 @@ function floorTrail34(scene){
   for(let r=2;r<Math.min(12,n);r+=1.8){
    const x=v.x+Math.sin(yaw)*r,z=v.z-Math.cos(yaw)*r
    if(!walkable(d,x,z))break
-   q.position.set(x,.068,z);q.updateMatrix();trail.setMatrixAt(trail.count++,q.matrix)
+   q.position.set(x,.068+(far35(z)?height35(x,z):0),z);q.updateMatrix();trail.setMatrixAt(trail.count++,q.matrix)
   }
   trail.visible=trail.count>0
   if(trail.visible)trail.instanceMatrix.needsUpdate=true

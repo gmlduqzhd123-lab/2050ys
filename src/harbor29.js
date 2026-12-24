@@ -47,6 +47,7 @@ function glazing(){
  }
  return windows
 }
+export const glass35=()=>glazing()
 export function pane29(g,x,y,z,w,h,index){
  const geo=new T.PlaneGeometry(w,h),uv=geo.attributes.uv
  for(let i=0;i<uv.count;i++)uv.setX(i,(index+.012+.976*uv.getX(i))*.25)

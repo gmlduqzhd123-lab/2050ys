@@ -284,7 +284,7 @@ export function auto23(scene,id,medic=false){
   frame.position.y=spring.y
   needles[0].rotation.z=2.11-4.19*Math.abs(v.v)/fleet[id][2]
   needles[1].rotation.z=2.1-4.15*v.fuel/100
-  shell.position.set(v.x,0,v.z);shell.rotation.y=-v.yaw
+  shell.position.set(v.x,v.y35||0,v.z);shell.rotation.set(v.lean35||0,-v.yaw,v.roll35||0,'YXZ')
   tyreMaterial.roughness=rain?.36:.78
   frame.rotation.x=spring.pitch
   frame.rotation.z=spring.roll

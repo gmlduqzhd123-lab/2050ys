@@ -1,8 +1,10 @@
+// 시험 구간에서 수리 키트가 들어 있는 보급함
+export const kits35=[1,4]
 export const condition34=(d,i=d.kit?.slot)=>d.road33?.condition?.[i]??100
 export function service34(d){
  const i=d.kit?.slot
  if(!d.road33||d.seat>=0||!i||condition34(d)===100)return '정비할 무기를 선택하세요.'
- if(!d.items.repair)return '수리 키트가 없습니다. 한려 정비소를 수색하세요.'
+ if(!d.items.repair)return '수리 키트가 없습니다.'+(!d.road33.map?' 한려 정비소를 수색하세요.':kits35.some(k=>!d.road33.found.includes(k))?' 길가의 보급함을 수색하세요.':'')
  d.items.repair--;d.road33.condition[i]=100
  return '장착 무기 정비 완료'
 }

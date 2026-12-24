@@ -1,5 +1,7 @@
-import {validField34} from './field34.js'
+import {validField34,kits35} from './field34.js'
 import {interior34,shops34,fixtures34} from './services34.js'
+import {far35,wall35} from './street35.js'
+import {course35,goal35,roadTick35,validRoad35,haven35,inside35} from './route35.js'
 function validLessons34(v){
  return v===undefined||!!v&&Number.isInteger(v.deaths)&&v.deaths>=0&&v.deaths<=99&&
  ['moved','attacked','healed','looted','rides'].every(name=>typeof v[name]==='boolean')
@@ -14,7 +16,11 @@ export const route33=[
 export const last33=route33.length-1
 export const supplies33=[[-3.4,-21],[-58,-74.8],[-93,-164],[-141.6,-262]].map(([x,z])=>({x,z}))
 export const photo33={x:-2.2,z:7}
+const city33={name:'여수한려초등학교까지',route:route33,last:last33,supplies:supplies33,safe:'정문 앞은 안전지대입니다.',title:'한려초까지 가는 길'}
+export const course33=d=>d.road33?.map?course35:city33
 export const safe33=z=>z<=-317
+// 안전지대는 좌표 한 줄이 아니라 장소로 판단한다.
+export const haven33=(x,z)=>far35(z)?haven35(x,z):safe33(z)
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 const position=d=>d.cars[d.seat]||d
 export const lanes33=[
@@ -71,6 +77,7 @@ export function street33(x,z,r=0){
   ||!!interior34(x,z,r)
 }
 export function wall33(x,z,r=0,y=0){
+ if(far35(z))return wall35(x,z,r,y)
  if(!street33(x,z,r))return 'stone'
  const list=buckets.get(cell(x,z))
  if(list)for(let i=0;i<list.length;i++){
@@ -89,12 +96,13 @@ export function startRoad33(d){
  return d
 }
 export function validRoad33(d){
- const a=d.road33
- return !!a&&validField34(d)&&(a.visited===undefined||Array.isArray(a.visited)&&new Set(a.visited).size===a.visited.length&&a.visited.every(i=>Number.isInteger(i)&&!!shops34[i]))&&validLessons34(a.lessons)&&a.v===1&&Number.isInteger(a.stage)&&a.stage>=0&&a.stage<=last33&&
-  Array.isArray(a.found)&&a.found.length===new Set(a.found).size&&a.found.every(i=>Number.isInteger(i)&&i>=0&&i<supplies33.length)&&
-  typeof a.photo==='boolean'&&a.arrived===(a.stage===last33)&&d.seat<3&&d.run24?.winch===-2&&!!d.field25&&!d.field25.roof&&!d.signal32&&!d.rain26&&!d.finish&&!d.hoist24
+ const a=d.road33,{last,supplies}=course33(d)
+ return !!a&&(a.map===undefined?a.nest===undefined&&a.kills===undefined&&!far35(position(d).z):validRoad35(a))&&(d.seat>=0||a.map===undefined||inside35(d))&&validField34(d)&&(a.visited===undefined||Array.isArray(a.visited)&&new Set(a.visited).size===a.visited.length&&a.visited.every(i=>Number.isInteger(i)&&!!shops34[i]))&&validLessons34(a.lessons)&&a.v===1&&Number.isInteger(a.stage)&&a.stage>=0&&a.stage<=last&&
+  Array.isArray(a.found)&&a.found.length===new Set(a.found).size&&a.found.every(i=>Number.isInteger(i)&&i>=0&&i<supplies.length)&&
+  typeof a.photo==='boolean'&&a.arrived===(a.stage===last)&&d.seat<3&&d.run24?.winch===-2&&!!d.field25&&!d.field25.roof&&!d.signal32&&!d.rain26&&!d.finish&&!d.hoist24
 }
 export function goal33(d){
+ if(d.road33.map)return goal35(d)
  const p=position(d),a=d.road33
  if(a.arrived)return '도착 · 여수한려초등학교'
  if(safe33(p.z)&&d.seat>=0)return '정차 후 내려서 정문까지 걸어가세요'
@@ -103,6 +111,7 @@ export function goal33(d){
  return arrow+' '+next.name+' · '+Math.max(1,Math.round(distance(p,next)))+' m'
 }
 export function roadTick33(d){
+ if(d.road33.map)return roadTick35(d)
  const p=position(d),a=d.road33
  if(a.arrived)return ''
  const gate=route33[last33]
@@ -124,7 +133,8 @@ export function roadTick33(d){
  return ''
 }
 export function respawn33(d,walkable){
- const q=route33[Math.min(last33-1,d.road33.stage)],next=route33[Math.min(last33,d.road33.stage+1)]
+ const {route,last}=course33(d)
+ const q=route[Math.min(last-1,d.road33.stage)],next=route[Math.min(last,d.road33.stage+1)]
  delete d.road33.evade
  if(d.seat>=0)d.cars[d.seat].v=0
  d.seat=-1;d.cab=false;d.look=0;d.moveX25=d.moveZ25=0
@@ -138,11 +148,12 @@ export function respawn33(d,walkable){
  }
 }
 export function collect33(d,i){
- const a=d.road33
- if(a.found.includes(i)||!supplies33[i]||distance(d,supplies33[i])>2.25)return ''
+ const a=d.road33,{supplies}=course33(d)
+ if(a.found.includes(i)||!supplies[i]||distance(d,supplies[i])>2.25)return ''
  a.found.push(i)
  d.run24.med=Math.min(d.run24.med+1,5)
  for(const j of [2,3,5])d.kit.reserve[j]=Math.min(200,d.kit.reserve[j]+(j===2?9:3))
  d.items.fuel=Math.min(100,d.items.fuel+1)
+ if(a.map&&kits35.includes(i)){d.items.repair=Math.min(100,d.items.repair+1);return '보급함 · 수리 키트와 붕대, 탄약 확보'}
  return '보급함 · 붕대와 탄약, 연료 확보'
 }

@@ -119,8 +119,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  if(s.harbor23){
  document.body.classList.remove("scope24")
-  const index=Number(!!s.harbor23.road33)
-  const bay=bays[index]??=bayScene(renderer,high,!!index)
+  const index=s.harbor23.road33?s.harbor23.road33.map?2:1:0
+  const bay=bays[index]??=bayScene(renderer,high,index)
   bay(s,ui,dt,speed,cam.aspect,throttle||eco||balanced||!high,motion)
   document.body.classList.toggle('raining',s.weather==='rain')
   return
