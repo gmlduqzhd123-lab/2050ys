@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {newCoast,prepare25,jumpCoast29,coastTick,cameraClear29,walkable,clear23,validCoast} from '../src/drive23.js'
 import {startRoad33,open33,route33} from '../src/route33.js'
 import {nightShift24} from '../src/handover24.js'
@@ -69,7 +70,18 @@ test('34.6.1 보닛 위에서도 카메라는 건물과 장애물을 통과하�
  }
  assert(blocked>0)
  assert(arm(d,-Math.PI/2)<1)
- assert(!cameraClear29(d,-40,-130))
+ // Only the car underfoot is ignored. Its cab end and other cars still block.
+ const other=d.cars[1]
+ Object.assign(other,{x:d.x-4,z:d.z,yaw:0})
+ for(const [x,z] of [[other.x,other.z],[v.x,v.z+1.5]]){
+  assert(open33(x,z,.13)&&Math.hypot(x-d.x,z-d.z)>2.24)
+  assert(!cameraClear29(d,x,z))
+ }
+})
+test('34.6.1 화면 카메라가 검사한 판정을 그대로 쓴다',()=>{
+ const view=readFileSync(new URL('../src/bay23.js',import.meta.url),'utf8')
+ assert.match(view,/const clear29=\(x,z\)=>cameraClear29\(d,x,z\)/)
+ assert.doesNotMatch(view,/\bonLand\b/)
 })
 test('34.6.1 해안 임무의 보닛 카메라는 이전과 같고 땅에서는 차를 통과하지 않는다',()=>{
  const d=prepare25(newCoast()),v=d.cars[0]
