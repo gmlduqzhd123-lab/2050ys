@@ -5,7 +5,7 @@ import {textures} from '../src/art.js'
 import {makeSurfaces} from '../src/batching.js'
 import {portal35,places35,rotary35,plazas35,alleys35,begin35,finish35,at35,where35,ground35,left35,right35,field35,clearance35} from '../src/street35.js'
 import {startRoad35} from '../src/route35.js'
-import {buildTown35} from '../src/town35.js'
+import {buildTown35,plan35Town} from '../src/town35.js'
 import {newCoast,prepare25,walkable} from '../src/drive23.js'
 import {nightShift24} from '../src/handover24.js'
 
@@ -43,6 +43,20 @@ function painted(){
  }
  return {d,go,hit}
 }
+test('35 거리를 준비하는 단계마다 안내 문구를 넘겨 불러오기가 중간에 끝나지 않는다',t=>{
+ paint(t)
+ const scene=new Scene(),builder=buildTown35(scene,true);scene.userData.light35={sun:0,sky:0,back:0};let n=0
+ for(let step=builder.next();!step.done;step=builder.next()){n++;assert(typeof step.value==='string'&&step.value,'빈 단계 '+n)}
+ assert(n>4)
+})
+test('35 둘레 담과 방호책은 걸을 수 있는 쪽이 아니라 막힌 쪽을 등진다',()=>{
+ let n=0
+ for(const q of [...rotary35,...plazas35,...alleys35])for(const {a:[a,b],b:[c,e],face} of plan35Town.rim(q)){
+  const m=Math.hypot(c-a,e-b),x=(a+c)/2,z=(b+e)/2,ox=(b-e)/m*face*.4,oz=(c-a)/m*face*.4
+  n++;assert(field35(x+ox,z+oz)<field35(x-ox,z-oz),'뒤집힌 담 '+x.toFixed(1)+','+z.toFixed(1))
+ }
+ assert(n>400)
+})
 test('35 막힌 가장자리에는 담이나 건물이 보이고 사람이 지나갈 만한 빈틈이 없다',t=>{
  paint(t)
  const {go,hit}=painted(),spots=[],G=.05

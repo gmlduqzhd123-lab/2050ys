@@ -607,7 +607,7 @@ function outline(q){
   dots.push(line.at(-1))
   const part=[]
   for(let i=1;i<dots.length;i++){
-   const [a,b]=dots[i-1],[c,e]=dots[i],m=Math.hypot(c-a,e-b)||1,x=(a+c)/2,z=(b+e)/2,ox=(e-b)/m,oz=(a-c)/m;let kind='rail'
+   const [a,b]=dots[i-1],[c,e]=dots[i],m=Math.hypot(c-a,e-b)||1,x=(a+c)/2,z=(b+e)/2,ox=(b-e)/m,oz=(c-a)/m;let kind='rail'
    if(!ringed(x,z)||Math.hypot(x-q.x,z-q.z)<q.road-2||ends.some(({o,p})=>Math.hypot(x-p.x,z-p.z)<o.half+1&&Math.abs(Math.sin(p.yaw)*(x-p.x)-Math.cos(p.yaw)*(z-p.z))<.7))kind=''
    else if(backed(x,z,x+ox,z+oz))kind='face'
    else for(let t=1.5;t<9;t+=.5)if(facade35(x+ox*t,z+oz*t)<.1){kind='yard';break}
@@ -619,7 +619,7 @@ function outline(q){
    const kind=part[i];let j=i+1
    const turn=k=>Math.atan2(dots[k+1][1]-dots[k][1],dots[k+1][0]-dots[k][0])
    while(j<part.length&&part[j]===kind&&j-i<5&&Math.abs(Math.sin(turn(j)-turn(i)))<.16)j++
-   if(kind&&kind!=='face'){const [x,z]=dots[i+(j-i>>1)];list.push({a:dots[i],b:dots[j],face:-1,kind,s:where35(x,z).s})}
+   if(kind&&kind!=='face'){const [x,z]=dots[i+(j-i>>1)];list.push({a:dots[i],b:dots[j],face:1,kind,s:where35(x,z).s})}
    i=j
   }
  }
@@ -1027,7 +1027,9 @@ function crossing(pens,q,s){
   if(t>=(q.edge||0)+1&&q.half>3){if(q.half>4.5)for(const u of [-.12,.12])strip(solid,line,t,e,u-.05,u+.05,.002,yellow);else if(t%8<4)strip(solid,line,t,Math.min(e,t+2.6),-.06,.06,.002,0xc9c7ba)}
  }else if(q.kind==='gate')for(const [t,e] of span(from,q.to+9,2))strip(solid,line,t,e,-q.half,q.half,-.014,[1.02,.84,.7],'brick',2.4)
  else for(const [t,e] of span(from,q.to,2)){strip(solid,line,t,e,-q.half-.05,q.half+.05,kerb35-.012,[.95,.95,.92],'stone',2.2);strip(solid,line,t,e,-.24,.24,kerb35-.004,0x6f6d66,'metal',1)}
- for(const o of rim(q)){const P=([x,z])=>[x,ground35(x,z),z];guard(solid,P(o.a),P(o.b),'yard',o.face,0,0,s+Math.floor(o.a[0]/9)*12)}
+ // 큰길 담과 만나는 모퉁이에서는 큰길 담과 같은 재료를 쓴다.
+ const tone=o=>{const w=where35((o.a[0]+o.b[0])/2,(o.a[1]+o.b[1])/2);return Math.abs(Math.abs(w.u)-(w.u>0?right35(w.s):left35(w.s)))<1.6?w.s:s+Math.floor(o.a[0]/9)*12}
+ for(const o of rim(q)){const P=([x,z])=>[x,ground35(x,z),z];guard(solid,P(o.a),P(o.b),'yard',o.face,0,0,tone(o))}
  const o=q.road.at(q.kind==='gate'?q.to+.5:q.to-.05),y=ground35(o.x,o.z)
  solid.at(o.x,y,o.z,o.yaw);sign.at(o.x,y,o.z,o.yaw)
  if(q.kind==='gate'){
@@ -1157,7 +1159,7 @@ function* woods(k,pens,a,b,high){
   if(i%6===5)yield
  }
 }
-export const plan35Town={get design(){return houses35.map(design)},edgeKind,bank35}
+export const plan35Town={get design(){return houses35.map(design)},edgeKind,bank35,rim}
 
 export function* buildTown35(scene,high=true){
  const road=mat('rock:55595a').clone();asphalt29(road)
@@ -1169,7 +1171,7 @@ export function* buildTown35(scene,high=true){
  for(let k=0;k*TILE<main35.length-8;k++)tiles.push({k,a:k*TILE,b:(k+1)*TILE,p:null,seen:0})
  const paint=surface35(),stats={built:0,removed:0,worst:0}
  // 로터리 테두리는 달리는 동안 끊기지 않게 미리 구해 둔다.
- for(const q of rotary35){rim(q);yield}
+ for(const q of rotary35){rim(q);yield '로터리와 샛길을 준비하고 있습니다.'}
  let job=null
  const begin=tile=>{for(const p of Object.values(pens))p.clear();job={tile,step:build(tile.k,pens,high)}}
  function finish(){
