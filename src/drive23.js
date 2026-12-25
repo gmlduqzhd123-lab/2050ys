@@ -6,6 +6,7 @@ import {far35,slide35,clearance35,grade35,blocks35,indoors35,lens35} from './str
 import {refill35,depot35,inside35} from './route35.js'
 import {reliefAction35,useRelief35} from './relief35.js'
 import {wild35,palm35,contact35,swing35,swinging35,tug35,crawl35,wake35,pack35,goal35,provoke35,call35,assault35,rest35,settleAssault35,validAssault35,room35,turns35,turned35} from './assault35.js'
+import {settleItems35,itemTick35,trunk35,search35,drop35,veiled35,beacon35,trunks35,crates35,box35} from './items35.js'
 import {contact26,engagement26} from './encounter26.js'
 import {supplySite25,gather25,validField25} from './scavenge25.js'
 import {floor25,counters27,inCounters27,shopAt25,rubble25,stores25} from './blocks25.js'
@@ -77,6 +78,7 @@ export function prepare25(d){
  d.field25.sos??=0
  d.foes.forEach((e,i)=>e.kind25=i)
  settleAssault35(d)
+ settleItems35(d)
  d.stamina25??=100
  d.moveX25=d.moveZ25=0
  if(d.jump25){d.x=d.jump25.x;d.z=d.jump25.z;delete d.jump25}
@@ -331,6 +333,7 @@ export function traffic23(d,easy=false){
   if(e.down){
    if(e.down===1||e.down===8)layOut28(d,e)
    if(wild&&crawl35(d,e,k,easy,ok))continue
+   if(wild&&e.down===1&&!e.again35)drop35(d,e,k)
    e.down=Math.min(30,e.down+1);continue
   }
   // Old coast saves put the first sentry on the left edge of a barricade.
@@ -343,14 +346,15 @@ export function traffic23(d,easy=false){
   e.pace=0
   const range=gap(e,v)
   if(e.hide35&&!wake35(d,e,k,range,()=>openSight27(d,e,v,range,!foot)))continue
-  const src=d.sound24?.until>d.clock?d.sound24:null
+  const heard=d.sound24?.until>d.clock?d.sound24:null
+  const src=wild&&d.areas35&&!(heard&&gap(e,heard)<heard.radius)&&beacon35(d,e)||heard
   const dist=src?gap(e,src):Infinity
   if(!e.target&&range>=noise&&dist>=(src?.radius??0))continue
   const hears=src&&dist<src.radius&&(dist<src.radius*.54||openSight27(d,e,src,dist,false))
   const ambush=k===0&&d.field25&&!e.target&&range>4&&!hears
   const near=range<noise*(d.cover25?.44:1)
   const facing=e.face==null||range<3||((v.x-e.x)*Math.sin(e.face)+(e.z-v.z)*Math.cos(e.face))>-.22*range
-  const sees=near&&(!d.field25||facing&&openSight27(d,e,v,range,!foot))
+  const sees=near&&(!d.field25||facing&&openSight27(d,e,v,range,!foot))&&!(d.areas35&&veiled35(d,e,v,range))
   if(!ambush&&(sees||hears)){
    if(!e.target)e.notice=d.clock
    if(k===5&&d.field25&&!(e.call25>d.clock)&&(!wild||call35(d,e,easy)))howl23(d,e)
@@ -506,7 +510,7 @@ export function mission23(d){
 }
 export function action23(d,choice){
  const action=interaction23(d,choice)
- if(choice&&action[0]!=='board'&&action[0]!=='box')choice.reset()
+ if(choice&&!['board','box','trunk'].includes(action[0]))choice.reset()
  return action
 }
 function interaction23(d,choice){
@@ -525,7 +529,9 @@ function interaction23(d,choice){
   const relief=d.road33.map&&reliefAction35(d)
   if(relief)return relief
   const options=[]
-  for(const [i,p] of course33(d).supplies.entries())if(!d.road33.found.includes(i)&&gap(p,d)<2.25&&reachable31(d,p,-2))options.push(['box','보급함 열기',i,p])
+  for(const [i,p] of course33(d).supplies.entries())if(!d.road33.found.includes(i)&&gap(p,d)<2.25&&reachable31(d,p,-2))options.push(['box',d.road33.map?crates35[box35(i)]+' 열기':'보급함 열기',i,p])
+  const trunk=d.search35?-1:trunk35(d)
+  if(trunk>=0)options.push(['trunk','차 뒤지기',trunk,trunks35[trunk]])
   for(let i=0;i<3;i++)if(canBoard31(d,d.cars[i],i))options.push(['board',variantName34(d.cars[i],fleet[i][0])+' 탑승',i,d.cars[i]])
   const best=choice?choice.choose(d,options):options[0]
   return best?best.slice(0,3):['none','']
@@ -565,6 +571,7 @@ export function use23(d,choice){
  if(action==='relief35'||action==='find35')return useRelief35(d,action,i)
  if(action==='photo33'){d.road33.photo=true;return '광장 사진을 경로 지도에 보관했습니다.'}
  if(d.road33&&action==='box')return collect33(d,i)
+ if(action==='trunk')return search35(d,i)
  if(action==='cache27'){
   d.rain26.cache=true
   d.items.fuel=Math.min(100,d.items.fuel+1)
@@ -807,11 +814,12 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
     }
    }else{tow23(d);msg='감염자를 피해 가까운 부두로 이동했습니다.'}
   }
-  if(wild35(d))land35(d)
+  if(wild35(d)){land35(d);msg=itemTick35(d,d.moving24||!!enemy)||msg}
  }else{
   if(d.run24)engagement26(d,walkable)
   if(wild35(d))rest35(d)
   msg=drive23(d,up,x,brake,wet)
+  if(wild35(d))msg=itemTick35(d,true)||msg
  }
  const grip=d.signal32?.grip
  if(grip){

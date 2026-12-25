@@ -1,11 +1,12 @@
 import {at35,where35,clearance35,blocks35} from './street35.js'
+import {arms24} from './arsenal24.js'
 // 실제 거리 길에서만 쓰는 감염자의 공격. 어느 공격이든 먼저 예고하고, 저마다
 // 피하거나 끊는 방법이 있다. 1초는 30틱이고 [보통, 친절한 안내] 순서로 적는다.
 export const windup35={pounce:[20,28],grab:[18,25],crawl:[15,21],call:[42,54]}
 const harm35={pounce:[22,14],grab:[6,4],crawl:[10,6]},tugs35=[4,2]
 export const leap35=10,hold35=76
 // 둔기가 맞는 틱. 누른 뒤 휘둘러 닿을 때까지 걸리는 시간이다.
-export const contact35={4:5,13:9}
+export const contact35={4:5,13:9,5:9,6:7,7:6,11:3,12:6}
 const names=Object.keys(windup35)
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -107,7 +108,7 @@ export function swinging35(d,id){
 // 장갑은 이 길에서 두세 번 맞혀야 감염자를 쓰러뜨린다.
 export function palm35(d,e,index){
  e.life=(e.crawl35!==undefined?1:e.life??(index===2?4:3))-1.5*(open35(d,e)?2:1)
- e.hit=d.clock;e.zone='chest';e.stun=d.clock+11;e.push25=d.yaw
+ e.hit=d.clock;e.zone='chest';e.stun=Math.max(e.stun||0,d.clock+11);e.push25=d.yaw
  if(e.life>0)return '명중 · 휘청거림'
  e.down=1;return '파동 장갑 · 감염자 처치'
 }
@@ -119,7 +120,7 @@ export function crawl35(d,e,k,easy,ok){
  if(e.down===1){
   delete e.move35;delete e.flank35;delete e.hide35;delete e.spring35
   const roll=(d.clock*7+k*5+Math.round(Math.abs(e.x)*3))%10
-  if(foot&&e.crawl35===undefined&&k!==5&&e.zone!=='head'&&![3,4,5].includes(d.kit?.slot)&&roll<(easy?2:4)){
+  if(foot&&e.crawl35===undefined&&k!==5&&e.zone!=='head'&&!arms24[d.kit?.slot]?.heavy&&!(e.burn35>d.clock-12)&&roll<(easy?2:4)){
    e.again35=true;e.next35=d.clock+54
   }
   return false

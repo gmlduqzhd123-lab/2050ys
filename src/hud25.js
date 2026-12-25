@@ -3,7 +3,9 @@ import {course33} from './route33.js'
 import {area32} from './signal32.js'
 import {speed28} from './hoist28.js'
 import {cameraOptions} from './cameraOptions25.js'
-import {arms24} from './arsenal24.js'
+import {arms24,owned24} from './arsenal24.js'
+import {throws35,remedies35,stock35,quick35} from './items35.js'
+import {names25} from './scavenge25.js'
 import {towns,nearestDock} from './drive23.js'
 export function drawHud25(d,o,$,text){
  const foot=d.seat<0,k=d.kit,w=arms24[k?.slot||0],a=d.run24
@@ -61,9 +63,13 @@ export function options25(o,b,pane){
 }
 
 export function wheel25(d,b,slow){
- const k=d.kit,slot=k?.slot||0
- return '<div class="ring25" role="group" aria-label="무기 선택">'+arms24.map((w,i)=>{
+ const k=d.kit,slot=k?.slot||0,own=owned24(d),wide=!!d.road33?.map
+ // 실제 거리 길에서는 무기가 늘어나므로 바둑판으로 놓고 빠른 단추에 넣을 물건도 함께 고른다.
+ const chips=(all,which)=>all.filter(k=>stock35(d,k)).map(k=>b('pick35:'+k,names25[k]+' '+stock35(d,k),'',quick35(d,which)===k?'chosen25':'')).join('')
+ const bag=wide?chips(throws35,0)+chips(remedies35,1):''
+ return '<div class="ring25'+(wide?' grid25':'')+'" role="group" aria-label="무기 선택">'+own.map((i,n)=>{
+  const w=arms24[i]
   const count=w.cap?(k?k.clip[i]+' / '+k.reserve[i]:'기본 탄약'):i?'근접':'밀어내기'
-  return b('kit24:'+i,(i+1)+' '+w.name,i===slot?'장착 · '+count:count,i===slot?'chosen25':'')
- }).join('')+b('resume','닫기',slow?'느린 진행':'일시 정지')+'</div>'
+  return b('kit24:'+i,(n<9?n+1+' ':'')+w.name,i===slot?'장착 · '+count:count,i===slot?'chosen25':'')
+ }).join('')+(bag?'<p>빠른 단추에 넣을 물건</p>'+bag:'')+b('resume','닫기',slow?'느린 진행':'일시 정지')+'</div>'
 }

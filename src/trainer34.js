@@ -1,3 +1,6 @@
+import {arms24} from './arsenal24.js'
+import {names25} from './scavenge25.js'
+import {quick35,heals35} from './items35.js'
 import {move31,look31,key31,attack31} from './input31.js'
 import {sensed34} from './guideMap34.js'
 import {interior34} from './services34.js'
@@ -77,8 +80,8 @@ export function trainer34(){
   if(calmer)guide.text=calmer
   else if(haven)guide.text=vehicle?(Math.abs(p.v)>.6?(touch?'제동을 눌러 멈추세요':'Space로 차를 멈추세요'):(touch?'하차를 누르세요':act+' · 차에서 내리세요')):'안전지대 · '+home+'까지 걸어가세요'
   else if(vehicle&&p.fuel<12)guide.text=pack+' · 연료를 보충하세요'
-  else if(!vehicle&&k.slot>=2&&k.slot!==4&&k.clip[k.slot]===0)guide.text=k.reload?'재장전 중':k.reserve[k.slot]?(touch?'장전 버튼을 누르세요':key31(o,'KeyE')+' · 재장전하세요'):pack+' · 다른 무기로 바꾸세요'
-  else if(!vehicle&&d.run24.health<55&&d.run24.med&&!near)guide.text=touch?'치료를 눌러 회복하세요':key31(o,'KeyV')+' · 붕대로 회복하세요'
+  else if(!vehicle&&arms24[k.slot].cap&&k.clip[k.slot]===0)guide.text=k.reload?'재장전 중':k.reserve[k.slot]?(touch?'장전 버튼을 누르세요':key31(o,'KeyE')+' · 재장전하세요'):pack+' · 다른 무기로 바꾸세요'
+  else if(!vehicle&&d.run24.health<55&&d.run24.med&&!near)guide.text=touch?a.map?heals35.includes(quick35(d,1))?names25[quick35(d,1)]+' 단추를 눌러 회복하세요':names25[quick35(d,1)]+' 단추를 길게 눌러 회복 물건으로 바꾸세요':'치료를 눌러 회복하세요':key31(o,'KeyV')+' · 붕대로 회복하세요'
   else if(!vehicle&&near&&!k.reload&&!d.road33.evade&&d.stamina25>=24&&d.foes.some(e=>!e.down&&e.swing26&&d.clock-e.swing26.at<e.swing26.delay))guide.text=touch?'공격 준비 · 회피하세요':key31(o,'KeyZ')+' · 회피하세요'
   else if(!vehicle&&near)guide.text=!l.attacked?(touch?'감염자를 향해 공격을 누르세요':attack31(o)+' · 감염자를 향해 공격하세요'):'감염자 접근 · 거리를 확보하세요'
   else if(store){
@@ -86,6 +89,7 @@ export function trainer34(){
    guide.text=action==='visit34'?(touch?'수색을 눌러 ':act+' · ')+store.loot+' 확보':a.visited?.includes(store.id)?'수색 완료 · 입구로 돌아가세요':'가게 안쪽으로 더 들어가세요'
   }
   else if(!vehicle&&action==='box')guide.text=touch?'보급함 열기를 누르세요':act+' · 보급품을 챙기세요'
+  else if(!vehicle&&action==='trunk')guide.text=touch?'차 뒤지기를 누르고 잠시 서 있으세요':act+' · 차를 뒤지고 잠시 서 있으세요'
   else if(action==='board'&&friendly&&!l.rides)guide.text=touch?'탑승을 누르거나 걸어가도 됩니다':act+' · 탑승 또는 도보로 진행'
   else if(friendly&&level===4&&!skip){
    guide.help=true;guide.text=touch?'막히면 경로 도움을 누르세요':'길이 막혔나요? '+key31(o,'KeyM')+' · 경로 도움'

@@ -48,6 +48,27 @@ function omen35(d,note,side){
  if(d.held35?.at===t){note(108,.32,.14,0,56);note(0,.2,.1,.02,640)}
  if(d.ring35===t){note(82,.6,.09,0,58,-.7);note(95,.6,.09,.2,64,.7);note(88,.5,.06,.42,55,.1)}
 }
+// 던진 물건과 차량 경보. 멀수록 작게 들린다.
+function things35(d,play,side,v){
+ const note=(hz,length,loud,...rest)=>{if(loud>.0002)play(hz,length,loud,...rest)}
+ const t=d.clock,far=q=>Math.max(0,1-Math.hypot(q.x-v.x,q.z-v.z)/34)
+ for(const q of d.areas35||[]){
+  const k=far(q),pan=side(q),age=t-q.at
+  if(age===0){
+   if(q.key==='fire'){note(0,.2,.17*k,0,3900,pan);note(2300,.09,.05*k,.02,3100,pan);note(0,.7,.2*k,.05,320,pan)}
+   else if(q.key==='flash'){note(0,.5,.12*k,0,2600,pan);note(420,.1,.05*k,0,900,pan)}
+   else{note(610,.07,.07*k,0,240,pan);note(0,1.1,.13*k,.04,1500,pan)}
+  }else if(k&&q.until-t>12&&age%(q.key==='fire'?11:q.key==='flash'?16:22)===0){
+   if(q.key==='fire'){note(0,.34,.055*k,0,260+age*7%240,pan);if(age%22===0)note(0,.05,.07*k,.07,2700+age*13%900,pan)}
+   else note(0,q.key==='flash'?.5:.7,(q.key==='flash'?.04:.026*Math.max(0,1-age/180))*k,0,q.key==='flash'?3100:1750,pan)
+  }
+ }
+ for(const e of d.foes)if(e.burn35===t)note(0,.22,.07*far(e),0,900,side(e))
+ const a=d.alarm35
+ if(a){const k=Math.max(0,1-Math.hypot(a.x-v.x,a.z-v.z)/60),age=t-a.at;if(age%10===0)note(age%20?690:930,.26,.075*k,0,age%20?700:940,side(a))}
+ if(d.search35&&(t-d.search35.at)%7===2)note(0,.11,.06,0,620+(t%3)*240)
+ if(d.found35===t){note(740,.08,.05);note(990,.1,.045,.07)}
+}
 export function hear25(d,note,danger){
  const t=d.clock,v=d.cars[d.seat]||d,yaw=v.yaw+(d.look||0)
  const roof=d.road33&&roof34(v)
@@ -63,6 +84,7 @@ export function hear25(d,note,danger){
  const side=e=>Math.sin(Math.atan2(e.x-v.x,v.z-e.z)-yaw)
  if(d.howl25===t)danger(side(d.foes[5]))
  if(d.seat<0&&d.road33?.map)omen35(d,note,side)
+ if(d.road33?.map)things35(d,note,side,v)
  if(t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof){
   const pan=t%20?.21:-.21
   note(0,.106,d.cover25?.025:.071,0,dock?515:tunnel?1120:market||school?1500:shop?920:d.weather==='rain'?2020:784,pan)

@@ -2,6 +2,7 @@ import {main35,portal35,trial35,places35,rotary35,plazas35,gatePath35,begin35,fi
 import {goalInside35,planInside35,tour35} from './relief35.js'
 import {validInside35} from './rooms35.js'
 import {lairNear35} from './assault35.js'
+import {pack35New} from './items35.js'
 const [P0,P1]=portal35,{quay,turn,bridge,cross,bend,gate}=places35
 export const start35=stops35[0][1]
 const spot=([name,s])=>{const p=s===gate?gatePath35.road.at(9.6):at35(s,1.6);return {name,x:p.x,z:p.z,s}}
@@ -40,10 +41,11 @@ for(let i=17;i+2<nests35.length;i+=10)for(const j of [1,2])for(const u of [2.4,-
  if(clearance35(p.x,p.z)<.8||[lead,nests35[i+1]].some((q,k)=>k<j&&Math.hypot(q.x-p.x,q.z-p.z)<1.5))continue
  nests35[i+j]={x:p.x,z:p.z,s,face:Math.atan2(Math.sin(p.yaw+Math.PI),Math.cos(p.yaw+Math.PI))};break
 }
-export function startRoad35(d){
+export function startRoad35(d,luck=0){
  const p=at35(start35,1.6)
  Object.assign(d,{x:p.x,z:p.z,yaw:p.yaw,night:false,weather:'sun',road33:{v:1,map:'yeosu',stage:0,photo:false,found:[],arrived:false,nest:8,kills:0}})
  d.field25.auto=false
+ pack35New(d,luck)
  for(const [i,q] of [at35(begin35+40,2.1),at35(quay[1]-64,-6.6),bay35(0,2)].entries())Object.assign(d.cars[i],{x:q.x,z:q.z,yaw:q.yaw})
  for(let i=0;i<8;i++){const {x,z,face}=nests35[i];Object.assign(d.foes[i],{x,z,face})}
  return d

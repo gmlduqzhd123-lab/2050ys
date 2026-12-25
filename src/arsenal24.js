@@ -6,14 +6,27 @@ export const arms24=[
  {name:'파동 장갑',id:0},
  {name:'쇠파이프',id:4,range:2.21,noise:5,delay:17},
  {name:'권총',id:8,range:23,noise:22,delay:9,cap:9,load:36},
- {name:'산탄총',id:9,range:14,noise:35,delay:25,cap:5,load:49},
- {name:'소방도끼',id:13,range:2.46,noise:9,delay:32},
- {name:'사냥용 소총',id:16,range:39,noise:36,delay:31,cap:5,load:56}]
+ {name:'산탄총',id:9,range:14,noise:35,delay:25,cap:5,load:49,heavy:true},
+ {name:'소방도끼',id:13,range:2.46,noise:9,delay:32,heavy:true},
+ {name:'사냥용 소총',id:16,range:39,noise:36,delay:31,cap:5,load:56,heavy:true},
+ // 여기부터는 실제 거리 길에서만 찾는 무기다. 앞의 여섯은 예전 기록과 같은 자리를 쓴다.
+ {name:'야구 방망이',id:6,range:2.5,noise:7,delay:23,sweep:true,wear:3,hint:'넓게 휘둘러 셋까지 밀어냄'},
+ {name:'쇠지렛대',id:12,range:2.3,noise:6,delay:20,wear:2,hint:'차를 조용하고 빠르게 뒤짐'},
+ {name:'식칼',id:11,range:1.75,noise:2,delay:11,wear:4,hint:'빠르고 조용함 · 뒤에서 찌르면 한 번에'},
+ {name:'구조 도끼',id:5,range:2.36,noise:10,delay:35,heavy:true,hint:'가장 센 한 방 · 오래 비틀거리게 함'},
+ {name:'전기 충격봉',id:7,range:2.28,noise:5,delay:26,shock:80,power:1,wear:4,hint:'2.6초 동안 멈추게 함'},
+ {name:'석궁',id:10,range:26,noise:3,delay:12,cap:1,load:39,heavy:true,wear:3,hint:'조용한 한 발'},
+ {name:'리볼버',id:14,range:26,noise:27,delay:16,cap:6,load:61,power:3,wear:3,hint:'묵직한 여섯 발'},
+ {name:'기관단총',id:15,range:17,noise:28,delay:4,cap:20,load:43,power:1,wear:1,auto:true,hint:'누르고 있으면 이어서 쏨'},
+ {name:'작살총',id:17,range:16,noise:5,delay:14,cap:1,load:47,heavy:true,wear:4,pierce:true,hint:'한 줄로 선 둘을 꿰뚫음'}]
+const first24=[0,1,2,3,4,5]
+// 가진 무기의 자리 번호. 목록이 없는 예전 기록과 다른 임무는 처음 여섯이다.
+export const owned24=d=>d.road33?.map&&d.road33.own35||first24
 export function issue24(selected=0){
  return {slot:Math.max(0,arms24.findIndex(q=>q.id===selected)),clip:[0,0,9,5,0,5],reserve:[0,0,18,5,0,5],reload:0}
 }
 export function ready24(d,id){
- if(d.seat>=0||!arms24[id])return ''
+ if(d.seat>=0||!arms24[id]||!owned24(d).includes(id))return ''
  d.kit??=issue24()
  d.kit.slot=id;d.kit.reload=0
  return arms24[id].name+' 장착'
@@ -42,13 +55,14 @@ export function charge24(d){
  }
 }
 export function validKit24(k){
- return Number.isInteger(k?.slot)&&!!arms24[k.slot]&&Number.isInteger(k.reload)&&k.reload>=0&&k.reload<=(arms24[k.slot].load||0)
- &&[k.clip,k.reserve].every((a,i)=>Array.isArray(a)&&a.length===arms24.length&&a.every((n,j)=>Number.isInteger(n)&&n>=0&&n<=(i?200:arms24[j].cap||0)))
+ const many=k?.clip?.length
+ return (many===6||many===arms24.length)&&k.slot<many&&Number.isInteger(k?.slot)&&!!arms24[k.slot]&&Number.isInteger(k.reload)&&k.reload>=0&&k.reload<=(arms24[k.slot].load||0)
+ &&[k.clip,k.reserve].every((a,i)=>Array.isArray(a)&&a.length===many&&a.every((n,j)=>Number.isInteger(n)&&n>=0&&n<=(i?200:arms24[j].cap||0)))
 }
 // Shared by the crosshair and the actual shot. Distances use flat road
 // coordinates, height uses the same stair profile as the actor rig.
 export const muzzleHeight28=(d,pitch,r=.48)=>1.27+(d.high29?.h||0)+(d.road33?0:floor25(d.x,d.z))-(d.cover25?.36:0)+Math.tan(pitch)*r
-export function ray27(d,pitch,yaw,limit,obstacle,help=0,melee=false){
+export function ray27(d,pitch,yaw,limit,obstacle,help=0,melee=false,skip=null){
  const sx=Math.sin(yaw),cz=Math.cos(yaw),slope=Math.tan(pitch)
  const eye=1.27+(d.high29?.h||0)+(d.road33?0:floor25(d.x,d.z))-(d.cover25?.36:0)
  for(let r=.18;r<limit;r+=.09){
@@ -59,7 +73,7 @@ export function ray27(d,pitch,yaw,limit,obstacle,help=0,melee=false){
   const rad=.63+Math.min(.25,r*.02)
   let e=null,nearest=rad*rad,rel=0,zone
   for(const q of d.foes){
-   if(q.down)continue
+   if(q.down||skip?.has(q))continue
    const dx=q.x-x,dz=q.z-z,dist=dx*dx+dz*dz
    if(dist>=nearest)continue
    const h=y-(d.road33?0:floor25(q.x,q.z))
@@ -92,13 +106,17 @@ export function strike24(d,pitch,obstruction,help=0){
  const seen=new Set()
  // Sample the whole spread at the same instant. Dropping a target on
  // the first pellet must not open a path for the other four pellets.
- const offsets=w.id===9?[-.126,-.067,0,.067,.126]:melee?[0,.28,-.28]:[0]
+ const offsets=w.id===9?[-.126,-.067,0,.067,.126]:w.sweep?[0,.36,-.36]:melee?[0,.28,-.28]:w.pierce?[0,0]:[0]
  const spread=w.id===9?offsets.map(a=>ray27(d,pitch,d.yaw+a,w.range,obstruction,help)):null
+ let struck=null
  for(const [n,offset] of offsets.entries()){
+  if(w.pierce&&n&&!struck)break
   const yaw=d.yaw+offset
-  const ray=spread?spread[n]:ray27(d,pitch,yaw,w.range,obstruction,help,melee)
+  const ray=spread?spread[n]:ray27(d,pitch,yaw,w.range,obstruction,help,melee,w.pierce||w.sweep?seen:null)
   const {x,y,z,e,zone,material}=ray
   if(material){
+   // 넓게 휘두르다 옆의 벽에 스친 것은 이미 맞힌 일을 바꾸지 않는다.
+   if(melee&&struck)break
    shot.points.push({x,y,z,material});shot.material=material
    if(melee){
     d.sound24.radius=17
@@ -112,18 +130,23 @@ export function strike24(d,pitch,obstruction,help=0){
     shot.points.push({x,y,z,material:guarded?'metal':'body'})
     // Preserve one damage event per target, favouring the sighted pellet.
     if(seen.has(e)||(spread&&n!==2&&spread[2].e===e))continue
-    seen.add(e)
-    e.zone=zone;e.hit=d.clock;e.stun=d.clock+(w.id===9?19:w.id===13?16:11)
+    seen.add(e);struck=e
+    // 식칼은 등 뒤이거나 다른 데 정신이 팔린 감염자를 한 번에 쓰러뜨린다.
+    const sly=w.id===11&&e.crawl35===undefined&&!e.move35&&(!e.target||!!e.target.listen||Math.cos((e.face??0)-yaw)>.35)
+    const still=d.road33?.map&&e.stun||0
+    e.zone=zone;e.hit=d.clock;e.stun=Math.max(still,d.clock+(w.shock||(w.id===9?19:w.id===5?24:w.sweep?20:w.id===13?16:11)))
     if(zone==='arm')e.arm=true
     if(zone==='leg')e.leg=true
-    e.life=(e.life??(d.foes.indexOf(e)===2?4:3))-(zone==='head'||[9,13,16].includes(w.id)?4:zone==='leg'||zone==='arm'?1:2)*(open35(d,e)?2:1)
-    if(guarded){e.life+=w.id===9||w.id===16||w.id===13?3:1;shot.material='metal'}
+    e.life=(e.life??(d.foes.indexOf(e)===2?4:3))-(zone==='head'||w.heavy||sly?w.power===1&&!w.auto?2:4:zone==='leg'||zone==='arm'?1:w.power??2)*(open35(d,e)?2:1)
+    if(guarded){e.life+=w.heavy?3:Math.min(1,(w.power??2)-.5);shot.material='metal'}
     e.push25=yaw
     if(e.life<=0)e.down=1
+    // 조용한 무기라도 맞고 버틴 감염자는 쏜 쪽을 알아챈다.
+    else if(d.road33?.map&&!e.target){e.notice=d.clock;e.target={x:d.x,z:d.z,until:d.clock+108}}
     if(guarded&&!e.down)result='방호판 명중 · 충격 흡수'
-    else if(!result.includes('처치'))result=e.down?'감염자 처치':zone==='leg'?'다리 부상 · 감속':zone==='arm'?'팔 부상 · 공격 약화':'명중 · 휘청거림'
+    else if(!result.includes('처치'))result=e.down?sly?'기습 · 감염자 처치':'감염자 처치':w.shock?'감전 · 움직이지 못함':zone==='leg'?'다리 부상 · 감속':zone==='arm'?'팔 부상 · 공격 약화':'명중 · 휘청거림'
   }else shot.points.push({x,y,z,material:'air'})
-  if(melee&&result)break
+  if(melee&&result&&!(w.sweep&&!material))break
  }
  const primary=shot.points.find(p=>p.material==='metal')||shot.points.find(p=>p.material!=='body'&&p.material!=='air')
  if(primary)shot.material=primary.material

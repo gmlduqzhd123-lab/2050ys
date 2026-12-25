@@ -16,7 +16,7 @@ const copy=d=>JSON.parse(JSON.stringify(d))
 // 넓고 곧은 길 한가운데에 세우고 감염자는 모두 멀리 보낸다.
 const field=()=>{
  const d=startRoad35(prepare25(nightShift24(newCoast(),8))),q=at35(begin35+60,1.6)
- Object.assign(d,{x:q.x,z:q.z,yaw:q.yaw,ready:0,clock:200});d.kit.slot=0;delete d.field25.pack.armor
+ Object.assign(d,{x:q.x,z:q.z,yaw:q.yaw,ready:0,clock:200});d.kit.slot=0;d.road33.own35.push(4);delete d.field25.pack.armor
  d.foes.forEach((e,i)=>{for(const k of ['hide35','target'])delete e[k];const far=at35(begin35+900+i*6,0);Object.assign(e,{x:far.x,z:far.z,down:0,stun:0})})
  return d
 }

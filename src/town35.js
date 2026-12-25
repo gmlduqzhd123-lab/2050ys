@@ -1,7 +1,9 @@
+import {crate35} from './loot35.js'
+import {box35} from './items35.js'
 import {T,group,mesh,flare,canvas,mat,label,box as block} from './art.js'
 import {surface35,signs35,packScenery} from './batching.js'
 import {glass35,asphalt29} from './harbor29.js'
-import {abandoned,barricade,supply} from './town33.js'
+import {abandoned,barricade} from './town33.js'
 import {turtle} from './world.js'
 import {Pen35} from './pen35.js'
 import {main35,side35,west35,portal35,sidePortal35,westPortal35,places35,rotary35,plazas35,gatePath35,ship35,stage35,begin35,finish35,fork35,merge35,split35,alleys35,houses35,left35,right35,asphalt35,gap35At,north35,south35,shore35,sea35,inStream35,stream35,cuts35,cut35,facade35,at35,where35,field35,ground35,height35,terrain35,tunnel35,vault35,tube35,kerb35,blocks35,poles35,supplies35,grade35,campus35,pitch35,halls35} from './street35.js'
@@ -1218,8 +1220,8 @@ export function* buildTown35(scene,high=true){
  for(const name of ['van0','van1','van2','bus','barricade','ship']){model(name);yield '버려진 차량과 거북선을 준비하고 있습니다.'}
  // 터널 위 산은 멀리서도 하늘을 가리므로 가까워지면 뒤쪽이라도 남겨 둔다.
  const ridge=t=>t.b>P0-110&&t.a<P0+72
- const boxes=supplies35.map(p=>{
-  const g=group(scene,p.x,height35(p.x,p.z),p.z);g.rotation.set(Math.atan(grade35(p.x,p.z,p.yaw)),-p.yaw,0,'YXZ');supply(g,{x:0,z:0});return g
+ const boxes=supplies35.map((p,i)=>{
+  const g=group(scene,p.x,height35(p.x,p.z),p.z);g.rotation.set(Math.atan(grade35(p.x,p.z,p.yaw)),-p.yaw,0,'YXZ');crate35(g,box35(i));return g
  })
  // 입구의 어둠과 출구의 빛. 바깥은 밝고 안은 어두운 차이를 막 하나로 만든다.
  const veil=(s,face,color)=>{

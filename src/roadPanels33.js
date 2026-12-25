@@ -7,7 +7,9 @@ import {course35,left35Way} from './route35.js'
 import {rooms35,doors35,finds35,tasks35,entry35,nextTask35} from './rooms35.js'
 import {roomIn35,visited35,places35Inside} from './relief35.js'
 import {boxes35,trace35,portal35,side35,west35,sidePortal35,westPortal35,alleys35,houses35,where35,yard35,school35,wing35,inFrame35} from './street35.js'
-import {arms24} from './arsenal24.js'
+import {arms24,owned24} from './arsenal24.js'
+import {names25} from './scavenge25.js'
+import {throws35,stock35,quick35} from './items35.js'
 
 export function result33(d){
  const a=d.road33
@@ -84,7 +86,41 @@ function map33(d){
   <p>⌂ 선택 수색　${shops34.map(q=>(a.visited?.includes(q.id)?'✓ ':'')+q.name+' ('+q.loot+')').join(' · ')}</p>
   <p>미니맵은 북쪽이 위입니다. 금색 선은 갈 길, 민트색 점선은 지나온 길입니다. 정문 앞에서는 내려서 걸어가세요. 실제 거리를 줄인 게임 지도입니다.</p>`
 }
-export function roadPanel33(d,b,map,o={},touch=false){
+// 실제 거리 길의 배낭. 네 칸 가운데 하나만 펼친다.
+const tabs35=['무기','회복','던지기','도구']
+const uses35={
+ med:'체력 55 회복',aid:'체력 전부 회복',food:'체력 25 회복',can:'체력 32 · 기력 회복',water:'체력 8 · 기력 회복',pain:'30초 동안 덜 다침',
+ fire:'불길 안의 감염자를 쓰러뜨림',flash:'13초 동안 밝히고 감염자를 부름',smoke:'11초 동안 감염자의 눈을 가림',
+ armor:'자동 적용 · 한 번 크게 막음',scope:'멀리 살피기',cell:'1분 동안 손전등을 밝게',tools:'탑승 중 차량 내구 36 회복'
+}
+function bag35(d,b,o,touch,tab=0,medicine=''){
+ const k=d.kit,pack=d.field25.pack,own=owned24(d),grid=list=>'<div class="routes18">'+list.join('')+'</div>'
+ const head='<div class="bagTabs35" role="group" aria-label="배낭 칸">'+tabs35.map((name,i)=>b('bagTab35:'+i,name,'',i===tab?'primary':'')).join('')+'</div>'
+ const item=key=>b('item25:'+key,names25[key]+' '+pack[key],uses35[key])
+ const held=list=>list.filter(key=>pack[key]>0)
+ const choose=(list,which)=>{
+  const have=list.filter(key=>stock35(d,key))
+  return have.length?'<h3>빠른 단추'+(touch?'':' · '+key31(o,which?'KeyN':'KeyG'))+'</h3>'+grid(have.map(key=>b('pick35:'+key,(quick35(d,which)===key?'✓ ':'')+names25[key],stock35(d,key)+'개'))):''
+ }
+ if(tab===1)return head+grid([medicine,...held(['aid','can','water','pain']).map(item)])+choose(['med','aid','food','can','water','pain'],1)+'<p>체력 '+d.run24.health+' · 기력 '+Math.round(d.stamina25)+'. '+(touch?'물건 단추는 짧게 누르면 쓰고 길게 누르면 다음 물건으로 바뀝니다.':'다음 물건 '+key31(o,'KeyX'))+'</p>'
+ if(tab===2){
+  const have=throws35.filter(key=>pack[key]>0)
+  return head+(have.length?grid(have.map(key=>b('pick35:'+key,(quick35(d,0)===key?'✓ ':'')+names25[key]+' '+pack[key],uses35[key]))):'<p>던질 물건이 없습니다. 공구 상자, 경찰과 구조 보급함, 세워진 차에서 찾으세요.</p>')+grid([b('aid24:lure','유인기 던지기 '+d.run24.lure,'5초 동안 소리로 감염자를 부름')])+
+   '<p>'+(touch?'던지기 단추를 누르고 있으면 떨어질 자리가 보입니다. 누른 채 밀어 겨누고 떼면 던집니다.':key31(o,'KeyG')+' 키를 누르고 있으면 떨어질 자리가 보이고 떼면 던집니다. 종류 바꾸기 '+key31(o,'KeyT'))+' 불길에 가까이 서면 나도 다칩니다.</p>'
+ }
+ if(tab===3){
+  const have=held(['armor','scope','cell','tools'])
+  return head+(have.length?grid(have.map(key=>key==='armor'?'<div class="note35"><b>'+names25.armor+' '+pack.armor+'</b><em>'+uses35.armor+'</em></div>':item(key))):'<p>챙긴 도구가 없습니다.</p>')+
+   '<p>연료통 '+d.items.fuel+' · 차량 수리 키트 '+d.items.repair+' · 예비 배터리 '+d.items.battery+'</p>'+
+   '<h3>감염자 공격과 대처</h3><p>덮치기는 옆으로 회피하세요. 붙잡으려 하면 물러나고, 붙잡히면 공격을 연타하세요. 발밑 감염자는 점프하거나 공격하세요. 울음을 준비하면 공격해 끊으세요. 에워싸면 벽을 등지세요. 차 두드리는 소리가 나면 뒤에 감염자가 숨어 있습니다.</p><p>'+
+   (touch?'감염자가 다가오면 회피 버튼을 누르세요.':'회피 '+key31(o,'KeyZ')+' · 빠른 치료 '+key31(o,'KeyV')+' · 방호벽 엄폐 '+key31(o,'KeyC'))+'</p>'
+ }
+ const w=arms24[k.slot],left=arms24.length-own.length
+ return head+grid(own.map(i=>b('kit24:'+i,(i===k.slot?'✓ ':'')+arms24[i].name,(arms24[i].cap?k.clip[i]+' / '+k.reserve[i]:'근접')+(i?' · 상태 '+condition34(d,i)+'%':' · 무제한'))))+
+  grid([w.cap?b('reload24','재장전'):'',condition34(d)<100?b('service34','장착 무기 정비','수리 키트 '+d.items.repair+'개'):'']).replace('<div class="routes18"></div>','')+
+  '<p>'+(w.hint?w.name+' · '+w.hint+'. ':'')+(left>0?'아직 찾지 못한 무기 '+left+'가지는 보급함과 세워진 차에 있습니다.':'')+' 상태가 25% 이하면 공격이 느려집니다.</p>'
+}
+export function roadPanel33(d,b,map,o={},touch=false,tab=0){
  const a=d.run24,k=d.kit,v=d.cars[d.seat]
  const controls='<div class="bayTabs25">'+b('resume','게임으로 돌아가기','','primary')+b(map?'bag':'map',map?'배낭과 정비':'경로 지도')+'</div>'
  const sailing=d.road33.map?'':d.road33.sailed?'<p>✓ 해상 보급 완료</p>':canSail34(d)?b('sail34','선택 임무 · 해상 보급','현재 위치 보관 → 광장 부두에서 출항 → 부표에서 연료와 탄약 인양'):'<p>도보로 멈춘 뒤 지도에서 해상 보급을 시작할 수 있습니다.</p>'
@@ -94,10 +130,10 @@ export function roadPanel33(d,b,map,o={},touch=false){
  }).join('')+'</div>':''
  if(map)return controls+(d.road33.map?map35(d):map33(d))+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'현재 위치에서 돌아가기')+'</div>'
  const medicine=b('aid24:med','붕대 사용','체력 '+a.health+' · 붕대 '+a.med)+b('aid24:food','식량 먹기','보유 '+a.food)
- if(v)return controls+(v.model34==='medic'&&!v.treated34?b('medic34','구급차 응급 처치','정차 후 체력 전부 회복 · 1회'):'')+b('stow23','연료통 싣기','적재 '+v.cargo+' / '+(v.model34==='bike'?1:d.seat===2?5:2))+b('cargo23','연료통 꺼내기','보관 '+v.cargo)+b('fuel23','연료 보충',Math.ceil(v.fuel)+'% · 연료통 '+d.items.fuel)+b('repair23','차량 수리',v.hp+'% · 수리 키트 '+d.items.repair)+medicine
- return controls+'<h3>무기</h3><div class="routes18">'+arms24.map((w,i)=>b('kit24:'+i,(i===k.slot?'✓ ':'')+w.name,(w.cap?k.clip[i]+' / '+k.reserve[i]:'근접')+(i?' · 상태 '+condition34(d,i)+'%':' · 무제한'))).join('')+'</div>'+
+ if(v)return controls+(v.model34==='medic'&&!v.treated34?b('medic34','구급차 응급 처치','정차 후 체력 전부 회복 · 1회'):'')+b('stow23','연료통 싣기','적재 '+v.cargo+' / '+(v.model34==='bike'?1:d.seat===2?5:2))+b('cargo23','연료통 꺼내기','보관 '+v.cargo)+b('fuel23','연료 보충',Math.ceil(v.fuel)+'% · 연료통 '+d.items.fuel)+b('repair23','차량 수리',v.hp+'% · 수리 키트 '+d.items.repair)+medicine+(d.road33.map?['tools','aid','can','water'].filter(key=>d.field25.pack[key]>0).map(key=>b('item25:'+key,names25[key]+' '+d.field25.pack[key],uses35[key])).join(''):'')
+ if(d.road33.map)return controls+bag35(d,b,o,touch,tab,medicine)
+ return controls+'<h3>무기</h3><div class="routes18">'+arms24.slice(0,6).map((w,i)=>b('kit24:'+i,(i===k.slot?'✓ ':'')+w.name,(w.cap?k.clip[i]+' / '+k.reserve[i]:'근접')+(i?' · 상태 '+condition34(d,i)+'%':' · 무제한'))).join('')+'</div>'+
   (condition34(d)<100?b('service34','장착 무기 정비','수리 키트 '+d.items.repair+'개 · 25% 이하에서 공격 간격 증가'):'')+
   '<p>'+(touch?'감염자가 다가오면 회피 버튼을 누르세요.':'회피 '+key31(o,'KeyZ')+' · 빠른 치료 '+key31(o,'KeyV')+' · 방호벽 엄폐 '+key31(o,'KeyC'))+'</p>'+
-  (d.road33.map?'<h3>감염자 공격과 대처</h3><p>덮치기는 옆으로 회피하세요. 붙잡으려 하면 물러나고, 붙잡히면 공격을 연타하세요. 발밑 감염자는 점프하거나 공격하세요. 울음을 준비하면 공격해 끊으세요. 에워싸면 벽을 등지세요. 차 두드리는 소리가 나면 뒤에 감염자가 숨어 있습니다.</p>':'')+
   (arms24[k.slot].cap?b('reload24','재장전'):'')+'<h3>생존 도구</h3>'+medicine+b('aid24:lure','유인기 던지기','보유 '+a.lure)
 }

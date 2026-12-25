@@ -6,6 +6,7 @@ import {rooms35,doors35,finds35,nextTask35} from './rooms35.js'
 import {trace35,side35,west35,alleys35,houses35,plazas35,rotary35,portal35,sidePortal35,westPortal35,blocks35,where35,split35,asphalt35,yard35,school35,wing35,inFrame35} from './street35.js'
 import {islands,docks,position23,nearestDock,towns,supplies23,gap,seaWork,openSight27} from './drive23.js'
 import {curve24} from './shore24.js'
+import {trunks35,zones35} from './items35.js'
 
 const gold='#ffd080',mint='#81ffe2',dark='#091b20'
 const alley=[{x:-18,z:-68},{x:-18,z:-84},{x:-69,z:-84},{x:-69,z:-68}]
@@ -179,6 +180,12 @@ export function miniMap34($,text){
   for(let j=0;j<boxes.length;j++){
    const q=boxes[j]
    if(!(road?d.road33:d).found.includes(j)&&gap(q,p)<42){c.fillStyle=mint;c.fillRect(q.x-3/k,y(q)-3/k,6/k,6/k)}
+  }
+  // 뒤질 수 있는 차는 속이 빈 네모, 불과 연막과 조명탄은 둥근 자리로 나타낸다.
+  if(road&&d.road33.map){
+   c.lineWidth=1.6/k;c.strokeStyle=mint
+   for(const [j,q] of trunks35.entries())if(gap(q,p)<54&&!d.road33.cars35?.includes(j))c.strokeRect(q.x-3.4/k,q.z-2.6/k,6.8/k,5.2/k)
+   for(const q of d.areas35||[])if(gap(q,p)<70){c.fillStyle=q.key==='fire'?'#ff8a3c88':q.key==='flash'?'#ff5a4866':'#cfd8d488';c.beginPath();c.arc(q.x,q.z,q.key==='flash'?5:zones35[q.key].radius,0,7);c.fill()}
   }
   d.cars.forEach((v,j)=>{
    if(j===i||road&&j>=3||gap(v,p)>(road?46:135))return

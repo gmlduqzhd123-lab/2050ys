@@ -22,7 +22,8 @@ export function sound(settings){
 }
 export function volume(v){if(ctx)master.gain.setTargetAtTime(opts.mute?0:v*.78,ctx.currentTime,.08)}
 export function note(hz,length=.4,loud=.08,offset=0,end=hz,pan=0){
- if(!ctx||opts.mute)return
+ // 크기가 0인 소리를 넘기면 브라우저가 오류를 내고 게임이 멈춘다.
+ if(!ctx||opts.mute||!(loud>.00002))return
  let at=ctx.currentTime+offset,g=ctx.createGain(),o=hz?ctx.createOscillator():ctx.createBufferSource(),f=ctx.createBiquadFilter()
  if(hz){o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(end,at+length)}
  else{o.buffer=noise;f.type='lowpass';f.frequency.value=end||510}
