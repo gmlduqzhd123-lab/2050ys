@@ -70,6 +70,7 @@ import {layouts,interiors as venues,terminal,line,town,objective,trips,fieldAI} 
 import {insidePrompt,buildingHint,operations} from './travel.js'
 import {onboard,conclusion,powers,canWalkIn,backRoom} from './story.js'
 import {weatherNotice} from './climate.js'
+import {follows35,fixed35} from './mood35.js'
 import {initLayout,selectLayout,remap31,assign31,move31,look31,attack31,hint31} from './input31.js'
 import {cameraSetup,studioControls,saveFrame} from './studio.js'
 import {signal,deploy} from './listening.js'
@@ -353,7 +354,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('34.16.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('34.17.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -1284,6 +1285,7 @@ function coastCommand(c){
    button('resume','계속하기','','primary')+zoomMenu()+button('map',d.return34?'해상 보급 · 도심 복귀':d.road33?'경로 지도':'해안 지도')+button('bag',d.seat<0?'배낭과 무기':'정비와 적재함')+button('controls25','조작과 화면 설정')+
    (d.seat<0?button('shoulder25','어깨 시점 전환 · Q')+button('cover25',d.cover25?'엄폐 해제 · C':'엄폐 · C'):'')+button('perspective','시점 전환')+button('light',d.lights?'조명 끄기':'조명 켜기')+button('change23','날씨 바꾸기',d.weather==='sun'?'맑음 → 비':'비 → 맑음')+
    button('steady24','수평선 고정',d.steady24?'켜짐':'꺼짐')+
+   (d.road33?.map==='yeosu'?button('zone35','구역별 하늘',follows35(d)?'켜짐 · 고갯길은 비, 터널 뒤는 노을':'꺼짐 · 고른 날씨와 시간 유지'):'')+
    button('auto25','시간 흐름과 정전',d.field25.auto?'자동 · 누르면 현재 낮 또는 밤으로 고정':'고정 · 누르면 자동 변화')+
    button('time23','시간대 바꾸기',d.night?'밤 → 낮':'낮 → 밤')+
    button('fullscreen',display?.active()?'전체화면 종료':'전체화면')+
@@ -1421,9 +1423,10 @@ function coastCommand(c){
   if(v)d.cab=!d.cab;else s.bodyCam=!s.bodyCam
   s.pitch=0;d.look=0
  }else if(c==='light'){d.lights=!d.lights;msg=d.lights?'조명 켬':'조명 끔'}
- else if(c==='change23'){d.weather=s.weather=d.weather==='sun'?'rain':'sun'}
- else if(c==='auto25'){d.field25.auto=!d.field25.auto;d.field25.start=d.clock;msg=d.field25.auto?'시간 흐름 켬':'시간 고정'}
- else if(c==='time23'){d.night=!d.night;d.field25.auto=false}
+ else if(c==='zone35'){if(d.road33.sky35===false){d.road33.sky35=true;d.night=false;d.field25.auto=false}else d.road33.sky35=false;msg=d.road33.sky35===false?'구역별 하늘 끔':'구역별 하늘 켬'}
+ else if(c==='change23'){d.weather=s.weather=d.weather==='sun'?'rain':'sun';fixed35(d)}
+ else if(c==='auto25'){d.field25.auto=!d.field25.auto;d.field25.start=d.clock;fixed35(d);msg=d.field25.auto?'시간 흐름 켬':'시간 고정'}
+ else if(c==='time23'){d.night=!d.night;d.field25.auto=false;fixed35(d)}
  else if(c==='steady24'){d.steady24=!d.steady24;msg='수평선 고정 '+(d.steady24?'켬':'끔')}
  else if(c==='tow23'){
   if(d.road33){
@@ -1466,6 +1469,7 @@ function tick(){
   const loadingShell=d.kit?.slot===3&&d.kit.reload?d.kit.clip[3]:null
   const checkpoint=d.road33?.stage
   const msg=coastTick(d,x,up,key('Space'),s.weather==='rain',v?d.yaw:follow.basis,guidanceLevel34(opts)==='friendly')
+  if(d.road33?.map&&s.weather!==d.weather)s.weather=d.weather
   if(d.swing35?.done===d.clock)struck23(d,d.swing35.note)
   // 기관단총은 누르고 있는 동안 이어서 쏜다.
   if(strikeHeld&&walking()&&d.seat<0&&arms24[d.kit?.slot]?.auto&&!d.kit.reload&&!d.held35&&d.clock>=(d.ready||0))coastCommand('wave23')
@@ -2136,7 +2140,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('34.16.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('34.17.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -3007,7 +3011,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='34.16.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='34.17.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

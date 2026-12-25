@@ -8,6 +8,7 @@ import {haven33,course33} from './route33.js'
 import {reliefAction35} from './relief35.js'
 import {clearance35} from './street35.js'
 import {warn35} from './assault35.js'
+import {sceneHint35} from './scenes35.js'
 import {ride35} from './rides35.js'
 const legs=['중앙동 상가까지 직진하세요','서시장 표지에서 왼쪽으로 도세요','붉은 간판 아래로 직진하세요','시장 끝에서 오른쪽으로 도세요','여서동 큰길을 따라가세요','문화의 거리에서 왼쪽으로 가세요','오른쪽으로 돌아 횡단보도까지 가세요','횡단보도에서 학교 정문으로 가세요']
 const turns={1:'서시장 쪽으로 좌회전',2:'시장 끝에서 우회전',4:'문화의 거리로 좌회전',5:'여문1로로 우회전'}
@@ -88,7 +89,7 @@ export function trainer34(){
   if(friendly&&!near&&!aim&&!skip&&!vehicle&&level>=3&&!haven&&!behind)guide.trail=road
   if(caption)return guide
   const store=interior34(p.x,p.z)
-  const calmer=omen35(d,o,touch,false)
+  const calmer=omen35(d,o,touch,false),scene=sceneHint35(d)
   if(calmer)guide.text=calmer
   else if(haven)guide.text=vehicle?(Math.abs(p.v)>.6?(touch?'제동을 눌러 멈추세요':'Space로 차를 멈추세요'):(touch?'하차를 누르세요':act+' · 차에서 내리세요')):'안전지대 · '+home+'까지 걸어가세요'
   else if(vehicle&&p.fuel<12)guide.text=pack+' · '+(a.map&&ride35(p,d.seat).power35?'예비 배터리로 바꾸세요':'연료를 보충하세요')
@@ -100,6 +101,7 @@ export function trainer34(){
    guide.trail=null
    guide.text=action==='visit34'?(touch?'수색을 눌러 ':act+' · ')+store.loot+' 확보':a.visited?.includes(store.id)?'수색 완료 · 입구로 돌아가세요':'가게 안쪽으로 더 들어가세요'
   }
+  else if(scene&&!turning&&!skip&&!behind)guide.text=scene
   else if(!vehicle&&action==='box')guide.text=touch?'보급함 열기를 누르세요':act+' · 보급품을 챙기세요'
   else if(!vehicle&&action==='trunk')guide.text=touch?'차 뒤지기를 누르고 잠시 서 있으세요':act+' · 차를 뒤지고 잠시 서 있으세요'
   else if(action==='board'&&friendly&&!l.rides)guide.text=touch?'탑승을 누르거나 걸어가도 됩니다':act+' · 탑승 또는 도보로 진행'

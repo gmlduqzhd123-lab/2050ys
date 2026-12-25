@@ -6,8 +6,11 @@ import {glass35,asphalt29} from './harbor29.js'
 import {abandoned,barricade} from './town33.js'
 import {turtle} from './world.js'
 import {Pen35} from './pen35.js'
-import {main35,side35,west35,portal35,sidePortal35,westPortal35,places35,rotary35,plazas35,gatePath35,ship35,stage35,begin35,finish35,fork35,merge35,split35,alleys35,houses35,left35,right35,asphalt35,gap35At,north35,south35,shore35,sea35,inStream35,stream35,cuts35,cut35,facade35,at35,where35,field35,ground35,height35,terrain35,tunnel35,vault35,tube35,kerb35,blocks35,poles35,supplies35,grade35,campus35,pitch35,halls35} from './street35.js'
+import {main35,side35,west35,portal35,sidePortal35,westPortal35,places35,rotary35,plazas35,gatePath35,ship35,stage35,begin35,finish35,fork35,merge35,split35,alleys35,houses35,left35,right35,asphalt35,gap35At,north35,south35,shore35,sea35,inStream35,stream35,cuts35,cut35,facade35,at35,where35,field35,ground35,height35,terrain35,tunnel35,vault35,tube35,kerb35,blocks35,poles35,supplies35,grade35,campus35,pitch35,halls35,huts35,slide35At,post35} from './street35.js'
 import {drawSchool35,pieces35,from35} from './school35.js'
+import {drawProp35,drawHut35,drawSlide35} from './props35.js'
+import {fronts35} from './spots35.js'
+import {breaker35} from './scenes35.js'
 import {inside35Parts,drawInside35,insideSigns35,insideLight35} from './inside35.js'
 // 가까운 구간만 조각으로 나눠 만들고 멀어지면 지운다. 전체 길이가 4km로
 // 늘어나도 기억 공간과 그리기 수가 늘지 않게 하는 것이 목적이다.
@@ -85,7 +88,7 @@ const posts=[
  R(R2.s-52,5.4,[['↖  여서로 · 문수동'],['한재터널로터리','B']]),R(R2.s+52,9.9,[['여서로','B'],['↑  여문1로 · 문수로']]),R(bend-48,9.9,[['→  여문1로'],['여수한려초등학교  0.8km']]),
  R(bend+44,6.9,[['여문1로','B'],['여수한려초등학교  700m']]),R(gate-262,6.9,[['여문문화의 거리','B'],['여수한려초등학교  250m']]),R(gate-160,6.9,[['↑  문수로','B']]),R(gate-52,6.9,[['학교 앞 천천히'],['여수한려초등학교 정문','B']])
 ]
-const plain={gate:plate('여수한려초등학교','#e9e2cc','#2a3b35'),school:plate('여수한려초등학교 ','#2c5c4c','#f6f2df'),market:plate('서 시 장','#a53a2a','#fff0cf'),shut:plate('통행금지','#8f2f22','#fff1dc'),city:plate('광장 동쪽 통행금지','#8f2f22','#fff1dc'),far:plate('문수동 방면 통행금지','#8f2f22','#fff1dc'),tube:plate('한재터널','#26332f','#e9dfbf'),closed:plate('하행선 폐쇄','#8f2f22','#fff1dc'),tunnel:plate('터널','#d9b13b','#22282a'),lamp:plate('전조등 켜기',B,'#f4f4ea'),plaza:plate('이순신광장','#28493f'),safe:plate('안전지대 · 걸어서 정문으로','#174f45','#d9fff0'),kids:plate('어린이보호구역','#d9b13b','#22282a'),hall:plate('한    려    관','#eeece3','#b23a55',true),wall:plate('여 수 한 려 초 등 학 교','#eee9da','#1c4aa0',true),locked:plate('건물 안 출입 통제','#8f2f22','#fff1dc'),open:plate('본관 1층으로 오세요','#2c5c4c','#f6f2df'),relief:plate('임시 구호소','#1f6a78','#f0fbf6'),water:plate('급수','#1f4c86','#f2f4e8'),foot:plate('차는 정문 밖에 세우세요','#d9b13b','#22282a')}
+const plain={view:plate('전망 쉼터','#5b4632','#fbeccb'),check:plate('검문소 · 서행','#1f4c86'),power:plate('비상 전원','#8f2f22','#fff1dc'),gate:plate('여수한려초등학교','#e9e2cc','#2a3b35'),school:plate('여수한려초등학교 ','#2c5c4c','#f6f2df'),market:plate('서 시 장','#a53a2a','#fff0cf'),shut:plate('통행금지','#8f2f22','#fff1dc'),city:plate('광장 동쪽 통행금지','#8f2f22','#fff1dc'),far:plate('문수동 방면 통행금지','#8f2f22','#fff1dc'),tube:plate('한재터널','#26332f','#e9dfbf'),closed:plate('하행선 폐쇄','#8f2f22','#fff1dc'),tunnel:plate('터널','#d9b13b','#22282a'),lamp:plate('전조등 켜기',B,'#f4f4ea'),plaza:plate('이순신광장','#28493f'),safe:plate('안전지대 · 걸어서 정문으로','#174f45','#d9fff0'),kids:plate('어린이보호구역','#d9b13b','#22282a'),hall:plate('한    려    관','#eeece3','#b23a55',true),wall:plate('여 수 한 려 초 등 학 교','#eee9da','#1c4aa0',true),locked:plate('건물 안 출입 통제','#8f2f22','#fff1dc'),open:plate('본관 1층으로 오세요','#2c5c4c','#f6f2df'),relief:plate('임시 구호소','#1f6a78','#f0fbf6'),water:plate('급수','#1f4c86','#f2f4e8'),foot:plate('차는 정문 밖에 세우세요','#d9b13b','#22282a')}
 const exits=[];for(let m=30;m<=100;m+=10)for(const a of ['→','←'])exits.push(plate(a+' 비상구 '+m+'m','#0f6b45','#e8ffee'))
 const COLS=5,ROWS=27,CW=409,CH=60,SW=81,SH=408
 if(plates.length>COLS*ROWS||stacks.length>25)throw Error('간판 자리가 모자랍니다')
@@ -259,6 +262,12 @@ function facade(pens,q,e){
     pen.panel(0x3f4643,x,2.0,.06,w-.2,.05)
    }
   }
+  // 뒤질 수 있는 가게는 가운데 셔터가 반쯤 들려 있고 안에서 불빛이 새어 나온다.
+  if(openShop.has(q.id)){
+   pen.panel(0x7b817c,0,2.2,.07,1.7,.96,'metal',1.3);for(let k=0;k<2;k++)pen.panel(0x5b615e,0,1.98+k*.4,.076,1.7,.04)
+   pen.panel(0x14191a,0,.94,.072,1.7,1.6);pen.panel(0xffc46a,0,1.62,.08,1.5,.1,'lit');pen.panel(0x8a6a3a,0,.62,.078,1.3,.62);for(const x of [-.4,0,.42])pen.panel([0xb7a07a,0x6f8b4a,0xc0683a][(q.id+Math.round(x*3)+3)%3],x,.98,.08,.28,.24)
+   pen.box(0x4c5654,-.89,1.3,.1,.08,2.62,.12);pen.box(0x4c5654,.89,1.3,.1,.08,2.62,.12);pen.box(0x8a6b47,.62,.24,.36,.46,.38,.36,'wood',.8)
+  }
   // 차양과 튀어나온 간판은 보도 위에만 걸리고 차도로 나오지 않는다.
   const {s:es,u:eu}=where35(mx,mz),reach=Math.min(1.25,Math.abs(eu)-asphalt35(es,eu)-.3)
   const c=[0x7f4a3b,0x35605c,0x88734a][q.id%3]
@@ -292,6 +301,7 @@ function facade(pens,q,e){
  }
  if(front&&e.n>5)pen.tube(0x77807d,e.n/2-.12,(q.top-q.door)/2,.09,.05,.05,q.top-q.door,5,'',false)
 }
+const openShop=new Set(fronts35.map(q=>q.house))
 const flatRoof=new Map()
 // 광장의 거북선과 둥근 전시관은 실제 윤곽 자리에 따로 그린다.
 function landmark(pens,q){
@@ -688,7 +698,7 @@ function rim(q){
 const stubs=alleys35.map(q=>{const p=q.road.at(Math.min(3,q.road.length*.5),0);return {q,s:where35(p.x,p.z).s}}),stubAt=new Map()
 for(const v of stubs){const k=Math.floor(v.s/TILE);if(!stubAt.has(k))stubAt.set(k,[]);stubAt.get(k).push(v)}
 const lot=(k,list,at)=>{const m=new Map();for(const v of list){const i=Math.floor(at(v)/TILE);if(!m.has(i))m.set(i,[]);m.get(i).push(v)}return m}
-const poleAt=lot(0,poles35.map((p,i)=>({...p,i})),p=>p.s),blockAt=lot(0,blocks35.filter(q=>!['pole','tree','supply'].includes(q.kind)),q=>clamp(where35(q.x,q.z).s,begin35,finish35)),postAt=lot(0,posts,p=>p.s)
+const poleAt=lot(0,poles35.map((p,i)=>({...p,i})),p=>p.s),blockAt=lot(0,blocks35.filter(q=>!['pole','tree','supply','hut','hutseat'].includes(q.kind)),q=>clamp(where35(q.x,q.z).s,begin35,finish35)),postAt=lot(0,posts,p=>p.s)
 const nextPole=new Map();{const last={};for(let i=poles35.length-1;i>=0;i--){const p=poles35[i];if(p.kind!=='pole')continue;nextPole.set(i,last[p.side]);last[p.side]=p}}
 
 function lamp(pen,p,y){
@@ -906,6 +916,16 @@ function* build(k,pens,high){
  }
  yield
  for(const q of blockAt.get(k)||[]){fixture(pens,q);yield}
+ for(const h of huts35)if(h.s>=a&&h.s<b){drawHut35(h,height35(h.x,h.z),grade35(h.x,h.z,h.yaw),pens,board,plain);yield}
+ if(slide35At>=a&&slide35At<b){drawSlide35(at35,slide35At,(...v)=>solid.face(...v),height35);yield}
+ // 터널 벽의 비상 전원함.
+ if(breaker35.s>=a&&breaker35.s<b){
+  const q=breaker35,y=ground35(q.x,q.z);for(const o of [solid,sign])o.at(q.x,y,q.z,q.yaw+Math.PI/2)
+  solid.box(0x9aa19d,0,1.3,-.02,.74,1,.22,'metal',1);solid.box(0xb3241e,0,1.3,.1,.5,.62,.03);solid.box(0xe0b13c,.12,1.32,.14,.08,.26,.06);solid.tube(steel,.24,2.4,-.04,.03,.03,1.3,5);board(sign,plain.power,0,1.98,.06,.96,.26)
+ }
+ for(const [s,u] of [[post35.s-26,5.6],[post35.s+32,-6.2]])if(s>=a&&s<b){
+  const p=at35(s,u),y=height35(p.x,p.z);for(const o of [solid,sign])o.at(p.x,y,p.z,p.yaw+(u<0?Math.PI:0));solid.tube(steel,0,1.3,0,.04,.04,2.6,6);solid.box(0x4c5654,0,2.3,.03,2.1,.52,.04);board(sign,plain.check,0,2.3,.056,2,.44)
+ }
  for(const {s,u,keys} of postAt.get(k)||[]){
   const p=at35(s,u),y=height35(p.x,p.z),d=Math.sign(u)||1,w=3.5,x=-d*w*.52,h=6.1
   for(const o of [solid,sign])o.at(p.x,y,p.z,p.yaw)
@@ -1120,6 +1140,7 @@ function fixture(pens,q){
  if(q.kind==='bus')return stamp(solid,'bus',q.x,y,q.z,q.yaw,[0,0],1,lean)
  if(q.kind==='barrier')return stamp(solid,'barricade',q.x,y,q.z,q.yaw,[0,0],q.w/2,lean)
  solid.at(q.x,y,q.z,q.yaw,lean)
+ if(drawProp35(q,pens,board,plain))return
  if(q.kind==='stone'){sign.at(q.x,y,q.z,q.yaw);solid.box(0x6b6d68,0,.75,0,6.4,1.5,.7,'stone',2);board(sign,plain.plaza,0,.86,.37,5.6,.93)}
  if(q.kind==='drum'){solid.tube(0xd98a2f,0,.5,0,.33,.33,1,10);solid.tube(white,0,.62,0,.34,.34,.18,10,'',false);solid.tube(ink,0,1.01,0,.3,.3,.03,10)}
  if(q.kind==='crate'){
@@ -1164,6 +1185,8 @@ function* woods(k,pens,a,b,high){
   const s=a+(b-a)*noise(k*31+i,1),d=noise(k+i,2)>.5?1:-1,r=noise(k*7+i,3)**1.5*92,over=s>P0+2&&s<P1-2
   const u=over?(noise(i,9)-.5)*150:d*((d>0?right35(s):left35(s))+(city?1.4:3.4)+r)
   if(Math.abs(u)<(over?0:3)||d>0&&s>=from35)continue
+  // 전망 쉼터 앞과 산사태 자리는 트여 있다.
+  if(!over&&(huts35.some(h=>h.side===d&&Math.abs(h.s-s)<13&&r<34)||d>0&&Math.abs(s-slide35At)<8&&r<7))continue
   const p=spread(s,u)
   if(!over&&(field35(p.x,p.z)>(city?-1.1:-2.6)||inStream35(s,u)||shore35(s)>0&&-u>shore35(s)-2))continue
   if(near.some(q=>Math.hypot(q.box.x-p.x,q.box.z-p.z)<Math.hypot(q.box.w,q.box.h)+1.6)||city&&(campus35(p.x,p.z)>-1||stubs.some(({q})=>Math.abs(q.road.seg[0].x-p.x)+Math.abs(q.road.seg[0].z-p.z)<100&&(o=>Math.hypot(o.x-p.x,o.z-p.z)<q.half+1.5)(q.road.at(q.road.probe35(p.x,p.z)))))){if(i%3===2)yield;continue}

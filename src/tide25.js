@@ -1,9 +1,13 @@
 import {roof34} from './services34.js'
+import {resting35} from './spots35.js'
 import {shopAt25,stores25} from './blocks25.js'
 import {arcade24} from './shore24.js'
 import {ride35} from './rides35.js'
+import {mood35,follows35} from './mood35.js'
+import {dark35,scenes35,live35,fall35,cleared35} from './scenes35.js'
 const limit=n=>Math.max(0,Math.min(1,n))
 export function conditions25(d){
+ if(follows35(d)){const m=mood35(d);return {...m,cut:dark35(d),soft:true}}
  const f=d.field25,t=(d.clock-(f?.start||0))/30
  const wave=Math.sin(t*.027)
  const auto=f?.auto!==false
@@ -11,8 +15,8 @@ export function conditions25(d){
  const sky=d.night?1-dusk*.87:.06+dusk*.94
  const rain=d.weather==='rain'?(auto?.64+.32*wave:.75):0
  const mist=auto?Math.max(0,Math.sin(t*.032-.7))*.008:0
- const cut=auto&&!d.run24?.power&&t%120>85&&t%120<105
- return {sky,rain,mist,cut}
+ const cut=auto&&!d.run24?.power&&t%120>85&&t%120<105||dark35(d)
+ return {sky,rain,mist,cut,warm:0}
 }
 export function radio25(d){
  const f=d.field25
@@ -63,6 +67,34 @@ export function engine35(d,v,speed,push,play){
  if(v.v<-.3&&t%30===0&&!q.open)play(620,.105,.04)
  if(v.brake&&speed>5&&t%6===0)play(0,.156,.042,0,d.weather==='rain'?2310:q.open?4200:3630)
 }
+// 구역마다 다른 먼 소리. 1초에 한 번보다 드물게 난다.
+function zone35(d,note){
+ const t=d.clock,z=mood35(d).zone,n=Math.floor(t/60)%4,p=n%2?.6:-.5
+ if(z==='sea'){note(0,2,.034,0,330,-p);if(n!==1)for(const k of [0,.26,.5])note(1480-k*340,.17,.017,.2+k,1010,p)}
+ else if(z==='town'){if(n===0){note(0,.42,.03,.1,880,p);note(196,.3,.012,.16,142,p)}else if(n===2)note(410,.34,.01,0,372,-p);else note(0,1.7,.02,0,420,p)}
+ else if(z==='market'){if(n<2){note(0,.24,.03,0,1420,p);note(0,.2,.024,.3,1180,p)}else{note(213,.36,.02,.1,121,-p);note(0,.12,.022,.12,760,-p)}}
+ else if(z==='hill'){note(0,2,.042,0,250,p);if(n===3)note(0,1.4,.034,.5,140,-p)}
+ else if(z==='sunset')for(let k=0;k<5;k++)note(4150+n*60,.045,.0075,.13*k+(k>2?.35:0),4080,p)
+ else if(z==='avenue'){if(n===1){note(330,.12,.026,0,205,p);note(318,.13,.026,.25,196,p)}else if(n===3)note(560,1.5,.007,0,740,-p);else note(0,1.8,.02,0,380,p)}
+ else{for(let k=0;k<3;k++)note(3700,.05,.006,.16*k,3640,-p);if(n===2)for(const k of [0,.31])note(2080,.07,.011,.3+k,2030,p)}
+}
+// 여섯 가지 사건의 소리.
+function scene35Sound(d,note,v,yaw){
+ const l=d.road33.scenes35,t=d.clock
+ if(!l)return
+ const at=k=>{const q=scenes35[k].at;return [Math.sin(Math.atan2(q.x-v.x,v.z-q.z)-yaw),Math.max(0,1-Math.hypot(q.x-v.x,q.z-v.z)/70)]}
+ if(l.dark?.at===t){note(58,1.1,.15,0,33);note(0,.3,.08,.02,240)}
+ if(l.dark?.end===t&&l.dark.done){note(0,.08,.12,0,1300);note(60,1.4,.09,.05,121)}
+ if(live35(d,'dark')&&t%30===0){const [p,k]=at('dark');if(k>0)note(880,.07,.03*k+.003,0,870,p)}
+ if(l.radio){
+  const age=t-l.radio.at,[p,k]=at('radio')
+  if(age===0){for(const u of [0,.5,1.1])note(0,.32,.04,u,2500,.1);note(980,.1,.025,.36,980);note(980,.1,.025,.95,980)}
+  if(age>0&&age<fall35&&age%12===0){const u=age/fall35;note(74-u*14,.5,.05*Math.sin(Math.PI*Math.min(1,u*1.15))+.004,0,70-u*14,p)}
+  if(age===fall35&&k>0){note(52,.5,.05+.14*k,0,30,p);note(0,.4,.03+.1*k,.02,300,p)}
+ }
+ if(live35(d,'help')&&!cleared35(d)&&t%150===40){const [p,k]=at('help');if(k>0)for(const u of [0,.28])note(240,.2,.05*k+.003,u,300,p)}
+ if(l.herd?.at===t){note(88,.9,.07,0,54,-.4);note(97,.8,.06,.3,60,.5)}
+}
 // 차를 두드리는 소리, 매달리고 떨어지는 소리, 경찰차 사이렌.
 function ride35Sound(d,note,side,v){
  const t=d.clock,h=d.cling35
@@ -94,7 +126,7 @@ function things35(d,play,side,v){
  for(const e of d.foes)if(e.burn35===t)note(0,.22,.07*far(e),0,900,side(e))
  const a=d.alarm35
  if(a){const k=Math.max(0,1-Math.hypot(a.x-v.x,a.z-v.z)/60),age=t-a.at;if(age%10===0)note(age%20?690:930,.26,.075*k,0,age%20?700:940,side(a))}
- if(d.search35&&(t-d.search35.at)%7===2)note(0,.11,.06,0,620+(t%3)*240)
+ if(d.search35&&(t-d.search35.at)%7===2&&!resting35(d))note(0,.11,.06,0,620+(t%3)*240)
  if(d.found35===t){note(740,.08,.05);note(990,.1,.045,.07)}
 }
 export function hear25(d,note,danger){
@@ -112,7 +144,7 @@ export function hear25(d,note,danger){
  const side=e=>Math.sin(Math.atan2(e.x-v.x,v.z-e.z)-yaw)
  if(d.howl25===t)danger(side(d.foes[5]))
  if(d.seat<0&&d.road33?.map)omen35(d,note,side)
- if(d.road33?.map){things35(d,note,side,v);ride35Sound(d,note,side,v)}
+ if(d.road33?.map){things35(d,note,side,v);ride35Sound(d,note,side,v);if(d.road33.map==='yeosu'&&!d.road33.inside)scene35Sound(d,note,v,yaw)}
  if(t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof){
   const pan=t%20?.21:-.21
   note(0,.106,d.cover25?.025:.071,0,dock?515:tunnel?1120:market||school?1500:shop?920:d.weather==='rain'?2020:784,pan)
@@ -129,6 +161,7 @@ export function hear25(d,note,danger){
    note(111,.49,.136*strength,0,52,pan);note(0,.52,.168*strength,.12,710,pan)
   }
  }
+  if(t%60===8&&d.road33?.map==='yeosu'&&!roof)zone35(d,note)
  if(t%60===23){
   if(tunnel){
    note(54,1.9,.034,0,51,.2);note(t%240===23?930:610,.09,.021,.42,t%240===23?1180:905,-.55)

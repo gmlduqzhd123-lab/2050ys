@@ -5,6 +5,7 @@ import {solveLeg} from './gait.js'
 import {flex27} from './anatomy27.js'
 import {phase32,insert32} from './hit32.js'
 import {leap35} from './assault35.js'
+import {atDoor35} from './scenes35.js'
 import {melee} from './gear19.js'
 // 실제 거리 길에서 싸우는 몸짓. 평소 자세를 모두 계산한 뒤 몸통과 팔, 다리에
 // 덧입힌다. 화면만 바꾸며 맞고 피하는 판정에는 아무 영향이 없다.
@@ -527,6 +528,12 @@ export function foeFight35(o,n){
    shift(p,0,-.24*u,.03*u,[.12*u,-.1*u])
    to(body,-.52,.1*Math.sin(time*1.4),.05*Math.sin(time*1.1),u);to(head,.3,.35*Math.sin(time*.9),.16*side,u)
    for(const a of parts){const k=a.d===side?a1:a2;limb(a,1.65+.5*k,.24,1.35-1.05*k,u);to(a.wrist,.7-.5*k,0,0,u)}
+  }
+  // 사람이 숨은 문을 번갈아 두드린다.
+  if(blend('door',atDoor35(e)&&!e.target&&!m&&!(e.stun>now),8,8)>.01){
+   const u=w.door,b=(now+n*13)%36,a1=wave(b,-4,0,7),a2=wave(b,12,17,24)
+   shift(p,0,-.03*u,-.05*u,[.16*u,-.12*u]);to(body,-.2-.07*(a1+a2),.12*(a1-a2),0,u);to(head,.12,.2*Math.sin(time*.8+n),.1*side,u)
+   for(const a of parts){const k=a.d===side?a1:a2;limb(a,1.75-.35*k,.12,1.25-.95*k,u);to(a.wrist,.3-.4*k,0,0,u)}
   }
   // 옆으로 돌아가는 동안에도 고개와 어깨는 상대를 향한다.
   if(blend('look',e.target&&!e.target.listen&&!m&&s.range<13&&!(e.stun>now),6,6)>.01){

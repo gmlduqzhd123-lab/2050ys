@@ -4,6 +4,7 @@ import {goalInside35,planInside35,tour35} from './relief35.js'
 import {validInside35} from './rooms35.js'
 import {lairNear35} from './assault35.js'
 import {pack35New} from './items35.js'
+import {trap35} from './spots35.js'
 const [P0,P1]=portal35,{quay,turn,bridge,cross,bend,gate}=places35
 export const start35=stops35[0][1]
 const spot=([name,s])=>{const p=s===gate?gatePath35.road.at(9.6):at35(s,1.6);return {name,x:p.x,z:p.z,s}}
@@ -44,7 +45,7 @@ for(let i=17;i+2<nests35.length;i+=10)for(const j of [1,2])for(const u of [2.4,-
 }
 export function startRoad35(d,luck=0){
  const p=at35(start35,1.6)
- Object.assign(d,{x:p.x,z:p.z,yaw:p.yaw,night:false,weather:'sun',road33:{v:1,map:'yeosu',stage:0,photo:false,found:[],arrived:false,nest:8,kills:0}})
+ Object.assign(d,{x:p.x,z:p.z,yaw:p.yaw,night:false,weather:'sun',road33:{v:1,map:'yeosu',stage:0,photo:false,found:[],arrived:false,nest:8,kills:0,sky35:true}})
  d.field25.auto=false
  pack35New(d,luck)
  for(const [i,q] of [at35(begin35+40,2.1),at35(quay[1]-64,-6.6),stands35[0]].entries())Object.assign(d.cars[i],{x:q.x,z:q.z,yaw:q.yaw})
@@ -73,13 +74,19 @@ export function refill35(d,walkable){
  const a=d.road33,p=position(d),{s}=where35(p.x,p.z)
  for(const [k,e] of d.foes.entries()){
   const far=distance(e,p)
-  if(!(e.down>=30&&far>24||far>50&&where35(e.x,e.z).s<s-44))continue
+  if(!(e.down>=30&&far>24||far>50&&where35(e.x,e.z).s<s-44)||e.door35&&!e.down)continue
+  // 골목 수거함 뒤의 매복이 먼저다.
+  const trap=k!==5&&trap35(d,p,s,walkable)
+  if(trap){
+   ;(a.traps35??=[]).push(trap.i);if(e.down||e.crawl35!==undefined)a.kills=Math.min(nests35.length,a.kills+1)
+   d.foes[k]={x:trap.q.x,z:trap.q.z,face:trap.q.face,down:0,kind25:k,hide35:true};continue
+  }
   while(a.nest<nests35.length&&nests35[a.nest].s<s+47)a.nest++
   const q=nests35[a.nest]
   if(!q||q.s>s+150)return
   if(!walkable(d,q.x,q.z)||d.foes.some(o=>o!==e&&Math.hypot(o.x-q.x,o.z-q.z)<1.2))return
   a.nest++
-  if(e.down||e.crawl35!==undefined)a.kills++
+  if(e.down||e.crawl35!==undefined)a.kills=Math.min(nests35.length,a.kills+1)
   const lair=lairNear35(d,q.s,a.nest+k)
   d.foes[k]=lair&&k!==5&&lair.s>s+47&&lair.s<camp35-8&&walkable(d,lair.x,lair.z)?{x:lair.x,z:lair.z,face:lair.face,down:0,kind25:k,hide35:true}:{x:q.x,z:q.z,face:q.face,down:0,kind25:k}
  }

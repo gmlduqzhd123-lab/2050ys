@@ -45,6 +45,9 @@ import {heroFight35,foeFight35} from './fight35.js'
 import {contact35,front35} from './assault35.js'
 import {loot35} from './loot35.js'
 import {quick35,stock35,trunks35} from './items35.js'
+import {spots35,resting35} from './spots35.js'
+import {scenes35} from './scenes35.js'
+import {helped35} from './stage35.js'
 const stone='stone:8d9190',iron='metal:33413f',glow='lit:ffca7d',wood='wood:886140',cyan='lit:63efd9'
 const poleOffset=j=>j===3?1:[0,8].includes(j)?-13:3
 function* waterfront(scene){
@@ -633,8 +636,8 @@ export function* buildBay32(renderer,high,road=false){
     const gaze=delta(facing,navigating&&!ui.follow.looking?heading:v.yaw)
     const {turn,pace}=gait24(stride,{x:v.x,z:v.z,yaw:facing},dt)
     // 차를 뒤지는 동안에는 손을 넣은 채 이리저리 움직인다.
-    const search=hill?d.search35:null,rummage=search?moment-search.at:0
-    const reach=d.reach24||(search?{x:trunks35[search.i].x,z:trunks35[search.i].z}:null),progress=search?Math.min(.5,rummage/18)+.07*Math.sin(rummage*.8)*Math.min(1,rummage/9):reach?Math.max(0,moment-reach.start)/18:2
+    const search=hill&&!resting35(d)?d.search35:null,rummage=search?moment-search.at:0
+    const reach=d.reach24||(search?search.scene?scenes35[search.scene].at:search.spot?spots35[search.i]:trunks35[search.i]:null),progress=search?Math.min(.5,rummage/18)+.07*Math.sin(rummage*.8)*Math.min(1,rummage/9):reach?Math.max(0,moment-reach.start)/18:2
     const reach24=progress<1?{progress,target:new V(reach.x,.97+lift(reach.x,reach.z),reach.z+curve24(reach.x,reach.z))}:null
     hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,evade34:d.road33?.evade?Math.sin(Math.PI*T.MathUtils.clamp((moment-d.road33.evade.at)/10,0,1)):0,kick34:weapon.cap&&d.shot24?Math.max(0,1-Math.abs(moment-d.shot24.at-1.6)/4)**2:0,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:ui.follow?.side,reverse30:ui.follow?.reverse,hurt25:(d.run24?.health??100)<35,stair25:hill?0:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24,...(hill?{aimReady:false,ranged18:false,tool19:0,kick34:0}:null)})
     if(fight35){
@@ -660,6 +663,14 @@ export function* buildBay32(renderer,high,road=false){
   }
   // 일인칭에서는 몸을 그리지 않지만, 붙잡는 손이 닿을 자리는 있어야 한다.
   if(hill&&interior&&!riding){hero.rig.position.set(v.x,.018+floor25(v.x,v.z),v.z);hero.rig.rotation.set(0,-loc.yaw,0);hero.rig.updateMatrixWorld()}
+  // 문구점에서 도와준 사람.
+  const friend=hill?helped35(d,moment):null
+  if(friend){
+   const p=passengers[0]??=actor('B',false)
+   if(p.rig.parent!==scene)scene.add(p.rig)
+   p.rig.visible=true;p.rig.position.set(friend.x,.012+floor25(friend.x,friend.z),friend.z);p.rig.rotation.set(0,-friend.yaw,0)
+   p.pose(t+3,friend.pace?t*5.4:0,friend.pace*.6,0,.09*Math.sin(t*.8),friend.wave?.9:0,0,{waiting:!friend.pace})
+  }
   for(const [n,e] of d.foes.entries()){
    const range=gap(loc,e)
    if(range>42){if(enemies[n])enemies[n].rig.visible=false;continue}
@@ -848,6 +859,7 @@ export function* buildBay32(renderer,high,road=false){
    cabinLight.intensity=sky25.cut&&!d.run24?.power?2.4:13
   }
   lightCycle.dusk.value=sky25.sky;lightCycle.power.value=sky25.cut?.11:1;lightCycle.wet.value=.18+.82*sky25.rain
+  lightCycle.warm.value=sky25.warm||0;lightCycle.west.value=sky25.west||1;scene.userData.mood35=sky25.soft?sky25:null
   // Smooth the doorway transition without moving the view or strobing exposure.
   const hall=road?0:Math.max(0,Math.min(1,(Math.min(4.35-Math.abs(loc.x+56),-loc.z-9))*.5))
   fill.intensity=1.03+hall*.46

@@ -1,6 +1,7 @@
 import {T,V,group,box,cyl,mesh,canvas,shadow,batch} from './art.js'
 import {height35} from './street35.js'
 import {zones35,trunks35,aim35} from './items35.js'
+import {marks35,stage35} from './stage35.js'
 // 실제 거리 길의 아이템 그리기. 불, 연기, 빛은 모두 두 장의 묶음에 네모를 채워
 // 그리므로 여러 개가 함께 있어도 그리는 횟수는 두 번이다. 규칙은 바꾸지 않는다.
 const {clamp,lerp,smoothstep}=T.MathUtils
@@ -108,7 +109,7 @@ export function loot35(scene){
  const char=[0,1,2,3].map(()=>{const m=shadow(scene,0,0,0,1,1);m.visible=false;return m})
  const packs=Array.from({length:6},()=>{const a=group(root);box(a,'cloth:6d5a3c',0,.11,0,.3,.2,.2,.05);box(a,'cloth:8b7650',0,.2,0,.31,.05,.21,.02);box(a,'lit:9dffe2',0,.13,.105,.1,.05,.012);batch(a);a.visible=false;return a})
  const bolt=mesh(scene,new T.CylinderGeometry(.008,.008,1,6),new T.MeshStandardMaterial({color:0xc59b44,roughness:.5,metalness:.3}));bolt.visible=false
- const bags=[badge(scene),badge(scene)]
+ const bags=[badge(scene),badge(scene),badge(scene)],stage=stage35(scene,crate35)
  const right=new V(),up=new V(),p=new V(),q=new V(),from=new V(),fog=new T.Color(),tint=new T.Color(),flat=new T.Quaternion(),slope=new V(),y1=new V(0,1,0)
  let stuck=null,shotAt=null
  const puff=[]
@@ -210,14 +211,12 @@ export function loot35(scene){
     p.y+=.3;glow.put(p,.9,.9,mint,.34+.08*Math.sin(t*3+i),false,right,up)
     p.y+=.55;glow.put(p,.16,1.3,mint,.3,false,right,up)
    }
-   // 가까운 차 두 대까지 표시한다.
+   // 가까운 곳 셋까지 표시한다.
    let k=0
-   if(own&&d.seat<0&&!d.road33.arrived)for(const [i,c] of trunks35.entries()){
-    if(k>1)break
-    const far=Math.hypot(c.x-d.x,c.z-d.z)
-    if(far>30||d.road33.cars35?.includes(i))continue
-    const o=bags[k++];o.visible=true;o.position.copy(spot(c.x,(c.height||2)+.62+(reduced?0:.05*Math.sin(t*2.4)),c.z))
-    o.material.opacity=1-smoothstep(far,20,30);o.scale.setScalar(clamp(.34+far*.016,.34,.75))
+   if(own&&d.seat<0&&!d.road33.arrived)for(const c of marks35(d)){
+    if(k===bags.length)break
+    const o=bags[k++];o.visible=true;o.position.copy(spot(c.x,c.y+(reduced?0:.05*Math.sin(t*2.4)),c.z))
+    o.material.opacity=1-smoothstep(c.far,20,30);o.scale.setScalar(clamp(.34+c.far*.016,.34,.75))
    }
    for(;k<bags.length;k++)bags[k].visible=false
    const loud=d.alarm35
@@ -228,6 +227,7 @@ export function loot35(scene){
      spot(c.x+lx*cs-lz*sn,.85,c.z+lx*sn+lz*cs);glow.put(p,1.5,1.5,amber,.9,false,right,up)
     }
    }
+   if(own)stage.draw(d,s,glow,spot,right,up)
    // 석궁 화살과 작살은 날아가서 박힌 채 잠시 남는다.
    const shot=s.shot
    if(shot&&s.tip&&shotAt!==shot.at){

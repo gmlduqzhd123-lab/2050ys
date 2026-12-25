@@ -112,7 +112,7 @@ export function search35(d,i){
 }
 function searching(d,moved){
  const w=d.search35
- if(!w)return ''
+ if(!w||w.spot||w.scene)return ''
  if(moved||d.seat>=0||d.held35||d.run24?.hurt>=d.clock+30||trunk35(d)!==w.i||d.air29||d.jump25||d.road33.evade){delete d.search35;return ''}
  if(d.clock-w.at<rummage35(d))return ''
  delete d.search35
@@ -256,13 +256,13 @@ export function validItems35(d){
  const a=d.road33,num=(n,l=-1e6,h=1e10)=>Number.isFinite(n)&&n>=l&&n<=h,list=(v,max,ok)=>v===undefined||Array.isArray(v)&&v.length<=max&&v.every(ok)
  const ids=(v,n)=>v===undefined||Array.isArray(v)&&new Set(v).size===v.length&&v.every(i=>Number.isInteger(i)&&i>=0&&i<n)
  const w=d.search35,t=d.toss35,s=d.alarm35,r=d.echo35
- if(!a?.map)return [w,t,s,r,d.areas35,a?.own35,a?.cars35,a?.drops35,a?.luck35,a?.quick35].every(v=>v===undefined)
+ if(!a?.map)return [w,t,s,r,d.areas35,a?.own35,a?.cars35,a?.drops35,a?.luck35,a?.quick35,a?.sky35,a?.spots35,a?.traps35,a?.scenes35].every(v=>v===undefined)
  return ids(a.own35,arms24.length)&&(a.own35===undefined||a.own35.includes(0)&&a.own35.includes(d.kit?.slot))&&
   (a.luck35===undefined||Number.isInteger(a.luck35)&&num(a.luck35,0,3))&&ids(a.cars35,trunks35.length)&&
   list(a.drops35,6,q=>q&&num(q.x)&&num(q.z)&&spoils.includes(q.key))&&
   (a.quick35===undefined||Array.isArray(a.quick35)&&a.quick35.length===2&&throws35.includes(a.quick35[0])&&remedies35.includes(a.quick35[1]))&&
   list(d.areas35,4,q=>q&&Object.hasOwn(zones35,q.key)&&num(q.x)&&num(q.z)&&num(q.at,0,d.clock)&&num(q.until,0))&&
-  (w===undefined||w&&Number.isInteger(w.i)&&w.i>=0&&w.i<trunks35.length&&num(w.at,0,d.clock))&&
+  (w===undefined||w&&num(w.at,0,d.clock)&&(!!w.spot||!!w.scene||Number.isInteger(w.i)&&w.i>=0&&w.i<trunks35.length))&&
   (t===undefined||t&&throws35.includes(t.key)&&['x','z','tx','tz'].every(k=>num(t[k]))&&num(t.at,0,d.clock)&&num(t.span,1,60))&&
   (r===undefined||r&&r.lure===true&&num(r.x)&&num(r.z)&&num(r.radius,0,99)&&num(r.until,0))&&
   (s===undefined||s&&num(s.x)&&num(s.z)&&num(s.at,0,d.clock)&&num(s.until,0))
