@@ -383,7 +383,7 @@ export function* buildBay32(renderer,high,road=false){
  const reticle30=new V(),deck30=document.getElementById('deck23')
  const target31=document.getElementById('target31'),marker31=new V()
  let lastAimX,lastAimY
- let wallView=false,convergence=8,zoom=2.5,frames=0,offset25=.5,focus25=0,hold35=1,lowered35=0,aside35=0,turn35=0
+ let wallView=false,convergence=8,zoom=2.5,frames=0,offset25=.5,focus25=0,hold35=1,lowered35=0,aside35=0,turn35=0,glare35=1
  let slope35=0
  let lastSeat=null,lastBay,armLength,reverse=0,widen=0,facing=0,chase=0,docking=0
  // Only reuse a visual guide between renders of the same simulation tick.
@@ -556,7 +556,14 @@ export function* buildBay32(renderer,high,road=false){
   }
   beamLight.position.copy(pos).addScaledVector(forward,riding?fleet[i][4]+.18:.27)
   // 앞으로 뻗은 손과 총이 하얗게 타지 않게 등불을 어깨 위에 단다.
-  if(hill&&!riding)beamLight.position.y+=.37
+  if(hill&&!riding){
+   beamLight.position.y+=.37
+   // 코앞의 얼굴이 하얗게 날아가지 않게, 바로 앞에 감염자가 있으면 등불을 낮춘다.
+   let close=2.4
+   for(const e of d.foes)if(front35(d,e,close))close=Math.min(close,Math.hypot(e.x-d.x,e.z-d.z))
+   glare35=T.MathUtils.damp(glare35,Math.max(.12,(close/2.4)**1.7),9,dt)
+   beamLight.intensity*=glare35
+  }
   beamLight.target.position.copy(beamLight.position).addScaledVector(forward,10);beamLight.target.position.y+=(riding?-1.12:Math.sin(pitch)*9-(indoor?1.75:1.12))+10*Math.tan(slope35)
   beamLight.angle=indoor&&!riding?.35:.51
   beamLight.penumbra=indoor&&!riding?.41:.62
@@ -633,19 +640,22 @@ export function* buildBay32(renderer,high,road=false){
    threat.rig.rotation.y=-Math.atan2(v.x-107,89-v.z)
    threat.pose(t,0,0,0,0,.7,0,{})
   }
+  // 일인칭에서는 몸을 그리지 않지만, 붙잡는 손이 닿을 자리는 있어야 한다.
+  if(hill&&interior&&!riding){hero.rig.position.set(v.x,.018+floor25(v.x,v.z),v.z);hero.rig.rotation.set(0,-loc.yaw,0);hero.rig.updateMatrixWorld()}
   for(const [n,e] of d.foes.entries()){
    const range=gap(loc,e)
    if(range>42){if(enemies[n])enemies[n].rig.visible=false;continue}
    const o=prepareEnemy(n),walk=!e.down&&e.pace
    o.rig.visible=true;o.lod(range,high,stressed&&range>17)
-   const q=motion.pose(e)
+   // 기기 시작하는 틱에는 기준점이 머리 쪽으로 옮겨 가므로 사이를 잇지 않는다.
+   const q=o.fight35&&e.crawl35===d.clock?e:motion.pose(e)
    o.rig.position.set(q.x,.008+floor25(q.x,q.z)+e.down*.006,q.z+curve24(q.x,q.z))
    const fall=T.MathUtils.smoothstep(e.down,1,19)
    const heading=q.face??Math.atan2(v.x-q.x,q.z-v.z)
    const impact=(e.fallYaw28??e.push25??heading)-heading
    const ground=o.rig.position.y-e.down*.006
    o.rig.rotation.set(-fall*1.54,-heading-Math.atan2(Math.sin(impact),Math.cos(impact))*T.MathUtils.smoothstep(fall,0,.62),0,'YXZ')
-   const act=o.fight35&&{now:moment,time:t,dt,heading,fall,ground,range,toHero:Math.atan2(v.x-q.x,q.z-v.z)-heading,pace:walk||0,phase:q.phase||0,hero:riding?null:hero.rig,reduced:ui.reduced}
+   const act=o.fight35&&{now:moment,time:t,dt,heading,fall,ground,range,toHero:Math.atan2(v.x-q.x,q.z-v.z)-heading,pace:walk||0,phase:q.phase||0,hero:riding?null:hero.rig,first:interior,reduced:ui.reduced}
    if(act)o.fight35.place(e,act)
    if(hill&&(fall||e.crawl35!==undefined))o.rig.quaternion.premultiply(lay35.identity().slerp(tilt35.setFromUnitVectors(up35,slope.set(-grade35(q.x,q.z,Math.PI/2),1,grade35(q.x,q.z,0)).normalize()),e.crawl35!==undefined?1:fall))
    if(range>19&&frames%3!==n%3&&e.hit!==d.clock&&o.rig.userData.last25===e)continue
@@ -710,7 +720,7 @@ export function* buildBay32(renderer,high,road=false){
     const near=d.held35?2.3:d.foes.some(e=>front35(d,e,aside35>.3?3.5:2.8))?.8:0
     aside35=T.MathUtils.damp(aside35,near*(aspect<1?.8:1)*(ui.steadyView?.6:1),near?6.5:3.2,dt)
     if(aside35>.01&&!wallView&&hero.rig.visible){
-     const side=Math.min(aside35,dist*.8),into=dist-Math.sqrt(dist*dist-side*side),turn=side*Math.sign(offset25||1),px=cam.position.x,pz=cam.position.z
+     const side=Math.min(aside35,dist*.8),into=dist-Math.sqrt(dist*dist-side*side),turn=side*T.MathUtils.clamp(offset25,-1,1),px=cam.position.x,pz=cam.position.z
      const mx=dx*into-dz*turn,mz=dz*into+dx*turn
      const space=clearFraction(ratio=>{const x=px+mx*ratio,z=pz+mz*ratio;return clear29(x,z-curve24(x,z))},5)
      cam.position.x+=mx*space;cam.position.z+=mz*space

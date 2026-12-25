@@ -5,7 +5,7 @@ import {goal33,open33,wall33,roadTick33,validRoad33,respawn33,haven33,collect33,
 import {far35,slide35,clearance35,grade35,blocks35,indoors35,lens35} from './street35.js'
 import {refill35,depot35,inside35} from './route35.js'
 import {reliefAction35,useRelief35} from './relief35.js'
-import {wild35,palm35,contact35,swing35,swinging35,tug35,crawl35,wake35,pack35,goal35,provoke35,call35,assault35,rest35,settleAssault35,validAssault35} from './assault35.js'
+import {wild35,palm35,contact35,swing35,swinging35,tug35,crawl35,wake35,pack35,goal35,provoke35,call35,assault35,rest35,settleAssault35,validAssault35,room35,turns35,turned35} from './assault35.js'
 import {contact26,engagement26} from './encounter26.js'
 import {supplySite25,gather25,validField25} from './scavenge25.js'
 import {floor25,counters27,inCounters27,shopAt25,rubble25,stores25} from './blocks25.js'
@@ -158,6 +158,7 @@ export function board23(d,i,selected=false){
  load32(d,i)
  if(d.run24?.winch===-1)d.run24.winch=i
  d.seat=i;d.cab=false;d.look=0;d.cover25=false;delete d.exit25
+ if(wild35(d))rest35(d)
  if(d.road33)d.road33.lockedFleet=true
  return variantName34(v,fleet[i][0])+' 탑승 · 방향키로 이동'
 }
@@ -376,11 +377,13 @@ export function traffic23(d,easy=false){
   const pressure=d.field25?1-gaitPressure32[k%8]*Math.sin((e.phase||0)+k*.7):1
   const pace=e.crawl35!==undefined?1.05+.3*Math.sin((e.phase||0)*2):(goal===e.target?1:1.3)*pressure*rush*(d.field25&&k===7?2.3+1.64*Math.sin(d.clock*.13):k===1||k===7?3.8:k===4?.94:k===2?1.34:k===3?2.54:1.86)*(e.leg?.42:1)
   // Stop at the coast quay. Downtown the plaza walls are the limit. Try both shoulders to route around vehicles and neighbours.
-  for(const steer of [0,.63,-.63,1.32,-1.32]){
-   const a=e.face+steer*(k%2?1:-1),x=e.x+Math.sin(a)*pace/30,z=e.z-Math.cos(a)*pace/30
-   if((d.road33?haven33(x,z):z>8.35)||!walkable(d,x,z)||d.foes.some(q=>q!==e&&!q.down&&gap(q,{x,z})<.73))continue
-   e.x=x;e.z=z;e.pace=pace;e.phase=(e.phase||0)+pace*.132;break
+  let took
+  for(const steer of wild?turns35(d,e):[0,.63,-.63,1.32,-1.32]){
+   const a=e.face+steer*(wild||k%2?1:-1),x=e.x+Math.sin(a)*pace/30,z=e.z-Math.cos(a)*pace/30
+   if((d.road33?haven33(x,z):z>8.35)||!walkable(d,x,z)||(wild?!room35(d,e,x,z):d.foes.some(q=>q!==e&&!q.down&&gap(q,{x,z})<.73)))continue
+   e.x=x;e.z=z;e.pace=pace;e.phase=(e.phase||0)+pace*.132;took=steer;break
   }
+  if(wild)turned35(d,e,took)
  }
 }
 
@@ -788,9 +791,11 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
    if(a){
     if(!(a.hurt>d.clock)){
      d.incoming25=Math.atan2(enemy.x-d.x,d.z-enemy.z)
-     const armor=d.field25?.pack.armor
-     if(armor)d.field25.pack.armor--
-     a.health=Math.max(0,a.health-(armor?Math.min(7,harm):d.field25?.buff>d.clock?Math.round(harm*12/22):harm));a.hurt=d.clock+(how==='hold'?17:39)
+     // 붙잡힌 동안에는 보호구 하나로 끝까지 버틴다.
+     const plate=d.field25?.pack.armor,held=how==='hold'?d.held35:null,armor=held?.guard??plate
+     if(plate&&held?.guard===undefined)d.field25.pack.armor--
+     if(held)held.guard=!!armor
+     a.health=Math.max(0,a.health-(armor?Math.round(harm*7/22):d.field25?.buff>d.clock?Math.round(harm*12/22):harm));a.hurt=d.clock+(how==='hold'?17:39)
      msg=(how==='hold'?'붙잡힘':how==='crawl'?'발목 잡힘':'피격')+' · 체력 '+a.health+(how==='hold'?' · 공격을 연타하세요':' · 가방에서 치료')
      if(!a.health){
       if(d.road33?.lessons)d.road33.lessons.deaths=Math.min(99,d.road33.lessons.deaths+1)

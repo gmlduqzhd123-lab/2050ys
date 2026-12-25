@@ -13,6 +13,8 @@ const bearing=(p,q)=>Math.atan2(q.x-p.x,p.z-q.z)
 const clamp=(v,m)=>Math.max(-m,Math.min(m,v))
 const airborne=d=>!!(d.air29||d.jump25||d.high29)
 const pick=(list,easy)=>list[easy?1:0]
+// 다른 감염자와 겹치지 않는 자리. 이미 가까우면 더 멀어지는 걸음은 막지 않는다.
+export const room35=(d,e,x,z)=>!d.foes.some(q=>q!==e&&!q.down&&gap(q,{x,z})<Math.min(.73,gap(q,e)))
 export const wild35=d=>d.road33?.map==='yeosu'
 // 빗나가거나 뿌리쳐져 비틀거리는 동안에는 더 크게 다친다.
 export const open35=(d,e)=>e.open35>d.clock
@@ -28,6 +30,15 @@ export const lairs35=blocks35.filter(q=>q.kind==='van'||q.kind==='bus').flatMap(
 }).sort((a,b)=>a.s-b.s)
 // 다시 나타날 자리 가까이에 세워진 차가 있으면 둘에 한 번은 그 뒤에 숨는다.
 export const lairNear35=(d,s,turn)=>turn%2?undefined:lairs35.find(q=>Math.abs(q.s-s)<9&&!d.foes.some(e=>gap(e,q)<3))
+
+// 차나 담장에 막히면 한쪽을 정해 끝까지 돌아 나온다. 크게 꺾은 걸음이 없어지고
+// 얼마 지나면 다시 곧장 간다.
+const ahead35=[0,.63,-.63,1.32,-1.32,1.8,-1.8],right35=[0,.63,1.32,1.8,2.3],left35=right35.map(a=>-a)
+export const turns35=(d,e)=>Math.abs(e.way35||0)>d.clock?e.way35>0?right35:left35:ahead35
+export function turned35(d,e,steer){
+ if(steer===undefined){if(Math.abs(e.way35||0)>d.clock)e.way35=-Math.sign(e.way35)*(d.clock+50)}
+ else if(Math.abs(steer)>1)e.way35=Math.sign(steer)*(d.clock+50)
+}
 
 function begin(d,e,type,easy,wind=pick(windup35[type],easy)){
  e.move35={type,at:d.clock,wind,angle:wrap(e.face??0)}
@@ -60,11 +71,11 @@ export function settleAssault35(d){
 export function validAssault35(d){
  const num=(n,l,h)=>Number.isFinite(n)&&n>=l&&n<=h,max=1e10,h=d.held35,w=d.swing35
  if(['snare35','ring35'].some(k=>d[k]!==undefined&&!num(d[k],0,max)))return false
- if(h!==undefined&&!(h&&d.seat===-1&&Number.isInteger(h.by)&&num(h.by,0,7)&&num(h.at,0,d.clock)&&num(h.tug,0,9)&&num(h.need,1,9)&&num(h.last,0,max)))return false
+ if(h!==undefined&&!(h&&d.seat===-1&&Number.isInteger(h.by)&&num(h.by,0,7)&&num(h.at,0,d.clock)&&num(h.tug,0,9)&&num(h.need,1,9)&&num(h.last,0,max)&&(h.guard===undefined||typeof h.guard==='boolean')))return false
  if(w!==undefined&&!(w&&d.seat===-1&&contact35[w.id]&&num(w.at,0,d.clock)&&Number.isInteger(w.v)&&num(w.v,0,3)&&num(w.pitch,-2,2)&&num(w.help,0,2)&&(w.done===undefined||num(w.done,w.at,d.clock))&&(w.note===undefined||typeof w.note==='string')))return false
  return d.foes.every(({move35:m,...e})=>
   ['next35','open35','crawl35','knock35'].every(k=>e[k]===undefined||num(e[k],0,max))&&
-  (e.flank35===undefined||num(e.flank35,-4,4))&&
+  (e.flank35===undefined||num(e.flank35,-4,4))&&(e.way35===undefined||num(e.way35,-max,max))&&
   ['hide35','again35','spring35'].every(k=>e[k]===undefined||typeof e[k]==='boolean')&&
   (m===undefined||m&&names.includes(m.type)&&num(m.at,0,d.clock)&&num(m.wind,1,60)&&num(m.angle,-4,4)&&(m.reach===undefined||num(m.reach,0,6))))
 }
@@ -88,7 +99,7 @@ export function swinging35(d,id){
  const w=d.swing35
  if(!w)return false
  if(w.done!==undefined){if(d.clock-w.at>60)delete d.swing35;return false}
- if(d.held35||d.road33.evade||airborne(d)||w.id!==id||d.run24?.hurt===d.clock+39){delete d.swing35;return false}
+ if(d.held35||d.road33.evade||d.air29||d.jump25||w.id!==id||d.run24?.hurt===d.clock+39){delete d.swing35;return false}
  if(d.clock-w.at<contact35[w.id])return false
  w.done=d.clock
  return true
@@ -119,7 +130,7 @@ export function crawl35(d,e,k,easy,ok){
  const a=e.fallYaw28??e.face??0
  for(const r of [1,.6,.3]){
   const x=e.x+Math.sin(a)*r,z=e.z-Math.cos(a)*r
-  if(ok(x,z)){e.x=x;e.z=z;break}
+  if(ok(x,z)&&room35(d,e,x,z)){e.x=x;e.z=z;break}
  }
  delete e.again35;delete e.push25;delete e.fold28;delete e.fallYaw28
  e.down=0;e.crawl35=d.clock;e.face=a;e.life=1;e.stun=d.clock+16;e.notice=d.clock;e.zone='chest'
@@ -205,14 +216,21 @@ export function assault35(d,ok,easy=false){
   if(e.stun>d.clock||e.hit>=m.at){finish(d,e,45);continue}
   const age=d.clock-m.at,range=gap(e,d),to=bearing(e,d)
   if(m.type==='pounce'){
-   if(age<m.wind-6)e.face=wrap((e.face??to)+clamp(wrap(to-(e.face??to)),.17))
+   // 몸을 피하는 순간의 쪽으로 뛰어든다. 예고를 보고 일찍 피해도 통한다.
+   if(d.road33.evade)m.lock=true
+   if(age<m.wind-6&&!m.lock)e.face=wrap((e.face??to)+clamp(wrap(to-(e.face??to)),.17))
    if(age<m.wind){m.angle=wrap(e.face);m.reach=Math.min(4.6,range+.6);continue}
-   if(m.hit){if(age>m.wind+leap35+12)finish(d,e,130);continue}
+   if(m.hit){
+    // 부딪친 뒤에는 몸이 겹치지 않게 반걸음 물러선다.
+    if(range<1){const x=e.x-Math.sin(to)*.035,z=e.z+Math.cos(to)*.035;if(ok(x,z)&&room35(d,e,x,z)){e.x=x;e.z=z}}
+    if(age>m.wind+leap35+12)finish(d,e,130)
+    continue
+   }
    if(age>=m.wind+leap35){stagger(d,e,36,120);continue}
    for(let i=0;i<3;i++){
     const r=m.reach/leap35/3,x=e.x+Math.sin(m.angle)*r,z=e.z-Math.cos(m.angle)*r
     if(gap({x,z},d)<.66){m.hit=true;break}
-    if(!ok(x,z)||d.foes.some(q=>q!==e&&!q.down&&gap(q,{x,z})<.62)){stagger(d,e,36,120);break}
+    if(!ok(x,z)||!room35(d,e,x,z)){stagger(d,e,36,120);break}
     e.x=x;e.z=z
     if(gap(e,d)<.82){m.hit=true;break}
    }
@@ -225,7 +243,7 @@ export function assault35(d,ok,easy=false){
    e.face=wrap((e.face??to)+clamp(wrap(to-(e.face??to)),.075))
    if(range>.74){
     const x=e.x+Math.sin(e.face)*.052,z=e.z-Math.cos(e.face)*.052
-    if(ok(x,z)&&!d.foes.some(q=>q!==e&&!q.down&&gap(q,{x,z})<.62)){e.x=x;e.z=z}
+    if(ok(x,z)&&room35(d,e,x,z)){e.x=x;e.z=z}
    }
    if(age<m.wind)continue
    if(!h&&range<1.02&&Math.cos(wrap(to-e.face))>.6&&!airborne(d)&&!d.road33.evade&&!(d.run24?.hurt>d.clock)){

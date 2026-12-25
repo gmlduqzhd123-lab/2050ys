@@ -311,7 +311,7 @@ export function foeFight35(o,n){
   known(e)
   const {fall,heading,now}=s,m=e.move35
   ground=s.ground??rig.position.y
-  if(e.crawl35!==undefined&&!e.down){
+  if(e.crawl35!==undefined&&!(e.down&&fall)){
    const age=now-e.crawl35,turned=back?1-smoothstep(age,2,16):0,rise=smoothstep(age,8,22)
    lying.setFromAxisAngle(UP,-heading).multiply(turnX.setFromAxisAngle(SIDE,-1.5-.05*rise)).multiply(turnY.setFromAxisAngle(UP,Math.PI*turned*side))
    rig.quaternion.copy(lying)
@@ -338,7 +338,9 @@ export function foeFight35(o,n){
   }else if(m?.hold&&s.hero){
    // 붙잡은 손이 어깨에 닿을 만큼 바짝 다가선다.
    const x=s.hero.position.x-rig.position.x,z=s.hero.position.z-rig.position.z,l=Math.hypot(x,z)
-   if(l>.62){const k=(l-.62)/l*clamp((now-m.at-m.wind+3)/5,0,1);rig.position.x+=x*k;rig.position.z+=z*k}
+   // 일인칭에서는 얼굴이 보이도록 조금 떨어뜨린다.
+   const near=s.first?1.06:.62
+   if(l>near||s.first&&l>.1){const k=(l-near)/l*clamp((now-m.at-m.wind+3)/5,0,1);rig.position.x+=x*k;rig.position.z+=z*k}
   }
  }
  function pose(e,s){
@@ -446,7 +448,7 @@ export function foeFight35(o,n){
   if(blend('hold',held,20,9)>.01){
    const u=w.hold,pull=Math.sin(time*9),bite=Math.max(0,Math.sin(time*5.3))**3
    shift(p,0,-.06*u,-.04*u,[.12*u,-.14*u])
-   to(body,-.34-.12*bite,.16*pull*calm,.08*Math.sin(time*7)*calm,u);to(head,.12-.4*bite,.2*Math.sin(time*4),.3*side,u)
+   to(body,(s.first?-.1:-.34)-.12*bite,.16*pull*calm,.08*Math.sin(time*7)*calm,u);to(head,(s.first?.2:.12)-(s.first?.2:.4)*bite,.2*Math.sin(time*4),.3*side,u)
    if(s.hero){
     rig.updateMatrixWorld(true);rig.getWorldQuaternion(q)
     for(const a of parts){

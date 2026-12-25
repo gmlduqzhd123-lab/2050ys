@@ -2796,6 +2796,8 @@ function loop(now){
   while(acc>=fixedStep){acc-=fixedStep
    view.motion.capture(s,0)
    const msg=coastTick(h,0,0,false,h.weather==='rain',undefined,guidanceLevel34(opts)==='friendly');s.tick=h.clock
+   if(h.swing35?.done===h.clock)struck23(h,h.swing35.note)
+   if(h.road33?.map&&!opts.mute)hear25(h,audio.note,audio.danger)
    view.motion.finish(s)
    if(msg){menuOpen('play');say(msg,2);break}
   }

@@ -1,16 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {begin35,at35,clearance35} from '../src/street35.js'
+import {begin35,at35,where35,clearance35} from '../src/street35.js'
 import {startRoad35,plan35} from '../src/route35.js'
-import {startRoad33} from '../src/route33.js'
-import {newCoast,prepare25,coastTick,wave23,jumpCoast29,validCoast,walkable} from '../src/drive23.js'
+import {startRoad33,haven33} from '../src/route33.js'
+import {newCoast,prepare25,coastTick,wave23,jumpCoast29,validCoast,walkable,use23} from '../src/drive23.js'
 import {dodge34} from '../src/field34.js'
 import {nightShift24} from '../src/handover24.js'
 import {ready24} from '../src/arsenal24.js'
 import {valid20} from '../src/storage20.js'
 import {trainer34} from '../src/trainer34.js'
 import {hear25} from '../src/tide25.js'
-import {windup35,leap35,hold35,contact35,lairs35,warn35,wild35} from '../src/assault35.js'
+import {windup35,leap35,hold35,contact35,lairs35,warn35,wild35,swinging35} from '../src/assault35.js'
 
 const copy=d=>JSON.parse(JSON.stringify(d))
 // 넓고 곧은 길 한가운데에 세우고 감염자는 모두 멀리 보낸다.
@@ -147,4 +147,48 @@ test('35 공격마다 화면 글과 소리로 피하는 방법과 쪽을 알린�
  const c=field();foe(c,0,1.5);until(c,()=>c.held35,80);assert.match(say(c),/연타/);assert.match(say(c,{guide34:'survival'}),/연타/);assert.match(say(c,{},false),/연타/)
  // 울음소리는 소리친 감염자가 있는 쪽에서 난다.
  const h=field();foe(h,5,.1,5);h.howl25=h.clock;let pan;hear25(h,()=>{},p=>pan=p);assert(pan>.9);foe(h,5,.1,-5);hear25(h,()=>{},p=>pan=p);assert(pan<-.9)
+})
+
+test('35 휘두른 직후 차에 타도 저장은 유효하다',()=>{
+ const d=field(),v=d.cars[0];ready24(d,1);Object.assign(d,{x:v.x+Math.cos(v.yaw)*1.7,z:v.z+Math.sin(v.yaw)*1.7});d.foes.forEach(e=>{delete e.target})
+ wave23(d);tick(d,20);assert(d.swing35);const said=use23(d);assert.equal(d.seat,0,said);assert(valid20('road35',copy(d)));assert(!d.swing35)
+})
+
+test('35 바짝 붙은 감염자끼리도 서로 떨어지며 계속 움직인다',()=>{
+ for(const [a,b] of [[2,3],[4,6],[0,2]]){
+  const d=field(),p=foe(d,a,6),q=foe(d,b,6,.65);const at=[p.x,p.z,q.x,q.z]
+  tick(d,150);d.run24.health=100
+  assert(Math.hypot(p.x-at[0],p.z-at[1])>1&&Math.hypot(q.x-at[2],q.z-at[3])>1,a+','+b+' 감염자가 멈춰 섰다')
+ }
+})
+
+test('35 차 위에 올라서서도 둔기로 맞힌다',()=>{
+ const d=field(),e=foe(d,3,1.5,0,{life:1});ready24(d,1);d.high29=.9;e.stun=d.clock+99;wave23(d,-.4);const w=d.swing35;assert(w)
+ for(let t=0;t<contact35[4];t++){d.high29=.9;d.clock++;if(d.clock-w.at===contact35[4])assert.equal(swinging35(d,4),true);else assert.equal(swinging35(d,4),false)}
+ d.high29=undefined;const j=field();foe(j,3,1.5);ready24(j,1);wave23(j);j.jump25={v:1};assert.equal(swinging35(j,4),false);assert(!j.swing35)
+})
+
+test('35 덮치기 예고를 보고 언제 옆으로 회피해도 맞지 않는다',()=>{
+ for(const easy of [false,true])for(const ahead of [2,3.2,4])for(let wait=1;wait<windup35.pounce[easy?1:0];wait+=3)for(const side of [-1,1]){
+  const d=field(),e=foe(d,1,ahead);until(d,()=>e.move35?.type==='pounce',90,easy);d.stamina25=100
+  tick(d,wait,easy);if(e.move35?.type!=='pounce')continue
+  const hp=d.run24.health;assert.equal(dodge34(d,side,0,d.yaw),'회피');until(d,()=>!e.move35,80,easy)
+  assert.equal(d.run24.health,hp,[easy,ahead,wait,side].join(' '))
+ }
+})
+
+test('35 보호구는 붙잡혔을 때도 피해를 줄이고 한 번에 하나만 닳는다',()=>{
+ const run=armor=>{const d=field(),e=foe(d,0,1.5);if(armor)d.field25.pack.armor=armor;until(d,()=>d.held35,80);const kept=copy(d);tick(d,20);assert(valid20('road35',copy(d)));until(d,()=>!d.held35,hold35+4);return [d.run24.health,d.field25.pack.armor,kept]}
+ const [bare]=run(0),[safe,left]=run(4);assert.equal(bare,76);assert(safe>=90);assert.equal(left,3)
+})
+
+test('35 차 뒤에서 뛰쳐나온 감염자는 차에 막히지 않고 돌아 나온다',()=>{
+ let tried=0,came=0
+ for(const q of lairs35.filter((_,i)=>i%5===0)){
+  const w=where35(q.x,q.z),p=[[7,0],[7.5,1],[7.5,-1],[8,2],[8,-2]].map(([b,u])=>at35(w.s-b,w.u+u)).find(c=>clearance35(c.x,c.z)>.5&&!haven33(c.x,c.z));if(!p)continue
+  const d=field(),e=d.foes[0];Object.assign(d,{x:p.x,z:p.z,yaw:p.yaw});Object.assign(e,{x:q.x,z:q.z,face:q.face,notice:190,target:{x:d.x,z:d.z,until:1e6}})
+  tried++;for(let t=0;t<300;t++){d.run24.health=100;e.target={x:d.x,z:d.z,until:d.clock+200};tick(d);if(d.held35||e.move35||Math.hypot(e.x-d.x,e.z-d.z)<1.7){came++;break}}
+  assert(validCoast(d))
+ }
+ assert(tried>12);assert(came>=tried*.9,came+' / '+tried)
 })
