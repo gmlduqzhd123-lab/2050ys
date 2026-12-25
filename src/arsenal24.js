@@ -1,6 +1,7 @@
 import {wear34} from './field34.js'
 import {zone32,shell32} from './hit32.js'
 import {floor25} from './blocks25.js'
+import {open35} from './assault35.js'
 export const arms24=[
  {name:'파동 장갑',id:0},
  {name:'쇠파이프',id:4,range:2.21,noise:5,delay:17},
@@ -115,7 +116,7 @@ export function strike24(d,pitch,obstruction,help=0){
     e.zone=zone;e.hit=d.clock;e.stun=d.clock+(w.id===9?19:w.id===13?16:11)
     if(zone==='arm')e.arm=true
     if(zone==='leg')e.leg=true
-    e.life=(e.life??(d.foes.indexOf(e)===2?4:3))-(zone==='head'||[9,13,16].includes(w.id)?4:zone==='leg'||zone==='arm'?1:2)
+    e.life=(e.life??(d.foes.indexOf(e)===2?4:3))-(zone==='head'||[9,13,16].includes(w.id)?4:zone==='leg'||zone==='arm'?1:2)*(open35(d,e)?2:1)
     if(guarded){e.life+=w.id===9||w.id===16||w.id===13?3:1;shot.material='metal'}
     e.push25=yaw
     if(e.life<=0)e.down=1

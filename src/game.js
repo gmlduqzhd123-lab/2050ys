@@ -3,7 +3,7 @@ import {roadPanel33,result33,result35,relief35Panel} from './roadPanels33.js'
 import {assignFleet34,variantName34,ambulance34} from './fleet34.js'
 import {embark34,disembark34} from './voyage34.js'
 import {dodge34,service34} from './field34.js'
-import {trainer34,progress34} from './trainer34.js'
+import {trainer34,progress34,guidanceLevel34} from './trainer34.js'
 import {miniMap34} from './guideMap34.js'
 import {startRoad33,course33} from './route33.js'
 import {startRoad35} from './route35.js'
@@ -351,7 +351,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('34.13.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('34.14.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -1154,6 +1154,39 @@ import {radio25,hear25,echo25} from './tide25.js'
 import {consume25} from './scavenge25.js'
 import {stores25} from './blocks25.js'
 import {drawHud25,options25,wheel25} from './hud25.js'
+// 쏘거나 휘두른 결과의 소리와 명중 표시. 둔기는 닿는 틱에 부른다.
+function struck23(d,struck){
+ if(d.shot24?.at===d.clock){
+  const gun=arms24[d.kit.slot].cap
+  audio.note(0,gun?.21:.12,.14,0,gun?970:250)
+  audio.note(gun?109:166,.16,.14,0,36)
+  if(gun){
+   const w=arms24[d.kit.slot]
+   audio.note(w.id===8?264:117,.115,w.id===9?.24:.13,.012,43)
+   audio.note(1780,.081,.036,w.id===9?.38:.25,1220,.51)
+   if(w.id===9)audio.note(0,.15,.11,.32,510)
+  }
+  const echo=echo25(d)
+  if(echo){
+   const hall=echo==='hall'
+   audio.note(0,hall?.27:.13,gun?.072:.04,hall?.089:.041,gun?525:275)
+   audio.note(0,.12,.028,hall?.169:.081,380)
+  }
+  if(d.shot24.points.some(p=>p.material==='body')){
+   audio.note(0,.077,.087,.026,318)
+   audio.note(86,.069,.077,.042,47)
+  }
+  const surface=d.shot24.material
+  if(surface==='wood'){audio.note(147,.16,.11,.017,65);audio.note(0,.091,.07,.022,380)}
+  if(surface==='water')audio.note(0,.28,.11,.04,340)
+  if(surface==='glass')for(let i=0;i<4;i++)audio.note(1510+i*325,.09,.033,.035*i,744)
+  if(surface==='metal')audio.note(811,.19,.086,.02,498,.32)
+  if(surface==='stone')audio.note(0,.13,.085,.03,280)
+ }else audio.note(168,.22,.13,0,48)
+ if(!d.shot24||d.shot24.at!==d.clock){if(struck)say(struck,1.1)}
+ else if(struck.includes('유인'))say(struck,1.5)
+ else if(/처치|명중|부상/.test(struck)){d.marker25=d.clock+8;d.kill25=struck.includes('처치')}
+}
 function coastCommand(c){
  const far=['route35','resume35','launch35'].includes(c),road=far||['route33','resume33','launch33'].includes(c)
  // 새로 시작은 되묻는 창에서, 이어하기는 제목 화면과 되묻는 창 양쪽에서 받는다.
@@ -1313,39 +1346,13 @@ function coastCommand(c){
   say(msg||'회복이 필요할 때 사용할 수 있습니다.',2);suspend();return
  }
  if(c==='wave23'&&walking()&&!v){
+  // 붙잡혔을 때는 무기를 다시 쓸 수 있기 전에도 뿌리칠 수 있다.
+  if(d.held35){const note=wave23(d);if(note)audio.note(0,.09,.09,0,620);return}
   if(d.clock<(d.ready||0))return
   view.motion.takeYaw(s)
-  const struck=wave23(d,s.pitch,opts.assist32/100)
-  if(d.shot24?.at===d.clock){
-   const gun=arms24[d.kit.slot].cap
-   audio.note(0,gun?.21:.12,.14,0,gun?970:250)
-   audio.note(gun?109:166,.16,.14,0,36)
-   if(gun){
-    const w=arms24[d.kit.slot]
-    audio.note(w.id===8?264:117,.115,w.id===9?.24:.13,.012,43)
-    audio.note(1780,.081,.036,w.id===9?.38:.25,1220,.51)
-    if(w.id===9)audio.note(0,.15,.11,.32,510)
-   }
-   const echo=echo25(d)
-   if(echo){
-    const hall=echo==='hall'
-    audio.note(0,hall?.27:.13,gun?.072:.04,hall?.089:.041,gun?525:275)
-    audio.note(0,.12,.028,hall?.169:.081,380)
-   }
-   if(d.shot24.points.some(p=>p.material==='body')){
-    audio.note(0,.077,.087,.026,318)
-    audio.note(86,.069,.077,.042,47)
-   }
-   const surface=d.shot24.material
-   if(surface==='wood'){audio.note(147,.16,.11,.017,65);audio.note(0,.091,.07,.022,380)}
-   if(surface==='water')audio.note(0,.28,.11,.04,340)
-   if(surface==='glass')for(let i=0;i<4;i++)audio.note(1510+i*325,.09,.033,.035*i,744)
-   if(surface==='metal')audio.note(811,.19,.086,.02,498,.32)
-   if(surface==='stone')audio.note(0,.13,.085,.03,280)
-  }else audio.note(168,.22,.13,0,48)
-  if(!d.shot24||d.shot24.at!==d.clock){if(struck)say(struck,1.1)}
-  else if(struck.includes('유인'))say(struck,1.5)
-  else if(/처치|명중|부상/.test(struck)){d.marker25=d.clock+8;d.kill25=struck.includes('처치')}
+  const struck=wave23(d,s.pitch,opts.assist32/100,guidanceLevel34(opts)==='friendly')
+  if(d.swing35?.at===d.clock)audio.note(0,.17,.066,.03,d.swing35.id===13?560:880)
+  else struck23(d,struck)
   return
  }
  if(c.startsWith('kit24:')||c==='reload24'){
@@ -1425,7 +1432,8 @@ function tick(){
   const photo=!!d.signal32?.photo
   const loadingShell=d.kit?.slot===3&&d.kit.reload?d.kit.clip[3]:null
   const checkpoint=d.road33?.stage
-  const msg=coastTick(d,x,up,key('Space'),s.weather==='rain',v?d.yaw:follow.basis)
+  const msg=coastTick(d,x,up,key('Space'),s.weather==='rain',v?d.yaw:follow.basis,guidanceLevel34(opts)==='friendly')
+  if(d.swing35?.done===d.clock)struck23(d,d.swing35.note)
   if(checkpoint!==d.road33?.stage){
    suspend()
    if(d.road33.arrived){
@@ -2075,7 +2083,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('34.13.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('34.14.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2787,7 +2795,9 @@ function loop(now){
   acc+=dt*.16
   while(acc>=fixedStep){acc-=fixedStep
    view.motion.capture(s,0)
-   const msg=coastTick(h,0,0,false,h.weather==='rain');s.tick=h.clock
+   const msg=coastTick(h,0,0,false,h.weather==='rain',undefined,guidanceLevel34(opts)==='friendly');s.tick=h.clock
+   if(h.swing35?.done===h.clock)struck23(h,h.swing35.note)
+   if(h.road33?.map&&!opts.mute)hear25(h,audio.note,audio.danger)
    view.motion.finish(s)
    if(msg){menuOpen('play');say(msg,2);break}
   }
@@ -2912,7 +2922,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='34.13.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='34.14.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

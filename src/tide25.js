@@ -27,6 +27,27 @@ export function echo25(d){
  if(d.road33)return {market:'hall',tunnel:'hall',school:'hall',shop:'shop'}[roof34(d)]||''
  return d.z< -12?Math.abs(d.x+56)<3?'hall':'shop':''
 }
+// 실제 거리 길의 공격 예고. 화면 밖에서 시작해도 소리로 종류와 쪽을 안다.
+function omen35(d,note,side){
+ const t=d.clock
+ for(const e of d.foes){
+  const m=e.move35,pan=m||e.knock35===t?side(e):0
+  if(m?.type==='pounce'){
+   if(m.at===t){note(92,.46,.15,0,58,pan);note(0,.4,.1,.03,290,pan)}
+   if(m.at+m.wind===t){note(0,.22,.1,0,1500,pan);note(210,.2,.09,0,96,pan)}
+  }else if(m?.type==='grab'){
+   if(m.at===t){note(72,.55,.13,0,116,pan);note(0,.3,.05,.2,540,pan)}
+  }else if(m?.type==='crawl'){
+   if(m.at===t){note(0,.34,.11,0,430,pan);note(64,.36,.1,.05,49,pan)}
+  }else if(m?.type==='call'&&m.at===t){
+   note(0,.7,.06,0,2100,pan);note(176,1,.075,.45,430,pan)
+  }
+  if(e.crawl35===t)note(0,.5,.09,0,360,side(e))
+  if(e.knock35===t)for(const late of [0,.3]){note(126,.13,.16,late,60,pan);note(0,.08,.12,late,520,pan)}
+ }
+ if(d.held35?.at===t){note(108,.32,.14,0,56);note(0,.2,.1,.02,640)}
+ if(d.ring35===t){note(82,.6,.09,0,58,-.7);note(95,.6,.09,.2,64,.7);note(88,.5,.06,.42,55,.1)}
+}
 export function hear25(d,note,danger){
  const t=d.clock,v=d.cars[d.seat]||d,yaw=v.yaw+(d.look||0)
  const roof=d.road33&&roof34(v)
@@ -39,7 +60,9 @@ export function hear25(d,note,danger){
   note(0,.18,.073,.045,760,pan)
   break
  }
- if(d.howl25===t)danger(Math.sin(d.foes[5].face-yaw))
+ const side=e=>Math.sin(Math.atan2(e.x-v.x,v.z-e.z)-yaw)
+ if(d.howl25===t)danger(side(d.foes[5]))
+ if(d.seat<0&&d.road33?.map)omen35(d,note,side)
  if(t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof){
   const pan=t%20?.21:-.21
   note(0,.106,d.cover25?.025:.071,0,dock?515:tunnel?1120:market||school?1500:shop?920:d.weather==='rain'?2020:784,pan)

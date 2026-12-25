@@ -25,7 +25,7 @@ export function attackPose26(e,time){
 // A lunge never follows the player around a corner or into the next vehicle.
 export function engagement26(d,passable){
  for(const e of d.foes){
-  if(e.down||e.stun>d.clock||d.seat>=0){
+  if(e.down||e.stun>d.clock||d.seat>=0||e.move35||e.crawl35!==undefined||e.hide35){
    delete e.swing26
    continue
   }

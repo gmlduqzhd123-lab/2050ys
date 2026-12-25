@@ -5,13 +5,14 @@ import {goal33,open33,wall33,roadTick33,validRoad33,respawn33,haven33,collect33,
 import {far35,slide35,clearance35,grade35,blocks35,indoors35,lens35} from './street35.js'
 import {refill35,depot35,inside35} from './route35.js'
 import {reliefAction35,useRelief35} from './relief35.js'
+import {wild35,palm35,contact35,swing35,swinging35,tug35,crawl35,wake35,pack35,goal35,provoke35,call35,assault35,rest35,settleAssault35,validAssault35,room35,turns35,turned35} from './assault35.js'
 import {contact26,engagement26} from './encounter26.js'
 import {supplySite25,gather25,validField25} from './scavenge25.js'
 import {floor25,counters27,inCounters27,shopAt25,rubble25,stores25} from './blocks25.js'
 import {pickup24,packBandages,collect24,validShift24,useSupplies24} from './handover24.js'
 import {launch29,advance29,velocity29,validAir29,climb29} from './leap29.js'
 import {duration28,within28,limit28} from './hoist28.js'
-import {strike24,charge24,validKit24} from './arsenal24.js'
+import {arms24,strike24,charge24,validKit24} from './arsenal24.js'
 import {pumping32,load32,plaza32,reach32,cancel32} from './signal32.js'
 import {canRecover27,cache27,byShutter26,shutter26,gate26,patrol26,validRain26} from './rain26.js'
 import {arcade24,alley26} from './shore24.js'
@@ -75,6 +76,7 @@ export function prepare25(d){
  for(const e of d.foes)if(inCounters27(e.x,e.z))e.x=-56
  d.field25.sos??=0
  d.foes.forEach((e,i)=>e.kind25=i)
+ settleAssault35(d)
  d.stamina25??=100
  d.moveX25=d.moveZ25=0
  if(d.jump25){d.x=d.jump25.x;d.z=d.jump25.z;delete d.jump25}
@@ -156,6 +158,7 @@ export function board23(d,i,selected=false){
  load32(d,i)
  if(d.run24?.winch===-1)d.run24.winch=i
  d.seat=i;d.cab=false;d.look=0;d.cover25=false;delete d.exit25
+ if(wild35(d))rest35(d)
  if(d.road33)d.road33.lockedFleet=true
  return variantName34(v,fleet[i][0])+' 탑승 · 방향키로 이동'
 }
@@ -306,8 +309,18 @@ function queued28(d,e){
   (q.x-e.x)*x+(q.z-e.z)*z>.48&&Math.abs((q.x-e.x)*z-(q.z-e.z)*x)<.64&&Math.cos(q.face-e.face)>.45)
 }
 const gaitPressure32=[.22,.04,.16,.12,.31,.15,.09,.18]
-export function traffic23(d){
- const v=position23(d),foot=d.seat<0
+// 울음을 들은 감염자는 모두 소리 난 쪽으로 모인다.
+function howl23(d,e){
+ e.call25=d.clock+360;d.howl25=d.clock
+ for(const other of d.foes)if(!other.down&&gap(e,other)<52){
+  if(!other.target)other.notice=d.clock
+  other.target={x:e.x,z:e.z,until:d.clock+285}
+ }
+}
+export function traffic23(d,easy=false){
+ const v=position23(d),foot=d.seat<0,wild=wild35(d)
+ const ok=(x,z)=>!haven33(x,z)&&walkable(d,x,z)
+ if(wild)pack35(d,ok)
  const moving=foot?d.moving24:Math.abs(v.v)
  const noise=d.seat>=3?0:foot?(moving&&!pumping32(d)?8:4.5):6+moving*[1,1.48,1.8][d.seat]
  for(const [k,e] of d.foes.entries()){
@@ -317,6 +330,7 @@ export function traffic23(d){
   }
   if(e.down){
    if(e.down===1||e.down===8)layOut28(d,e)
+   if(wild&&crawl35(d,e,k,easy,ok))continue
    e.down=Math.min(30,e.down+1);continue
   }
   // Old coast saves put the first sentry on the left edge of a barricade.
@@ -328,6 +342,7 @@ export function traffic23(d){
   }
   e.pace=0
   const range=gap(e,v)
+  if(e.hide35&&!wake35(d,e,k,range,()=>openSight27(d,e,v,range,!foot)))continue
   const src=d.sound24?.until>d.clock?d.sound24:null
   const dist=src?gap(e,src):Infinity
   if(!e.target&&range>=noise&&dist>=(src?.radius??0))continue
@@ -338,36 +353,37 @@ export function traffic23(d){
   const sees=near&&(!d.field25||facing&&openSight27(d,e,v,range,!foot))
   if(!ambush&&(sees||hears)){
    if(!e.target)e.notice=d.clock
-   if(k===5&&d.field25&&!(e.call25>d.clock)){
-    e.call25=d.clock+360;d.howl25=d.clock
-    for(const other of d.foes)if(!other.down&&gap(e,other)<52){
-     if(!other.target)other.notice=d.clock
-     other.target={x:e.x,z:e.z,until:d.clock+285}
-    }
-   }
+   if(k===5&&d.field25&&!(e.call25>d.clock)&&(!wild||call35(d,e,easy)))howl23(d,e)
    const target=hears&&src.lure?src:sees?v:src
    e.target={x:target.x,z:target.z,until:d.clock+108,listen:target===src}
   }
+  else if(e.move35?.type==='call'&&call35(d,e,easy))howl23(d,e)
   if(!e.target)continue
   if(d.clock>=e.target.until){delete e.target;continue}
   const close=gap(e,e.target)<.45
+  const goal=wild&&sees?goal35(d,e,range):e.target
   if(close&&e.target.scan28==null)e.target.scan28=e.face??0
   const sweeping=close&&!sees&&!hears
-  const bearing=e.swing26?.angle??(sweeping?e.target.scan28+1.26*Math.sin((e.target.until-d.clock)*.105+k):Math.atan2(e.target.x-e.x,e.z-e.target.z))
+  const bearing=e.swing26?.angle??(sweeping?e.target.scan28+1.26*Math.sin((e.target.until-d.clock)*.105+k):Math.atan2(goal.x-e.x,e.z-goal.z))
   e.face??=bearing
   e.turn=Math.atan2(Math.sin(bearing-e.face),Math.cos(bearing-e.face))
+  const busy=wild&&provoke35(d,e,k,range,sees,easy,ok)
+  if(busy&&e.move35.type!=='call')continue
   if(d.clock-e.notice>=4||e.swing26)e.face+=clamp(e.turn,-.13,.13)
+  if(busy)continue
   if(e.swing26&&d.clock-e.swing26.at<e.swing26.delay+15)continue
   if(d.clock-e.notice<8||close||e.stun>d.clock||range>1.13&&queued28(d,e))continue
   const rush=k===1&&d.field25?.type?Math.min(1.12,.52+Math.max(0,d.clock-e.notice-8)*.054):1
   const pressure=d.field25?1-gaitPressure32[k%8]*Math.sin((e.phase||0)+k*.7):1
-  const pace=pressure*rush*(d.field25&&k===7?2.3+1.64*Math.sin(d.clock*.13):k===1||k===7?3.8:k===4?.94:k===2?1.34:k===3?2.54:1.86)*(e.leg?.42:1)
+  const pace=e.crawl35!==undefined?1.05+.3*Math.sin((e.phase||0)*2):(goal===e.target?1:1.3)*pressure*rush*(d.field25&&k===7?2.3+1.64*Math.sin(d.clock*.13):k===1||k===7?3.8:k===4?.94:k===2?1.34:k===3?2.54:1.86)*(e.leg?.42:1)
   // Stop at the coast quay. Downtown the plaza walls are the limit. Try both shoulders to route around vehicles and neighbours.
-  for(const steer of [0,.63,-.63,1.32,-1.32]){
-   const a=e.face+steer*(k%2?1:-1),x=e.x+Math.sin(a)*pace/30,z=e.z-Math.cos(a)*pace/30
-   if((d.road33?haven33(x,z):z>8.35)||!walkable(d,x,z)||d.foes.some(q=>q!==e&&!q.down&&gap(q,{x,z})<.73))continue
-   e.x=x;e.z=z;e.pace=pace;e.phase=(e.phase||0)+pace*.132;break
+  let took
+  for(const steer of wild?turns35(d,e):[0,.63,-.63,1.32,-1.32]){
+   const a=e.face+steer*(wild||k%2?1:-1),x=e.x+Math.sin(a)*pace/30,z=e.z-Math.cos(a)*pace/30
+   if((d.road33?haven33(x,z):z>8.35)||!walkable(d,x,z)||(wild?!room35(d,e,x,z):d.foes.some(q=>q!==e&&!q.down&&gap(q,{x,z})<.73)))continue
+   e.x=x;e.z=z;e.pace=pace;e.phase=(e.phase||0)+pace*.132;took=steer;break
   }
+  if(wild)turned35(d,e,took)
  }
 }
 
@@ -426,6 +442,7 @@ export function tow23(d){
  cancel32(d)
  const i=d.seat
  delete d.hoist24
+ if(wild35(d))rest35(d)
  delete d.air29;delete d.high29
  if(d.field25){d.field25.roof=d.field25.optic=false;delete d.jump25}
  if(d.road33){respawn33(d,walkable);return}
@@ -541,6 +558,7 @@ function interaction23(d,choice){
  return ['none','']
 }
 export function use23(d,choice){
+ if(d.held35)return tug35(d)
  const [action,,i]=action23(d,choice)
  if(action==='salvage34'){d.lift34=true;return '보급품 인양 · 지도에서 도심으로 복귀하세요.'}
  if(action==='visit34')return harvest34(d,interior34(d.x,d.z))
@@ -674,6 +692,7 @@ function landing29(d,id,x,z){
  return {...top,x,z,id}
 }
 export function jumpCoast29(d,direction){
+ if(d.held35)return tug35(d)
  if(d.road33?.evade)return ''
  if(d.seat>=0||d.air29||d.jump25||d.field25?.roof||d.field25?.optic)return ''
  if(d.high29){
@@ -734,7 +753,7 @@ function foot25(d,x,z,basis){
  if(!cover25(d))d.cover25=false
  const n=Math.min(1,Math.hypot(x,z))
  d.stamina25=clamp(d.stamina25+(n>.85&&!d.cover25?-.052:.48),0,100)
- const scale=(a?.winch===-1?.133:.17)*(d.cover25?.42:d.stamina25<1?(d.road33?.map?.85:.62):a?.health<32?.73:1)/Math.max(1,Math.hypot(x,z))
+ const scale=(a?.winch===-1?.133:.17)*(d.cover25?.42:d.stamina25<1?(d.road33?.map?.85:.62):a?.health<32?.73:1)*(d.snare35>d.clock?.45:1)/Math.max(1,Math.hypot(x,z))
  // Blend velocity in world space so a change of view cannot rotate inertia.
  const gain=n?.36:.67,c=Math.cos(basis),s=Math.sin(basis)
  d.moveX25+=(scale*(x*c+z*s)-d.moveX25)*gain
@@ -743,7 +762,7 @@ function foot25(d,x,z,basis){
  const stride=velocity29(d.air29,d.moveX25,d.moveZ25)
  walk23(d,...stride)
 }
-export function coastTick(d,x,up,brake,wet,basis=d.yaw){
+export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
  charge24(d)
  d.clock++;d.flare=Math.max(0,d.flare-1)
  let msg=''
@@ -754,20 +773,30 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw){
   if(d.field25?.roof)return ''
   if(d.field25?.optic){x=up=0;d.moveX25=d.moveZ25=0}
   advance29(d)
+  if(d.held35){x=up=0;d.moveX25=d.moveZ25=0;d.moving24=false}
   if(!evadeStep34(d,walk23)&&!mounted29(d,x,up)){
    if(d.field25)foot25(d,x,up,basis)
    else walk23(d,...velocity29(d.air29,(x*Math.cos(yaw)+up*Math.sin(yaw))*speed,(x*Math.sin(yaw)-up*Math.cos(yaw))*speed))
   }
   const a=d.run24
-  const enemy=d.road33&&haven33(d.x,d.z)?null:a?engagement26(d,walkable):!d.jump25&&contact26(d)
+  const calm=d.road33&&haven33(d.x,d.z)
+  let enemy=calm?null:a?engagement26(d,walkable):!d.jump25&&contact26(d),harm=22,how=''
+  if(wild35(d)){
+   // 붙잡힌 동안에는 붙잡은 감염자만 다치게 한다.
+   if(d.held35)enemy=null
+   const blow=calm?rest35(d):assault35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z),easy)
+   if(blow&&!enemy)({e:enemy,harm,how}=blow)
+  }
   if(enemy){
    if(a){
     if(!(a.hurt>d.clock)){
      d.incoming25=Math.atan2(enemy.x-d.x,d.z-enemy.z)
-     const armor=d.field25?.pack.armor
-     if(armor)d.field25.pack.armor--
-     a.health=Math.max(0,a.health-(armor?7:d.field25?.buff>d.clock?12:22));a.hurt=d.clock+39
-     msg='피격 · 체력 '+a.health+' · 가방에서 치료'
+     // 붙잡힌 동안에는 보호구 하나로 끝까지 버틴다.
+     const plate=d.field25?.pack.armor,held=how==='hold'?d.held35:null,armor=held?.guard??plate
+     if(plate&&held?.guard===undefined)d.field25.pack.armor--
+     if(held)held.guard=!!armor
+     a.health=Math.max(0,a.health-(armor?Math.round(harm*7/22):d.field25?.buff>d.clock?Math.round(harm*12/22):harm));a.hurt=d.clock+(how==='hold'?17:39)
+     msg=(how==='hold'?'붙잡힘':how==='crawl'?'발목 잡힘':'피격')+' · 체력 '+a.health+(how==='hold'?' · 공격을 연타하세요':' · 가방에서 치료')
      if(!a.health){
       if(d.road33?.lessons)d.road33.lessons.deaths=Math.min(99,d.road33.lessons.deaths+1)
       const safe=docks[d.rain26?.safe]
@@ -778,8 +807,10 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw){
     }
    }else{tow23(d);msg='감염자를 피해 가까운 부두로 이동했습니다.'}
   }
+  if(wild35(d))land35(d)
  }else{
   if(d.run24)engagement26(d,walkable)
+  if(wild35(d))rest35(d)
   msg=drive23(d,up,x,brake,wet)
  }
  const grip=d.signal32?.grip
@@ -794,7 +825,7 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw){
  }
  if(d.road33){
   const p=position23(d)
-  if(!haven33(p.x,p.z))traffic23(d)
+  if(!haven33(p.x,p.z))traffic23(d,easy)
   if(d.road33.map){refill35(d,walkable);depot35(d,clear23)}
   return roadTick33(d)||msg
  }
@@ -835,7 +866,7 @@ export function validCoast(d){
  if(d.exit25&&(!num(d.exit25.at,0,d.clock)||!num(d.exit25.x)||!num(d.exit25.z)||!Number.isInteger(d.exit25.i)||!num(d.exit25.i,0,5)))return false
  if(d.foes.some(({swing26:s})=>s!=null&&!(num(s.at,0,d.clock)&&num(s.angle,-Math.PI,Math.PI)&&[9,12,16].includes(s.delay))))return false
  if(d.foes.some(e=>e.push25!=null&&!num(e.push25)||e.call25!=null&&!num(e.call25,0,1e10)))return false
- if(!validShift24(d))return false
+ if(!validShift24(d)||!validAssault35(d))return false
  if(d.run24&&d.done.includes('구조')!==!!d.passengers24)return false
  if(d.steady24!=null&&typeof d.steady24!=='boolean')return false
  if(d.entry24&&(!num(d.entry24.at,0,d.clock)||!num(d.entry24.yaw)))return false
@@ -922,11 +953,24 @@ export function barrier27(d,x,z,y){
  if(z< -11.6||roadblocks.some(b=>rectHit(x,z,.37,b))||rubble25.some(b=>rectHit(x,z,.37,b)))return 'stone'
  return z>8.7?'water':'metal'
 }
-export function wave23(d,pitch=0,help=0){
+// 휘두르던 둔기가 닿는 틱에 피해를 준다. 결과는 note에 남겨 화면과 소리에 쓴다.
+function land35(d){
+ const id=arms24[d.kit?.slot]?.id
+ if(!swinging35(d,id))return
+ const w=d.swing35
+ w.note=strike24(d,w.pitch,(x,z,y)=>barrier27(d,x,z,y),w.help)
+ d.ready-=contact35[w.id]
+}
+export function wave23(d,pitch=0,help=0,easy=false){
+ if(d.held35)return tug35(d)
  if(d.road33?.evade)return ''
  if(d.road33&&haven33(d.x,d.z))return course33(d).safe
  if(d.seat!==-1||d.field25?.roof||d.field25?.optic||d.jump25||d.air29||d.ready>d.clock)return ''
- if(d.kit?.slot)return strike24(d,pitch,(x,z,y)=>barrier27(d,x,z,y),help)
+ if(d.kit?.slot){
+  const w=arms24[d.kit.slot]
+  if(wild35(d)&&!w.cap){swing35(d,w.id,pitch,help,w.delay);return ''}
+  return strike24(d,pitch,(x,z,y)=>barrier27(d,x,z,y),help)
+ }
  d.ready=d.clock+17;delete d.waveStop27
  d.sound24={x:d.x,z:d.z,until:d.clock+15,radius:12}
  for(let i=1;i<=90;i++){
@@ -935,7 +979,12 @@ export function wave23(d,pitch=0,help=0){
   if(v){d.waveStop27=i*.1;v.hp=Math.max(0,v.hp-3);v.glass=true;return '차체 충격 · 유리 손상'}
   if(barrier27(d,x,z)){d.waveStop27=i*.1;return '파동 차단 · 장애물'}
   const e=d.foes.find(q=>!q.down&&Math.hypot(q.x-x,q.z-z)<.48+i*.003)
-  if(e){d.waveStop27=i*.1;e.down=1;return '파동 장갑 · 감염자 처치'}
+  if(e){
+   d.waveStop27=i*.1
+   if(wild35(d)&&!easy)return palm35(d,e,d.foes.indexOf(e))
+   if(wild35(d)){e.hit=d.clock;e.zone='chest';e.push25=d.yaw}
+   e.down=1;return '파동 장갑 · 감염자 처치'
+  }
  }
  return ''
 }

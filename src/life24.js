@@ -52,7 +52,7 @@ export function fieldKit(body,head,parts,curve){
 }
 
 // Solve a two-link reach in world space. The elbow pole stays on the outside.
-function rotateTo(bone,end,target,mix){
+export function rotateTo(bone,end,target,mix){
  const origin=bone.getWorldPosition(new V())
  const from=end.getWorldPosition(new V()).sub(origin).normalize()
  const to=target.clone().sub(origin).normalize()
