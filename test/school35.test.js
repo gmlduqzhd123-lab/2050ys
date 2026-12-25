@@ -46,7 +46,7 @@ test('정문으로 들어가면 운동장 어디든 걸어가고 담장으로는
  for(const q of props35)if(!['pillar','folded','barricade','bollard'].includes(q.look)){assert(campus35(q.x,q.z)>.3,q.look);assert(facade35(q.x,q.z)>-.05,q.look+' '+facade35(q.x,q.z).toFixed(2))}
 })
 test('교문은 사람과 오토바이만 지나고 차는 들어가지 못한다',()=>{
- const d=hill();calm(d);d.cars.forEach(v=>{v.x+=900});const yaw=G.at(gate35).yaw
+ const d=hill();calm(d);d.cars.forEach(v=>{v.x+=900;delete v.model34});const yaw=G.at(gate35).yaw
  const line=(ok)=>{let best=0;for(let u=-3.2;u<=3.2;u+=.1){let t=gate35-1.4;while(t<gate35+1.4&&ok(G.at(t,u)))t+=.1;best=Math.max(best,t)}return best}
  assert(line(p=>walkable(d,p.x,p.z))>=gate35+1.4)
  for(const i of [0,1,2])for(const turn of [-.3,0,.3])assert(line(p=>clear23(d,i,p.x,p.z,yaw+turn))<gate35+.6,'차 '+i)

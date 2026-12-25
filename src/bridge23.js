@@ -46,7 +46,7 @@ export function deck23(d,b,mapOnly=false,opts){
  if(d.return34&&mapOnly)return tabs+b('return34','도심으로 복귀',d.lift34?'연료통 2개 · 수리 키트 1개 · 탄약':'미회수 · 도심에서 재출항 가능')+'<div class="atlas25">'+map+'<p>'+mission23(d)+'</p></div>'+b('tow23','가까운 선착장으로 귀환')
  if(mapOnly)return tabs+'<div class="atlas25">'+map+'<div><b>'+mission23(d)+'</b><p>▲ 위험　● 상점　■ 보급함</p><small>가까운 위험만 표시합니다. 옥상 정찰 후 탐지 범위가 늘어납니다.</small></div></div>'+journal26(d,b,true)+'<div class="routes18">'+stores25.map(p=>b('pin25:'+p.id,d.field25?.signal===p.id+1&&!d.field25.heard?'SOS · '+p.name:p.name,d.field25?.pin===p.id?'안내 끄기':d.field25?.taken.includes(p.id)?'수색 완료':p.label)).join('')+'</div>'+b('tow23','긴급 귀환')
  const stock=Object.entries(cargoNames).map(([key,name])=>name+' '+d.items[key]).join('　')
- const ops=d.seat<0?arms24.map((w,i)=>b('kit24:'+i,(i+1)+' '+w.name,(d.kit?.slot??0)===i?'장착 중':'장착')).join('')+(arms24[d.kit?.slot]?.cap?b('reload24','재장전 · '+key31(opts,'KeyE')):''):b('fuel23','주유')+b('repair23','수리')+b('stow23','연료 보관')+b('cargo23','연료 회수')+(d.seat>=3?b('flare23','조명탄 발사'):'')
+ const ops=d.seat<0?arms24.slice(0,6).map((w,i)=>b('kit24:'+i,(i+1)+' '+w.name,(d.kit?.slot??0)===i?'장착 중':'장착')).join('')+(arms24[d.kit?.slot]?.cap?b('reload24','재장전 · '+key31(opts,'KeyE')):''):b('fuel23','주유')+b('repair23','수리')+b('stow23','연료 보관')+b('cargo23','연료 회수')+(d.seat>=3?b('flare23','조명탄 발사'):'')
  return tabs+'<div class="routes18 loadout25">'+ops+'</div>'+journal26(d,b,false)+brief24(d,b)+inventory25(d,b)+'<p>'+stock+'</p>'+
  (d.seat<0?'':'<strong>'+fleet[d.seat][0]+'　적재 연료통 '+v.cargo+'개</strong>')+b('tow23','긴급 귀환','가까운 빈 선착장으로 이동')+b('pause','운항 설정')
 }

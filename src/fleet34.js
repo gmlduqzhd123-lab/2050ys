@@ -1,18 +1,23 @@
 import {where35} from './street35.js'
 import {start35} from './route35.js'
+import {rides35,kind35} from './rides35.js'
 export const dispatch34=d=>!!d.road33&&!d.road33.lockedFleet&&d.seat===-1&&!d.road33.stage&&!d.air29&&!d.high29&&!d.jump25&&!d.road33.evade&&(d.road33.map?where35(d.x,d.z).s<start35+20:d.z>=-6)
-export const variantName34=(car,base)=>car?.model34==='bike'?'순찰 오토바이':car?.model34==='medic'?'구급차':base
+export const variantName34=(car,base)=>rides35[car?.model34]?.name||base
 export function assignFleet34(d,i){
  if(!dispatch34(d)||![0,1].includes(i))return false
  const v=d.cars[i]
  if(v.v||v.spin||Math.hypot(d.x-v.x,d.z-v.z)<3||v.cargo)return false
- if(v.model34)delete v.model34
- else v.model34=i?'medic':'bike'
+ const next=v.model34?undefined:i?'medic':'bike'
+ if(d.road33.map&&d.cars.some((q,j)=>j!==i&&j<3&&kind35(q,j)===kind35({model34:next},i)))return false
+ if(next)v.model34=next
+ else delete v.model34
  return true
 }
 export function validFleet34(d){
  if(!Array.isArray(d.cars))return false
  if(d.road33?.lockedFleet!==undefined&&typeof d.road33.lockedFleet!=='boolean')return false
+ // 실제 거리 길의 탈것은 rides35가 따로 살핀다.
+ if(d.road33?.map)return d.cars.every(v=>!!v)
  return d.cars.every((v,i)=>v?.model34===undefined&&v?.treated34===undefined||!!d.road33&&
   (i===0&&v?.model34==='bike'&&v.cargo<=1&&v.treated34===undefined||
    i===1&&v?.model34==='medic'&&(v.treated34===undefined||v.treated34===true)))

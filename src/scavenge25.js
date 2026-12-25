@@ -6,7 +6,7 @@ const goods={
  drug:{med:2,aid:1,pain:1},fuel:{fuel:3,battery:1},mart:{water:2,food:2,can:1},
  shop:{repair:2,hull:2,tools:1},armor:{armor:2,cell:2},aid:{med:2,aid:1,cell:2}
 }
-const names={ammo:'탄약 묶음',lure:'유인기',scope:'쌍안경',vest:'구명조끼',flare:'조명탄',bag:'방수 가방',med:'붕대',aid:'구급상자',pain:'진통제',fuel:'연료통',battery:'배터리',water:'생수',food:'비상식량',can:'통조림',repair:'차량 수리 키트',hull:'선박 수리 키트',tools:'수리 공구',armor:'방호판',cell:'손전등 전지'}
+export const names25={ammo:'탄약 묶음',lure:'유인기',scope:'쌍안경',vest:'구명조끼',flare:'조명탄',bag:'방수 가방',med:'붕대',aid:'구급상자',pain:'진통제',fuel:'연료통',battery:'배터리',water:'생수',food:'비상식량',can:'통조림',repair:'차량 수리 키트',hull:'선박 수리 키트',tools:'수리 공구',armor:'방호판',cell:'손전등 전지',fire:'화염병',flash:'손 조명탄',smoke:'연막'}
 const delta=(d,p)=>Math.hypot(d.x-p.x,d.z-p.z)
 export function supplySite25(d){
  if(!d.field25||d.seat>=0)return
@@ -22,7 +22,7 @@ export function gather25(d){
  if(f.pin===p.id)delete f.pin
  const found=p.kind==='shop'&&d.rain26?['방수 퓨즈']:[]
  for(const [id,n] of Object.entries(goods[p.kind])){
-  const name=names[id]
+  const name=names25[id]
   if(id==='ammo'){
    d.kit??=issue24()
    for(const k of [2,3,5])d.kit.reserve[k]=Math.min(200,d.kit.reserve[k]+n*(k===2?6:3))
@@ -32,7 +32,7 @@ export function gather25(d){
   else{
    const key=({med:'aid',food:'can',lure:'cell'})[id]||id
    f.pack[key]=(f.pack[key]||0)+n
-   found.push(names[key]);continue
+   found.push(names25[key]);continue
   }
   found.push(name)
  }
@@ -45,7 +45,7 @@ export function gather25(d){
 }
 export function consume25(d,key){
  const f=d.field25,a=d.run24,p=f?.pack
- if(!p?.[key]||!Object.hasOwn(names,key))return '보유한 물자가 없습니다.'
+ if(!p?.[key]||!Object.hasOwn(names25,key))return '보유한 물자가 없습니다.'
  if(key==='scope'){if(d.seat>=0)return '하차 후 사용할 수 있습니다.';f.optic=!f.optic;return f.optic?'쌍안경 사용 · S로 닫기':'쌍안경 해제'}
  if(key==='vest')return '착용 중 · 인양 속도 증가'
  if(key==='armor')return '착용 중 · 다음 피격 피해 감소'
@@ -65,22 +65,22 @@ export function consume25(d,key){
  else return ''
  if(d.rain26)d.rain26.used++
  p[key]--
- return names[key]+' 사용'
+ return names25[key]+' 사용'
 }
 export function inventory25(d,b){
  const p=d.field25?.pack
  if(!p)return ''
- const stock=Object.keys(p).filter(id=>p[id]>0&&Object.hasOwn(names,id))
+ const stock=Object.keys(p).filter(id=>p[id]>0&&Object.hasOwn(names25,id))
  const a=d.run24
  const advice=a?.health<55?'상처 치료를 권합니다.':d.seat>=0&&d.cars[d.seat].hp<60?'정비 후 출발을 권합니다.':d.passengers24&&a&&!a.treated?'붕대로 구조자를 치료하세요.':''
- return (advice?'<p>'+advice+'</p>':'')+(stock.length?'<div class="routes18">'+stock.map(id=>b('item25:'+id,names[id]+' × '+p[id],['armor','vest'].includes(id)?'자동 적용':'사용')).join('')+'</div>':'<small>상점 안쪽에서 S로 보급품을 찾으세요.</small>')
+ return (advice?'<p>'+advice+'</p>':'')+(stock.length?'<div class="routes18">'+stock.map(id=>b('item25:'+id,names25[id]+' × '+p[id],['armor','vest'].includes(id)?'자동 적용':'사용')).join('')+'</div>':'<small>상점 안쪽에서 S로 보급품을 찾으세요.</small>')
 }
 export function validField25(d){
  const f=d.field25
  const int=(n,max=1e10)=>Number.isSafeInteger(n)&&n>=0&&n<=max
  if(!f)return f===undefined
  if(f.type!==1||!Array.isArray(f.taken)||new Set(f.taken).size!==f.taken.length||f.taken.some(n=>!int(n,stores25.length-1)))return false
- if(!f.pack||typeof f.pack!=='object'||Array.isArray(f.pack)||Object.entries(f.pack).some(([k,v])=>!Object.hasOwn(names,k)||!int(v,20)))return false
+ if(!f.pack||typeof f.pack!=='object'||Array.isArray(f.pack)||Object.entries(f.pack).some(([k,v])=>!Object.hasOwn(names25,k)||!int(v,20)))return false
  if(f.pin!=null&&!int(f.pin,stores25.length-1)||!Number.isFinite(d.stamina25)||d.stamina25<0||d.stamina25>100)return false
  if(f.roof&&(!f.recon||d.seat!==-1||supplySite25(d)?.kind!=='roof'))return false
  if(f.optic&&!f.pack.scope||f.signal!=null&&!int(f.signal,stores25.length)||f.heard!=null&&typeof f.heard!=='boolean')return false

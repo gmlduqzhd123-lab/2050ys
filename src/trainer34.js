@@ -1,3 +1,6 @@
+import {arms24} from './arsenal24.js'
+import {names25} from './scavenge25.js'
+import {quick35,heals35} from './items35.js'
 import {move31,look31,key31,attack31} from './input31.js'
 import {sensed34} from './guideMap34.js'
 import {interior34} from './services34.js'
@@ -5,6 +8,8 @@ import {haven33,course33} from './route33.js'
 import {reliefAction35} from './relief35.js'
 import {clearance35} from './street35.js'
 import {warn35} from './assault35.js'
+import {sceneHint35} from './scenes35.js'
+import {ride35} from './rides35.js'
 const legs=['중앙동 상가까지 직진하세요','서시장 표지에서 왼쪽으로 도세요','붉은 간판 아래로 직진하세요','시장 끝에서 오른쪽으로 도세요','여서동 큰길을 따라가세요','문화의 거리에서 왼쪽으로 가세요','오른쪽으로 돌아 횡단보도까지 가세요','횡단보도에서 학교 정문으로 가세요']
 const turns={1:'서시장 쪽으로 좌회전',2:'시장 끝에서 우회전',4:'문화의 거리로 좌회전',5:'여문1로로 우회전'}
 export function guidanceLevel34(o){return o.coach===false?'survival':o.guide34||'friendly'}
@@ -21,6 +26,15 @@ function omen35(d,o,touch,urgent){
  const soon={held:hit+'붙잡힘, 공격을 연타해 뿌리치세요',pounce:side+dodge+'덮치기 준비, 옆으로 회피하세요',grab:side+'붙잡기 준비, 뒤로 물러나세요',crawl:side+(touch?'':key31(o,'Space')+' · ')+'발밑 감염자, 점프하거나 공격하세요'}
  const late={call:side+hit+'울음 준비, 지금 공격해 끊으세요',hide:side+'차 뒤에서 쿵 소리, 먼저 살펴보세요',ring:'감염자가 에워쌉니다. 벽을 등지세요'}
  return (urgent?soon:late)[type]||''
+}
+// 차를 탄 채 감염자가 붙었을 때의 안내.
+function pest35(d,v,o,touch){
+ const dead=v.hp<=0||v.fuel<=0&&ride35(v,d.seat).fuel>0
+ // 멈춰 있으면 꺾거나 제동해도 떨어지지 않는다.
+ if(d.cling35)return '매달린 감염자 · '+(dead?'내려서 떨치세요':Math.abs(v.v)<2.5?'출발해 꺾거나 내려서 떨치세요':touch?'스틱을 옆으로 꺾거나 제동하세요':'좌우로 꺾거나 Space로 급히 멈추세요')
+ // 연료가 떨어진 차에는 속도를 내라고 하지 않는다. 보충 안내가 대신 나온다.
+ if(!(d.clock-d.bang35<36)||dead&&v.hp>0)return ''
+ return v.hp<=0?'차가 부서졌습니다. 내려서 피하세요':Math.abs(v.v)<4.5?(ride35(v,d.seat).open?'감염자가 붙었습니다. 속도를 내세요':'차를 두드립니다. 속도를 내세요'):''
 }
 export function trainer34(){
  let last,clock,stage,seat,x,z,yaw,stuck=0,near=false
@@ -51,6 +65,8 @@ export function trainer34(){
   // 붙잡혔을 때의 안내는 어느 안내 단계에서나 보인다.
   const omen=mode!=='survival'||d.held35?omen35(d,o,touch,true):''
   if(omen){guide.text=omen;return guide}
+  const pest=vehicle&&a.map&&mode!=='survival'?pest35(d,p,o,touch):''
+  if(pest){guide.text=pest;return guide}
   if(mode==='survival'||!road)return guide
   if(a.arrived){
    // 도착한 뒤에는 남은 임무 쪽만 짧게 알려 준다.
@@ -73,19 +89,21 @@ export function trainer34(){
   if(friendly&&!near&&!aim&&!skip&&!vehicle&&level>=3&&!haven&&!behind)guide.trail=road
   if(caption)return guide
   const store=interior34(p.x,p.z)
-  const calmer=omen35(d,o,touch,false)
+  const calmer=omen35(d,o,touch,false),scene=sceneHint35(d)
   if(calmer)guide.text=calmer
   else if(haven)guide.text=vehicle?(Math.abs(p.v)>.6?(touch?'제동을 눌러 멈추세요':'Space로 차를 멈추세요'):(touch?'하차를 누르세요':act+' · 차에서 내리세요')):'안전지대 · '+home+'까지 걸어가세요'
-  else if(vehicle&&p.fuel<12)guide.text=pack+' · 연료를 보충하세요'
-  else if(!vehicle&&k.slot>=2&&k.slot!==4&&k.clip[k.slot]===0)guide.text=k.reload?'재장전 중':k.reserve[k.slot]?(touch?'장전 버튼을 누르세요':key31(o,'KeyE')+' · 재장전하세요'):pack+' · 다른 무기로 바꾸세요'
-  else if(!vehicle&&d.run24.health<55&&d.run24.med&&!near)guide.text=touch?'치료를 눌러 회복하세요':key31(o,'KeyV')+' · 붕대로 회복하세요'
+  else if(vehicle&&p.fuel<12)guide.text=pack+' · '+(a.map&&ride35(p,d.seat).power35?'예비 배터리로 바꾸세요':'연료를 보충하세요')
+  else if(!vehicle&&arms24[k.slot].cap&&k.clip[k.slot]===0)guide.text=k.reload?'재장전 중':k.reserve[k.slot]?(touch?'장전 버튼을 누르세요':key31(o,'KeyE')+' · 재장전하세요'):pack+' · 다른 무기로 바꾸세요'
+  else if(!vehicle&&d.run24.health<55&&d.run24.med&&!near)guide.text=touch?a.map?heals35.includes(quick35(d,1))?names25[quick35(d,1)]+' 단추를 눌러 회복하세요':names25[quick35(d,1)]+' 단추를 길게 눌러 회복 물건으로 바꾸세요':'치료를 눌러 회복하세요':key31(o,'KeyV')+' · 붕대로 회복하세요'
   else if(!vehicle&&near&&!k.reload&&!d.road33.evade&&d.stamina25>=24&&d.foes.some(e=>!e.down&&e.swing26&&d.clock-e.swing26.at<e.swing26.delay))guide.text=touch?'공격 준비 · 회피하세요':key31(o,'KeyZ')+' · 회피하세요'
   else if(!vehicle&&near)guide.text=!l.attacked?(touch?'감염자를 향해 공격을 누르세요':attack31(o)+' · 감염자를 향해 공격하세요'):'감염자 접근 · 거리를 확보하세요'
   else if(store){
    guide.trail=null
    guide.text=action==='visit34'?(touch?'수색을 눌러 ':act+' · ')+store.loot+' 확보':a.visited?.includes(store.id)?'수색 완료 · 입구로 돌아가세요':'가게 안쪽으로 더 들어가세요'
   }
+  else if(scene&&!turning&&!skip&&!behind)guide.text=scene
   else if(!vehicle&&action==='box')guide.text=touch?'보급함 열기를 누르세요':act+' · 보급품을 챙기세요'
+  else if(!vehicle&&action==='trunk')guide.text=touch?'차 뒤지기를 누르고 잠시 서 있으세요':act+' · 차를 뒤지고 잠시 서 있으세요'
   else if(action==='board'&&friendly&&!l.rides)guide.text=touch?'탑승을 누르거나 걸어가도 됩니다':act+' · 탑승 또는 도보로 진행'
   else if(friendly&&level===4&&!skip){
    guide.help=true;guide.text=touch?'막히면 경로 도움을 누르세요':'길이 막혔나요? '+key31(o,'KeyM')+' · 경로 도움'

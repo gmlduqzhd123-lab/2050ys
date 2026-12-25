@@ -45,7 +45,7 @@ export function sparks23(scene){
   }
   const life=Math.max(0,clock-age),u=Math.min(1,life/17)
   const eject=life-(a.id===9?4:a.id===16?5:0)
-  brass.visible=gun&&eject>=0&&eject<19
+  brass.visible=gun&&a.id!==14&&eject>=0&&eject<19
   shell.visible=brass.visible&&a.id===9
   if(brass.visible){
    const t=eject/30

@@ -486,10 +486,8 @@ export const stops35=[
  ['한재사거리',cross[1]+16],['한재로 오르막',S(-1097,-1425)],['고갯길 중턱',T0+9],['한재터널 동쪽 입구',P0-6],['한재터널 서쪽 출구',P1+7],
  ['한재로 내리막',merge35+12],['한재터널로터리',R2.s+36],['여문1로 입구',bend+16],['여서2로 앞',S(-2776,-2350)],['여문문화의 거리',S(-2916.7,-2563.7)-7],['여수한려초등학교 정문',gate]
 ]
-// 놓고 온 차가 다시 나타나는 자리. 세 대가 길가에 한 줄로 선다.
+// 길가 시설을 비워 두는 자리.
 export const depots35=[S(-409,-1165),bridge[1]+58,S(-985,-1417),S(-1290,-1510),T0+176,P1+84,merge35+52,R2.s+92,bend+96,S(-2800,-2386),S(-2936,-2592)+8]
-const parked=(s,i)=>{const at=s+i*8.4,edge=asphalt35(at,1);return at35(at,Math.min(edge-1.35,right35(at)-1.5))}
-export const bay35=(k,i)=>parked(depots35[k],i)
 export const blocks35=[]
 function block(p,w,h,height,kind,yaw,seed=blocks35.length){
  const q={x:p.x,z:p.z,w,h,height,kind,yaw,c:Math.cos(yaw),s:Math.sin(yaw),seed}
@@ -664,6 +662,35 @@ const G=gatePath35.road
 {const p=place35(pitch35,-53.9,-12.6);supplies35.push({x:p.x,z:p.z,s:mark([p.x,p.z]).s,yaw:pitch35.yaw,kit:false});block(p,.52,.39,.92,'supply',pitch35.yaw)}
 // 본관 안 가구. 방의 나눔과 가구 자리는 rooms35.js에 있다.
 export const indoorProps35=stuff35.map(q=>{const p=place35(wing35,q.a,q.b);return q.ghost?{...q,x:p.x,z:p.z}:Object.assign(block(p,q.w,q.h,q.tall,'indoor',wing35.yaw),{room:q.room,look:q.look,low:q.tall<1.3})})
+// 34.17.0에서 더한 길가 볼거리. 예전 기록이 바로 그 자리에 서 있을 수 있어 late로
+// 표시하고, 기록을 확인할 때만 relaxed35 안에서 없는 것으로 친다.
+const late=(p,w,h,tall,kind,yaw,more)=>Object.assign(block(p,w,h,tall,kind,yaw),{late:true},more),on=(s,u,turn,...more)=>{const p=at35(s,u);return Object.assign(late(p,more[0],more[1],more[2],more[3],p.yaw+turn,more[4]),{at:s})}
+// 골목 끝의 꾸러미. 앞의 수는 alleys35의 번호이고 둘째 값이 참이면 수거함 뒤에 감염자가 숨어 있다.
+export const nooks35=[[3],[8],[16,1],[18],[22],[30],[31,1],[0],[2],[34,1],[38,1],[44],[48,1],[56]].map(([i,trap])=>{
+ const q=alleys35[i],p=q.road.at(q.to-.7,0),out={...late(p,.44,.34,.7,'nook',p.yaw),alley:i,s:mark([p.x,p.z]).s,trap:!!trap}
+ if(q.half>2.4){
+  const d=i%2?1:-1,b=q.road.at(q.to-4.6,d*(q.half-.82));late(b,.62,.5,1.35,'bin',b.yaw)
+  if(trap){const h=q.road.at(q.to-3.5,d*(q.half-.9));Object.assign(out,{lair:{x:h.x,z:h.z,s:out.s,face:Math.atan2(Math.sin(h.yaw+Math.PI),Math.cos(h.yaw+Math.PI))}})}
+ }
+ return out
+})
+// 고갯길 검문소: 엇갈린 방호벽 두 줄, 천막, 순찰차, 경찰 보급함.
+const C=T0+90
+export const post35={s:C+7,box:on(C+7,-7.1,Math.PI/2,.58,.31,.74,'post')}
+for(const [s,u,turn,...more] of [[C,-5.1,.05,1.9,.5,1,'barrier'],[C+.6,-9.1,-.06,1.9,.5,1,'barrier'],[C+12,5.2,.04,1.4,.5,1,'barrier'],[C+7,-9.7,0,1.55,1.75,2.4,'camp'],[C+16,-7.4,.85,.98,2.42,1.55,'patrol']])on(s,u,turn,...more)
+// 터널을 나온 뒤 오른쪽 비탈에서 무너져 내린 바위. 왼쪽 차로는 비어 있다.
+// 마지막 둘은 바위와 비탈 사이에 사람이 갇히는 틈을 메운다.
+export const slide35At=P1+109
+for(const [s,u,w,h,tall] of [[0,5.3,1.25,1.05,1.7],[2.6,3.9,.85,.75,1.05],[-2.7,4.3,.72,.8,.95],[3.9,5.7,.85,.9,1.2],[-4.6,5.8,.6,.6,.8],[1,3.77,.6,.55,.55],[1.95,5.9,.85,.8,1.35],[-2.5,5.86,.8,1.45,1.15]])on(slide35At+s,u,(s*7+u)%3,w,h,tall,'rock')
+// 갈림길이 다시 만난 뒤 넓은 길에 멈춰 선 구급차와 소방차.
+export const crash35=[on(merge35+22,-3.5,-.5,1.02,2.6,2.3,'ambulance'),on(merge35+31,-8.9,.62,1.24,3.9,2.9,'engine')]
+// 전망 쉼터 두 곳. 기둥과 긴 의자만 막힌다.
+export const huts35=[[P0-81,5.3,1],[P1+189,-5.35,-1]].map(([s,u,d])=>{
+ const p=at35(s,u);for(const a of [-.85,.85])for(const b of [-1.7,1.7])on(s+b,u+a,0,.07,.07,2.5,'hut')
+ const seat=on(s,u+d*.62,0,.2,1.1,.5,'hutseat');return {x:p.x,z:p.z,s,yaw:p.yaw,side:d,seat}
+})
+let relaxed=false
+export function relaxed35(fn){relaxed=true;try{return fn()}finally{relaxed=false}}
 const bins=new Map(),bin=(x,z)=>Math.floor(x/12)*WIDE+Math.floor(z/12)
 for(const q of blocks35){
  const r=Math.hypot(q.w,q.h)+2.2
@@ -683,20 +710,20 @@ export function wall35(x,z,r=0,y=0){
  if(field35(x,z)<r)return 'stone'
  if(y>tube35.wall&&tunnel35(x,z)){main35.probe(x,z);if(y>vault35(aside))return 'stone'}
  const list=bins.get(bin(x,z))
- if(list)for(let i=0;i<list.length;i++)if(y<list[i].height&&gap35(list[i],x,z)<r)return list[i].kind==='tree'||list[i].kind==='stall'?'wood':'metal'
+ if(list)for(let i=0;i<list.length;i++)if(y<list[i].height&&!(relaxed&&list[i].late)&&gap35(list[i],x,z)<r)return list[i].kind==='tree'||list[i].kind==='stall'?'wood':list[i].kind==='rock'?'stone':'metal'
  return false
 }
 export function clearance35(x,z){
  let d=field35(x,z)
  const list=bins.get(bin(x,z))
- if(list)for(let i=0;i<list.length;i++)d=Math.min(d,gap35(list[i],x,z))
+ if(list)for(let i=0;i<list.length;i++)if(!(relaxed&&list[i].late))d=Math.min(d,gap35(list[i],x,z))
  return d
 }
 // clearance35(x,z)>=r과 같은 답을 낸다. 교정 안이 분명하면 길 쪽 계산을 건너뛴다.
 export function clear35(x,z,r){
  if(Math.min(campus35(x,z),Math.max(facade35(x,z),rooms35At(x,z)))<r)return clearance35(x,z)>=r
  const list=bins.get(bin(x,z))
- if(list)for(let i=0;i<list.length;i++)if(gap35(list[i],x,z)<r)return false
+ if(list)for(let i=0;i<list.length;i++)if(!(relaxed&&list[i].late)&&gap35(list[i],x,z)<r)return false
  return true
 }
 // 방 안에서는 렌즈가 책상과 침대 위를 지나가고 벽과 높은 가구 앞에서만 멈춘다.

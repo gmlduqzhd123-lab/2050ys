@@ -5,6 +5,8 @@ import {solveLeg} from './gait.js'
 import {flex27} from './anatomy27.js'
 import {phase32,insert32} from './hit32.js'
 import {leap35} from './assault35.js'
+import {atDoor35} from './scenes35.js'
+import {melee} from './gear19.js'
 // 실제 거리 길에서 싸우는 몸짓. 평소 자세를 모두 계산한 뒤 몸통과 팔, 다리에
 // 덧입힌다. 화면만 바꾸며 맞고 피하는 판정에는 아무 영향이 없다.
 const {damp,lerp,clamp,smoothstep}=T.MathUtils
@@ -64,7 +66,17 @@ const swings=[
  [{t:0,g:[.2,-.2,-.24],s:[.12,.92,.2],y:0,l:0,w:0},{t:.55,g:[.12,.3,-.03],s:[.1,.42,.9],y:-.24,l:-.16,w:.2},{t:.82,g:[.08,.23,-.33],s:[.04,.97,-.2],y:-.05,l:.08,w:.8},{t:1,g:[.04,-.12,-.46],s:[0,.1,-.99],y:.1,l:.27,w:1},{t:1.45,g:[-.02,-.42,-.34],s:[-.12,-.72,-.68],y:.2,l:.36,w:.95},{t:2.5,g:[.08,-.34,-.27],s:[.1,.3,-.9],y:.08,l:.14,w:.45},{t:3.6,g:[.2,-.2,-.24],s:[.12,.92,.2],y:0,l:0,w:0}],
  [{t:0,g:[.2,-.2,-.24],s:[.12,.92,.2],y:0,l:0,w:0},{t:.5,g:[.13,.24,-.08],s:[.1,.62,.76],y:-.2,l:-.08,w:.2},{t:.8,g:[.09,.02,-.4],s:[.04,.8,-.6],y:0,l:.3,w:.8},{t:1,g:[.05,-.38,-.38],s:[0,-.55,-.83],y:.08,l:.62,w:1},{t:1.6,g:[.04,-.42,-.34],s:[0,-.62,-.78],y:.08,l:.62,w:1},{t:2.6,g:[.12,-.3,-.26],s:[.1,.4,-.8],y:0,l:.2,w:.4},{t:3.6,g:[.2,-.2,-.24],s:[.12,.92,.2],y:0,l:0,w:0}]
 ]
-const key={g:new V(),s:new V(),y:0,l:0,w:0},K=new V()
+// 식칼은 짧게 끊어 베고, 세 번째에는 곧게 찌른다.
+const cuts=[
+ [{t:0,g:[.23,-.27,-.27],s:[-.1,.3,-.95],y:0,l:0,w:0},{t:.55,g:[.38,-.02,-.12],s:[.62,.5,-.4],y:-.5,l:-.02,w:.2},{t:.82,g:[.26,-.07,-.38],s:[.5,.12,-.86],y:-.16,l:.08,w:.8},{t:1,g:[.06,-.1,-.51],s:[-.05,.02,-1],y:.22,l:.15,w:1},{t:1.6,g:[-.2,-.21,-.36],s:[-.76,-.12,-.6],y:.5,l:.12,w:.8},{t:3.6,g:[.23,-.27,-.27],s:[-.1,.3,-.95],y:0,l:0,w:0}],
+ [{t:0,g:[-.12,-.2,-.33],s:[-.6,.3,-.7],y:.26,l:0,w:0},{t:.55,g:[-.24,-.04,-.25],s:[-.84,.42,-.3],y:.56,l:0,w:.2},{t:.82,g:[-.1,-.07,-.42],s:[-.6,.14,-.8],y:.24,l:.09,w:.8},{t:1,g:[.06,-.1,-.51],s:[.05,.02,-1],y:-.12,l:.15,w:1},{t:1.6,g:[.34,-.16,-.32],s:[.8,-.1,-.6],y:-.46,l:.1,w:.8},{t:3.6,g:[.23,-.27,-.27],s:[-.1,.3,-.95],y:0,l:0,w:0}],
+ [{t:0,g:[.23,-.27,-.27],s:[-.1,.3,-.95],y:0,l:0,w:0},{t:.55,g:[.3,-.24,.05],s:[-.05,.06,-1],y:-.52,l:.02,w:.15},{t:.82,g:[.16,-.14,-.34],s:[-.05,.05,-1],y:-.1,l:.14,w:.85},{t:1,g:[.05,-.1,-.54],s:[0,.03,-1],y:.34,l:.24,w:1},{t:1.7,g:[.12,-.18,-.36],s:[0,.08,-1],y:.1,l:.12,w:.7},{t:3.6,g:[.23,-.27,-.27],s:[-.1,.3,-.95],y:0,l:0,w:0}],
+ [{t:0,g:[.23,-.27,-.27],s:[-.1,.3,-.95],y:0,l:0,w:0},{t:.5,g:[.2,.16,-.18],s:[.05,-.3,-.95],y:-.2,l:.04,w:.2},{t:.8,g:[.12,-.16,-.42],s:[0,-.7,-.7],y:0,l:.38,w:.8},{t:1,g:[.05,-.4,-.4],s:[0,-.9,-.42],y:.08,l:.68,w:1},{t:1.6,g:[.05,-.42,-.36],s:[0,-.9,-.42],y:.08,l:.66,w:1},{t:3.6,g:[.23,-.27,-.27],s:[-.1,.3,-.95],y:0,l:0,w:0}]
+]
+// 왼손으로 던지는 몸짓. 뒤로 젖혔다가 세 틱째에 손을 놓는다.
+const lob=[{t:0,g:[-.25,-.12,-.2],s:[0,1,0],y:0,l:0,w:0},{t:.4,g:[-.36,.14,.12],s:[0,1,0],y:.62,l:-.12,w:.25},{t:1,g:[-.14,.24,-.4],s:[0,1,0],y:-.1,l:.08,w:.9},{t:2,g:[.02,-.12,-.46],s:[0,1,0],y:-.4,l:.2,w:1},{t:4.4,g:[-.2,-.34,-.2],s:[0,1,0],y:0,l:0,w:0}]
+const key={g:new V(),s:new V(),y:0,l:0,w:0},K=new V(),thrown={g:new V()}
+const pistols=[8,14],hafts=[5,13],edged=[5,11,12,13]
 function sample(list,t){
  let i=0
  while(i<list.length-2&&t>list[i+1].t)i++
@@ -78,31 +90,37 @@ function sample(list,t){
 export function heroFight35(hero){
  const {rig,puppet}=hero,{body,waist,head,parts}=puppet,[left,right]=parts
  const mount=group(rig),props=new Map(),mid=new V(),G=new V(),P=new V(),L=new V(),R=new V(),f=new V(),u=new V(),r=new V(),hint=new V(),grip=new V(),qa=new Q(),qb=new Q(),euler=new T.Euler(0,0,0,'YXZ'),rigQ=new Q(),swerve=new Q()
- let raise=0,ready=0,shown=null,last=0,guard=0
+ let raise=0,cock=0,ready=0,shown=null,last=0,guard=0
  const toWorld=v=>v.applyQuaternion(rigQ)
  // 손바닥 한가운데가 손잡이에 오도록 손목 자리를 구한다. 팔이 닿지 않으면 손잡이를 당긴다.
  const wristAt=(out,point,q,d)=>out.set(-d*.03,-.092,0).applyQuaternion(q).negate().add(point)
  function draw(s,dt){
-  const id=s.id,gun=!!s.cap,melee=id===4||id===13,age=s.shot??99,swing=s.swing,pain=s.pain
+  const id=s.id,gun=!!s.cap,blade=melee(id),age=s.shot??99,swing=s.swing,pain=s.pain
   if(shown)shown.visible=false
   const p=puppet,still=1-smoothstep(s.pace,.12,.55),kickAge=gun?age:99
   const aim=gun&&!s.load&&!s.held&&!s.blocked&&(s.aim||kickAge<30)?1:0
   raise=damp(raise,aim,kickAge<3?42:aim?15:6,dt)
-  guard=damp(guard,melee&&(s.aim||swing)?1:0,swing?30:9,dt)
+  guard=damp(guard,blade&&(s.aim||swing)?1:0,swing?30:9,dt)
   // 반동. 한 틱 안에 치솟고 천천히 가라앉는다.
-  const hard={8:.62,9:1.5,16:1.25}[id]||0,kick=kickAge<26?hard*(kickAge<1?kickAge:Math.exp(-(kickAge-1)*.27)):0
+  const hard={8:.62,9:1.5,10:.42,14:.98,15:.3,16:1.25,17:.72}[id]||0,kick=kickAge<26?hard*(kickAge<1?kickAge:Math.exp(-(kickAge-1)*.27)):0
   const calm=s.reduced?.45:1
-  const k=swing?sample(swings[swing.v],swing.age<=swing.c?swing.age/swing.c:swing.hit&&swing.age<swing.c+2.4?1+.02*(swing.age-swing.c):1+(swing.age-swing.c-(swing.hit?2.3:0))*.14):null
+  // 던지기. 자세만 덧입히고 물건은 놓은 다음부터 날아간다.
+  const lift=s.toss!=null&&s.toss<13?s.toss/3:s.cock?.4:null
+  cock=damp(cock,lift===null?0:1,lift===null?9:18,dt)
+  const cast=cock>.02?cock:0
+  if(cast){const m=sample(lob,lift??4.4);thrown.g.copy(m.g);thrown.y=m.y;thrown.l=m.l;thrown.w=m.w}
+  const k=swing?sample((id===11?cuts:swings)[swing.v],swing.age<=swing.c?swing.age/swing.c:swing.hit&&swing.age<swing.c+2.4?1+.02*(swing.age-swing.c):1+(swing.age-swing.c-(swing.hit?2.3:0))*.14):null
   const push=s.palm!=null?wave(s.palm,-1.4,1.6,15):0
   // 몸통
-  let yaw=-(s.twist||0)*Math.max(gun?raise:guard,k?1:0,push),lean=0,bank=0,dip=0,forward=0,step=0
+  let yaw=-(s.twist||0)*Math.max(gun?raise:guard,k?1:0,push,cast),lean=0,bank=0,dip=0,forward=0,step=0
   const aside=yaw
   if(gun){
-   const long=id!==8
+   const long=!pistols.includes(id)
    yaw-=long?lerp(.2,.5,raise):.1*raise;lean=(long?.09:.05)*raise-.075*kick
    forward=.035*raise-.02*kick;dip=.03*raise*still
   }
-  if(k){yaw+=k.y*(id===13?1.12:1);lean+=k.l;step=k.w;forward+=.13*k.w;dip+=.06*k.w+(swing.v===3?.16*k.w:0)}
+  if(cast){yaw+=thrown.y*cast;lean+=thrown.l*cast;step=Math.max(step,thrown.w*cast);forward+=.08*thrown.w*cast}
+  if(k){yaw+=k.y*(hafts.includes(id)?1.12:id===6?1.2:1);lean+=k.l;step=k.w;forward+=.13*k.w;dip+=.06*k.w+(swing.v===3?.16*k.w:0)}
   if(push){yaw+=.42*push;lean+=.13*push;forward+=.1*push;step=Math.max(step,.75*push);dip+=.03*push}
   let hurt=0
   if(pain){
@@ -117,11 +135,11 @@ export function heroFight35(hero){
   const hop=s.air?0:1
   if(still>.02&&hop&&(forward||dip||step)){
    const lead=swing&&swing.v===1?1:0,back=1-lead,w=still*step
-   const list=[0,0,0,0];list[lead]=.26*w+.05*raise*still;list[back]=-.05*w-.1*raise*still*(id===8?.4:1)
+   const list=[0,0,0,0];list[lead]=.26*w+.05*raise*still;list[back]=-.05*w-.1*raise*still*(pistols.includes(id)?.4:1)
    if(k&&swing.age<swing.c)list[lead+2]=.07*Math.sin(Math.PI*clamp(swing.age/swing.c,0,1))
    shift(p,0,-dip*still,-forward*still,list)
   }
-  if(gun||k||push||hurt||s.held){
+  if(gun||k||push||hurt||s.held||cast){
    body.rotation.y+=yaw;body.rotation.x-=lean;body.rotation.z+=bank
    head.rotation.y-=(yaw-aside)*.86;head.rotation.x+=lean*.72+.3*hurt*Math.cos(pain?.turn||0)+(gun?s.pitch*.42*raise:0);head.rotation.z-=bank*.5
    waist.rotation.y+=yaw*.24*still
@@ -131,7 +149,7 @@ export function heroFight35(hero){
    body.rotation.z*=1-.6*raise
   }
   if(!id){
-   if(push||s.held){
+   if(push||s.held||cast){
     rig.updateMatrixWorld(true);rig.getWorldQuaternion(rigQ)
     left.arm.getWorldPosition(mid);right.arm.getWorldPosition(P);mid.add(P).multiplyScalar(.5)
     if(push&&!s.held){
@@ -141,12 +159,13 @@ export function heroFight35(hero){
     }
    }
    if(s.held)brace(s)
+   else if(cast)fling(cast,aside)
    flex27(parts);return null
   }
   if(!props.has(id))props.set(id,prop18(mount,id,1,true))
   shown=props.get(id);shown.visible=true
   const n=s.load,done=n?1-n.left/n.span:0
-  shown.mechanism.update(s.blocked?99:kickAge,n&&id===9?Math.sin(Math.PI*n.left/n.span):0,s.wear??100,s.wet,s.reduced)
+  shown.mechanism.update(s.blocked?99:kickAge,n&&(id===9||id===14)?Math.sin(Math.PI*n.left/n.span):0,s.wear??100,s.wet,s.reduced)
   rig.updateMatrixWorld(true);rig.getWorldQuaternion(rigQ)
   left.arm.getWorldPosition(mid);right.arm.getWorldPosition(P);mid.add(P).multiplyScalar(.5)
   rig.worldToLocal(mid)
@@ -154,6 +173,7 @@ export function heroFight35(hero){
   if(gun)holdGun(s,id,n,done,kick*calm,kickAge)
   else holdPole(s,id,k,swing)
   if(s.held)brace(s)
+  else if(cast)fling(cast,aside)
   flex27(parts)
   return shown.mechanism.tip
  }
@@ -173,7 +193,7 @@ export function heroFight35(hero){
  }
  const down=new V(),toBelt=new V()
  function holdGun(s,id,n,done,kick,since){
-  const long=id!==8,bob=.012*Math.sin(s.time*.09),run=smoothstep(s.pace,.5,1)
+  const long=!pistols.includes(id),bob=.012*Math.sin(s.time*.09),run=smoothstep(s.pace,.5,1)
   const sway=run*(1-raise)*Math.sin(s.phase),a=raise,b=1-raise
   const load=n?wave(done,0,.12,1.02)+0:0
   let pitch=s.pitch*a-(long?.5:.78)*b,turn=(long?.62:.2)*b,roll=0
@@ -220,19 +240,24 @@ export function heroFight35(hero){
   point=long?at(P,0,-.024,(id===16?-.335:-.325)+.085*pump):at(P,-.018,-.052,-.012)
   let away=0
   if(n){
-   if(id===8){
+   if(!long){
     away=wave(done,.06,.3,.62)
     if(done>.08&&done<.7){at(R,0,-.17+.06*smoothstep(done,.46,.6),.012);point.lerp(R,wave(done,.08,.2,.72));point.lerp(belt(toBelt,-.17),wave(done,.16,.32,.5))}
     if(done>.68){at(R,-.02,.1,.03+.05*wave(done,.76,.83,.88));point.lerp(R,wave(done,.68,.78,.94))}
+   }else if(id===10||id===17){
+    // 시위와 작살은 왼손으로 뒤까지 당겨 건다.
+    const pull=wave(done,.3,.62,.8);away=.6*wave(done,.05,.3,.9);at(R,-.01,.12,-.42+.34*smoothstep(done,.3,.62));point.lerp(R,wave(done,.06,.28,.86));if(pull<.02&&done<.3)point.lerp(belt(toBelt,-.15),wave(done,.03,.14,.28))
+   }else if(id===15){
+    away=wave(done,.06,.3,.62);at(R,0,-.2,-.12);point.lerp(R,wave(done,.08,.2,.72));point.lerp(belt(toBelt,-.17),wave(done,.16,.32,.5))
    }else if(id===9){
     const part=insert32({left:n.left,span:n.span,cap:n.cap}),fr=phase32(n.left,n.span,n.cap)%1
     away=.6;at(R,-.01,.0,-.1);point.lerp(R,1-.0);point.lerp(belt(toBelt,-.15),smoothstep(part,.2,.95)*(fr>.02?1:0))
    }
   }
   // 탄창은 왼손을 따라 나갔다가 새것으로 들어온다.
-  if(id===8){
+  if(id===8||id===15){
    const mag=shown.getObjectByName('magazine19'),out=n?smoothstep(done,.1,.18)*(1-smoothstep(done,.52,.62)):0
-   if(mag){mag.position.set(0,mag.userData.high,.004);if(out)mag.position.lerp(shown.worldToLocal(R.copy(point)),out)}
+   if(mag){mag.position.set(0,mag.userData.high,id===15?-.131:.004);if(out)mag.position.lerp(shown.worldToLocal(R.copy(point)),out)}
   }
   wristAt(W,point,qb,-1)
   reach(left,W,hint.set(-.55,-1,long?-.1:.15).applyQuaternion(rigQ))
@@ -240,22 +265,24 @@ export function heroFight35(hero){
  }
  function belt(out,x){return out.set(x,waist.position.y+.03,-.15).applyQuaternion(rigQ).add(rig.position)}
  function holdPole(s,id,k,swing){
-  const heavy=id===13,run=smoothstep(s.pace,.3,1),sway=run*Math.sin(s.phase)
+  const heavy=hafts.includes(id),short=id===11,bat=id===6,run=smoothstep(s.pace,.3,1),sway=run*Math.sin(s.phase)
   // 쉴 때 쇠파이프는 옆으로 늘어뜨리고 도끼는 두 손으로 비스듬히 든다.
   if(heavy){G.set(.14,-.3+.012*sway,-.23);f.set(-.62,.68,-.38)}
+  else if(short){G.set(.26,-.44+.01*sway,-.12-.1*sway);f.set(-.1,-.1+.1*sway,-.98)}
+  else if(bat){G.set(.22,-.26+.012*sway,-.2);f.set(.16,.8,.5)}
   else{G.set(.27,-.47+.01*sway,-.09-.1*sway);f.set(.08,-.36+.1*sway,-.93)}
-  if(guard>.001){G.lerp(K.set(.18,-.19,-.25),guard);f.normalize().lerp(K.set(.1,.93,.12).normalize(),guard)}
+  if(guard>.001){G.lerp(short?K.set(.23,-.25,-.28):K.set(.18,-.19,-.25),guard);f.normalize().lerp((short?K.set(-.1,.3,-.95):K.set(.1,.93,.12)).normalize(),guard)}
   if(k){const w=smoothstep(swing.age,0,1.5);G.lerp(k.g,w);f.normalize().lerp(k.s,w)}
   if(s.held){G.set(.22,-.3,-.16);f.set(.2,.9,.3)}
   f.normalize().applyQuaternion(swerve);G.applyQuaternion(swerve).add(mid)
   qa.setFromUnitVectors(u.set(0,1,0),f)
   // 도끼날과 곡선 끝은 내려치는 쪽을 보게 돌린다.
-  if(heavy){
+  if(edged.includes(id)){
    const edge=r.set(1,0,0).applyQuaternion(qa),want=(k&&swing.v!==2&&swing.v!==3?K.set(swing.v===1?1:-1,0,-.25):K.set(0,-1,-.6)).applyQuaternion(swerve)
    want.addScaledVector(f,-want.dot(f)).normalize()
    qa.premultiply(qb.setFromUnitVectors(edge,want))
   }
-  const high=heavy?.2:-.02;place(L.set(0,high,0))
+  const high=heavy?.2:short?0:-.02;place(L.set(0,high,0))
   const grab=(part,y,mix)=>{
    part.arm.getWorldPosition(S);at(P,0,y,0);dir(u,0,1,0)
    r.set(part.d*.13,-.23,.04).applyQuaternion(rigQ).add(S);f.subVectors(P,r)
@@ -267,8 +294,8 @@ export function heroFight35(hero){
    if(mix>.5)curl(part,.92,.92)
   }
   grab(right,high,1)
-  const both=heavy?1:k?smoothstep(swing.age,0,2)*(1-smoothstep(swing.age,swing.c*2.6,swing.c*3.4)):0
-  if(both>.01&&!s.held)grab(left,heavy?-.09:-.125,both)
+  const both=heavy||bat?1:short?0:k?smoothstep(swing.age,0,2)*(1-smoothstep(swing.age,swing.c*2.6,swing.c*3.4)):0
+  if(both>.01&&!s.held&&cock<.02)grab(left,heavy?-.09:-.125,both)
   else if(guard>.05){left.arm.rotation.x+=.45*guard;left.elbow.rotation.x+=.7*guard;left.arm.rotation.z-=.16*guard;curl(left,.5,.6)}
  }
  // 붙잡혔을 때 왼손으로 상대 가슴을 밀어낸다.
@@ -279,7 +306,17 @@ export function heroFight35(hero){
   palmTo(qb,u.set(0,1,-.2).applyQuaternion(rigQ),r.set(1,0,0).applyQuaternion(rigQ))
   wristAt(W,P,qb,-1);reach(left,W,hint.set(-.8,-.8,.2).applyQuaternion(rigQ),.9);hold(left,qb,.8);curl(left,.1,.12)
  }
- draw.hide=()=>{if(shown)shown.visible=false}
+ // 왼손에 든 물건을 뒤로 젖혔다 던진다.
+ function fling(mix,aside){
+  rig.updateMatrixWorld(true);rig.getWorldQuaternion(rigQ)
+  swerve.setFromAxisAngle(UP,aside);G.copy(thrown.g).applyQuaternion(swerve);rig.worldToLocal(left.arm.getWorldPosition(mid));rig.worldToLocal(right.arm.getWorldPosition(P));mid.add(P).multiplyScalar(.5)
+  toWorld(G.add(mid)).add(rig.position)
+  palmTo(qb,u.set(.1,.9,-.4).applyQuaternion(rigQ),r.set(1,0,.1).applyQuaternion(rigQ))
+  wristAt(W,G,qb,-1);reach(left,W,hint.set(-.8,-.5,.5).applyQuaternion(rigQ),mix);hold(left,qb,mix);curl(left,.7,.8)
+  left.wrist.updateWorldMatrix(true,false);hand.set(.03,-.1,-.02).applyMatrix4(left.wrist.matrixWorld);draw.hand=hand
+ }
+ const hand=new V()
+ draw.hide=()=>{draw.hand=null;if(shown)shown.visible=false}
  return draw
 }
 
@@ -330,6 +367,11 @@ export function foeFight35(o,n){
    const face=back?aim+Math.PI:aim,u=back?ease(fall)*(.72+.28*fall):smoothstep(fall,.22,1)**1.3
    rig.rotation.set((back?1:-1)*1.54*u,-heading-wrap(face-heading)*smoothstep(fall,0,.55),0,'YXZ')
    under(aim,.95*u);return
+  }
+  if(e.cling35&&s.cling){
+   // 차 옆에 매달려 발이 끌린다.
+   const sway=.05*Math.sin(s.time*9+n)*(s.reduced?.4:1)
+   rig.position.y+=s.slim?.03:.2;rig.rotation.set(-.2+sway,-heading,.1*side+sway,'YXZ')
   }
   rolled=0;if(flat){flat=false;o.shade.quaternion.copy(shadeQ);o.shade.position.set(0,shadeY,0);o.shade.scale.setScalar(1)}
   if(m?.type==='pounce'){
@@ -400,6 +442,18 @@ export function foeFight35(o,n){
     palmTo(q,fingers.set(fx,-.12+.5*wind*(lead?1:0)*(1-grab),fz),thumb.set(fz*a.d,.1,-fx*a.d));hold(a,q,up*.9)
    }
    jaw.position.y-=.012*(wind||.4);flex27(parts);return
+  }
+  if(blend('cling',!!e.cling35&&!!s.cling,18,14)>.01){
+   // 한 손으로 문틀을 붙들고 다른 손으로 유리를 내리친다. 다리는 뒤로 끌린다.
+   const u=w.cling,age=s.cling?now-s.cling.at:0,beat=age%38/38,lift=smoothstep(beat,.45,.86)*(1-smoothstep(beat,.93,1)),high=s.slim?1.5:2.15
+   waist.position.y-=.02*u
+   to(body,-.24+.2*lift,-side*.3*lift,.1*side*Math.sin(time*7),u);to(head,.42-.2*lift,-.2*side,.14*side,u)
+   for(const a of parts){
+    const own=a.d===side
+    if(own)limb(a,lerp(1.5,2.7,lift),.3,lerp(.35,1.2,lift),u);else limb(a,high,.24,.42,u)
+    to(a.hip,-.32-.22*Math.sin(time*8+a.d),null,a.d*.08,u);to(a.knee,-.5-.3*Math.sin(time*8+a.d+1),null,null,u);to(a.ankle,-.5,null,null,u)
+   }
+   jaw.position.y-=.014*u
   }
   // 할퀴기. 오른손, 왼손, 두 손을 번갈아 쓴다.
   const hit=e.swing26,age=hit?now-hit.at:-1
@@ -474,6 +528,12 @@ export function foeFight35(o,n){
    shift(p,0,-.24*u,.03*u,[.12*u,-.1*u])
    to(body,-.52,.1*Math.sin(time*1.4),.05*Math.sin(time*1.1),u);to(head,.3,.35*Math.sin(time*.9),.16*side,u)
    for(const a of parts){const k=a.d===side?a1:a2;limb(a,1.65+.5*k,.24,1.35-1.05*k,u);to(a.wrist,.7-.5*k,0,0,u)}
+  }
+  // 사람이 숨은 문을 번갈아 두드린다.
+  if(blend('door',atDoor35(e)&&!e.target&&!m&&!(e.stun>now),8,8)>.01){
+   const u=w.door,b=(now+n*13)%36,a1=wave(b,-4,0,7),a2=wave(b,12,17,24)
+   shift(p,0,-.03*u,-.05*u,[.16*u,-.12*u]);to(body,-.2-.07*(a1+a2),.12*(a1-a2),0,u);to(head,.12,.2*Math.sin(time*.8+n),.1*side,u)
+   for(const a of parts){const k=a.d===side?a1:a2;limb(a,1.75-.35*k,.12,1.25-.95*k,u);to(a.wrist,.3-.4*k,0,0,u)}
   }
   // 옆으로 돌아가는 동안에도 고개와 어깨는 상대를 향한다.
   if(blend('look',e.target&&!e.target.listen&&!m&&s.range<13&&!(e.stun>now),6,6)>.01){

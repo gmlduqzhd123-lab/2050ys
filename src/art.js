@@ -155,9 +155,9 @@ export function skySea(scene,high){
  let skyL=new T.HemisphereLight(0xd2e5ff,0xad9b8f,1.75);scene.add(skyL)
  let back=new T.DirectionalLight(0xffe3d0,.45);back.position.set(-15,7,-22);scene.add(back)
  scene.userData.light35={sun,sky:skyL,back}
- const uniforms={uSky:{value:textures.sky},uTime:lightCycle.time,uDusk:lightCycle.dusk,uWet:lightCycle.wet,uPower:lightCycle.power}
+ const uniforms={uSky:{value:textures.sky},uTime:lightCycle.time,uDusk:lightCycle.dusk,uWet:lightCycle.wet,uPower:lightCycle.power,uWarm:lightCycle.warm,uWest:lightCycle.west}
  const commonGL=`
- uniform sampler2D uSky;uniform float uTime,uDusk,uWet,uPower;
+ uniform sampler2D uSky;uniform float uTime,uDusk,uWet,uPower,uWarm,uWest;
  varying vec3 v;
  vec3 sky(vec3 dir){
  vec3 p=normalize(dir);
@@ -167,13 +167,15 @@ export function skySea(scene,high){
  vec2 st=vec2(u+.000122*uTime,v),sx=dFdx(st),sy=dFdy(st);
  sx.x-=floor(sx.x+.5);sy.x-=floor(sy.x+.5);
  vec3 raw=textureGrad(uSky,st,sx,sy).rgb;
- float d=length(p-normalize(vec3(.94,.139-.201*uDusk,.34)));
+ float d=length(p-normalize(vec3(.94*uWest,.139-.201*uDusk-.05*uWarm,.34*uWest)));
  raw=pow(raw,vec3(1.2))*vec3(.84,.78,.82);
  vec3 evening=raw*vec3(.029,.063,.143)+vec3(.003,.006,.017);
  evening+=vec3(.137,.051,.031)*exp(-abs(p.y)*12.)*exp(-d*1.65);
  float stars=fract(sin(dot(floor(vec2(u,v)*vec2(1641.,955.)),vec2(16.0231,31.48)))*63451.1);
  evening+=smoothstep(.9986,1.,stars)*smoothstep(.14,.65,p.y)*(1.-uWet)*.32;
  raw=mix(raw,evening,uDusk);
+ // 노을. 지평선은 주황, 그 위는 분홍으로 물든다. 다른 길에서는 uWarm이 0이다.
+ raw=mix(raw,raw*vec3(.9,.66,.72)+(vec3(.62,.23,.07)*exp(-abs(p.y)*4.6)+vec3(.2,.07,.15)*exp(-abs(p.y-.28)*3.4))*(.45+.55*exp(-d*.9))*(1.-.45*uDusk),uWarm);
  raw+=vec3(1.,.47,.124)*(.86*exp(-4.*d)+3.*exp(-17.*d)+6.*(1.-smoothstep(.021,.024,d)))*(1.-uDusk);
  raw=mix(raw,vec3(dot(raw,vec3(.31,.53,.16)))*vec3(.61,.72,.82),uWet*.52);
  return mix(mix(vec3(.44,.404,.377),vec3(.037,.036,.065),uDusk),raw,smoothstep(-.08,.07,p.y));
@@ -262,6 +264,7 @@ export function skySea(scene,high){
  for(let i=0;i<rainPos.length;i+=6){rainPos[i]=jitter()*31;rainPos[i+1]=rand()*17-7;rainPos[i+2]=jitter()*31}
  rainGeo.setAttribute('position',new T.BufferAttribute(rainPos,3))
  const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xbfe0ef,transparent:true,opacity:.25,depthWrite:false}));rain.frustumCulled=false;scene.add(rain)
+ const ember=new T.Color(0xff7d3c),blush=new T.Color(0xffc3b4),clear35=new T.Color(0x948c84),damp35=new T.Color(0x778c96),haze35=new T.Color(0xb27a5e),night35=new T.Color(0x233652)
  let prev=0
  return (cam,time,s,title,room,steady,stressed)=>{
  let wet=s.weather==='rain'||s.weather==='storm',storm=s.weather==='storm',mist=s.weather==='mist'||(s.eventUntil>s.tick&&s.eventId===1),outage=!s.grid&&s.eventUntil>s.tick&&s.eventId===0
@@ -271,7 +274,9 @@ export function skySea(scene,high){
  const shore=scene.userData.sea35
  if(shore){sea.position.set(shore.x,shore.y,shore.z);sea.visible=shore.on}
  let dt=clamp(time-prev,0,.1);prev=time
- let dim=room?.6:storm?.49:wet?.62:mist?.82:1
+ // 구역별 하늘이 있는 길에서는 비와 노을이 조금씩 짙어진다.
+ const soft=room?null:scene.userData.mood35,shower=soft?soft.rain:0,warm=soft?soft.warm:0
+ let dim=room?.6:storm?.49:soft?1-.38*shower:wet?.62:mist?.82:1
  let night=lightCycle.dusk.value
  for(let [m,a,b] of mountains)m.color.copy(a).lerp(b,night)
  let lightning=storm&&time%19.7<.16&&!room&&!steady
@@ -281,13 +286,15 @@ export function skySea(scene,high){
  skyL.intensity=(outage?1.12:1.68)*(.7+dim*.3)*(1-.54*night)
  skyL.color.set(0xd2e5ff).lerp(new T.Color(0x8dadde),night)
  back.intensity=.45-.31*night
+ if(warm){sun.color.lerp(ember,warm*.8);sun.intensity*=1-.12*warm;skyL.color.lerp(blush,warm*.5);back.intensity+=.22*warm*(1-night)}
  scene.fog.density=room?.013:mist?.027:storm?.024:wet?.017:.0107
  scene.fog.color.set(mist?0x9fadb0:wet?0x778c96:0x948c84).lerp(new T.Color(mist?0x475d6f:0x233652),night)
- rain.visible=wet&&!room&&!sheltered34(s.harbor23)
+ if(soft){scene.fog.density=.0107+.0063*shower;scene.fog.color.copy(clear35).lerp(damp35,shower).lerp(haze35,warm*.75).lerp(night35,night)}
+ rain.visible=(soft?shower>.04:wet)&&!room&&!sheltered34(s.harbor23)
  if(rain.visible){
  rain.position.copy(cam.position)
  rain.material.opacity=s.harbor23?.09+.21*lightCycle.wet.value:storm?.35:.21
- const lines=stressed?(high?480:240):rainPos.length/6
+ const lines=Math.round((stressed?(high?480:240):rainPos.length/6)*(soft?Math.min(1,.25+shower):1))
  rainGeo.setDrawRange(0,lines*2)
  for(let i=0;i<lines*6;i+=6){
  let y=rainPos[i+1]-dt*(storm?18:12)
@@ -300,6 +307,6 @@ export function skySea(scene,high){
 
  coast(time,room);uniforms.uTime.value=time;sky.position.copy(cam.position);ridge.position.set(cam.position.x,scene.userData.base35||0,cam.position.z)
  motes.position.set(Math.round(cam.position.x/20)*20+Math.sin(time*.56)*4,cam.position.y+Math.sin(time*.5),Math.round(cam.position.z/20)*20+Math.cos(time*.29)*1.4)
- sun.target.position.copy(cam.position);sun.position.copy(cam.position).add(new V(s.harbor23?39*Math.cos(time*.008):42,22-night*12,s.harbor23?20+14*Math.sin(time*.008):15))
+ sun.target.position.copy(cam.position);sun.position.copy(cam.position).add(new V((s.harbor23?39*Math.cos(time*.008):42)*lightCycle.west.value,22-night*12-warm*6*(1-night),(s.harbor23?20+14*Math.sin(time*.008):15)*lightCycle.west.value))
  }
 }

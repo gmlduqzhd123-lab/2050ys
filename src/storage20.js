@@ -2,6 +2,7 @@ import {canSail34} from './services34.js'
 import {validCoast,walkable,clear23} from './drive23.js'
 import {renew35} from './route35.js'
 import {campus35} from './street35.js'
+import {slim35} from './rides35.js'
 import {hydrate} from './journey.js'
 import {inside18,ids18,relocate19} from './district18.js'
 export const prefix='ys2050.v3.'
@@ -115,7 +116,7 @@ export function valid20(k,v){
 function settle35(d,old){
  if(d?.road33?.map!=='yeosu'||!Array.isArray(d.cars)||!d.cars.every(object))return d
  // 교문 말뚝 안쪽에 차가 갇히지 않도록 차는 길 쪽으로 뺀다. 오토바이는 드나들 수 있다.
- const caught=(v,i,x,z)=>i<3&&v.model34!=='bike'&&campus35(x,z)>0
+ const caught=(v,i,x,z)=>i<3&&!slim35(v)&&campus35(x,z)>0
  if(valid20('road35',d)&&!d.cars.some((v,i)=>caught(v,i,v.x,v.z)))return d
  const copy={...d,cars:d.cars.map(v=>({...v}))},near=(p,ok,most=3)=>{
   if(!Number.isFinite(p.x)||!Number.isFinite(p.z)||ok(p.x,p.z))return

@@ -37,10 +37,17 @@ import {fieldCamera} from './bodycam.js'
 import {worn18} from './models18.js'
 import {support} from './meeting28.js'
 import {sparks23} from './sparks23.js'
+import {garage35} from './models35.js'
+import {kind35,ride35,slim35} from './rides35.js'
 import {gait24,takeHold} from './life24.js'
 import {actor} from './actors.js'
 import {heroFight35,foeFight35} from './fight35.js'
 import {contact35,front35} from './assault35.js'
+import {loot35} from './loot35.js'
+import {quick35,stock35,trunks35} from './items35.js'
+import {spots35,resting35} from './spots35.js'
+import {scenes35} from './scenes35.js'
+import {helped35} from './stage35.js'
 const stone='stone:8d9190',iron='metal:33413f',glow='lit:ffca7d',wood='wood:886140',cyan='lit:63efd9'
 const poleOffset=j=>j===3?1:[0,8].includes(j)?-13:3
 function* waterfront(scene){
@@ -235,11 +242,11 @@ function markers(scene){
   for(const update of jobs)update(d,t)
  }
 }
-function steerPose(hero,v,cab,forward,t){
+function steerPose(hero,v,cab,forward,t,reduce=false){
  const {body,waist,parts}=hero.puppet
  hero.pose(t,0,0,0,v.steer*.37)
  hero.shade.visible=false
- hero.rig.position.set(v.x,cab.height-.645,v.z).addScaledVector(forward,-cab.z)
+ hero.rig.position.set(v.x,cab.stand??cab.sit??cab.height-.645,v.z).addScaledVector(forward,-cab.z)
  hero.rig.position.x-=forward.z*cab.x
  hero.rig.position.z+=forward.x*cab.x
  // 손이 운전대를 잡기 전에 비탈의 높이와 기울기를 먼저 맞춘다.
@@ -247,20 +254,29 @@ function steerPose(hero,v,cab,forward,t){
   hero.rig.position.y+=v.y35-cab.z*Math.tan(v.lean35)
   hero.rig.rotation.set(v.lean35,-v.yaw,v.roll35,'YXZ')
  }
- waist.position.set(0,0,0)
- waist.rotation.set(0,0,0)
- body.rotation.set(cab.bike?-.29:-.06-v.tilt*.08,-v.steer*.14,cab.bike?(cab.roll||0)*.73:-v.steer*.07)
+ waist.position.set(0,cab.stand?.84:0,0)
+ waist.rotation.set(0,0,cab.grips?(cab.roll||0)*.8:0)
+ body.rotation.set(cab.bike?cab.lean??-.29:-.06-v.tilt*.08,-v.steer*.14,cab.bike?(cab.roll||0)*.73:-v.steer*.07)
  for(const {hip,knee,ankle,arm,elbow,d} of parts){
-  if(cab.bike){
+  let foot=-.18
+  if(cab.pedal){
+   // 발이 발판을 따라 돈다. 골반에서 발판까지의 두 마디 각도를 푼다.
+   const p=cab.pedal(d),down=cab.height-.645+.02-p.y-.095,ahead=cab.z-p.z,r=Math.min(.82,Math.hypot(down,ahead)),bend=Math.acos(T.MathUtils.clamp((r*r-.3445)/.34278,-1,1))
+   hip.rotation.set(Math.atan2(ahead,down)+Math.atan2(.394*Math.sin(bend),.435+.394*Math.cos(bend)),0,.02*d);knee.rotation.set(-bend,0,0)
+   foot=bend-hip.rotation.x-.12
+  }else if(cab.stand){
+   // 한 발은 앞에, 한 발은 뒤에 두고 무릎을 조금 굽혀 선다.
+   const fore=d>0?1:-1,sway=reduce?0:.03*Math.sin(t*2.3+d);hip.rotation.set(.32*fore+.16+sway,0,-.075*d);knee.rotation.set(-.42-sway,0,0);foot=.26-.32*fore
+  }else if(cab.bike){
    hip.rotation.set(.947,0,.29*d);knee.rotation.set(-1.42,0,0)
   }else{
    hip.rotation.set(1.43,0,.09*d);knee.rotation.set(-1.17,0,0)
   }
-  ankle.rotation.set(-.18,0,0)
+  ankle.rotation.set(foot,0,0)
   arm.rotation.set(.81-d*v.steer*.28,d*.1,d*.096)
   elbow.rotation.set(.97+d*v.steer*.19,0,-d*.12)
   if(cab.wheel){
-   const grip=cab.wheel.localToWorld(new V(d*cab.radius*.92,cab.bike?.045:cab.radius*.38,.036))
+   const grip=cab.wheel.localToWorld(cab.grips?new V(d*cab.grips[0],cab.grips[1],cab.grips[2]):new V(d*cab.radius*.92,cab.bike?.045:cab.radius*.38,.036))
    takeHold(parts[d>0?1:0],grip,1)
   }
  }
@@ -290,7 +306,8 @@ export function* buildBay32(renderer,high,road=false){
  const marketDetails=road?flat:arcadeDetail26(scene),gate=road?flat:rollingGate26(scene),updateMarkers=road?flat:markers(scene)
  const mirror=reverseView24(renderer,scene)
  const live25=road?flat:weather25(scene,segments)
- const models=[],count=road?3:fleet.length
+ const garage=hill?yield* garage35(scene):null
+ const models=[],count=hill?0:road?3:fleet.length
  for(let i=0;i<count;i++){
   yield `${road?"차량":"차량과 선박"}을 준비하고 있습니다.  ${i+1} / ${count}`
   const root=group(scene)
@@ -319,7 +336,7 @@ export function* buildBay32(renderer,high,road=false){
  fill.position.set(-3,5,2)
  scene.add(beamLight,beamLight.target,flareLight,cabinLight,fill)
  const hero=actor('hero',high),enemies=[]
- const fight35=hill?heroFight35(hero):null
+ const fight35=hill?heroFight35(hero):null,loot=hill?loot35(scene):null
  const prepareEnemy=n=>{
   if(enemies[n])return enemies[n]
   const o=enemies[n]=actor('dead',high,n)
@@ -440,17 +457,18 @@ export function* buildBay32(renderer,high,road=false){
   const exit=d.exit25,leaving=!riding&&exit&&d.clock-exit.at<18&&gap(d,exit)<.8&&!ui.reduced
   let cab
   const entry=!water&&riding&&d.entry24&&!ui.reduced?T.MathUtils.clamp((moment-d.entry24.at)/21,0,1):1
-  models.forEach(({root,update},j)=>{
-   const parked=d.cars[j]
+  if(garage)for(const k in garage)garage[k].root.visible=false
+  for(let j=0;j<(garage?3:models.length);j++){
+   const parked=d.cars[j],{root,update}=garage?garage[kind35(parked,j)]:models[j]
    const dx=loc.x-parked.x,dz=loc.z-parked.z
    root.visible=i===j||dx*dx+dz*dz<(stressed?96*96:158*158)
-   if(!root.visible)return
+   if(!root.visible)continue
    const car=i===j?v:position24(d.cars[j]);car.loaded24=d.run24?.winch===j
    if(hill){car.y35=height35(car.x,car.z);car.lean35=Math.atan(grade35(car.x,car.z,car.yaw));car.roll35=Math.atan(grade35(car.x,car.z,car.yaw+Math.PI/2))}
    car.pull27=i===j&&d.hoist24?.key==='구조'?1-d.hoist24.left/d.hoist24.span:0
    const q=update(car,t,d.lights&&i===j,i===j,stressed,i===j&&interior,d.weather==='rain',i===j?entry:leaving&&exit.i===j?1-Math.max(0,moment-exit.at)/18:1)
    if(i===j)cab=q
-  })
+  }
   if(!rope.visible&&d.hoist24?.key==='구조'&&water){
    rail27=((-112-v.x)*Math.cos(v.yaw)+(53-v.z)*Math.sin(v.yaw))<-.04?-1:1
   }
@@ -554,7 +572,7 @@ export function* buildBay32(renderer,high,road=false){
    lowLight27=T.MathUtils.damp(lowLight27,light,light<lowLight27?14:4,dt)
    beamLight.intensity*=lowLight27
   }
-  beamLight.position.copy(pos).addScaledVector(forward,riding?fleet[i][4]+.18:.27)
+  beamLight.position.copy(pos).addScaledVector(forward,riding?(garage?ride35(v,i).half:fleet[i][4])+.18:.27)
   // 앞으로 뻗은 손과 총이 하얗게 타지 않게 등불을 어깨 위에 단다.
   if(hill&&!riding){
    beamLight.position.y+=.37
@@ -577,6 +595,7 @@ export function* buildBay32(renderer,high,road=false){
   signal.visible=d.flare>0
   flareLight.intensity=signal.visible?361:0
   if(signal.visible){flareLight.position.set(v.x,5+d.flare*.028+(hill?step+base:0),v.z);signal.position.copy(flareLight.position)}
+  const throwing=hill&&!riding&&!!ui.throw35&&!d.toss35&&!d.held35&&!calm35(d)&&stock35(d,quick35(d,0))>0
   hero.rig.visible=!interior;fight35?.hide();let tip35=null
   if(!interior){
    hero.lod(2,high);hero.rig.rotation.set(0,-v.yaw,0)
@@ -596,7 +615,7 @@ export function* buildBay32(renderer,high,road=false){
     hero.rig.position.set(start.x,.013+lift(start.x,start.z),start.z).lerp(new V(h.x+.32*forward.z,.01+lift(h.x,h.z),h.z-.32*forward.x),w)
     hero.rig.rotation.y=-Math.atan2(h.x-hero.rig.position.x,hero.rig.position.z-h.z)
     hero.pose(t,entry*6,1.22,.29*w,0,0,0,{reach24:{progress:entry,target:h}})
-   }else if(riding){stride.x=NaN;steerPose(hero,v,cab,forward,t)}
+   }else if(riding){stride.x=NaN;steerPose(hero,v,cab,forward,t,ui.reduced)}
    else{
     hero.rig.position.set(v.x,.018+step+1.08*jump+rise,v.z)
     if(leaving){
@@ -616,13 +635,15 @@ export function* buildBay32(renderer,high,road=false){
     hero.rig.rotation.y=-facing
     const gaze=delta(facing,navigating&&!ui.follow.looking?heading:v.yaw)
     const {turn,pace}=gait24(stride,{x:v.x,z:v.z,yaw:facing},dt)
-    const reach=d.reach24,progress=reach?Math.max(0,moment-reach.start)/18:2
+    // 차를 뒤지는 동안에는 손을 넣은 채 이리저리 움직인다.
+    const search=hill&&!resting35(d)?d.search35:null,rummage=search?moment-search.at:0
+    const reach=d.reach24||(search?search.scene?scenes35[search.scene].at:search.spot?spots35[search.i]:trunks35[search.i]:null),progress=search?Math.min(.5,rummage/18)+.07*Math.sin(rummage*.8)*Math.min(1,rummage/9):reach?Math.max(0,moment-reach.start)/18:2
     const reach24=progress<1?{progress,target:new V(reach.x,.97+lift(reach.x,reach.z),reach.z+curve24(reach.x,reach.z))}:null
     hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,evade34:d.road33?.evade?Math.sin(Math.PI*T.MathUtils.clamp((moment-d.road33.evade.at)/10,0,1)):0,kick34:weapon.cap&&d.shot24?Math.max(0,1-Math.abs(moment-d.shot24.at-1.6)/4)**2:0,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:ui.follow?.side,reverse30:ui.follow?.reverse,hurt25:(d.run24?.health??100)<35,stair25:hill?0:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24,...(hill?{aimReady:false,ranged18:false,tool19:0,kick34:0}:null)})
     if(fight35){
      const near=weapon.id&&d.foes.some(e=>!e.down&&!e.hide35&&e.target&&gap(loc,e)<9),left=(d.run24?.hurt||0)-moment
      const age=17-((d.ready||0)-moment)
-     tip35=fight35({id:weapon.id,cap:weapon.cap||0,pitch,aim:!!(ui.aim23||near),shot:weapon.cap?fresh:99,time:moment,pace,phase:stride.stride,reduced:ui.reduced,wet:d.weather==='rain',
+     tip35=fight35({id:search?0:weapon.id,toss:d.toss35?moment-d.toss35.at:null,cock:throwing,cap:weapon.cap||0,pitch,aim:!!(ui.aim23||near),shot:weapon.cap?fresh:99,time:moment,pace,phase:stride.stride,reduced:ui.reduced,wet:d.weather==='rain',
       wear:d.road33?.condition?.[d.kit.slot]??100,twist:T.MathUtils.clamp(delta(facing,v.yaw),-1.25,1.25),
       swing:swing?{v:swing.v,age:Math.max(0,moment-swing.at),c:contact35[swing.id],hit:/명중|처치|부상/.test(swing.note||'')}:null,
       palm:!weapon.id&&!swing&&age>=0&&age<15?age:null,
@@ -642,6 +663,14 @@ export function* buildBay32(renderer,high,road=false){
   }
   // 일인칭에서는 몸을 그리지 않지만, 붙잡는 손이 닿을 자리는 있어야 한다.
   if(hill&&interior&&!riding){hero.rig.position.set(v.x,.018+floor25(v.x,v.z),v.z);hero.rig.rotation.set(0,-loc.yaw,0);hero.rig.updateMatrixWorld()}
+  // 문구점에서 도와준 사람.
+  const friend=hill?helped35(d,moment):null
+  if(friend){
+   const p=passengers[0]??=actor('B',false)
+   if(p.rig.parent!==scene)scene.add(p.rig)
+   p.rig.visible=true;p.rig.position.set(friend.x,.012+floor25(friend.x,friend.z),friend.z);p.rig.rotation.set(0,-friend.yaw,0)
+   p.pose(t+3,friend.pace?t*5.4:0,friend.pace*.6,0,.09*Math.sin(t*.8),friend.wave?.9:0,0,{waiting:!friend.pace})
+  }
   for(const [n,e] of d.foes.entries()){
    const range=gap(loc,e)
    if(range>42){if(enemies[n])enemies[n].rig.visible=false;continue}
@@ -655,7 +684,7 @@ export function* buildBay32(renderer,high,road=false){
    const impact=(e.fallYaw28??e.push25??heading)-heading
    const ground=o.rig.position.y-e.down*.006
    o.rig.rotation.set(-fall*1.54,-heading-Math.atan2(Math.sin(impact),Math.cos(impact))*T.MathUtils.smoothstep(fall,0,.62),0,'YXZ')
-   const act=o.fight35&&{now:moment,time:t,dt,heading,fall,ground,range,toHero:Math.atan2(v.x-q.x,q.z-v.z)-heading,pace:walk||0,phase:q.phase||0,hero:riding?null:hero.rig,first:interior,reduced:ui.reduced}
+   const act=o.fight35&&{now:moment,time:t,dt,heading,fall,ground,range,toHero:Math.atan2(v.x-q.x,q.z-v.z)-heading,pace:walk||0,phase:q.phase||0,hero:riding?null:hero.rig,cling:d.cling35,slim:riding&&slim35(v),first:interior,reduced:ui.reduced}
    if(act)o.fight35.place(e,act)
    if(hill&&(fall||e.crawl35!==undefined))o.rig.quaternion.premultiply(lay35.identity().slerp(tilt35.setFromUnitVectors(up35,slope.set(-grade35(q.x,q.z,Math.PI/2),1,grade35(q.x,q.z,0)).normalize()),e.crawl35!==undefined?1:fall))
    if(range>19&&frames%3!==n%3&&e.hit!==d.clock&&o.rig.userData.last25===e)continue
@@ -670,10 +699,11 @@ export function* buildBay32(renderer,high,road=false){
   let available=footDistance;turn35=0
   if(interior){
    const heave=water?cab.heave:0
-   cam.position.set(v.x,riding?cab.height-heave-cab.z*Math.tan(slope35):1.61,v.z)
-   if(riding)cam.position.addScaledVector(forward,-cab.z).addScaledVector(new V(-forward.z,0,forward.x),cab.x)
+   const [eye,set]=cab?.eye||[cab?.height,cab?.z]
+   cam.position.set(v.x,riding?eye-heave-set*Math.tan(slope35):1.61,v.z)
+   if(riding)cam.position.addScaledVector(forward,-set).addScaledVector(new V(-forward.z,0,forward.x),cab.x)
   }else{
-   let dist=riding?(water?6.2:4.45)+zoom+Math.min(2.7,Math.abs(v.v)*.16):Math.min(indoor?2.64:6,footDistance)
+   let dist=riding?(water?6.2:4.45+(cab.back||0))+zoom+Math.min(2.7,Math.abs(v.v)*.16):Math.min(indoor?2.64:6,footDistance)
    dist+=1.2*reverse+.55*docking
    if(water)dist=T.MathUtils.lerp(dist,Math.max(6.6,dist-1.16),assist27)
    const clear=k=>{
@@ -695,7 +725,7 @@ export function* buildBay32(renderer,high,road=false){
    // Leave a strip below the soles for the boarding / search button on phones.
    const compact=1-T.MathUtils.smoothstep(innerHeight,320,590)
    const footHeight=1.89-(.23+.12*compact+(.18+.29*compact)*hold35)*frame
-   cam.position.set(v.x-dx*dist,water?3.16+1.12*docking:riding?3.41:footHeight,v.z-dz*dist)
+   cam.position.set(v.x-dx*dist,water?3.16+1.12*docking:riding?3.41+(cab.up||0):footHeight,v.z-dz*dist)
    cam.position.y-=Math.sin(pitch)*dist*.75
    if(water){
     const azimuth=yaw-rail27*1.28*assist27
@@ -717,7 +747,7 @@ export function* buildBay32(renderer,high,road=false){
    }
    if(hill&&!riding){
     // 바로 앞에서 덤비거나 붙잡은 감염자가 등에 가려 안 보이지 않게 옆으로 비켜 선다.
-    const near=d.held35?2.3:d.foes.some(e=>front35(d,e,aside35>.3?3.5:2.8))?.8:0
+    const near=d.held35?2.3:throwing?1.25:d.foes.some(e=>front35(d,e,aside35>.3?3.5:2.8))?.8:0
     aside35=T.MathUtils.damp(aside35,near*(aspect<1?.8:1)*(ui.steadyView?.6:1),near?6.5:3.2,dt)
     if(aside35>.01&&!wallView&&hero.rig.visible){
      const side=Math.min(aside35,dist*.8),into=dist-Math.sqrt(dist*dist-side*side),turn=side*T.MathUtils.clamp(offset25,-1,1),px=cam.position.x,pz=cam.position.z
@@ -739,7 +769,10 @@ export function* buildBay32(renderer,high,road=false){
    cam.position.y-=lowered35
    if(tunnel35(x,z))cam.position.y=Math.min(cam.position.y,floor+vault35(where35(x,z).u)-.32)
   }
-  cam.rotation.set((interior?-.063:water?-.275-.08*docking-.055*reverse:riding?-.244-.13*reverse:-.134)+pitch+slope35,turn35-yaw,0,'YXZ')
+  // 차를 두드리면 화면이 짧게 흔들린다.
+  const jolt=hill&&riding&&!ui.reduced&&!ui.steadyView&&moment-d.bang35<9?(1-(moment-d.bang35)/9)*Math.sin((moment-d.bang35)*2.4):0
+  if(jolt)cam.position.y+=.022*jolt
+  cam.rotation.set((interior?-.063:water?-.275-.08*docking-.055*reverse:riding?-.244-.13*reverse:-.134)+pitch+slope35,turn35-yaw,jolt*.011,'YXZ')
   if(!riding&&hold35>.01){
    const plain35=hold35<.995?cam.quaternion.clone():null
    // Converge on the live ray, including the curved shoreline projection.
@@ -810,7 +843,7 @@ export function* buildBay32(renderer,high,road=false){
   const showHands=interior||!hero.rig.visible
   const carried=handTool(combat,!hill&&!scope&&!showHands&&armed,ui.reduced)||tip35
   const tip=firstTool(!scope&&showHands&&armed,combat,ui,dt,stride.stride||0,Math.min(1,speed/5))||carried
-  flash.intensity=armed&&weapon.cap&&clock<3&&!ui.reduced?(weapon.id===9?26:weapon.id===16?21:14)*(1-clock/3)**2:0
+  flash.intensity=armed&&weapon.cap&&clock<3&&!ui.reduced?({9:26,16:21,14:18,15:10,10:0,17:0}[weapon.id]??14)*(1-clock/3)**2:0
   fx(combat,armed&&!!tip&&!ui.reduced,tip?.getWorldPosition(new V())||pos,forward,cam,stressed,flash)
   const sky25=conditions25(d)
   const shop=!road&&shopAt25(loc.x,loc.z)
@@ -826,10 +859,13 @@ export function* buildBay32(renderer,high,road=false){
    cabinLight.intensity=sky25.cut&&!d.run24?.power?2.4:13
   }
   lightCycle.dusk.value=sky25.sky;lightCycle.power.value=sky25.cut?.11:1;lightCycle.wet.value=.18+.82*sky25.rain
+  lightCycle.warm.value=sky25.warm||0;lightCycle.west.value=sky25.west||1;scene.userData.mood35=sky25.soft?sky25:null
   // Smooth the doorway transition without moving the view or strobing exposure.
   const hall=road?0:Math.max(0,Math.min(1,(Math.min(4.35-Math.abs(loc.x+56),-loc.z-9))*.5))
   fill.intensity=1.03+hall*.46
   cabinLight.distance=7+hall*1.35
+  if(loot)loot.draw(d,{t,moment,cam,light:flareLight,stressed,reduced:ui.reduced,flying:signal.visible,cock:throwing?quick35(d,0):null,hand:!interior&&hero.rig.visible?fight35?.hand:null,
+   aim:throwing?{key:quick35(d,0),pitch,blocked:(x,z,y)=>barrier27(d,x,z,y)}:null,shot:pulse&&!blow&&(pulse.id===10||pulse.id===17)?pulse:null,tip:tip?.getWorldPosition(new V())})
   let cave=null
   if(road){
    if(!riding&&!hill)for(const q of shops34){
@@ -865,7 +901,7 @@ export function* buildBay32(renderer,high,road=false){
   renderer.toneMappingExposure=1.19-hall*.09
   if(interior&&riding&&!water&&cab.mirror){
    cab.mirror.scale.setScalar(reversing?1.55:1)
-   mirror(cab.mirror,v,t,fleet[i][4]+.28)
+   mirror(cab.mirror,v,t,(garage?ride35(v,i).half:fleet[i][4])+.28)
   }
   clearPlayerView(enemies,hero.rig,cam.position,!riding&&hero.rig.visible)
   renderer.render(scene,cam)

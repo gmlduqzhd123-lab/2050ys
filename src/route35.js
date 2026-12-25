@@ -1,7 +1,10 @@
-import {main35,portal35,trial35,places35,rotary35,plazas35,gatePath35,begin35,finish35,fork35,merge35,sidePortal35,westPortal35,side35,west35,alleys35,left35,right35,field35,clearance35,where35,at35,campus35,boxes35,supplies35,stops35,depots35,bay35} from './street35.js'
+import {main35,portal35,trial35,places35,rotary35,plazas35,gatePath35,begin35,finish35,fork35,merge35,sidePortal35,westPortal35,side35,west35,alleys35,left35,right35,field35,clearance35,where35,at35,campus35,boxes35,supplies35,stops35} from './street35.js'
+import {stands35} from './rides35.js'
 import {goalInside35,planInside35,tour35} from './relief35.js'
 import {validInside35} from './rooms35.js'
 import {lairNear35} from './assault35.js'
+import {pack35New} from './items35.js'
+import {trap35} from './spots35.js'
 const [P0,P1]=portal35,{quay,turn,bridge,cross,bend,gate}=places35
 export const start35=stops35[0][1]
 const spot=([name,s])=>{const p=s===gate?gatePath35.road.at(9.6):at35(s,1.6);return {name,x:p.x,z:p.z,s}}
@@ -40,11 +43,13 @@ for(let i=17;i+2<nests35.length;i+=10)for(const j of [1,2])for(const u of [2.4,-
  if(clearance35(p.x,p.z)<.8||[lead,nests35[i+1]].some((q,k)=>k<j&&Math.hypot(q.x-p.x,q.z-p.z)<1.5))continue
  nests35[i+j]={x:p.x,z:p.z,s,face:Math.atan2(Math.sin(p.yaw+Math.PI),Math.cos(p.yaw+Math.PI))};break
 }
-export function startRoad35(d){
+export function startRoad35(d,luck=0){
  const p=at35(start35,1.6)
- Object.assign(d,{x:p.x,z:p.z,yaw:p.yaw,night:false,weather:'sun',road33:{v:1,map:'yeosu',stage:0,photo:false,found:[],arrived:false,nest:8,kills:0}})
+ Object.assign(d,{x:p.x,z:p.z,yaw:p.yaw,night:false,weather:'sun',road33:{v:1,map:'yeosu',stage:0,photo:false,found:[],arrived:false,nest:8,kills:0,sky35:true}})
  d.field25.auto=false
- for(const [i,q] of [at35(begin35+40,2.1),at35(quay[1]-64,-6.6),bay35(0,2)].entries())Object.assign(d.cars[i],{x:q.x,z:q.z,yaw:q.yaw})
+ pack35New(d,luck)
+ for(const [i,q] of [at35(begin35+40,2.1),at35(quay[1]-64,-6.6),stands35[0]].entries())Object.assign(d.cars[i],{x:q.x,z:q.z,yaw:q.yaw})
+ Object.assign(d.cars[2],{model34:stands35[0].kind,locked:false,flat:false})
  for(let i=0;i<8;i++){const {x,z,face}=nests35[i];Object.assign(d.foes[i],{x,z,face})}
  return d
 }
@@ -69,30 +74,21 @@ export function refill35(d,walkable){
  const a=d.road33,p=position(d),{s}=where35(p.x,p.z)
  for(const [k,e] of d.foes.entries()){
   const far=distance(e,p)
-  if(!(e.down>=30&&far>24||far>50&&where35(e.x,e.z).s<s-44))continue
+  if(!(e.down>=30&&far>24||far>50&&where35(e.x,e.z).s<s-44)||e.door35&&!e.down)continue
+  // 골목 수거함 뒤의 매복이 먼저다.
+  const trap=k!==5&&trap35(d,p,s,walkable)
+  if(trap){
+   ;(a.traps35??=[]).push(trap.i);if(e.down||e.crawl35!==undefined)a.kills=Math.min(nests35.length,a.kills+1)
+   d.foes[k]={x:trap.q.x,z:trap.q.z,face:trap.q.face,down:0,kind25:k,hide35:true};continue
+  }
   while(a.nest<nests35.length&&nests35[a.nest].s<s+47)a.nest++
   const q=nests35[a.nest]
   if(!q||q.s>s+150)return
   if(!walkable(d,q.x,q.z)||d.foes.some(o=>o!==e&&Math.hypot(o.x-q.x,o.z-q.z)<1.2))return
   a.nest++
-  if(e.down||e.crawl35!==undefined)a.kills++
+  if(e.down||e.crawl35!==undefined)a.kills=Math.min(nests35.length,a.kills+1)
   const lair=lairNear35(d,q.s,a.nest+k)
   d.foes[k]=lair&&k!==5&&lair.s>s+47&&lair.s<camp35-8&&walkable(d,lair.x,lair.z)?{x:lair.x,z:lair.z,face:lair.face,down:0,kind25:k,hide35:true}:{x:q.x,z:q.z,face:q.face,down:0,kind25:k}
- }
-}
-// 멀리 두고 온 차는 보이지 않는 앞쪽 길가에 다시 세운다. 4km를 걸어서만
-// 가야 하는 일이 없도록 연료와 상태도 어느 정도 채워 둔다.
-export function depot35(d,clear){
- if(d.clock%30)return
- const p=position(d),{s}=where35(p.x,p.z)
- for(let i=0;i<3;i++){
-  const v=d.cars[i]
-  if(i===d.seat||where35(v.x,v.z).s>s-340||distance(v,p)<240)continue
-  const k=depots35.findIndex(at=>at>s+175)
-  if(k<0||depots35[k]>s+760)continue
-  const q=bay35(k,i)
-  if(!clear(d,i,q.x,q.z,q.yaw)||d.foes.some(e=>distance(e,q)<3.4))continue
-  Object.assign(v,{x:q.x,z:q.z,yaw:q.yaw,v:0,steer:0,tilt:0,hold:false,brake:false,locked:false,flat:false,fuel:Math.max(v.fuel,72),hp:Math.max(v.hp,78)})
  }
 }
 export function roadTick35(d){
