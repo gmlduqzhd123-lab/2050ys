@@ -1,6 +1,7 @@
 import {roof34} from './services34.js'
 import {shopAt25,stores25} from './blocks25.js'
 import {arcade24} from './shore24.js'
+import {ride35} from './rides35.js'
 const limit=n=>Math.max(0,Math.min(1,n))
 export function conditions25(d){
  const f=d.field25,t=(d.clock-(f?.start||0))/30
@@ -48,6 +49,33 @@ function omen35(d,note,side){
  if(d.held35?.at===t){note(108,.32,.14,0,56);note(0,.2,.1,.02,640)}
  if(d.ring35===t){note(82,.6,.09,0,58,-.7);note(95,.6,.09,.2,64,.7);note(88,.5,.06,.42,55,.1)}
 }
+// 탈것마다 다른 엔진 소리. 전기차와 킥보드는 가늘게 울고 자전거는 사슬 소리만 난다.
+export function engine35(d,v,speed,push,play){
+ const q=ride35(v,d.seat),[base,rise,loud]=q.hum,t=d.clock
+ if(q.fuel===0){
+  if(speed>.6&&t%Math.max(3,Math.round(13-speed))===0)play(0,.028,.03+.004*speed,0,push?3300:4700)
+ }else if(t%6===0&&v.fuel>0&&v.hp>0){
+  const f=base+speed*rise
+  if(loud<.1)play(f,.25,loud*(.35+Math.min(1,speed/7)),0,f+3)
+  else{play(f,.25,loud*.19,0,f+2);play(f*2,.19,.022+Math.abs(push)*.019,0,f*2.03)}
+ }
+ if(t%6===0&&speed>3)play(0,.24,.019,0,q.open?620:310)
+ if(v.v<-.3&&t%30===0&&!q.open)play(620,.105,.04)
+ if(v.brake&&speed>5&&t%6===0)play(0,.156,.042,0,d.weather==='rain'?2310:q.open?4200:3630)
+}
+// 차를 두드리는 소리, 매달리고 떨어지는 소리, 경찰차 사이렌.
+function ride35Sound(d,note,side,v){
+ const t=d.clock,h=d.cling35
+ if(d.bang35===t){const e=d.foes.find(e=>e.cling35||e.swing26?.at+e.swing26?.delay===t),pan=e?side(e):0;note(96,.16,.13,0,52,pan);note(0,.09,.1,.01,820,pan)}
+ if(h?.at===t){note(140,.2,.12,0,70,side(d.foes[h.by]));note(0,.26,.1,.03,980,side(d.foes[h.by]))}
+ if(d.clung35===t+170){note(0,.3,.12,0,420);note(84,.2,.1,.04,44)}
+ for(const q of d.cars.slice(0,3)){
+  const left=q.siren35-t
+  if(!(left>0))continue
+  const near=Math.max(0,1-Math.hypot(q.x-v.x,q.z-v.z)/80),up=left%60>=30
+  if(near>.02&&left%10===0)note(up?560+(30-left%30)*13:950-(30-left%30)*13,.36,.05*near,0,up?690+(30-left%30)*13:820-(30-left%30)*13,q===v?0:side(q))
+ }
+}
 // 던진 물건과 차량 경보. 멀수록 작게 들린다.
 function things35(d,play,side,v){
  const note=(hz,length,loud,...rest)=>{if(loud>.0002)play(hz,length,loud,...rest)}
@@ -84,7 +112,7 @@ export function hear25(d,note,danger){
  const side=e=>Math.sin(Math.atan2(e.x-v.x,v.z-e.z)-yaw)
  if(d.howl25===t)danger(side(d.foes[5]))
  if(d.seat<0&&d.road33?.map)omen35(d,note,side)
- if(d.road33?.map)things35(d,note,side,v)
+ if(d.road33?.map){things35(d,note,side,v);ride35Sound(d,note,side,v)}
  if(t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof){
   const pan=t%20?.21:-.21
   note(0,.106,d.cover25?.025:.071,0,dock?515:tunnel?1120:market||school?1500:shop?920:d.weather==='rain'?2020:784,pan)

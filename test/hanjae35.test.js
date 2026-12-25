@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import map from '../src/hanjae35.json' with {type:'json'}
 import {readFileSync} from 'node:fs'
-import {blocks35,poles35,main35,side35,west35,westPortal35,portal35,trial35,places35,rotary35,plazas35,alleys35,gatePath35,shore35,inStream35,begin35,finish35,fork35,merge35,sidePortal35,at35,where35,far35,field35,facade35,tunnel35,vault35,clearance35,ground35,height35,terrain35,grade35,supplies35,kits35,houses35,depots35,bay35,left35,right35,asphalt35} from '../src/street35.js'
+import {blocks35,poles35,main35,side35,west35,westPortal35,portal35,trial35,places35,rotary35,plazas35,alleys35,gatePath35,shore35,inStream35,begin35,finish35,fork35,merge35,sidePortal35,at35,where35,far35,field35,facade35,tunnel35,vault35,clearance35,ground35,height35,terrain35,grade35,supplies35,kits35,houses35,left35,right35,asphalt35} from '../src/street35.js'
 import {start35,route35,course35,startRoad35,plan35,goal35,camp35,haven35,nests35,last35,refill35,renew35} from '../src/route35.js'
 import {plan35Town} from '../src/town35.js'
 import {startRoad33,course33,haven33,route33,collect33} from '../src/route33.js'
@@ -13,6 +13,7 @@ import {slot26} from '../src/rain26.js'
 import {roof34,canSail34} from '../src/services34.js'
 import {service34} from '../src/field34.js'
 import {assignFleet34,dispatch34} from '../src/fleet34.js'
+import {stands35,rides35} from '../src/rides35.js'
 import {streetPlan34} from '../src/guideMap34.js'
 import {drawHud25} from '../src/hud25.js'
 import {trainer34,progress34} from '../src/trainer34.js'
@@ -26,7 +27,7 @@ const calm=d=>d.foes.forEach(e=>{e.down=1})
 const put=(p,s,u=0,turn=0)=>{const q=at35(s,u);return Object.assign(p,{x:q.x,z:q.z,yaw:q.yaw+turn})}
 
 // 여유 폭 r을 지키며 두 자리를 잇는 길을 찾는다. 다시 나타날 차의 자리도 피한다.
-const parked=depots35.flatMap((_,k)=>[0,1,2].map(i=>bay35(k,i)))
+const parked=stands35
 function passage(r,from,goal){
  const h=.5,W=1<<16,key=(i,j)=>(i+32768)*W+j+32768,room=new Map(),cost=new Map(),back=new Map()
  const at=(i,j)=>{
@@ -34,7 +35,7 @@ function passage(r,from,goal){
   v=clearance35(i*h,j*h)
   if(v>=r)for(const q of parked){
    const x=i*h-q.x,z=j*h-q.z;if(Math.abs(x)+Math.abs(z)>14)continue
-   const c=Math.cos(q.yaw),n=Math.sin(q.yaw),a=Math.abs(x*c+z*n)-1.25,b=Math.abs(z*c-x*n)-3.2;v=Math.min(v,a>0&&b>0?Math.hypot(a,b):Math.max(a,b))
+   const c=Math.cos(q.yaw),n=Math.sin(q.yaw),a=Math.abs(x*c+z*n)-rides35[q.kind].radius-.1,b=Math.abs(z*c-x*n)-rides35[q.kind].half-.4;v=Math.min(v,a>0&&b>0?Math.hypot(a,b):Math.max(a,b))
   }
   room.set(k,v);return v
  }

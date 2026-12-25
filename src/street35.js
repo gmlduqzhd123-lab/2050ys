@@ -486,10 +486,8 @@ export const stops35=[
  ['한재사거리',cross[1]+16],['한재로 오르막',S(-1097,-1425)],['고갯길 중턱',T0+9],['한재터널 동쪽 입구',P0-6],['한재터널 서쪽 출구',P1+7],
  ['한재로 내리막',merge35+12],['한재터널로터리',R2.s+36],['여문1로 입구',bend+16],['여서2로 앞',S(-2776,-2350)],['여문문화의 거리',S(-2916.7,-2563.7)-7],['여수한려초등학교 정문',gate]
 ]
-// 놓고 온 차가 다시 나타나는 자리. 세 대가 길가에 한 줄로 선다.
+// 길가 시설을 비워 두는 자리.
 export const depots35=[S(-409,-1165),bridge[1]+58,S(-985,-1417),S(-1290,-1510),T0+176,P1+84,merge35+52,R2.s+92,bend+96,S(-2800,-2386),S(-2936,-2592)+8]
-const parked=(s,i)=>{const at=s+i*8.4,edge=asphalt35(at,1);return at35(at,Math.min(edge-1.35,right35(at)-1.5))}
-export const bay35=(k,i)=>parked(depots35[k],i)
 export const blocks35=[]
 function block(p,w,h,height,kind,yaw,seed=blocks35.length){
  const q={x:p.x,z:p.z,w,h,height,kind,yaw,c:Math.cos(yaw),s:Math.sin(yaw),seed}

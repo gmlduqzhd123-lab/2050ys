@@ -1,5 +1,5 @@
 import {group,box,cyl,beam,ball,label,mesh,batch,shadow,T} from './art.js'
-const metal='metal:b3b8aa',steel='metal:4a5659',rubber=0x232727,tan='leather:533f31',red='lit:ff482c',body='metal:c37536'
+const metal='metal:b3b8aa',steel='metal:4a5659',rubber=0x232727,tan='leather:533f31',red='lit:ff482c'
 
 export function medicalCab34(g,h){
  const cream='metal:dedecd',orange='metal:b8492b',blue=0x203443
@@ -20,7 +20,9 @@ export function medicalCab34(g,h){
  label(g,'긴급 이송',0,2.024,h+.043,1.27,.224,'#e8e0d5','#823a30')
 }
 
-export function bike34(scene){
+// box를 주면 뒤에 배달통을 실은 오토바이가 된다.
+export function bike34(scene,box35=false){
+ const body=box35?0xb93a2a:'metal:c37536'
  const root=group(scene),frame=group(root),skin=group(frame),handle=group(frame,0,1.146,-.452)
  shadow(root,0,.025,0,1.06,2.57)
  const wheels=[]
@@ -45,7 +47,7 @@ export function bike34(scene){
  cyl(skin,metal,0,1.055,-.231,.051,.046,.018,12)
  box(skin,tan,0,.813,.28,.351,.136,.743,.055)
  box(skin,rubber,0,.78,.81,.42,.184,.371,.043)
- label(skin,'여수 04',0,.739,1.005,.34,.126,'#e7e2bc','#213a37')
+ label(skin,box35?'여수 배달 7':'여수 04',0,.739,1.005,.34,.126,'#e7e2bc','#213a37')
  for(let j=0;j<7;j++)box(skin,j%2?rubber:steel,0,.461+j*.041,-.071,.397,.038,.316)
  box(skin,steel,0,.42,-.062,.306,.165,.425,.036)
  for(const s of [-1,1]){
@@ -63,6 +65,11 @@ export function bike34(scene){
  const lamp=cyl(frame,'lit:fff2cb',0,.99,-.749,.11,.11,.024,14);lamp.rotation.x=1.57
  const brake=box(frame,red,0,.851,1.013,.258,.044,.041)
  const bag=box(frame,0x624330,0,1.039,.768,.378,.251,.32,.027)
+ if(box35){
+  box(skin,0xe9e2d0,0,1.19,.77,.56,.54,.52,.04);box(skin,body,0,1.455,.77,.585,.05,.545,.02);box(skin,steel,0,1.19,1.034,.1,.05,.02)
+  for(const s of [-1,1])label(skin,'오동도 분식',s*.284,1.2,.77,.46,.19,'#e9e2d0','#a5301f',s*Math.PI/2)
+  label(skin,'배달',0,1.32,1.036,.3,.15,'#e9e2d0','#a5301f');box(handle,steel,.12,.075,.055,.085,.15,.016,.01).rotation.x=-.5;box(handle,'lit:3c7f92',.12,.08,.064,.07,.13,.008).rotation.x=-.5
+ }
  batch(skin);batch(handle)
  const grip=new T.Vector3()
  return (v,t,lights,pilot,reduce)=>{
@@ -71,7 +78,7 @@ export function bike34(scene){
   frame.rotation.z=pilot&&!reduce?-v.steer*Math.min(.21,Math.abs(v.v)*.021):0
   frame.rotation.x=reduce?0:v.tilt*.071
   for(const {axle,t} of wheels){axle.rotation.y=axle.position.z<0?-.365*v.steer:0;t.rotation.x=-v.spin}
-  lamp.visible=lights;brake.visible=v.brake||lights;bag.visible=!!v.cargo
-  return {bike:true,wheel:handle,handle:handle.localToWorld(grip.set(-.33,0,.061)),radius:.35,x:0,z:.144,height:1.546,roll:frame.rotation.z}
+  lamp.visible=lights;brake.visible=v.brake||lights;bag.visible=!!v.cargo&&!box35
+  return {bike:true,wheel:handle,handle:handle.localToWorld(grip.set(-.33,0,.061)),radius:.35,x:0,z:.144,height:1.546,roll:frame.rotation.z,...(box35?{back:-.7,up:-.3}:null)}
  }
 }

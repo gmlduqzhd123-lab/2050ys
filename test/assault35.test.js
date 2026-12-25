@@ -186,7 +186,7 @@ test('35 차 뒤에서 뛰쳐나온 감염자는 차에 막히지 않고 돌아 
  let tried=0,came=0
  for(const q of lairs35.filter((_,i)=>i%5===0)){
   const w=where35(q.x,q.z),p=[[7,0],[7.5,1],[7.5,-1],[8,2],[8,-2]].map(([b,u])=>at35(w.s-b,w.u+u)).find(c=>clearance35(c.x,c.z)>.5&&!haven33(c.x,c.z));if(!p)continue
-  const d=field(),e=d.foes[0];Object.assign(d,{x:p.x,z:p.z,yaw:p.yaw});Object.assign(e,{x:q.x,z:q.z,face:q.face,notice:190,target:{x:d.x,z:d.z,until:1e6}})
+  const d=field(),e=d.foes[0];{const far=at35(begin35+900,1.6);Object.assign(d.cars[2],{x:far.x,z:far.z,yaw:far.yaw})}Object.assign(d,{x:p.x,z:p.z,yaw:p.yaw});Object.assign(e,{x:q.x,z:q.z,face:q.face,notice:190,target:{x:d.x,z:d.z,until:1e6}})
   tried++;for(let t=0;t<300;t++){d.run24.health=100;e.target={x:d.x,z:d.z,until:d.clock+200};tick(d);if(d.held35||e.move35||Math.hypot(e.x-d.x,e.z-d.z)<1.7){came++;break}}
   assert(validCoast(d))
  }

@@ -7,6 +7,7 @@ import {arms24,owned24} from './arsenal24.js'
 import {throws35,remedies35,stock35,quick35} from './items35.js'
 import {names25} from './scavenge25.js'
 import {towns,nearestDock} from './drive23.js'
+import {ride35,seated35} from './rides35.js'
 export function drawHud25(d,o,$,text){
  const foot=d.seat<0,k=d.kit,w=arms24[k?.slot||0],a=d.run24
  const hud=$('deck23'),v=$('vitals25'),hit=$('hurt25')
@@ -19,9 +20,13 @@ export function drawHud25(d,o,$,text){
  text('use23',o.action)
  $('use23').hidden=!o.action
  $('meters23').hidden=foot
+ // 두 바퀴 탈것에서는 탄 사람이 다치므로 속도 옆에 체력을 함께 보여 준다.
+ const bare=!!a&&seated35(d)&&(!!ride35(d.cars[d.seat],d.seat).open||a.health<70||a.hurt+60>d.clock)
  if(!foot){
   const car=d.cars[d.seat],speed=d.seat>=3?speed28(car.v):Math.round(Math.abs(car.v)*3.6)
-  text('meters23',(car.v<-.1?'후진 ':'')+speed+' km/h'+(car.fuel<30||speed<1?'  연료 '+Math.ceil(car.fuel)+'%':'')+(car.hp<55||speed<1?'  내구 '+car.hp+'%':''))
+  const q=seated35(d)?ride35(car,d.seat):null
+  text('meters23',(car.v<-.1?'후진 ':'')+speed+' km/h'+(bare?'  체력 '+Math.ceil(a.health):'')+(q?.fuel!==0&&(car.fuel<30||speed<1)?(q?.power35?'  배터리 ':'  연료 ')+Math.ceil(car.fuel)+'%':'')+(car.hp<55||speed<1&&!q?.open?'  내구 '+car.hp+'%':''))
+  $('meters23').classList.toggle('warn25',bare&&a.health<30)
  }
  v.hidden=!a||!foot
  if(!v.hidden){
@@ -34,8 +39,8 @@ export function drawHud25(d,o,$,text){
   v.classList.toggle('warn25',a.health<30)
   v.classList.toggle('low31',a.health>=30&&a.health<70)
  }
- hit.hidden=!foot||!(a?.hurt>d.clock)
- if(!hit.hidden)hit.style.transform='rotate('+((d.incoming25||0)-d.yaw)+'rad)'
+ hit.hidden=!foot&&!bare||!(a?.hurt>d.clock)
+ if(!hit.hidden)hit.style.transform='rotate('+((d.incoming25||0)-(d.cars[d.seat]||d).yaw)+'rad)'
  const mark=$('confirm25')
  mark.hidden=!(d.marker25>d.clock)&&!(d.shot24?.at>d.clock-4)
  if(!mark.hidden)mark.className=d.marker25>d.clock?d.kill25?'down25':'hit25':'fire25'

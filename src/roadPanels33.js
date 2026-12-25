@@ -10,6 +10,7 @@ import {boxes35,trace35,portal35,side35,west35,sidePortal35,westPortal35,alleys3
 import {arms24,owned24} from './arsenal24.js'
 import {names25} from './scavenge25.js'
 import {throws35,stock35,quick35} from './items35.js'
+import {ride35} from './rides35.js'
 
 export function result33(d){
  const a=d.road33
@@ -130,7 +131,8 @@ export function roadPanel33(d,b,map,o={},touch=false,tab=0){
  }).join('')+'</div>':''
  if(map)return controls+(d.road33.map?map35(d):map33(d))+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'현재 위치에서 돌아가기')+'</div>'
  const medicine=b('aid24:med','붕대 사용','체력 '+a.health+' · 붕대 '+a.med)+b('aid24:food','식량 먹기','보유 '+a.food)
- if(v)return controls+(v.model34==='medic'&&!v.treated34?b('medic34','구급차 응급 처치','정차 후 체력 전부 회복 · 1회'):'')+b('stow23','연료통 싣기','적재 '+v.cargo+' / '+(v.model34==='bike'?1:d.seat===2?5:2))+b('cargo23','연료통 꺼내기','보관 '+v.cargo)+b('fuel23','연료 보충',Math.ceil(v.fuel)+'% · 연료통 '+d.items.fuel)+b('repair23','차량 수리',v.hp+'% · 수리 키트 '+d.items.repair)+medicine+(d.road33.map?['tools','aid','can','water'].filter(key=>d.field25.pack[key]>0).map(key=>b('item25:'+key,names25[key]+' '+d.field25.pack[key],uses35[key])).join(''):'')
+ const ride=v&&d.road33.map?ride35(v,d.seat):null,load=ride?ride.load:v?.model34==='bike'?1:d.seat===2?5:2
+ if(v)return controls+(ride?'<p>'+ride.name+' · '+ride.note+(ride.open?'. 감염자가 붙으면 탄 사람이 다칩니다.':'.')+'</p>':'')+(v.model34==='medic'&&!v.treated34?b('medic34','구급차 응급 처치','정차 후 체력 전부 회복 · 1회'):'')+(load?b('stow23','연료통 싣기','적재 '+v.cargo+' / '+load)+b('cargo23','연료통 꺼내기','보관 '+v.cargo):'')+(ride?.fuel===0?'':b('fuel23',ride?.power35?'배터리 바꾸기':'연료 보충',Math.ceil(v.fuel)+'% · '+(ride?.power35?'예비 배터리 '+d.items.battery:'연료통 '+d.items.fuel)))+b('repair23','차량 수리',v.hp+'% · 수리 키트 '+d.items.repair)+medicine+(d.road33.map?['tools','aid','can','water'].filter(key=>d.field25.pack[key]>0).map(key=>b('item25:'+key,names25[key]+' '+d.field25.pack[key],uses35[key])).join(''):'')
  if(d.road33.map)return controls+bag35(d,b,o,touch,tab,medicine)
  return controls+'<h3>무기</h3><div class="routes18">'+arms24.slice(0,6).map((w,i)=>b('kit24:'+i,(i===k.slot?'✓ ':'')+w.name,(w.cap?k.clip[i]+' / '+k.reserve[i]:'근접')+(i?' · 상태 '+condition34(d,i)+'%':' · 무제한'))).join('')+'</div>'+
   (condition34(d)<100?b('service34','장착 무기 정비','수리 키트 '+d.items.repair+'개 · 25% 이하에서 공격 간격 증가'):'')+

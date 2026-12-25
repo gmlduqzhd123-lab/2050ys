@@ -367,6 +367,11 @@ export function foeFight35(o,n){
    rig.rotation.set((back?1:-1)*1.54*u,-heading-wrap(face-heading)*smoothstep(fall,0,.55),0,'YXZ')
    under(aim,.95*u);return
   }
+  if(e.cling35&&s.cling){
+   // 차 옆에 매달려 발이 끌린다.
+   const sway=.05*Math.sin(s.time*9+n)*(s.reduced?.4:1)
+   rig.position.y+=s.slim?.03:.2;rig.rotation.set(-.2+sway,-heading,.1*side+sway,'YXZ')
+  }
   rolled=0;if(flat){flat=false;o.shade.quaternion.copy(shadeQ);o.shade.position.set(0,shadeY,0);o.shade.scale.setScalar(1)}
   if(m?.type==='pounce'){
    const u=(now-m.at-m.wind)/leap35
@@ -436,6 +441,18 @@ export function foeFight35(o,n){
     palmTo(q,fingers.set(fx,-.12+.5*wind*(lead?1:0)*(1-grab),fz),thumb.set(fz*a.d,.1,-fx*a.d));hold(a,q,up*.9)
    }
    jaw.position.y-=.012*(wind||.4);flex27(parts);return
+  }
+  if(blend('cling',!!e.cling35&&!!s.cling,18,14)>.01){
+   // 한 손으로 문틀을 붙들고 다른 손으로 유리를 내리친다. 다리는 뒤로 끌린다.
+   const u=w.cling,age=s.cling?now-s.cling.at:0,beat=age%38/38,lift=smoothstep(beat,.45,.86)*(1-smoothstep(beat,.93,1)),high=s.slim?1.5:2.15
+   waist.position.y-=.02*u
+   to(body,-.24+.2*lift,-side*.3*lift,.1*side*Math.sin(time*7),u);to(head,.42-.2*lift,-.2*side,.14*side,u)
+   for(const a of parts){
+    const own=a.d===side
+    if(own)limb(a,lerp(1.5,2.7,lift),.3,lerp(.35,1.2,lift),u);else limb(a,high,.24,.42,u)
+    to(a.hip,-.32-.22*Math.sin(time*8+a.d),null,a.d*.08,u);to(a.knee,-.5-.3*Math.sin(time*8+a.d+1),null,null,u);to(a.ankle,-.5,null,null,u)
+   }
+   jaw.position.y-=.014*u
   }
   // 할퀴기. 오른손, 왼손, 두 손을 번갈아 쓴다.
   const hit=e.swing26,age=hit?now-hit.at:-1

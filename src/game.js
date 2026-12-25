@@ -7,6 +7,7 @@ import {trainer34,progress34,guidanceLevel34} from './trainer34.js'
 import {miniMap34} from './guideMap34.js'
 import {startRoad33,course33} from './route33.js'
 import {throw35,quick35,stock35,turn35,choose35,spare35,heals35} from './items35.js'
+import {seated35} from './rides35.js'
 import {startRoad35} from './route35.js'
 import {calm35} from './relief35.js'
 import {start32,title32,area32,reserve32,pumping32} from './signal32.js'
@@ -352,7 +353,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('34.15.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('34.16.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -1151,7 +1152,7 @@ function hud18(){
  prompt18(purpose,ex?.[1]||'','interact',ex,false)
 }
 
-import {radio25,hear25,echo25} from './tide25.js'
+import {radio25,hear25,echo25,engine35} from './tide25.js'
 import {consume25,names25} from './scavenge25.js'
 import {stores25} from './blocks25.js'
 import {drawHud25,options25,wheel25} from './hud25.js'
@@ -1375,6 +1376,7 @@ function coastCommand(c){
   if(!walking())menuOpen('play')
   say(msg||'회복이 필요할 때 사용할 수 있습니다.',2);suspend();return
  }
+ if(c==='wave23'&&walking()&&v?.model34==='police'){msg=wave23(d);if(msg)say(msg,2.4);suspend();return}
  if(c==='wave23'&&walking()&&!v){
   // 붙잡혔을 때는 무기를 다시 쓸 수 있기 전에도 뿌리칠 수 있다.
   if(performance.now()<wavePause35)return
@@ -1407,7 +1409,7 @@ function coastCommand(c){
   if(!album&&d.road33?.photo){audio.note(710,.14,.09);coastCommand('map');return}
   if(!photo&&d.signal32?.photo){audio.note(710,.14,.09);coastCommand('map');return}
   if(d.field25.roof!==wasRoof){d.yaw=0;s.pitch=0}
-  if(before<0&&d.seat>=0)msg=variantName34(d.cars[d.seat],fleet[d.seat][0])+' 탑승 · '+(touch?'왼쪽 스틱':move31(opts))+'으로 이동'
+  if(before<0&&d.seat>=0&&!d.road33?.map)msg=variantName34(d.cars[d.seat],fleet[d.seat][0])+' 탑승 · '+(touch?'왼쪽 스틱':move31(opts))+'으로 이동'
   if(d.run24&&before!==d.seat&&d.run24.winch!==-2&&!d.finish)msg+=' · 인양 장치 '+(d.seat<0?'가방 회수':'적재')
   if(!finished&&d.finish){
    suspend();audio.success()
@@ -1495,7 +1497,8 @@ function tick(){
   if(d.reach24&&d.clock-d.reach24.start>18)delete d.reach24
   if(d.entry24&&d.clock-d.entry24.at>21)delete d.entry24
   s.tick=d.clock
-  if(v&&d.clock%6===0&&v.fuel>0&&v.hp>0){
+  if(v&&seated35(d))engine35(d,v,speed,fw,audio.note)
+  else if(v&&d.clock%6===0&&v.fuel>0&&v.hp>0){
    const f=[77,62,47,42,61,54][d.seat]+speed*(d.seat>=3?3.6:4.6)
    audio.note(f,.25,.047,0,f+2)
    audio.note(f*2,.19,.022+Math.abs(fw)*.019,0,f*2.03)
@@ -1707,9 +1710,10 @@ function hudUpdate(){
   $('help34').hidden=!tip?.help
   $('radar34').classList.toggle('lost34',tip?.level>=2&&!!tip.text)
   text('line23',tip?tip.text:line)
-  text('wave23',d.kit?.slot?'공격':'파동')
+  const siren=d.seat>=0&&d.cars[d.seat].model34==='police'
+  text('wave23',siren?d.cars[d.seat].siren35?'사이렌 끔':'사이렌':d.kit?.slot?'공격':'파동')
   $('deck23').classList.toggle('aim24',d.seat===-1&&!!d.kit?.slot&&!calm35(d)&&!d.field25.roof&&!d.field25.optic)
-  $('stop23').hidden=d.seat<0;$('wave23').hidden=d.seat>=0||!!(d.field25.roof||d.field25.optic)
+  $('stop23').hidden=d.seat<0;$('wave23').hidden=d.seat>=0&&!siren||!!(d.field25.roof||d.field25.optic)
   return
  }
  let k=s.area,at=k.length===1?k:null,target=goal(s),go=waypoint()
@@ -2132,7 +2136,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('34.15.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('34.16.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -3003,7 +3007,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='34.15.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='34.16.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

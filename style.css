@@ -1228,6 +1228,8 @@ body:not(.touch) #hud:not(.bay23) #actions{bottom:calc(var(--low) + 84px)}
 #radar34 strong{display:block;max-width:100%;overflow-wrap:anywhere;padding:5px 2px;font-size:clamp(12px,1.15vw,16px);color:#ffde9f;line-height:1.25;font-variant-numeric:tabular-nums}
 #hud.bay23.mini34 #location,#hud.bay23.mini34 #pilot23 button[data-action=map],#hud.bay23.town34.mini34 #target23{display:none}
 #hud.bay23.mini34 #deck23.pilot25 #meters23{inset:auto auto var(--base25) max(var(--edge25),env(safe-area-inset-left));max-width:30vw;transform:none;font-size:14px}
+.touch.lefty #hud.bay23.mini34 #deck23.pilot25 #meters23{inset:auto max(var(--edge25),env(safe-area-inset-right)) var(--base25) auto}
+#meters23.warn25{color:#ff9578}
 #hud.bay23.mini34 #deck23 #directions31{top:var(--top);left:50%;width:44%;max-width:none;align-items:center;transform:translateX(-50%);pointer-events:none}
 #hud.bay23.town34.mini34 #deck23 #directions31{top:auto;bottom:calc(var(--base25) + 12px);width:min(43%,650px)}
 #hud.bay23.mini34 #deck23 #directions31 #line23{position:static;max-width:100%;margin:0;transform:none;text-align:center;color:#ffedcd;background:#091b20ed;font-weight:650;border-radius:7px;line-height:1.38;overflow-wrap:anywhere}
@@ -1244,7 +1246,7 @@ body:not(.touch) #hud:not(.bay23) #actions{bottom:calc(var(--low) + 84px)}
  #hud.bay23.mini34 #deck23 #directions31,#hud.bay23.town34.mini34 #deck23 #directions31,#hud.bay23.town34.mini34 #deck23:has(#use23:not([hidden])) #directions31{left:112px;top:calc(var(--top) + 51px);width:calc(100% - 125px);transform:none;align-items:end}
  #hud.bay23.mini34 #deck23 #directions31 #target23{max-width:100%}
  #hud.bay23.mini34 #deck23.pilot25 #meters23{right:var(--edge25);left:auto;bottom:calc(var(--base25) + var(--pad25) + 8px);max-width:43vw;font-size:12px;padding:6px}
- .touch.lefty #hud.bay23.mini34 #deck23.pilot25 #meters23{right:auto;left:var(--edge25)}
+ .touch.lefty #hud.bay23.mini34 #deck23.pilot25 #meters23{right:auto;left:var(--edge25);bottom:calc(var(--base25) + var(--pad25) + 8px)}
  #hud.bay23 #deck23 #radar34{width:88px}
 }
 @media(max-height:430px){

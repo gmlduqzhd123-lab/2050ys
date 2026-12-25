@@ -4,7 +4,7 @@ import {trim24,swell24,trail24} from './swell24.js'
 import {pilotHands,dashboard24} from './cockpit24.js'
 import {fleet} from './drive23.js'
 const stripe='metal:ef6736',rubber='leather:26262b',trim='metal:b9bfc0:.28',iron='metal:484c4d',red='lit:ff422b',white='lit:fff3bd'
-const glass=new T.MeshStandardMaterial({color:0x3b6170,transparent:true,opacity:.21,roughness:.15,metalness:.34,side:T.DoubleSide})
+export const glass23=new T.MeshStandardMaterial({color:0x3b6170,transparent:true,opacity:.21,roughness:.15,metalness:.34,side:T.DoubleSide})
 function clearCoat29(shader){
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
   vec3 eye29=normalize(vViewPosition);
@@ -16,6 +16,7 @@ function clearCoat29(shader){
   #include <opaque_fragment>
  `)
 }
+const glass=glass23
 glass.onBeforeCompile=clearCoat29
 glass.depthWrite=false
 function paint(id){
@@ -23,6 +24,7 @@ function paint(id){
  m.onBeforeCompile=clearCoat29
  m.metalness=.24;m.roughness=.34;m.emissive.copy(m.color).multiplyScalar(.18);return m
 }
+export function paint35(hex){const m=paint(0);m.color.setHex(hex);m.emissive.setHex(hex).multiplyScalar(.18);return m}
 // All whitecaps from one crossing share a draw call. The matrices and
 // Object3Ds live for the lifetime of the vehicle, including on low-end devices.
 function particles32(parent,material,n){
@@ -38,7 +40,7 @@ function particles32(parent,material,n){
   batch.instanceMatrix.needsUpdate=true
  }}
 }
-function wheel23(root,x,z){
+export function wheel23(root,x,z){
  const hub=group(root,x,.356,z),tyre=group(hub)
  cyl(tyre,rubber,0,0,0,.354,.354,.241,22).rotation.z=Math.PI/2
  for(let i=0;i<20;i++){
@@ -61,15 +63,17 @@ function wheel23(root,x,z){
  return {hub,tyre,front:z<0}
 }
 // The local forward axis is -Z for both the camera and every vehicle.
-export function auto23(scene,id,medic=false){
- const shell=group(scene),frame=group(shell),skin=group(frame),m=paint(id),h=fleet[id][4],truck=id===2
+// look를 주면 뒤가 낮은 승용차가 된다. 택시와 경찰차가 쓴다.
+export function auto23(scene,id,medic=false,look=null){
+ const shell=group(scene),frame=group(shell),skin=group(frame),m=look?paint35(look.paint):paint(id),h=look?.half||fleet[id][4],truck=id===2
  if(medic){m.color.setHex(0xdedecd);medicalCab34(skin,h)}
- const w=id===0?.86:.974,roof=id===0?1.55:1.86,front=truck?-1.96:-.55,back=truck?-.34:h-.34
+ const w=look?.9:id===0?.86:.974,roof=look?.roof||(id===0?1.55:1.86),front=look?look.front:truck?-1.96:-.55,back=look?look.back:truck?-.34:h-.34,slant=look?.rear||.18
  shadow(shell,0,.022,0,2.78,h*2.67)
  box(skin,iron,0,.392,0,w*1.94,.228,h*1.95,.095)
  box(skin,m,0,.727,0,w*2,.55,h*2,.149)
  box(skin,m,0,.998,(front-h)*.5,w*1.95,.063,h+front+.1,.03)
  box(skin,m,0,roof,(front+back)*.5,w*1.81,.11,back-front,.061)
+ if(look)box(skin,m,0,.998,(back+h)*.5,w*1.95,.063,h-back+.1,.03)
  // Recess the glass inside the weather strip, between two painted pillars.
  for(const side of [-1,1]){
   for(const y of [1.001,roof-.066]){
@@ -104,11 +108,11 @@ export function auto23(scene,id,medic=false){
   box(skin,rubber,d*.443,1.42,seat+.08,.34,.25,.16,.05)
   box(skin,glass,d*(w-.1),(roof+.94)*.5,(back+front)*.5,.024,roof-.94,back-front)
   for(const z of [front,back]){
-   beam(skin,m,[d*(w-.077),roof,z],[d*(w-.038),.96,z+(z===front?-.32:.175)],.061,8)
+   beam(skin,m,[d*(w-.077),roof,z],[d*(w-.038),.96,z+(z===front?-.32:slant-.005)],.061,8)
   }
   if(!truck){
    box(skin,iron,d*(w-.1),(roof+.95)*.5,seat+.18,.072,roof-.98,.092)
-   box(skin,iron,d*(w-.18),roof+.076,(front+back)*.5,.075,.08,back-front)
+   if(!look)box(skin,iron,d*(w-.18),roof+.076,(front+back)*.5,.075,.08,back-front)
    box(skin,trim,d*w,.89,back-.29,.03,.045,.177)
   }
   box(skin,trim,d*w,.891,seat-.1,.03,.045,.174)
@@ -125,12 +129,12 @@ export function auto23(scene,id,medic=false){
   box(skin,iron,0,roof-.053,back+.039,1.78*w,.052,.155,.024)
   box(skin,'lit:bb3926',0,roof-.057,back+.122,.378,.021,.013)
   box(skin,iron,0,.989,h-.105,1.68*w,.065,.099)
-  box(skin,rubber,.202,1.091,back+.163,.543,.028,.037).rotation.z=.11
+  if(!look)box(skin,rubber,.202,1.091,back+.163,.543,.028,.037).rotation.z=.11
   for(const d of [-1,1]){
    box(skin,trim,d*.55,.604,h+.016,.421,.027,.028)
-   box(skin,'metal:8c271e',d*(w-.12),1.075,back+.168,.135,.148,.051,.023)
+   if(!look)box(skin,'metal:8c271e',d*(w-.12),1.075,back+.168,.135,.148,.051,.023)
   }
-  for(const n of [-1,1])box(skin,iron,0,roof+.132,(front+back)*.5+n*.61,w*1.77,.059,.077)
+  if(!look)for(const n of [-1,1])box(skin,iron,0,roof+.132,(front+back)*.5+n*.61,w*1.77,.059,.077)
  }
  if(truck){
   box(skin,iron,0,1.014,.965,w*1.91,.04,2.347)
@@ -139,7 +143,7 @@ export function auto23(scene,id,medic=false){
   for(let j=0;j<2;j++)box(skin,'wood:836448',-.39,1.237,.34+j*.72,.68,.41,.61,.017)
  }
  for(const [z,end] of [[front,-1],[back,1]]){
-  const incline=end<0?-.32:.18
+  const incline=end<0?-.32:slant
   box(skin,glass,0,(roof+.96)*.5,z+incline*.5,1.83*w,Math.hypot(roof-.96,incline),.024).rotation.x=-Math.atan(incline/(roof-.96))
  }
  for(const d of [-1,1]){
@@ -193,7 +197,7 @@ export function auto23(scene,id,medic=false){
  box(brake,red,0,roof-.048,back+.07,.44,.041,.039)
  // Inset tailgate, tiedown straps and segmented stop lamps are visible from chase view.
  box(skin,iron,0,.616,h+.043,.632,.186,.059,.016)
- label(skin,medic?'구조 04':['여수 2050','구호 02','보급 03'][id],0,.613,h+.076,.544,.142,'#d9d5bc','#132927')
+ label(skin,look?look.label:medic?'구조 04':['여수 2050','구호 02','보급 03'][id],0,.613,h+.076,.544,.142,'#d9d5bc','#132927')
  for(const d of [-1,1]){
   box(skin,rubber,d*(w-.14),.264,h-.29,.31,.295,.04)
   for(let j=0;j<4;j++)box(brake,red,d*(w-.09-j*.079),.86,h+.086,.049,.048,.032)
@@ -210,7 +214,9 @@ export function auto23(scene,id,medic=false){
   box(brake,red,d*(w-.23),.78,h+.07,.29,.111,.03)
   box(reverse,white,d*(w-.39),.78,h+.072,.066,.094,.036)
  }
+ if(look)look.addon(skin,{w,h,roof,front,back})
  batch(skin)
+ const alive=look?.live?.(frame,{w,h,roof,front,back})
  const scars=group(frame)
  for(let i=0;i<10;i++){
   const u=.36*Math.sin(i*11)
@@ -282,7 +288,7 @@ export function auto23(scene,id,medic=false){
   spring.pitch+=(v.tilt*[.107,.144,.169][id]*(1+.08*weight)+load*.21-spring.pitch)*smooth
   spring.roll+=(-v.steer*v.v*[.0033,.0046,.0054][id]*(1+.05*weight)-spring.roll)*smooth
   frame.position.y=spring.y
-  needles[0].rotation.z=2.11-4.19*Math.abs(v.v)/fleet[id][2]
+  needles[0].rotation.z=2.11-4.19*Math.abs(v.v)/(look?.top||fleet[id][2]);alive?.(v,t,reduce)
   needles[1].rotation.z=2.1-4.15*v.fuel/100
   shell.position.set(v.x,v.y35||0,v.z);shell.rotation.set(v.lean35||0,-v.yaw,v.roll35||0,'YXZ')
   tyreMaterial.roughness=rain?.36:.78
