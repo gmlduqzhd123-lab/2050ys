@@ -3,10 +3,13 @@ import {tint35} from './pen35.js'
 import {rooms35,doors35,stuff35,bays35,steps35,entry35,FLOOR35,SILL35,CEIL35,roomAt35,floor35,ceiling35} from './rooms35.js'
 import {wing35,place35,inFrame35,level35,RISE,indoors35} from './street35.js'
 // 본관 안 그림. 방의 나눔과 가구 자리는 rooms35.js의 지어낸 배치를 그대로 쓴다.
+// 벽과 바닥, 계단의 색과 계단참 전시 공간은 학교에서 찍은 영상을 참고했다. 전시한 글과 그림은 모두 새로 지었다.
 // 자리는 긴 벽 기준이다. x는 동쪽, z는 운동장 쪽, y는 본관 마당에서 잰 높이다.
-const M=wing35,B=level35+RISE,F=FLOOR35,LINE=1.05,S=steps35
+const M=wing35,B=level35+RISE,F=FLOOR35,LINE=1.05,FOOT=.12,S=steps35
 const noise=(a,b=0)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)}
-const white=0xf2f0e8,frame=0xe9ebe6,wood=0xb98d5c,dark=0x3a3f41,steel=0xaab2b2
+// 크림색 벽 아래에 하늘색 띠를 두르고 짙은 밤색 걸레받이를 댄다. 바닥은 베이지색 장판이다.
+const band=0xadc0e1,skirt=0x6b4a3b,vinyl=[1.3,0xa9947a,0xb09b81]
+const white=0xebe3cf,frame=0xe9ebe6,wood=0xb98d5c,dark=0x3a3f41,steel=0xaab2b2
 const base=q=>q.floor*F+SILL35
 
 // 나무 결은 어두운 그림이라 색을 밝혀 곱한다.
@@ -16,7 +19,8 @@ const brush=pen=>({
  face:(p,c,name,...a)=>pen.face(p,warm(c,name),name,...a),box:(c,x,y,z,w,h,d,name,...a)=>pen.box(warm(c,name),x,y,z,w,h,d,name,...a)
 })
 // 방 이름표, 칠판, 안내문, 책등을 한 장에 모은 그림판.
-const W=1024,H=1024,plates={}
+const W=1024,H=1536,plates={}
+export const insidePlates35=plates
 const slot=(key,x,y,w,h)=>{plates[key]=[(x+1.5)/W,1-(y+h-1.5)/H,(x+w-1.5)/W,1-(y+1.5)/H]}
 const names=['급식실','보건실','구호 교실','교실','음악실','비품 창고','전기실','방송실','과학실','도서실','화장실','중앙 현관']
 names.forEach((t,i)=>slot(t,i%4*256,Math.floor(i/4)*48,256,48))
@@ -28,6 +32,11 @@ slot('plan',512,480,320,200);slot('menu',832,480,192,200)
 slot('books0',0,640,512,96);slot('books1',0,736,512,96);slot('books2',0,832,512,96)
 for(let i=0;i<4;i++)slot('art'+i,512+i*128,680,128,152)
 slot('clock',512,832,96,96);slot('gauge',608,832,192,96);slot('mixer',800,832,224,96);slot('cross',0,928,96,96);slot('sheet',96,928,96,96);slot('keys',192,928,256,48)
+// 계단참 전시 공간에 붙이는 것.
+slot('peg',0,1024,240,240);for(let i=0;i<6;i++)slot('page'+i,244+i*100,1024,96,136)
+slot('scene0',846,1024,176,128);slot('scene1',846,1154,176,128);slot('memo0',244,1164,200,130);slot('memo1',448,1164,200,130);slot('title0',652,1164,190,130)
+slot('booklet',0,1298,110,150);for(let i=0;i<4;i++)slot('card'+i,114+i*92,1298,88,120);for(let i=0;i<3;i++)slot('draw'+i,486+i*100,1298,96,96)
+slot('tactile',790,1298,96,96);slot('cover0',890,1298,64,88);slot('cover1',957,1298,64,88);slot('title1',114,1424,200,64);slot('title2',318,1424,200,64);slot('title3',522,1398,200,134)
 const font='"Malgun Gothic",sans-serif'
 export const insideSigns35=()=>canvas(W,H,g=>{
  g.textAlign='center';g.textBaseline='middle'
@@ -35,7 +44,7 @@ export const insideSigns35=()=>canvas(W,H,g=>{
  const rect=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
  names.forEach((t,i)=>{const x=i%4*256,y=Math.floor(i/4)*48;rect(t==='화장실'?'#2f5f86':'#2c5c4c',x,y,256,48);put(t,x+128,y+25,30,'#f6f2df',236)})
  ways.forEach((t,i)=>{const x=i*256;rect(i===3?'#a5281e':'#2c5c4c',x,144,256,48);put(t,x+128,169,i===3?32:24,i===3?'#fff0dc':'#f6f2df',240)})
- rect('#f3efdf',0,192,512,128);rect('#b0402f',0,192,512,34);put('안내',256,210,22,'#fff3df');put('이 건물 안의 구조와 물건은',256,252,27,'#26332f',480);put('게임을 위해 지어낸 것입니다',256,290,27,'#26332f',480)
+ rect('#f3efdf',0,192,512,128);rect('#b0402f',0,192,512,34);put('안내',256,210,22,'#fff3df');put('방의 구조와 전시한 글은',256,252,27,'#26332f',480);put('게임을 위해 지어낸 것입니다',256,290,27,'#26332f',480)
  rect('#1f6a78',512,192,512,128);put('임시 구호소',768,236,46,'#f0fbf6');put('뛰지 말고 걸어 주세요',768,290,26,'#d3ece9')
  const chalk=(x,y,t,sub)=>{rect('#28473a',x,y,512,160);for(let i=0;i<60;i++){g.fillStyle='rgba(220,235,225,'+noise(i,x)*.05+')';g.fillRect(x+noise(i,1)*470,y+noise(i,2)*140,40,12)}put(t,x+256,y+62,40,'#eef4ea',470,600);put(sub,x+256,y+116,25,'#f0dfa0',470,600)}
  chalk(0,320,'모두 무사히 다시 만나요','비상 소집 장소는 운동장입니다')
@@ -61,7 +70,32 @@ export const insideSigns35=()=>canvas(W,H,g=>{
  rect('#f7f7f2',0,928,96,96);rect('#c23a2c',37,942,22,68);rect('#c23a2c',14,965,68,22)
  rect('#fbf7e6',96,928,96,96);rect('#b0402f',96,928,96,20);for(let k=0;k<6;k++)rect('#5c6a66',106,956+k*11,40+noise(k,8)*34,4)
  rect('#faf8ef',192,928,256,48);for(let k=0;k<36;k++)rect('#c9c5b6',192+k*7.1,928,1,48);for(let k=0;k<36;k++)if([1,1,0,1,1,1,0][k%7])rect('#1b1d1f',192+k*7.1+4.6,928,5,28)
+ display(g,rect,put)
 })
+
+// 계단참 전시물. 학생의 작품이나 이름은 옮기지 않고 빈칸과 줄, 지어낸 그림으로 채운다.
+function display(g,rect,put){
+ const disc=(c,x,y,r,k=1)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,r,r*k,0,0,7);g.fill()},shape=(c,...p)=>{g.fillStyle=c;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()}
+ const lines=(x,y,w,n,gap,seed,c='#77786f')=>{for(let k=0;k<n;k++)rect(c,x,y+k*gap,w*(.62+noise(k,seed)*.38),1.6)}
+ rect('#d2dadd',0,1024,240,240);for(let i=0;i<20;i++)for(let j=0;j<20;j++)disc('#525d62',6+i*12,1030+j*12,2)
+ const bay=(x,y,w,h,k)=>{rect(['#a9d3e2','#f3c98a','#c4dcc2'][k%3],x,y,w,h);rect(['#3b82a4','#7a5a78','#5f8a5c'][k%3],x,y+h*.62,w,h*.38);shape(['#5d8a6a','#8d5a52','#3f6d53'][k%3],[x,y+h*.64],[x+w*.3,y+h*.3],[x+w*.55,y+h*.56],[x+w*.78,y+h*.36],[x+w,y+h*.64])}
+ for(let i=0;i<6;i++){const x=244+i*100,y=1024;rect(i<3?'#f2dc4f':'#b9c4ec',x,y,96,136);rect('#fbfaf6',x+7,y+7,82,122);lines(x+14,y+16,46,1,1,i,'#3c4350');if(i%3===2){lines(x+14,y+26,68,15,6,i);disc(['','','#e08aa0','','','#5fae7a'][i],x+74,y+116,6)}else{lines(x+14,y+26,68,8,6,i);bay(x+14,y+80,68,40,i)}}
+ // 밤바다의 다리와 동백 언덕.
+ rect('#f6f3ea',846,1024,176,128);rect('#2f3f78',852,1030,164,116);rect('#d9743f',852,1078,164,22);rect('#f0a94c',852,1094,164,10);rect('#24476a',852,1104,164,42);for(const x of [900,966]){rect('#f4efe0',x,1050,4,56);for(let k=1;k<6;k++){g.strokeStyle='#f4efe0';g.lineWidth=1;g.beginPath();g.moveTo(x+2,1052);g.lineTo(x+2-k*8,1100);g.moveTo(x+2,1052);g.lineTo(x+2+k*8,1100);g.stroke()}}rect('#f4efe0',852,1100,164,4)
+ rect('#f6f3ea',846,1154,176,128);rect('#cfe6ef',852,1160,164,116);shape('#6fae6a',[852,1276],[852,1236],[910,1212],[970,1230],[1016,1206],[1016,1276]);for(let k=0;k<14;k++){const x=864+noise(k,21)*142,y=1240+noise(k,22)*30;disc('#c8283c',x,y,5);disc('#f1c94a',x,y,2)}disc('#f4b64a',986,1180,12)
+ const memo=(x,y,edge,sheet,seed)=>{rect(edge,x,y,200,130);rect(sheet,x+34,y+9,157,112);rect('#fbfaf6',x+8,y+20,20,90);[...'남기는 말'].filter(c=>c!==' ').forEach((c,i)=>put(c,x+18,y+36+i*19,15,'#26332f'));for(let k=0;k<11;k++){g.save();g.translate(x+54+k%4*38,y+30+Math.floor(k/4)*36);g.rotate((noise(k,seed)-.5)*.4);rect('#eee879',-13,-12,27,25);lines(-9,-7,18,4,5,k+seed,'#8b8a4a');g.restore()}for(const [a,b] of [[6,8],[193,8],[6,122],[193,122]]){disc('#d8455e',x+a,y+b,6);disc('#5a9a52',x+a+(a<99?9:-9),y+b,4,.6)}}
+ memo(244,1164,'#2f6a44','#e6c6ae',31);memo(448,1164,'#a5382c','#d8c8d8',37)
+ rect('#c08a2c',652,1164,190,130);rect('#fdf9ee',660,1172,174,114);put('우리 마을',747,1204,30,'#b0522c',160);put('이야기 마당',747,1238,26,'#b0522c',160);for(let k=0;k<7;k++)disc(k%2?'#e08a4a':'#d8b04a',674+k*24,1272,6,.7)
+ // 노란 공책.
+ rect('#ece23c',0,1298,110,150);put('여수',38,1318,20,'#2b4d9a',60);put('기억 공책',52,1340,17,'#2b4d9a',84);disc('#f0a030',56,1386,32,.62);for(const [x,c] of [[34,'#c0482f'],[52,'#3b82a4'],[72,'#5f8a5c']]){disc('#f3d3b0',x,1368,6);rect(c,x-6,1374,12,13)}rect('#fbfaf6',34,1412,46,11);for(let k=0;k<18;k++)rect('#8f8a2a',2,1303+k*8,4,3)
+ // 난간에 거는 그림: 등대, 갈매기, 동백, 고래.
+ for(let i=0;i<4;i++){const x=114+i*92,y=1298;rect(['#f4f1e6','#8566b8','#f4f1e6','#d9ccb0'][i],x,y,88,120);rect(['#bfe0ea','#efe9f4','#f7ecd6','#cfe2ea'][i],x+8,y+8,72,104);if(i===0){rect('#3b82a4',x+8,y+86,72,26);shape('#f7f7f2',[x+34,y+90],[x+38,y+42],[x+50,y+42],[x+54,y+90]);rect('#c0392b',x+36,y+56,16,10);rect('#c0392b',x+36,y+32,16,10)}else if(i===1){for(const [a,b] of [[26,40],[54,62],[34,86]])shape('#5a5f78',[x+a-14,y+b-8],[x+a,y+b],[x+a+14,y+b-8],[x+a,y+b+6])}else if(i===2){for(const [a,b] of [[30,44],[56,66],[34,88]]){disc('#4f8a4f',x+a+10,y+b+8,9,.6);disc('#cf2f45',x+a,y+b,12);disc('#f1c94a',x+a,y+b,4)}}else{disc('#4a86b8',x+42,y+66,26,.62);shape('#4a86b8',[x+62,y+62],[x+78,y+48],[x+78,y+80]);disc('#f7f7f2',x+30,y+62,2.4);disc('#8fc4dc',x+36,y+36,3);disc('#8fc4dc',x+30,y+28,3)}}
+ for(let i=0;i<3;i++){const x=486+i*100,y=1298;rect('#fbfbf8',x,y,96,96);g.strokeStyle='#3a4046';g.lineWidth=1.6;g.beginPath();if(i===0){g.moveTo(x+24,y+72);g.lineTo(x+24,y+44);g.lineTo(x+48,y+26);g.lineTo(x+72,y+44);g.lineTo(x+72,y+72);g.closePath();g.moveTo(x+42,y+72);g.lineTo(x+42,y+54);g.lineTo(x+54,y+54);g.lineTo(x+54,y+72)}else if(i===1){g.moveTo(x+18,y+62);g.lineTo(x+78,y+62);g.lineTo(x+66,y+76);g.lineTo(x+30,y+76);g.closePath();g.moveTo(x+48,y+60);g.lineTo(x+48,y+24);g.lineTo(x+70,y+54);g.lineTo(x+48,y+54)}else for(let k=0;k<4;k++){g.moveTo(x+14,y+34+k*13);g.quadraticCurveTo(x+34,y+22+k*13,x+50,y+34+k*13);g.quadraticCurveTo(x+66,y+46+k*13,x+82,y+34+k*13)}g.stroke();if(i===1)rect('rgba(216,69,94,.75)',x+49,y+30,10,18)}
+ rect('#dfa31c',790,1298,96,96);for(let i=0;i<6;i++)for(let j=0;j<6;j++){disc('#9c6c0c',799.5+i*15.5,1308+j*15.5,5);disc('#f3bf45',798.5+i*15.5,1306.5+j*15.5,4.2)}
+ for(const [x,c,d] of [[890,'#e9c3c0','#5b4a86'],[957,'#cfe3a8','#3c6a4a']]){rect(c,x,1298,64,88);rect(d,x+8,1310,48,5);rect(d,x+8,1320,34,4);disc(d,x+32,1358,13,.8)}
+ for(const [x,t,c,d] of [[114,'여수의 어제','#e9d9b0','#7a4a22'],[318,'여수의 오늘','#a9cbe8','#23508a']]){rect(d,x,1424,200,64);rect(c,x+5,1429,190,54);put(t,x+100,1457,30,d,176)}
+ rect('#3f8a4c',522,1398,200,134);rect('#e6e08a',531,1407,182,116);for(let k=0;k<3;k++){g.save();g.translate(566+k*56,1444);g.rotate([-.1,.06,-.04][k]);rect('#fbfaf6',-25,-20,50,40);rect('#8a8f90',-22,-17,44,30);shape('#5d6466',[-22,13],[-8,-6],[4,6],[14,-4],[22,13]);g.restore()}rect('#fdf9ee',548,1478,148,34);put('마을의 발자취',622,1496,21,'#2f6a44',140);for(const [x,y] of [[527,1403],[717,1403],[527,1527],[717,1527]])disc('#e58aa4',x,y,8)
+}
 
 // 판 하나를 바라보는 쪽에 맞춰 뒤집어 그린다. 점은 긴 벽 기준 자리다.
 function flat(pen,v,want,color,name='',scale=2,shade=null){
@@ -74,18 +108,19 @@ const UP=[0,1,0],DOWN=[0,-1,0],facing={s:[0,0,1],n:[0,0,-1],e:[1,0,0],w:[-1,0,0]
 // 벽의 한 점. u는 벽을 따라간 자리, d는 벽 속으로 들어간 깊이다.
 const spot=(dir,k,u,y,d=0)=>dir==='s'?[u,y,k-d]:dir==='n'?[u,y,k+d]:dir==='e'?[k-d,y,u]:[k+d,y,u]
 // 구멍을 비우고 벽을 칠한다. 아래는 색 띠, 위는 흰 벽이고 바닥과 천장 가까이는 조금 어둡다.
-function side(pen,dir,k,u0,u1,y0,y1,holes=[],low=0xb9cdb8,high=white){
+const cornice=(pen,dir,k,a,b,y1)=>{const o=-.045,p=y1-.075;flat(pen,[spot(dir,k,a,p,o),spot(dir,k,b,p,o),spot(dir,k,b,y1+.02,o),spot(dir,k,a,y1+.02,o)],facing[dir],0xe9e6dc);flat(pen,[spot(dir,k,a,p,o),spot(dir,k,b,p,o),spot(dir,k,b,p,.01),spot(dir,k,a,p,.01)],DOWN,0xcfccc0)}
+function side(pen,dir,k,u0,u1,y0,y1,holes=[],low=band,high=white){
  const cuts=[...new Set([u0,u1,...holes.flatMap(h=>[h[0],h[1]])])].filter(u=>u>=u0-1e-6&&u<=u1+1e-6).sort((a,b)=>a-b),tone=y=>.78+.22*Math.min(1,(y-y0)/.9)-.12*Math.max(0,1-(y1-y)/.7)
  for(let i=1;i<cuts.length;i++){
   const a=cuts[i-1],b=cuts[i],m=(a+b)/2;if(b-a<1e-4)continue
   const inside=holes.filter(h=>m>h[0]&&m<h[1])
   // 천장과 만나는 줄에 몰딩을 대어 틈으로 햇빛이 새지 않게 한다.
-  if(!inside.some(h=>h[3]>=y1)){const o=-.045,p=y1-.075;flat(pen,[spot(dir,k,a,p,o),spot(dir,k,b,p,o),spot(dir,k,b,y1+.02,o),spot(dir,k,a,y1+.02,o)],facing[dir],0xe9e6dc);flat(pen,[spot(dir,k,a,p,o),spot(dir,k,b,p,o),spot(dir,k,b,p,.01),spot(dir,k,a,p,.01)],DOWN,0xcfccc0)}
-  const marks=[y0,y1,y0+LINE,y0+LINE+.05,y1-.7,...inside.flatMap(h=>[h[2],h[3]])].filter(y=>y>=y0&&y<=y1).sort((p,q)=>p-q)
+  if(!inside.some(h=>h[3]>=y1))cornice(pen,dir,k,a,b,y1)
+  const trim=low===band?0:.05,marks=[...new Set([y0,y1,y0+FOOT,y0+LINE,y0+LINE+trim,y1-.7])].concat([...inside.flatMap(h=>[h[2],h[3]])]).filter(y=>y>=y0&&y<=y1).sort((p,q)=>p-q)
   for(let j=1;j<marks.length;j++){
    const p=marks[j-1],q=marks[j],c=(p+q)/2;if(q-p<1e-4||inside.some(h=>c>h[2]&&c<h[3]))continue
    const t=[tone(p),tone(p),tone(q),tone(q)]
-   flat(pen,[spot(dir,k,a,p),spot(dir,k,b,p),spot(dir,k,b,q),spot(dir,k,a,q)],facing[dir],c<y0+LINE?low:c<y0+LINE+.05?0x8a7350:high,'',2,t)
+   flat(pen,[spot(dir,k,a,p),spot(dir,k,b,p),spot(dir,k,b,q),spot(dir,k,a,q)],facing[dir],c<y0+FOOT?skirt:c<y0+LINE?low:c<y0+LINE+trim?0x8a7350:high,'',2,t)
   }
  }
 }
@@ -114,7 +149,7 @@ export const lamps35In=rooms35.flatMap(q=>{
  for(let i=0;i<n;i++)for(let j=0;j<m;j++)out.push([q.a0+(q.a1-q.a0)*(i+.5)/n,base(q)+CEIL35,q.b0+(q.b1-q.b0)*(j+.5)/m,q.floor])
  return out
 })
-const looks={lobby:[0xb9cdb8,[1.2,0x9aa598,0xa7b1a3]],cafe:[0xe2cfa0,[1.1,0xc3bda9,0xb2ad9c]],clinic:[0xc3dbe0,[1.1,0xc9cec8,0xb9c1bd]],shelter:[0xd8c493,'wood'],class:[0xc4d6a8,'wood'],music:[0xdcb9a0,'wood'],store:[0xb7bab0,[1.4,0x9c9c92,0x94958b]],power:[0x9fa7a2,[1.6,0x85877f,0x7d8079]],studio:[0x7f7a70,[1.3,0x5d6266,0x585d61]],science:[0xb6cbd6,[1.1,0xb4b7ae,0xa7aba3]],library:[0xcdb288,'wood']}
+const looks={lobby:[band,vinyl],cafe:[0xe2cfa0,[1.1,0xc3bda9,0xb2ad9c]],clinic:[0xc3dbe0,[1.1,0xc9cec8,0xb9c1bd]],shelter:[0xd8c493,'wood'],class:[0xc4d6a8,'wood'],music:[0xdcb9a0,'wood'],store:[0xb7bab0,[1.4,0x9c9c92,0x94958b]],power:[0x9fa7a2,[1.6,0x85877f,0x7d8079]],studio:[0x7f7a70,[1.3,0x5d6266,0x585d61]],science:[0xb6cbd6,[1.1,0xb4b7ae,0xa7aba3]],library:[0xcdb288,'wood']}
 const door=q=>q.turned?[q.b-q.wide/2,q.b+q.wide/2,0,2.15]:[q.a-q.wide/2,q.a+q.wide/2,0,q.open?2.62:2.15]
 const lift=(h,y)=>[h[0],h[1],h[2]+y,h[3]+y]
 // 바깥 창은 외벽에 그린 창과 같은 자리다.
@@ -129,7 +164,7 @@ const inner=q=>{
 }
 const bumps=[[-28.7,-24.3],[-14.4,-9.2],[-.1,8.5],[17.1,23.2]]
 const north=q=>bays35.filter(c=>c-1.72>q.a0&&c+1.72<q.a1&&!bumps.some(([a,b])=>c+1.72>a&&c-1.72<b)).map(c=>[c-1.72,c+1.72,1.15+q.floor*F,2.6+q.floor*F])
-const plate=(pens,key,dir,a,y,b,w,h)=>{const p=place35(M,a,b);pens.sign.at(p.x,B+y,p.z,M.yaw+{s:0,n:Math.PI,e:-Math.PI/2,w:Math.PI/2}[dir]);const [x0,y0,x1,y1]=plates[key];pens.sign.panel(0xffffff,0,0,0,w,h,'',1,[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]);pens.sign.at(M.x,B,M.z,M.yaw)}
+const plate=(pens,key,dir,a,y,b,w,h,tint=0xffffff)=>{const p=place35(M,a,b);pens.sign.at(p.x,B+y,p.z,M.yaw+{s:0,n:Math.PI,e:-Math.PI/2,w:Math.PI/2}[dir]);const [x0,y0,x1,y1]=plates[key];pens.sign.panel(tint,0,0,0,w,h,'',1,[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]);pens.sign.at(M.x,B,M.z,M.yaw)}
 // 문 위 이름표와 복도로 튀어나온 이름표, 열어 둔 미닫이문.
 function doorway(pens,q,room){
  const pen=pens.solid,y=base(room),h=2.15,name=room.name
@@ -168,7 +203,7 @@ function shell(pens,q){
 }
 // 복도 한 토막.
 function corridor(pens,q,a0,a1){
- const pen=pens.solid,y=base(q),top=y+CEIL35,style=[1.3,0x9aa598,0xa7b1a3],cut=h=>h[1]>a0+.01&&h[0]<a1-.01
+ const pen=pens.solid,y=base(q),top=y+CEIL35,style=vinyl,cut=h=>h[1]>a0+.01&&h[0]<a1-.01
  floor(pen,a0,a1,q.b0,q.b1,y,style);ceiling(pen,a0,a1,q.b0,q.b1,top)
  const near=rooms35.filter(r=>r.floor===q.floor&&!r.id.startsWith('hall')&&r.id!=='stairs'&&r.id!=='power'&&r.id!=='library'),holes=near.flatMap(r=>[...doors35.filter(d=>d.room===r.id).map(d=>lift(door(d),y)),...inner(r).map(h=>lift(h,y))])
  holes.push(q.floor?[S.mid1,S.a1,y-1,top+1]:[S.a0,S.mid0,y-1,top+1]);side(pen,'n',q.b1,a0,a1,y,top,holes.filter(cut))
@@ -185,31 +220,83 @@ function trims(pens,list){
   if(look==='way')plate(pens,extra[0],extra[1],a,extra[2],extra[3],1.36,.255)
  }
 }
-function stairs(pens){
- const pen=pens.solid,low=0xb9cdb8,top=F+SILL35+CEIL35,y=SILL35,N=10,tread=(S.b1-S.b0)/N,rise=S.rise/N,step=[0xb3b7ab,0xa9aea2]
- side(pen,'e',S.a0,-7.35,-.35,y,top,[],low);side(pen,'w',S.a1,-7.35,-.35,y,top,[],low)
- const hole=[S.a0+.2,S.a1-.2,2.05,5.9];side(pen,'n',-.35,S.a0,S.a1,y,top,[hole],low);reveal(pen,'n',-.35,.3,hole)
- pen.box(steel,(S.a0+S.a1)/2,S.rise+y+1.1,-.5,S.a1-S.a0,.06,.06)
+// 바닥 선이 비탈을 따라 오르내리는 벽. 걸레받이와 하늘색 띠도 같이 꺾인다. points는 [b, 바닥 높이]다.
+function slope(pen,dir,k,points,top){
+ for(let i=1;i<points.length;i++){
+  const [b0,h0]=points[i-1],[b1,h1]=points[i],strip=(p,q,c,t)=>flat(pen,[spot(dir,k,b0,p(h0)),spot(dir,k,b1,p(h1)),spot(dir,k,b1,q(h1)),spot(dir,k,b0,q(h0))],facing[dir],c,'',2,t),up=v=>h=>h+v,to=v=>()=>v
+  strip(up(-.3),up(FOOT+.05),skirt,[.8,.8,.86,.86]);strip(up(FOOT+.05),up(LINE),band,[.82,.82,1,1]);strip(up(LINE),to(top-.7),white);strip(to(top-.7),to(top),white,[1,1,.88,.88]);cornice(pen,dir,k,b0,b1,top)
+ }
+}
+// 계단 앞 점자블록 한 줄.
+function tactile(pens,a0,a1,y,b){
+ const [x0,y0,x1,y1]=plates.tactile,n=Math.round((a1-a0)/.3),w=(a1-a0)/n
+ for(let i=0;i<n;i++)pens.sign.face([pens.sign.point(a0+i*w,y,b+.3),pens.sign.point(a0+i*w+w,y,b+.3),pens.sign.point(a0+i*w+w,y,b),pens.sign.point(a0+i*w,y,b)],0xffffff,'',1,null,[[x0,y0],[x1,y0],[x1,y1],[x0,y1]])
+}
+// 손전등을 가까이 비춰도 글과 그림이 하얗게 날아가지 않도록 종이를 조금 어둡게 둔다.
+const paper=0xcfccc4
+// 타공판 하나. 창 쪽 끝에서 안쪽으로 u, 판 아래에서 v를 재어 붙인다. 창 쪽 끝에는 작은 책 선반이 있다.
+function pegboard(pens,dir,k,y,cols,items,notes){
+ const pen=pens.solid,B0=-.66,T0=.71,w=cols*T0,h=T0*2,e=dir==='e'?1:-1,at=(key,u,v,pw,ph,d=.034)=>plate(pens,key,dir,k+e*d,y+v,B0-u,pw,ph,paper)
+ pen.box(0xc9cfd1,k+e*.014,y+h/2,B0-w/2,.028,h+.03,w+.03)
+ for(let i=0;i<cols;i++)for(let j=0;j<2;j++)at('peg',(i+.5)*T0,(j+.5)*T0,T0,T0,.03)
+ for(const [key,u,v,pw,ph] of items)at(key,u,v,pw,ph,.036)
+ // 글 아래에 붙은 색색의 쪽지.
+ for(const [u,v,c] of notes)pen.box([0xd9e24a,0x7fc4dc,0xe7b3c6,0xc9b6e2,0x8fd6b4][c],k+e*.037,y+v,B0-u,.006,.075,.075)
+ for(const [u,v,key] of [[.2,.98,'cover0'],[.47,.98,'cover1'],[.2,.52,'cover1'],[.47,.52,'cover0']]){pen.box(0xe9ebe8,k+e*.065,y+v,B0-u,.07,.012,.23);pen.box(0xe9ebe8,k+e*.098,y+v+.02,B0-u,.006,.045,.23);at(key,u,v+.13,.16,.22,.07)}
+}
+// 계단참 전시 공간: 양쪽 타공판, 창가의 긴 책상과 공책, 이젤, 난간의 종이꽃과 그림.
+function* gallery(pens,y,hole){
+ const pen=pens.solid,sign=pens.sign,mid=(S.a0+S.a1)/2,low=y+1.18
+ pegboard(pens,'e',S.a0,low,5,[['scene1',.98,1.18,.36,.27],['memo0',1.04,.36,.62,.4],['title0',1.44,1.16,.46,.32],['page0',1.56,.42,.25,.36],['scene0',2.02,1.2,.44,.32],['page3',2.02,.77,.25,.36],['page1',2.02,.32,.25,.36],['page4',2.46,1.16,.25,.36],['page2',2.46,.7,.25,.36],['page5',2.9,1.16,.25,.36],['page3',2.9,.7,.25,.36],['page1',2.46,.26,.25,.36],['page4',3.3,1.16,.25,.36],['page0',3.3,.7,.25,.36]],[[1.5,.2,2],[1.6,.19,4],[1.98,.1,1],[2.08,.09,3],[2.42,.05,0],[2.52,.06,1],[2.86,.48,2],[2.96,.47,0],[3.28,.48,4],[3.38,.49,1]])
+ pegboard(pens,'w',S.a1,low,4,[['page0',.86,1.12,.27,.39],['page1',1.2,1.12,.27,.39],['title1',1.03,.76,.34,.11],['page2',.86,.42,.27,.39],['page0',1.2,.42,.27,.39],['title3',1.66,1.1,.48,.33],['memo1',1.7,.42,.62,.41],['page3',2.2,1.12,.27,.39],['page4',2.54,1.12,.27,.39],['title2',2.37,.76,.34,.11],['page5',2.2,.42,.27,.39],['page3',2.54,.42,.27,.39]],[[.8,.2,2],[.89,.19,1],[.98,.2,4],[1.2,.19,3],[2.16,.19,0],[2.25,.18,2],[2.5,.19,1],[2.59,.2,0]])
+ yield
+ // 흰 창틀. 난간 바로 위에 굵은 가로틀이 지나고 그 위는 미닫이, 맨 위는 붙박이다.
+ const bar=(a,h,w,t,d=.07)=>pen.box(0xeceeec,a,h,-.24,w,t,d,'',2,true),[u0,u1,v0,v1]=hole,n=3
+ for(const h of [v0+.04,v1-.04])bar(mid,h,u1-u0,.08);bar(mid,y+1.4,u1-u0,.13,.1);bar(mid,y+2.02,u1-u0,.1,.09)
+ for(let i=0;i<=n;i++)bar(u0+.04+(u1-u0-.08)*i/n,(v0+v1)/2,.09,v1-v0,.09);for(let i=0;i<n;i++)bar(u0+(u1-u0)*(i+.5)/n,y+1.71,.07,.6)
+ // 스테인리스 난간과 종이꽃, 매단 그림.
+ const R=y+1.24,tint=[0xe75f8e,0x9a66cf,0xf0707c,0xc51f49,0x7ecb58,0xef8a2c,0xe4da38,0x3c32a0,0x45a9dd]
+ pen.box(0xc3c9ca,mid,R,-.45,S.a1-S.a0,.05,.05,'',2,true);pen.box(0xaab2b2,mid,R-.09,-.42,S.a1-S.a0,.025,.025);for(const a of [S.a0+.015,S.a1-.015])pen.box(0xaab2b2,a,R,-.45,.03,.12,.12);for(const i of [1,2])pen.box(0xaab2b2,S.a0+(S.a1-S.a0)*i/3,(R+v0)/2,-.43,.04,R-v0,.04)
+ for(let i=0;i<12;i++){const a=S.a0+.3+i*.332,h=R+.012,c=tint[(i*4+2)%9];for(let k=0;k<8;k++){const t=k*Math.PI/4+i*.3,p=(r,o)=>[a+Math.cos(t+o)*r,h+Math.sin(t+o)*r,-.486-(r>.03?.012:0)];flat(pen,[p(.012,0),p(.062,-.3),p(.088,0),p(.062,.3)],facing.n,c)}pen.box(0xf0d24a,a,h,-.492,.024,.024,.01)}
+ for(let i=0;i<10;i++){const a=S.a0+.46+i*.37;plate(pens,'card'+(i*3+1)%4,'n',a,R-.24,-.462,.2,.273,paper);pen.box(0xd9d4c4,a,R-.24,-.455,.205,.278,.006)}
+ yield
+ // 접이식 책상 둘. 앞에 회색 타공 가림판, 아래에 바퀴 달린 다리가 있다.
+ const q=stuff35.find(o=>o.look==='exhibit'),z=q.b,t=y+q.tall,cover=plates.booklet
+ for(const s of [-1,1]){const a=q.a+s*q.w/2,w=q.w-.02;pen.box(0xf2c88e,a,t-.015,z,w,.03,q.h*2,'wood',1.6,true);pen.box(0x8d939a,a,t-.2,z-q.h+.07,w-.16,.32,.02);for(const e of [-1,1]){pen.box(dark,a+e*(w/2-.1),y+q.tall/2,z,.05,q.tall-.08,.05);pen.box(dark,a+e*(w/2-.1),y+.08,z,.05,.04,q.h*2-.06);for(const g of [-1,1])pen.box(0x23282a,a+e*(w/2-.1),y+.03,z+g*(q.h-.06),.035,.06,.06)}}
+ for(let i=0;i<11;i++){const a=q.a+q.w-.17-i*.2,b=z-q.h+.025,h=t+.006+(i%2)*.005,p=sign.point(a+.105,h,b),r=sign.point(a-.105,h,b),u=sign.point(a-.105,h,b+.285),v=sign.point(a+.105,h,b+.285);if(i===6||i===7)continue;sign.face([p,r,u,v],paper,'',1,null,[[cover[0],cover[1]],[cover[2],cover[1]],[cover[2],cover[3]],[cover[0],cover[3]]])}
+ for(let i=0;i<9;i++){const a=q.a+q.w-.2-i*.355,b=z+q.h-.1;plate(pens,'draw'+(i*2+1)%3,'n',a,t+.135,b-.011,.2,.2,paper);pen.box(0xf4f4f0,a,t+.135,b,.205,.205,.018);pen.box(0xc99a62,a,t+.022,b-.02,.2,.016,.05);for(const e of [-1,1])pen.box(0xc99a62,a+e*.06,t+.1,b+.03,.014,.2,.014)}
+ // 하늘색 띠에 꽂힌 야간등.
+ pen.box(0xe9ecef,S.a1-.02,y+.8,-1.12,.04,.15,.11);pen.box(0xf3f7ff,S.a1-.045,y+.8,-1.12,.02,.085,.075,'lit')
+}
+function* stairs(pens){
+ const pen=pens.solid,low=band,top=F+SILL35+CEIL35,y=SILL35,N=10,tread=(S.b1-S.b0)/N,rise=S.rise/N,step=[0xb89d7b,0xb09573],riser=0x9c8676,rail=y+S.rise
+ slope(pen,'e',S.a0,[[-7.35,y],[S.b0,y],[S.b1,rail],[-.35,rail]],top);slope(pen,'w',S.a1,[[-7.35,F+y],[S.b0,F+y],[S.b1,rail],[-.35,rail]],top)
+ const hole=[S.a0+.2,S.a1-.2,2.05,5.9];side(pen,'n',-.35,S.a0,S.a1,rail,top,[hole],low);reveal(pen,'n',-.35,.3,hole)
+ yield;yield* gallery(pens,rail,hole)
  // 1층 복도에서 올려다보이는 윗벽.
  flat(pen,[[S.a0,y+CEIL35,-7.35],[S.mid1,y+CEIL35,-7.35],[S.mid1,top,-7.35],[S.a0,top,-7.35]],[0,0,1],white)
  ceiling(pen,S.a0,S.a1,-7.35,-.35,top)
- floor(pen,S.a0,S.a1,S.b1,-.35,S.rise+y,[1.1,0x9aa598,0xa7b1a3])
- floor(pen,S.a0,S.mid0,-7.35,S.b0,y,[1.3,0x9aa598,0xa7b1a3]);floor(pen,S.mid1,S.a1,-7.35,S.b0,F+y,[1.3,0x9aa598,0xa7b1a3])
+ floor(pen,S.a0,S.a1,S.b1,-.35,S.rise+y,[1.1,...vinyl.slice(1)])
+ floor(pen,S.a0,S.mid0,-7.35,S.b0,y,vinyl);floor(pen,S.mid1,S.a1,-7.35,S.b0,F+y,vinyl)
  // 디딤판은 걷는 비탈의 한가운데에 놓는다.
  for(const [a0,a1,up] of [[S.a0,S.mid0,true],[S.mid1,S.a1,false]])for(let i=0;i<N;i++){
   const z=S.b0+i*tread,k=(i+.5)*rise,h=y+(up?k:F-k),front=up?z:z+tread,prev=i||up?h-(up&&i===0?rise/2:rise):h-rise,face=up?[0,0,-1]:[0,0,1]
   flat(pen,[[a0,h,z+tread],[a1,h,z+tread],[a1,h,z],[a0,h,z]],UP,step[i%2]);const below=up?prev:i===N-1?h-rise/2:h-rise
-  flat(pen,[[a0,below,front],[a1,below,front],[a1,h,front],[a0,h,front]],face,0x8f958a)
-  const lip=up?.05:-.05;flat(pen,[[a0,h+.004,front],[a1,h+.004,front],[a1,h+.004,front+lip],[a0,h+.004,front+lip]],UP,0xd0a93c)
+  flat(pen,[[a0,below,front],[a1,below,front],[a1,h,front],[a0,h,front]],face,riser)
+  // 초록 미끄럼막이와 그 앞의 회색 모서리.
+  const lip=up?1:-1;flat(pen,[[a0,h+.004,front+lip*.015],[a1,h+.004,front+lip*.015],[a1,h+.004,front+lip*.065],[a0,h+.004,front+lip*.065]],UP,0x2b5a45);flat(pen,[[a0,h-.035,front-lip*.006],[a1,h-.035,front-lip*.006],[a1,h+.004,front-lip*.006],[a0,h+.004,front-lip*.006]],face,0x9aa09c)
  }
- for(const [a0,a1,h0,h1,z,face] of [[S.a0,S.mid0,y+S.rise-rise/2,y+S.rise,S.b1,[0,0,-1]],[S.mid1,S.a1,y+F-rise/2,y+F,S.b0,[0,0,1]]])flat(pen,[[a0,h0,z],[a1,h0,z],[a1,h1,z],[a0,h1,z]],face,0x8f958a)
+ for(const [a0,a1,h0,h1,z,face] of [[S.a0,S.mid0,y+S.rise-rise/2,y+S.rise,S.b1,[0,0,-1]],[S.mid1,S.a1,y+F-rise/2,y+F,S.b0,[0,0,1]]])flat(pen,[[a0,h0,z],[a1,h0,z],[a1,h1,z],[a0,h1,z]],face,riser)
+ for(const [a0,a1,h,z] of [[S.a0,S.mid0,y,S.b0-.42],[S.a0,S.mid0,rail,S.b1+.1],[S.mid1,S.a1,rail,S.b1+.1],[S.mid1,S.a1,F+y,S.b0-.42]])tactile(pens,a0+.06,a1-.06,h+.006,z)
  // 가운데 난간벽.
- const f=z=>y+F-S.rise*Math.max(0,Math.min(1,(z-S.b0)/(S.b1-S.b0)))+.95,zs=[-7.35,S.b0,S.b1]
+ const f=z=>y+F-S.rise*Math.max(0,Math.min(1,(z-S.b0)/(S.b1-S.b0)))+.95,zs=[-7.37,S.b0,S.b1]
  for(let i=1;i<3;i++){
-  const p=zs[i-1],q=zs[i];flat(pen,[[S.mid0,y,p],[S.mid0,y,q],[S.mid0,f(q),q],[S.mid0,f(p),p]],[-1,0,0],0xdfe3d6,'',2,[.8,.8,1,1]);flat(pen,[[S.mid1,y+S.rise-.1,p],[S.mid1,y+S.rise-.1,q],[S.mid1,f(q),q],[S.mid1,f(p),p]],[1,0,0],0xdfe3d6)
+  const p=zs[i-1],q=zs[i];// 올라가는 쪽은 바닥에서 띠, 그 위는 크림색이고 내려다보는 쪽은 난간 높이까지 띠다.
+  const up=z=>y+S.rise*Math.max(0,Math.min(1,(z-S.b0)/(S.b1-S.b0))),down=z=>f(z)-.95,strip=(k,g0,g1,c,t)=>flat(pen,[[k,g0(p),p],[k,g0(q),q],[k,g1(q),q],[k,g1(p),p]],[k===S.mid0?-1:1,0,0],c,'',2,t),more=(g,v)=>z=>g(z)+v
+  strip(S.mid0,more(up,-.3),more(up,FOOT+.05),skirt,[.8,.8,.86,.86]);strip(S.mid0,more(up,FOOT+.05),more(up,.93),band,[.82,.82,1,1]);strip(S.mid0,more(up,.93),f,white);strip(S.mid1,more(down,-.3),more(down,FOOT+.05),skirt,[.8,.8,.86,.86]);strip(S.mid1,more(down,FOOT+.05),f,band,[.82,.82,1,1])
   flat(pen,[[S.mid0-.03,f(p),p],[S.mid0-.03,f(q),q],[S.mid1+.03,f(q),q],[S.mid1+.03,f(p),p]],UP,wood,'wood',1.4)
  }
- flat(pen,[[S.mid0,y+S.rise,S.b1],[S.mid1,y+S.rise,S.b1],[S.mid1,f(S.b1),S.b1],[S.mid0,f(S.b1),S.b1]],[0,0,1],0xdfe3d6)
+ flat(pen,[[S.mid0,y+S.rise,S.b1],[S.mid1,y+S.rise,S.b1],[S.mid1,f(S.b1),S.b1],[S.mid0,f(S.b1),S.b1]],[0,0,1],band)
  flat(pen,[[S.mid0,f(-7.35),-7.35],[S.mid1,f(-7.35),-7.35],[S.mid1,top,-7.35],[S.mid0,top,-7.35]],[0,0,1],white)
 }
 
@@ -302,7 +389,7 @@ function* piece(raw,ids,run,more){
   let n=0;for(const s of stuff35)if(s.room===id){furnish(pens,s);if(++n%4===0)yield}
  }
  if(run){here();corridor(pens,run[0],run[1],run[2]);yield;for(const s of stuff35)if(s.room===run[0].id&&s.a>run[1]&&s.a<run[2])furnish(pens,s);yield}
- here();more?.();yield
+ here();const rest=more?.();if(rest?.next)yield* rest;yield
 }
 const end=(pens,dir,k,q)=>side(pens.solid,dir,k,q.b0,q.b1,base(q),base(q)+CEIL35)
 // 1층 네 토막과 2층 두 토막. 문밖에서 들여다보이는 1층과 계단 위를 따로 켜고 끈다.
@@ -310,7 +397,7 @@ const parts=[
  {floor:0,draw:p=>piece(p,['lobby','clinic'],[hall1,...segment.mid],()=>trims(p,[['fire',-22.6],['art',-30.2,[0,0]],['art',-17.8,[1,0]],['way',-21.2,['← 보건실 · 급식실','s',SILL35+2.7,-9.93]],['way',-16,['전기실 · 교실 →','s',SILL35+2.7,-9.93]]]))},
  {floor:0,draw:p=>piece(p,['cafe'],[hall1,...segment.west],()=>end(p,'e',-44.4,hall1))},
  {floor:0,draw:p=>piece(p,['shelter','class','power'],[hall1,...segment.east],()=>trims(p,[['toilet',2.6],['art',-4.45,[2,0]],['fire',.2]]))},
- {floor:0,draw:p=>piece(p,['music','store'],[hall1,...segment.far],()=>{end(p,'w',S.mid0,hall1);stairs(p);trims(p,[['toilet',5.8],['art',8.4,[3,0]],['fire',13.2],['way',15.6,['↑ 2층 방송실 · 도서실','s',SILL35+2.7,-9.93]]])})},
+ {floor:0,draw:p=>piece(p,['music','store'],[hall1,...segment.far],function*(){end(p,'w',S.mid0,hall1);yield* stairs({...p,solid:brush(p.solid)});trims(p,[['toilet',5.8],['art',8.4,[3,0]],['fire',13.2],['way',15.6,['↑ 2층 방송실 · 도서실','s',SILL35+2.7,-9.93]]])})},
  {floor:1,draw:p=>piece(p,['studio','science'],[hall2,hall2.a0,hall2.a1],()=>{side(p.solid,'w',hall2.a1,hall2.b0,hall2.b1,base(hall2),base(hall2)+CEIL35,[lift(door(doors35.find(d=>d.turned)),base(hall2))]);side(p.solid,'e',S.mid1,hall2.b0,hall2.b1,base(hall2),base(hall2)+CEIL35);trims(p,[['fire',25.6,1],['art',24.4,[0,1]],['art',31.15,[2,1]]])})},
  {floor:1,draw:p=>piece(p,['library'],null,()=>reveal(p.solid,'e',35.7,.2,lift(door(doors35.find(d=>d.turned)),base(hall2)),0xd5d1c4))}
 ]

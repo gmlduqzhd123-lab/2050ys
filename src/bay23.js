@@ -807,6 +807,8 @@ export function* buildBay32(renderer,high,road=false){
    const {sun,sky,back}=scene.userData.light35,{k,power}=cave.room
    sun.intensity*=1-.45*k;back.intensity*=1-.3*k;fill.intensity*=1-.3*k
    sky.intensity+=((power?1.24:.3+sky.intensity*.55)-sky.intensity)*k
+   // 가까운 벽과 종이가 하얗게 날아가지 않도록 건물 안에서는 손전등을 약하게 비춘다.
+   beamLight.intensity*=1-(power?.75:.4)*k
    if(power){sky.color.lerp(tube35,k*.8);sky.groundColor.lerp(tube35,k*.45)}
   }
   renderer.shadowMap.needsUpdate=frames++%(stressed?4:2)===0

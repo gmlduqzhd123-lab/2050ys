@@ -15,6 +15,8 @@ import {trainer34} from '../src/trainer34.js'
 import {result35,relief35Panel,floors35Plan,roadPanel33} from '../src/roadPanels33.js'
 import {button} from '../src/panels.js'
 import {buildTown35} from '../src/town35.js'
+import {insideSigns35,insidePlates35} from '../src/inside35.js'
+import {readFileSync} from 'node:fs'
 
 const copy=d=>JSON.parse(JSON.stringify(d)),M=wing35,B=level35+RISE,at=(a,b)=>place35(M,a,b)
 function arrived(a=-20,b=4){
@@ -174,4 +176,33 @@ test('그린 바닥과 벽, 천장이 걷는 규칙과 맞고 문은 뚫려 있�
  assert(walls>150,walls)
  for(const q of doors35){const y=rooms35.find(r=>r.id===q.room).floor*3.3+.06,v=q.turned?[1,0]:[0,1];for(const e of [-.3,0,.3])assert(!cast(q.a-v[0]*.9+(q.turned?0:e),q.b-v[1]*.9+(q.turned?e:0),y+1.6,dir(...v),1.8),'막힌 문 '+q.room)}
  const front=at(entry35.a,3),school=[];for(const q of town.tiles)if(typeof q.k==='string')q.p.traverse(o=>{if(o.isMesh)school.push(o)});for(const e of [-1.3,0,1.3]){const p=at(entry35.a+e,3);assert(!new Raycaster(new Vector3(p.x,B+1.5,p.z),dir(0,-1),0,8).intersectObjects(school,false)[0],'막힌 현관 '+e)}
+})
+test('계단참 전시 공간은 양쪽 벽과 창가에 있고 지나갈 자리를 남긴다',()=>{
+ const table=stuff35.find(q=>q.look==='exhibit'),stair=rooms35.find(q=>q.id==='stairs')
+ assert.equal(table.room,'stairs');assert(table.b+table.h<=stair.b1&&table.b-table.h>stair.b1-.6)
+ // 책상 앞으로 1.5 m 넘게 비고, 한쪽 계단에서 올라와 다른 쪽으로 돌아 올라갈 수 있다.
+ assert(table.b-table.h+3.4>1.5);for(let a=18.4;a<21.7;a+=.1)for(const b of [-1.5,-2.3]){const p=at(a,b);assert(clearance35(p.x,p.z)>=.39,'계단참 '+a.toFixed(1)+' '+b)}
+ // 실제로 걸어서 1층 복도에서 2층 복도까지 간다.
+ const d=arrived(18.9,-8.65),y0=height35(d.x,d.z);d.road33.inside={...empty35(),power:true};let t=0
+ for(const [a,b] of [[18.9,-6.9],[18.9,-1.9],[21.1,-1.9],[21.1,-6.9],[21.1,-8.65]])for(;t<900;t++){const p=at(a,b);if(Math.hypot(p.x-d.x,p.z-d.z)<.3)break;coastTick(d,0,1,false,false,Math.atan2(p.x-d.x,d.z-p.z))}
+ assert(t<900,'계단에서 멈춤');assert(Math.abs(height35(d.x,d.z)-y0-3.3)<.02)
+})
+test('실내 그림판에는 지어낸 글만 있고 칸이 서로 겹치거나 밖으로 나가지 않는다',()=>{
+ const source=readFileSync(new URL('../src/inside35.js',import.meta.url),'utf8'),texts=[],seen=[]
+ const g=new Proxy({},{get:(o,k)=>k==='fillText'?t=>texts.push(t):o[k]??(()=>{}),set:(o,k,v)=>{o[k]=v;return true}}),old=globalThis.document
+ globalThis.document={createElement:()=>({getContext:()=>g})};try{insideSigns35()}finally{globalThis.document=old}
+ for(const t of ['여수의 어제','여수의 오늘','마을의 발자취','방의 구조와 전시한 글은','게임을 위해 지어낸 것입니다'])assert(texts.includes(t),t)
+ assert(!texts.some(t=>/학년|\d반|선생님|한려초/.test(t)),texts.join())
+ for(const [,key,u0,v0,u1,v1] of Object.entries(insidePlates35).map(([k,v])=>[0,k,...v])){assert(u0>=0&&v0>=0&&u1<=1&&v1<=1&&u1>u0&&v1>v0,key);for(const q of seen)assert(u0>=q[3]||u1<=q[1]||v0>=q[4]||v1<=q[2],key+' '+q[0]);seen.push([key,u0,v0,u1,v1])}
+ // 그림판에 없는 이름을 붙인 곳이 없다.
+ for(const [,key] of source.matchAll(/\['((?:page|scene|memo|title)\d)',/g))assert(insidePlates35[key],key)
+})
+test('책상이 생기기 전에 계단참 창가에서 저장한 기록도 책상 앞에서 이어진다',()=>{
+ let raws=0
+ for(let a=18.3;a<=21.8;a+=.35)for(const b of [-1.2,-.95,-.73]){
+  const raw=copy(arrived(a,b));raw.road33.inside=empty35();if(!valid20('road35',raw))raws++
+  const d=makeStore(()=>({getItem:()=>JSON.stringify(raw)})).get('road35');assert(d&&valid20('road35',d),'잃은 기록 '+a+' '+b)
+  const [x,z]=inFrame35(M,d.x,d.z);assert(z<-1.2+.01&&Math.hypot(x-a,z-b)<.8,'옮긴 자리 '+x+' '+z)
+ }
+ assert(raws>20,raws)
 })

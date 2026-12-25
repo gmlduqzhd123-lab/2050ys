@@ -59,7 +59,7 @@ function map35(d){
   ${places.map(([t,x,z,at])=>`<text x="${x}" y="${z}" style="text-anchor:${at}">${t}</text>`).join('')}</svg>
   <div><strong>${goal33(d)}</strong><p>학교 정문까지 약 ${(left35Way(d)/1000).toFixed(1)} km</p><ol>${list}</ol></div></div>
   <p>▲ 내 위치　<span style="color:#7bf4bb">■ 보급함</span>　▯ 차량　금색 선은 갈 길입니다. 지도는 북쪽이 위입니다. 쓰러지면 마지막 경유지에서 다시 시작하고, 멀리 두고 온 차는 앞쪽 길가에 다시 세워 둡니다.</p>
-  <p>길이와 굽이, 건물 윤곽은 실제 자료를, 학교 겉모습은 실제 사진을 참고했습니다. 다른 건물의 층수와 색, 상점 이름, 학교 안의 임시 구호소는 지어낸 것입니다.</p>
+  <p>길이와 굽이, 건물 윤곽은 실제 자료를, 학교 겉모습은 실제 사진을 참고했습니다. 학교 안의 벽과 바닥, 계단 색과 계단참 전시 공간은 실제 영상을 참고했고 전시한 글과 그림은 새로 지었습니다. 다른 건물의 층수와 색, 상점 이름, 학교 안의 임시 구호소는 지어낸 것입니다.</p>
   <p>지도 자료 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 기여자</a> (ODbL)</p>`
 }
 function map33(d){

@@ -1,4 +1,5 @@
 // 본관 안. 방의 나눔, 가구, 임무는 모두 게임을 위해 지어낸 것이고 실제 도면이 아니다.
+// 계단참의 창가 책상만 학교에서 찍은 영상을 참고했다.
 // a는 본관 긴 벽을 따라 동쪽, b는 운동장 쪽 바깥이며 단위는 m다. 긴 벽의 바깥 면이 b=0이다.
 // 걷는 규칙, 높이, 그리기, 안내도가 모두 이 파일의 같은 숫자를 쓴다.
 export const FLOOR35=3.3,SILL35=.06,CEIL35=2.86
@@ -126,6 +127,8 @@ const show=(where,look,a,b,more)=>put(where,look,a,b,0,0,0,{ghost:true,...more})
  for(const [i,a] of [38.5,40.4,42.3].entries())put('library','books',a,-7.35,.26,1.3,1.75,{seed:i})
  put('library','books',44.42,-5.2,.2,2.9,2,{seed:7,wall:true});put('library','desk',37,-3.5,.36,.95,.78,{seed:2,yaw:0,side:true})
  for(const [i,a] of [38.6,41.9].entries())put('library','table',a,-2.1,1,.72,.74,{seed:i,read:true})
+ // 계단참 전시 공간의 창가 책상.
+ put('stairs','exhibit',20.02,-.63,1.66,.24,.74)
  // 복도.
  for(const [a,look,w,h,tall] of [[-37.4,'bench',.8,.2,.46],[-27,'bench',.8,.2,.46],[-7.6,'bench',.8,.2,.46],[8.4,'bench',.8,.2,.46],[-23.9,'water',.24,.22,1.1],[1.6,'boxes',.4,.4,.9]])put('hall1',look,a,look==='boxes'?-9.52:-9.73,w,h,tall,{yaw:0,seed:6})
  put('hall1','shutter',-44.2,-8.65,.12,1.28,2.6);put('hall2','bench',30.4,-9.73,.8,.2,.46);put('hall2','plant',22.9,-9.62,.24,.24,1.1)
