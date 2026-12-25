@@ -1,4 +1,4 @@
-const VERSION='ys2050-02c94b8921dacf'
+const VERSION='ys2050-1f4a383aa80ae9'
 const files=["./","index.html","game.js","style.css","manifest.webmanifest","ys-install.js","ys-qr.js","qr.svg","assets/A.webp","assets/B.webp","assets/C.webp","assets/D.webp","assets/E.webp","assets/F.webp","assets/archive26.webp","assets/black-OFL.txt","assets/bob.webp","assets/braid.webp","assets/brick.webp","assets/brickN.webp","assets/bun.webp","assets/cast.glb","assets/cloth.webp","assets/clothN.webp","assets/dirt.webp","assets/dirtN.webp","assets/dolsan.webp","assets/face.webp","assets/icon-192.png","assets/icon-512.png","assets/icon-maskable-512.png","assets/leather.webp","assets/leatherN.webp","assets/male.webp","assets/memory0.webp","assets/memory1.webp","assets/memory2.webp","assets/memory3.webp","assets/memory4.webp","assets/memory5.webp","assets/memory6.webp","assets/memory7.webp","assets/memory8.webp","assets/metal.webp","assets/metalN.webp","assets/plaza.webp","assets/quay.webp","assets/return32.webp","assets/road.webp","assets/roadN.webp","assets/rock.webp","assets/rockN.webp","assets/roof.webp","assets/roofN.webp","assets/rust.webp","assets/rustN.webp","assets/sand.webp","assets/sandN.webp","assets/short.webp","assets/sky.webp","assets/skyline.webp","assets/stone.webp","assets/stoneN.webp","assets/three-license.txt","assets/threeRoofs32.webp","assets/title.woff2","assets/trunk.webp","assets/trunkN.webp","assets/wall.webp","assets/wallN.webp","assets/wood.webp","assets/woodN.webp"]
 const base=self.registration.scope
 const urls=new Set(files.map(f=>new URL(f,base).href))
@@ -9,7 +9,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  for(let i=0;i<files.length;i+=6)await c.addAll(files.slice(i,i+6).map(path=>new Request(new URL(path,base),{cache:'reload'})))
  // Pages can finish propagating the worker before the JS or shell. Stay on the
  // previous release until the three files come from this same build.
- const expected={"index.html":"98a1c796dd0441e87e8754aede7fbe4540fb2e35e5e467570734c9cdb9659c00","style.css":"399db7146344f468f4416e87b80ece8698ad7d8ffea43f913ebf23185dcf7794","game.js":"eff92c2ffb2b0f053422c217249405df74805e08a3ce62c42f27e002a7dfd20e"}
+ const expected={"index.html":"98a1c796dd0441e87e8754aede7fbe4540fb2e35e5e467570734c9cdb9659c00","style.css":"399db7146344f468f4416e87b80ece8698ad7d8ffea43f913ebf23185dcf7794","game.js":"e705460f72a281257e1cee382b744e95f0aec5221264b36ca12232584eb212b0"}
  for(const [file,hash] of Object.entries(expected)){
   const source=await (await c.match(new URL(file,base).href)).text()
   const bytes=new TextEncoder().encode(source.replace(/\r\n/g,'\n'))

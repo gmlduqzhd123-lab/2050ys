@@ -685,8 +685,8 @@ export function* buildBay32(renderer,high,road=false){
    const {x,z}=cam.position,floor=height35(x,z)
    cam.position.y=Math.max(cam.position.y,floor+.42)
    const room=indoors35(x,z),low=room?Math.max(0,cam.position.y-floor-ceiling35(room[0],room[1])+.24):0
-   // 천장 밑으로는 바로 내리고, 계단실처럼 높아지는 곳에서는 천천히 올린다.
-   lowered35=room?low>lowered35?low:T.MathUtils.damp(lowered35,low,6,dt):0
+   // 천장 밑으로는 바로 내리고, 계단실이나 문밖처럼 높아지는 곳에서는 천천히 올린다.
+   lowered35=low>lowered35?low:T.MathUtils.damp(lowered35,low,6,dt)
    cam.position.y-=lowered35
    if(tunnel35(x,z))cam.position.y=Math.min(cam.position.y,floor+vault35(where35(x,z).u)-.32)
   }

@@ -692,6 +692,13 @@ export function clearance35(x,z){
  if(list)for(let i=0;i<list.length;i++)d=Math.min(d,gap35(list[i],x,z))
  return d
 }
+// clearance35(x,z)>=r과 같은 답을 낸다. 교정 안이 분명하면 길 쪽 계산을 건너뛴다.
+export function clear35(x,z,r){
+ if(Math.min(campus35(x,z),Math.max(facade35(x,z),rooms35At(x,z)))<r)return clearance35(x,z)>=r
+ const list=bins.get(bin(x,z))
+ if(list)for(let i=0;i<list.length;i++)if(gap35(list[i],x,z)<r)return false
+ return true
+}
 // 방 안에서는 렌즈가 책상과 침대 위를 지나가고 벽과 높은 가구 앞에서만 멈춘다.
 export function lens35(x,z){
  if(rooms35At(x,z)<.2)return false

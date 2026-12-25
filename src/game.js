@@ -7,6 +7,7 @@ import {trainer34,progress34} from './trainer34.js'
 import {miniMap34} from './guideMap34.js'
 import {startRoad33,course33} from './route33.js'
 import {startRoad35} from './route35.js'
+import {calm35} from './relief35.js'
 import {start32,title32,area32,reserve32,pumping32} from './signal32.js'
 import {begin26,rainTitle,slot26,engine26,results26} from './rain26.js'
 import {nightShift24,debrief24} from './handover24.js'
@@ -1641,7 +1642,7 @@ function hudUpdate(){
   $('radar34').classList.toggle('lost34',tip?.level>=2&&!!tip.text)
   text('line23',tip?tip.text:line)
   text('wave23',d.kit?.slot?'공격':'파동')
-  $('deck23').classList.toggle('aim24',d.seat===-1&&!!d.kit?.slot&&!d.field25.roof&&!d.field25.optic)
+  $('deck23').classList.toggle('aim24',d.seat===-1&&!!d.kit?.slot&&!calm35(d)&&!d.field25.roof&&!d.field25.optic)
   $('stop23').hidden=d.seat<0;$('wave23').hidden=d.seat>=0||!!(d.field25.roof||d.field25.optic)
   return
  }

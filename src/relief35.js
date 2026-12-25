@@ -1,7 +1,7 @@
 // 본관 안의 임시 구호소. 전기를 살리고 주파수표를 찾아 구조 방송을 보낸다.
 // 싸움은 없다. 방의 나눔과 물건 자리는 rooms35.js의 지어낸 배치를 쓴다.
 import {rooms35,tasks35,finds35,entry35,roomAt35,way35,empty35,nextTask35} from './rooms35.js'
-import {indoors35,wing35,place35,inFrame35,gatePath35,campus35,clearance35} from './street35.js'
+import {indoors35,wing35,place35,inFrame35,gatePath35,campus35,clear35} from './street35.js'
 const halls=['hall1','hall2','stairs']
 export const places35Inside=rooms35.length-halls.length
 export const visited35=q=>q?q.seen.filter(i=>!halls.includes(rooms35[i].id)).length:0
@@ -57,8 +57,8 @@ export function tour35(d){
 const yard=[[-20.025,3.4,-1],[-18,30,0],[48.75,2.75,0],[48.25,-23.5,2],[-10,37,1],[-20,10,0],[-19.75,43,0],[-12,-21.5,3],[52,6,2],[-1.75,55,4],[45.25,-15,2],[-23.75,20.25,0],[-16,32,11],[-14.5,-20,7],[-27.25,50.75,0],[58,34,8],[-14,74,6],[14.75,5.25,0],[23.75,30.25,17],[-61,51,14],[-40,36.25,11],[11.25,-20,3],[-27,81.25,16],[-14,6,0],[26,5,0],[29,16,24],[-28.75,4.25,0],[50.25,36.25,25],[-37,84.5,22],[-31,-15,7],[-38,50.75,14],[-16,62.25,6],[-64.25,32.75,19],[-64.25,27,32],[-62.75,15.75,32],[-35.25,21.25,11],[-39.75,7.5,0],[15,-24.25,10],[-44.75,36.75,11],[-6,40,12],[31,-19.5,10],[-44.5,86.5,22],[46,34.25,25],[52,50,12],[-20,8,0],[-42,21,36],[-45,23.75,45],[13.5,5.5,0],[-54,56,14],[-5.75,-20,37],[-20.5,3.25,0],[17.25,5.75,0],[-61,6,33],[-59,-5,52],[-19,81,22],[10,-13,21],[-30,51,14],[65,49,43],[-51,-27,29],[15,5,17],[-59,-2,53],[-14,44,6]].map(([a,b,next])=>({...place35(wing35,a,b),next}))
 for(const q of yard)q.left=q.next<0?0:yard[q.next].left+Math.hypot(q.x-yard[q.next].x,q.z-yard[q.next].z)
 // 걸어갈 길이 몸 너비보다 좁아지는 길이. 0이면 곧장 갈 수 있다.
-const tight=(p,q)=>{const l=Math.hypot(q.x-p.x,q.z-p.z),n=Math.ceil(l/.35);let m=0;for(let i=1;i<=n;i++)if(l*i/n>.5&&clearance35(p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n)<.39)m++;return m*.35}
-const open=(p,q,body=.39)=>{const l=Math.hypot(q.x-p.x,q.z-p.z),n=Math.ceil(l/.45);for(let i=1;i<=n;i++)if(l*i/n>.5&&clearance35(p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n)<body)return false;return true}
+const tight=(p,q)=>{const l=Math.hypot(q.x-p.x,q.z-p.z),n=Math.ceil(l/.35);let m=0;for(let i=1;i<=n;i++)if(l*i/n>.5&&!clear35(p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n,.39))m++;return m*.35}
+const open=(p,q,body=.39)=>{const l=Math.hypot(q.x-p.x,q.z-p.z),n=Math.ceil(l/.45);for(let i=1;i<=n;i++)if(l*i/n>.5&&!clear35(p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n,body))return false;return true}
 const seen={x:1e9,z:1e9,node:0,held:-1}
 // 곧장 걸어갈 수 있는 길목 가운데 현관까지 가장 짧은 것부터 이어 간다.
 function yardWay(p){
@@ -79,23 +79,24 @@ function yardWay(p){
 }
 const arrows='↑↗→↘↓↙←↖'
 // 다음 할 일까지 문과 계단을 지나는 길. 다 마쳤으면 null이다.
-export function planInside35(d){
+export function planInside35(d,way){
  const a=d.road33,task=nextTask35(a.inside),v=d.cars[d.seat]||d
  if(!task)return null
- const p={x:v.x,z:v.z},[x,y]=local(p.x,p.z),path=[p],out=campus35(p.x,p.z)<.3
+ const p={x:v.x,z:v.z},[x,y]=local(p.x,p.z),out=campus35(p.x,p.z)<.3,path=out&&way?[...way]:[p]
  if(out){const g=gatePath35.road.at(9.6);path.push({x:g.x,z:g.z})}
+ const front=path.length-1
  const inside=indoors35(p.x,p.z)
  if(!inside&&(out||y>3.8||y<-1||Math.abs(x-entry35.a)>1.2))path.push(...yardWay(path.at(-1)))
  const door=path.length
  for(const [m,n] of way35(x,inside?y:9,task))path.push(place35(wing35,m,n))
- let remaining=0,near=0;for(let i=1;i<path.length;i++){remaining+=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);if(i===door)near=remaining}
+ let remaining=0,near=0;for(let i=1;i<path.length;i++){remaining+=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);if(i===(out?front:door))near=remaining}
  const next=path.find((q,i)=>i&&(i===path.length-1||Math.hypot(q.x-p.x,q.z-p.z)>(i<door-1?.2:.9))),turn=Math.atan2(next.x-p.x,p.z-next.z)-v.yaw-(d.look||0),theta=Math.atan2(Math.sin(turn),Math.cos(turn))
- return {path,remaining,theta,arrow:arrows[(Math.round(theta*4/Math.PI)%8+8)%8],task,inside:!!inside,title:(out?'학교 정문':inside?task.short:'본관 현관')+' '+Math.max(1,Math.round(inside?remaining:out?Math.hypot(path[1].x-p.x,path[1].z-p.z):near))+' m'}
+ return {path,remaining,theta,arrow:arrows[(Math.round(theta*4/Math.PI)%8+8)%8],task,inside:!!inside,title:(out?'학교 정문':inside?task.short:'본관 현관')+' '+Math.max(1,Math.round(inside?remaining:near))+' m'}
 }
-export function goalInside35(d){
- const a=d.road33,q=a.inside,plan=planInside35(d)
- if(!plan)return '구조 방송 완료 · 학교 탐험 · 구호품 '+q.taken.length+'/'+finds35.length
+export function goalInside35(d,plan=planInside35(d)){
+ const a=d.road33,q=a.inside||empty35()
+ if(!plan?.task)return '구조 방송 완료 · 학교 탐험 · 구호품 '+q.taken.length+'/'+finds35.length
  // 아직 들어가 보지 않았으면 현관부터, 마당에 나와 있으면 현관까지의 거리를 알린다.
- if(!q)return '도착 · '+plan.arrow+' '+plan.title
+ if(!a.inside)return '도착 · '+plan.arrow+' '+plan.title
  return plan.arrow+' '+plan.task.goal+' · '+Math.max(1,Math.round(plan.remaining))+' m'
 }

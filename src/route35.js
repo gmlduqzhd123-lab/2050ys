@@ -140,9 +140,8 @@ function straight(p,q){
  for(let t=.1;t<1;t+=.1)if(clearance35(p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t)<.4)return false
  return true
 }
-export function plan35(d){
- const p=position(d),a=d.road33,goal=route35[a.stage+1]
- if(!goal)return {s:where35(p.x,p.z).s,...planInside35(d)||{path:[p],title:'도착 · 탐험',remaining:0},done:true}
+// 길을 따라 경유지까지 가는 점들.
+function trip35(p,goal,gateway){
  const {s,u}=where35(p.x,p.z),path=[p]
  // 오토바이로 교문을 지난 뒤에는 길로 되돌리지 않고 교문을 바로 가리킨다.
  const inside=onCampus35(p)
@@ -154,12 +153,19 @@ export function plan35(d){
  }
  const way=goal.s>=from?1:-1
  for(let t=from+way*13;way*(goal.s-t)>6;t+=way*13){const q=main35.at(t,t>fork35&&t<merge35?.8:1.6);path.push({x:q.x,z:q.z})}
- if(a.stage===last35-1&&!inside){
+ if(gateway&&!inside){
   // 교문이 바로 보이는 곳까지 왔으면 길 쪽으로 돌려보내지 않는다.
   const q=gatePath35.road.at(6.2)
   if(distance(p,goal)>distance(q,goal)+3||!straight(p,goal))path.push({x:q.x,z:q.z})
  }
  path.push({x:goal.x,z:goal.z})
+ return {s,path}
+}
+export function plan35(d){
+ const p=position(d),a=d.road33,goal=route35[a.stage+1]
+ // 도착한 뒤 길가로 나갔으면 다시 길을 따라 정문까지 이어 준다.
+ if(!goal)return {s:where35(p.x,p.z).s,...planInside35(d,onCampus35(p)?null:trip35(p,route35[last35],true).path)||{path:[p],title:'도착 · 탐험',remaining:0},done:true}
+ const {s,path}=trip35(p,goal,a.stage===last35-1)
  let remaining=0
  for(let i=1;i<path.length;i++)remaining+=distance(path[i],path[i-1])
  const next=path[1],theta=Math.atan2(next.x-p.x,p.z-next.z)-p.yaw-(d.look||0)
@@ -168,7 +174,7 @@ export function plan35(d){
 }
 export function goal35(d){
  const p=position(d),a=d.road33
- if(a.arrived)return goalInside35(d)
+ if(a.arrived)return goalInside35(d,plan35(d))
  if(d.seat>=0&&haven35(p.x,p.z))return course35.arrive
  const plan=plan35(d)
  return plan.arrow+' '+route35[a.stage+1].name+' · '+Math.max(1,Math.round(plan.remaining))+' m'

@@ -3,6 +3,7 @@ import {sensed34} from './guideMap34.js'
 import {interior34} from './services34.js'
 import {haven33,course33} from './route33.js'
 import {reliefAction35} from './relief35.js'
+import {clearance35} from './street35.js'
 const legs=['중앙동 상가까지 직진하세요','서시장 표지에서 왼쪽으로 도세요','붉은 간판 아래로 직진하세요','시장 끝에서 오른쪽으로 도세요','여서동 큰길을 따라가세요','문화의 거리에서 왼쪽으로 가세요','오른쪽으로 돌아 횡단보도까지 가세요','횡단보도에서 학교 정문으로 가세요']
 const turns={1:'서시장 쪽으로 좌회전',2:'시장 끝에서 우회전',4:'문화의 거리로 좌회전',5:'여문1로로 우회전'}
 export function guidanceLevel34(o){return o.coach===false?'survival':o.guide34||'friendly'}
@@ -41,7 +42,9 @@ export function trainer34(){
    // 도착한 뒤에는 남은 임무 쪽만 짧게 알려 준다.
    const press=touch?'버튼을 눌러 ':key31(o,'KeyS')+' · ',level=stuck>=900?3:stuck>=300?2:stuck>=150?1:0
    guide.level=level
-   if(friendly&&!vehicle&&level>=2&&Math.abs(plan.theta)<1.94)guide.trail=road
+   // 첫 화살표를 그릴 자리가 있을 때만 바닥 화살표를 쓴다.
+   const at=d.cars[d.seat]||d,far=road&&Math.hypot(road.x-at.x,road.z-at.z)
+   if(friendly&&!vehicle&&level>=2&&Math.abs(plan.theta)<1.94&&far>2&&clearance35(at.x+(road.x-at.x)*2/far,at.z+(road.z-at.z)*2/far)>=.37)guide.trail=road
    if(caption||vehicle)return guide
    if(action==='relief35'||action==='find35')guide.text=press+reliefAction35(d)?.[1]
    else if(friendly&&level)guide.text=plan.arrow+' '+(guide.trail?'바닥의 화살표를 따라가세요':plan.title+' 방향으로 이동하세요')

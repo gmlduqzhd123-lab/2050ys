@@ -5,7 +5,7 @@ import {textures} from '../src/art.js'
 import {makeSurfaces} from '../src/batching.js'
 import {rooms35,doors35,stuff35,tasks35,finds35,entry35,floor35,ceiling35,indoor35,roomAt35,empty35,validInside35,bays35} from '../src/rooms35.js'
 import {roomIn35,reliefAction35,planInside35,goalInside35,visited35,places35Inside} from '../src/relief35.js'
-import {wing35,place35,inFrame35,height35,grade35,clearance35,indoors35,lens35,ground35,level35,RISE,halls35} from '../src/street35.js'
+import {wing35,place35,inFrame35,height35,grade35,clearance35,indoors35,lens35,ground35,level35,RISE,halls35,at35,places35,campus35,clear35} from '../src/street35.js'
 import {startRoad35,route35,last35,plan35,goal35,haven35} from '../src/route35.js'
 import {newCoast,prepare25,coastTick,walkable,clear23,tow23,use23,action23,drive23} from '../src/drive23.js'
 import {roof34} from '../src/services34.js'
@@ -86,10 +86,27 @@ test('교정과 방 어디에서든 안내만 따라가면 뒤집히지 않고 �
   d.cars.forEach((v,i)=>{v.x+=900+i*9});const first=planInside35(d);assert.match(first.title,/본관 현관 \d+ m/)
   const [ok,turns]=follow(d,d=>!!indoors35(d.x,d.z),2600);assert(ok,'못 감 '+a+' '+b);assert(turns<=1,'뒤집힘 '+a+' '+b+' '+turns)
  }
+ // 도착한 뒤 길가로 나갔다가 돌아올 때도 담장이 아니라 정문을 지나게 한다.
+ for(const [back,u] of [[7,3],[53,1.6],[177,-1]]){
+  const d=arrived();Object.assign(d,at35(places35.gate-back,u));d.yaw=0;d.cars.forEach((v,i)=>{v.x+=9000+i*9});assert.match(plan35(d).title,/학교 정문 \d+ m/)
+  const [ok,turns]=follow(d,d=>!!indoors35(d.x,d.z),back*9+900);assert(ok,'길가에서 못 감 '+back);assert(turns<=1,'길가 뒤집힘 '+back)
+ }
  for(const [a,b] of [[-43.1,-3.5],[-35,-.8],[-33.2,-3.5],[26.2,-.8],[44,-1],[-29.3,-6.4]])for(const [i,t] of tasks35.entries()){
   const d=arrived(a,b);Object.assign(d.road33.inside=empty35(),{power:i>0,sheet:i>1})
   assert(follow(d,d=>reliefAction35(d)?.[2]===t.id,1700)[0],t.id+' 못 감 '+a+' '+b)
  }
+})
+test('빠른 막힘 검사는 원래 검사와 답이 같고 바닥 화살표 안내는 그릴 자리가 있을 때만 나온다',()=>{
+ for(let a=-74;a<75;a+=2.3)for(let b=-31;b<98;b+=2.3)for(const r of [.2,.39]){const p=at(a,b);assert.equal(clear35(p.x,p.z,r),clearance35(p.x,p.z)>=r,a+' '+b)}
+ let shown=0,plain=0
+ for(const [a,b] of cells()){
+  if(b>-.5||Math.abs(a*5%7)>.6||Math.abs(b*5%3)>.6)continue
+  const d=arrived(a,b);d.road33.inside=empty35();d.yaw+=plan35(d).theta
+  const guide=trainer34(),plan=plan35(d);let tip;for(let t=0;t<84;t++){d.clock+=4;tip=guide(d,plan,{guide34:'friendly'},true,false,'','')}
+  if(!/바닥의 화살표/.test(tip.text)){plain++;continue}
+  shown++;const q=tip.trail,n=Math.hypot(q.x-d.x,q.z-d.z);assert(n>2&&walkable(d,d.x+(q.x-d.x)*2/n,d.z+(q.z-d.z)*2/n),'화살표 없음 '+a+' '+b)
+ }
+ assert(shown>5&&plain>0,shown+' '+plain)
 })
 test('문을 비스듬히 지나도 문설주에 붙어 멈추지 않는다',()=>{
  for(const q of doors35.filter(q=>!q.open))for(const s of [1,-1])for(const x of [1,-1]){
