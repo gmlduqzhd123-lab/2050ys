@@ -101,6 +101,8 @@ function fadeMaterial(material){
  if(!faded.has(material)){
   const copy=material.clone()
   copy.transparent=true;copy.opacity=.18
+  // 머리카락은 점의 자리도 재질이 정하므로 흐리게 보일 때도 같은 자리를 쓴다.
+  if(material.userData?.strands)copy.onBeforeCompile=material.onBeforeCompile
   faded.set(material,copy)
  }
  return faded.get(material)

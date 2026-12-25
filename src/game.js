@@ -346,7 +346,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('34.10.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('34.11.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -356,7 +356,8 @@ let preparing27=null
 function startFrame27(world){
  if(s!==world||ui.mode!=='play'||loading||!view)return
  const key=world.harbor23?.road33?world.harbor23.road33.map?'hill':'town':world.harbor23?'harbor':world.room?'room':'street'
- if(view.prepared27?.has(key))return
+ // 한 번 준비한 화면이라도 둘레에 아직 만들지 않은 구역이 있으면 불러오는 화면 뒤에서 마저 만든다.
+ if(view.prepared27?.has(key)&&(world.harbor23||!view.prepareWorld?.(world,true)))return
  preparing27={key,world}
  ui.mode='preparing27';loading=true;hud.hidden=true
  $('loading').hidden=false
@@ -380,6 +381,7 @@ function firstFrame27(){
    text('loadstatus','첫 장면의 조명을 준비하고 있습니다.')
    return
   }
+  if(!job.coastReady&&!s.harbor23&&view.prepareWorld?.(s)){text('loadstatus','둘레의 거리를 준비하고 있습니다.');return}
   job.sent=performance.now()
   Object.assign(ui,{reduced:opts.reduced,steadyView:opts.steadyView||opts.reduced,followVehicle:opts.followVehicle,
    time:s.harbor23?(s.harbor23.night?'night':'day'):school?'day':s.expedition18?['day','dusk','night'][s.expedition18.shift]:s.nightRun?'night':opts.time,lens:opts.lens})
@@ -1149,7 +1151,8 @@ import {stores25} from './blocks25.js'
 import {drawHud25,options25,wheel25} from './hud25.js'
 function coastCommand(c){
  const far=['route35','resume35','launch35'].includes(c),road=far||['route33','resume33','launch33'].includes(c)
- if(road&&(s.harbor23||ui.mode!==(['launch33','launch35','resume35'].includes(c)?'confirm33':'home')))return
+ // 새로 시작은 되묻는 창에서, 이어하기는 제목 화면과 되묻는 창 양쪽에서 받는다.
+ if(road&&(s.harbor23||!(c.startsWith('launch')?['confirm33']:c.startsWith('resume')?['home','confirm33']:['home']).includes(ui.mode)))return
  const signal=['signal32','continue32','launch32'].includes(c)
  const rain=signal||['rain26','continue26','launch26'].includes(c)
  if(rain&&ui.mode!==(c==='launch26'||c==='launch32'?'confirm23':'sailStart'))return
@@ -1157,10 +1160,11 @@ function coastCommand(c){
  if(c==='launch24'&&ui.mode!=='confirm23'||(c==='continue24'||c==='night24')&&ui.mode!=='sailStart')return
  const d=s.harbor23,a=d?null:get(far?'road35':road?'road33':signal?'signal32':rain?'rain26':night?'handover24':'harbor23')
  if(c==='route33'&&a){
-  menuOpen('confirm33',pane('도심 경로','광장에서 새로 시작할까요?','<p>한려초까지의 진행 기록만 교체합니다. 다른 임무는 그대로 남습니다.</p>'+button('home','취소')+button('launch33','새로 시작')));return
+  const kept=a.road33||a.return34.road33
+  menuOpen('confirm33',pane('도심 경로 · 줄인 거리','짧은 도심 경로','<p>처음부터 다시 하면 도심 경로의 진행 기록'+(a.return34?'과 해상 보급 기록':'')+'이 지워집니다. 실제 거리 길과 다른 임무의 기록은 그대로 남습니다.</p>'+button('resume33',a.return34?'해상 보급 이어하기':kept.arrived?'도착 후 탐험':'이어하기',kept.stage+'/8','primary')+button('home','취소')+button('launch33','처음부터 다시')));return
  }
  if(c==='route35'&&a){
-  menuOpen('confirm33',pane('약 4 km','한려초까지 실제 거리','<p>줄인 도심 경로의 진행 기록과 따로 저장됩니다.</p>'+button('resume35',a.road33.arrived?'도착 후 탐험':'이어하기',a.road33.stage+'/'+course33(a).last,'primary')+button('launch35','처음부터 다시')+button('home','취소')));return
+  menuOpen('confirm33',pane('실제 거리 · 약 4 km','광장에서 새로 시작할까요?','<p>실제 거리 길의 진행 기록만 교체합니다. 도심 경로와 다른 임무는 그대로 남습니다.</p>'+button('home','취소')+button('launch35','새로 시작')));return
  }
  if(c==='signal32'&&a){
   menuOpen('confirm23',pane(title32,'새로 출동할까요?','<p>세 지붕 임무 기록만 교체합니다. 다른 구조 기록은 유지됩니다.</p>'+button('coast23','취소')+button('launch32','새로 출동')));return
@@ -2066,7 +2070,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('34.10.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('34.11.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2902,7 +2906,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='34.10.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='34.11.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

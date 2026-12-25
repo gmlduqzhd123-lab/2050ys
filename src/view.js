@@ -46,6 +46,8 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const balanced=quality==='balanced',eco=quality==='eco'
  const renderer=new T.WebGLRenderer({canvas,antialias:high,powerPreference:eco?'low-power':'high-performance',preserveDrawingBuffer:false})
  renderer.shadowMap.enabled=high&&!omit.has('shadow');renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap
+ // 셰이더 기록을 매번 되읽으면 그래픽 장치를 기다리게 되므로 점검할 때만 켠다.
+ renderer.debug.checkShaderErrors=new URLSearchParams(window.location.search).has('gl')
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18
  await loadTextures(high,onLoad,t=>renderer.initTexture(t))
  resetGeometry()
@@ -69,7 +71,11 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const impact23=sparks23(scene)
  const weaponsFX=resonance(scene,cam,hero.hand)
  scene.add(hero.rig)
- for(let k of 'BDE'){let a=actor(k,high);friends[k]=a;scene.add(a.rig)}
+ // 동료는 제목 화면에 나오지 않으므로 처음 필요할 때 만든다.
+ const friend=k=>{
+  if(!friends[k]){friends[k]=actor(k,high);scene.add(friends[k].rig)}
+  return friends[k]
+ }
  function spawn(style){
  let o=actor('dead',high,style)
  o.style=style;o.rig.visible=false;foes.push(o);scene.add(o.rig);return o
@@ -100,6 +106,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let spring=0,prevSpeed=0,boom=0,floorY=null,titleTime=0,focus=0,poseTime=0
  const motion=motionFrames()
  const bays=[],builders=[]
+ let warming=null
  function draw(s,ui,dt,speed,fraction=1){
  motion.begin(s,fraction)
  speed=motion.pace(speed)
@@ -253,8 +260,9 @@ export async function init(canvas,high,onLoad,quality='auto'){
  cam.position.set(251.5+Math.sin(t*.17),4.26,9.81);cam.lookAt(246.7,1.62,23.91);hero.rig.visible=false
  }
  let anchor=s.team.at(-1)
- for(let k of 'BDE'){
- let a=friends[homeOf(s,k)],o=targets[k],index=s.team.slice().reverse().indexOf(k)
+ if(title)for(const a of Object.values(friends))a.rig.visible=false
+ else for(let k of 'BDE'){
+ let a=friend(homeOf(s,k)),o=targets[k],index=s.team.slice().reverse().indexOf(k)
  if(s.room){
   const a18=s.expedition18
   const ally=s.room.front?(k!=='B'?null:a18.aided?a18.escort22:{x:rescuePoint(a18).x+.76,z:rescuePoint(a18).z-.28,face:-2.63,phase:0,pace:0}):indoorAlly(s,index)
@@ -371,7 +379,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  widen=entered?correction:dam(widen,correction,ui.steadyView?6:13)
  if(framing>0)cam.fov+=widen
  if(join28){
-  const k=join28.k,person=friends[homeOf(s,k)]
+  const k=join28.k,person=friend(homeOf(s,k))
   person.lod(0,high)
   meeting28(hero,person,cam,targets[k],s.y,t,join28.u,ui.reduced)
  }
@@ -502,6 +510,11 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  const prepareCoast=(road=false)=>{
   const index=Number(road)
+  if(warming){
+   const step=warming.next()
+   if(!step.done)return step.value
+   warming=null
+  }
   if(bays[index])return
   const builder32=builders[index]??=buildBay32(renderer,high,road)
   const start=performance.now()
@@ -511,13 +524,14 @@ export async function init(canvas,high,onLoad,quality='auto'){
    if(step.done){
     bays[index]=step.value
     builders[index]=null
-    bays[index].warm()
-    return
+    warming=bays[index].warm()
+    return '첫 장면을 준비하고 있습니다.'
    }
   }while(performance.now()-start<6)
   return step.value
  }
- return {motion,prepareCoast,inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
+ const prepareWorld=(s,ask)=>chunks.fill(s,high,ask)
+ return {motion,prepareCoast,prepareWorld,inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
 }
 
 function limitView(s,from,to){

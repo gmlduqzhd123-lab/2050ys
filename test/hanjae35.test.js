@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import map from '../src/hanjae35.json' with {type:'json'}
+import {readFileSync} from 'node:fs'
 import {blocks35,poles35,main35,side35,west35,westPortal35,portal35,trial35,places35,rotary35,plazas35,alleys35,gatePath35,shore35,inStream35,begin35,finish35,fork35,merge35,sidePortal35,at35,where35,far35,field35,facade35,tunnel35,vault35,clearance35,ground35,height35,terrain35,grade35,supplies35,kits35,houses35,depots35,bay35,left35,right35,asphalt35} from '../src/street35.js'
 import {start35,route35,course35,startRoad35,plan35,goal35,camp35,haven35,nests35,last35,refill35,renew35} from '../src/route35.js'
 import {plan35Town} from '../src/town35.js'
@@ -328,7 +329,16 @@ test('35 길 안내는 화면 글과 지도, 되돌아가는 길을 함께 맞�
  assert.match(creditPanel({wins:0,max:0}),/OpenStreetMap/)
  tow23(d);assert(walkable(d,d.x,d.z));assert(valid20('road35',copy(d)))
  const home=(old,far)=>menu(null,'normal','','',undefined,false,old,far)
- assert.match(home(null,null),/data-action="route33"[\s\S]*data-action="route35"/);assert.match(home(city(),d),/한려초까지 실제 거리[\s\S]*경유지 1\/15/)
+ // 첫 단추는 언제나 실제 거리 길이고, 줄인 도심 경로는 기록과 함께 그 아래에 남는다.
+ const actions=html=>[...html.matchAll(/data-action="((?:route|resume)3\d)"/g)].map(m=>m[1])
+ assert.deepEqual(actions(home(null,null)),['route35','route33']);assert.match(home(null,null),/새 게임<em>여수한려초까지 약 4 km/)
+ assert.deepEqual(actions(home(city(),null)),['route35','route33']);assert.match(home(city(),null),/짧은 도심 경로<em>이어하기 \d\/8/)
+ assert.deepEqual(actions(home(city(),d)),['resume35','route35','route33']);assert.match(home(city(),d),/한려초까지 이어하기<em>경유지 1\/15/)
+ const there=copy(d);there.road33.arrived=true;assert.match(home(null,there),/data-action="resume35">도착 후 탐험<em>여수한려초등학교/)
+ assert.match(home({return34:{road33:{stage:3}}},null),/짧은 도심 경로<em>해상 보급 중/)
+ // 기록을 덮어쓰는 단추가 있는 창은 무엇이 지워지는지 먼저 알린다.
+ const source=readFileSync(new URL('../src/game.js',import.meta.url),'utf8'),pane=c=>source.split("if(c==='"+c+"'&&a){")[1].split(';return\n')[0]
+ assert.match(pane('route33'),/기록'[\s\S]*지워집니다[\s\S]*'resume33'[\s\S]*'home'[\s\S]*'launch33'/);assert.match(pane('route35'),/진행 기록만 교체합니다[\s\S]*'home'[\s\S]*'launch35'/)
 })
 test('35 처치 수는 감염자가 다시 나타나도 줄지 않는다',()=>{
  const d=hill(),els={},$=k=>els[k]??={hidden:false,classList:{toggle(){}},children:[{},{},{},{}],style:{},setAttribute(){},getAttribute(){}}

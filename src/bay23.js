@@ -9,7 +9,7 @@ import {calm35} from './relief35.js'
 import {shopRows32,stairs32,moor32} from './coast32.js'
 import {pane29,asphalt29} from './harbor29.js'
 import {jumpPose29} from './leap29.js'
-import {T,V,group,mesh,box,cyl,ball,beam,label,batch,flare,skySea} from './art.js'
+import {T,V,group,mesh,box,cyl,ball,beam,label,batch,flare,skySea,sleepScene} from './art.js'
 import {followLimit} from './motionFrame.js'
 import {motionLead} from './performance.js'
 import {chaseYaw} from './follow25.js'
@@ -368,8 +368,8 @@ export function* buildBay32(renderer,high,road=false){
  const line=cyl(rope,'cloth:efd28e',0,0,0,.021,.021,1,6)
  const buoy=mesh(rope,new T.TorusGeometry(.46,.087,8,24),0xff7822)
  buoy.rotation.x=Math.PI/2
- const threat=actor('dead',false,4)
- scene.add(threat.rig)
+ const threat=road?null:actor('dead',false,4)
+ if(threat)scene.add(threat.rig)
  scene.add(hero.rig,cam)
  const handTool=worn18(hero.hand),firstTool=fieldCamera(cam),fx=sparks23(scene)
  const flash=new T.PointLight(0xffad58,0,6,1.8)
@@ -604,8 +604,8 @@ export function* buildBay32(renderer,high,road=false){
    }
   }
   updateMarkers(d,t,hero)
-  threat.rig.visible=!d.done.includes('폐선')&&!d.flare&&gap(v,seaWork[2][2])<32
-  if(threat.rig.visible){
+  if(threat)threat.rig.visible=!d.done.includes('폐선')&&!d.flare&&gap(v,seaWork[2][2])<32
+  if(threat?.rig.visible){
    threat.rig.position.set(107,-.38,89)
    threat.rig.rotation.y=-Math.atan2(v.x-107,89-v.z)
    threat.pose(t,0,0,0,0,.7,0,{})
@@ -820,25 +820,33 @@ export function* buildBay32(renderer,high,road=false){
  }
  // Start program compilation before the first interactive frame.
  // Older WebGL drivers can still compile at the first real render.
- drawBay.warm=()=>{
+ drawBay.warm=function*(){
   renderer.compileAsync?.(scene,cam).catch(()=>{})
   // Some drivers link only on first draw. Exercise the close and faded
   // actor passes under the load screen, without shading the full viewport.
   const scissor=renderer.getScissor(new T.Vector4()),enabled=renderer.getScissorTest()
   const preview=new T.PerspectiveCamera(63,1,.055,9)
   preview.position.set(0,1.34,3.55)
-  const rig=enemies[1].rig
-  rig.visible=true
-  try{
-   renderer.setScissorTest(true)
-   renderer.setScissor(0,0,2,2)
-   warmGhost33(renderer,scene,preview,enemies[0].rig,()=>renderer.render(scene,preview))?.catch(()=>{})
-  }finally{
-   rig.visible=false
-   renderer.setScissor(scissor)
-   renderer.setScissorTest(enabled)
+  const show=(rig,draw)=>{
+   rig.visible=true
+   try{
+    renderer.setScissorTest(true)
+    renderer.setScissor(0,0,2,2)
+    draw()
+   }finally{
+    rig.visible=false
+    renderer.setScissor(scissor)
+    renderer.setScissorTest(enabled)
+   }
+  }
+  show(enemies[1].rig,()=>warmGhost33(renderer,scene,preview,enemies[0].rig,()=>renderer.render(scene,preview))?.catch(()=>{}))
+  // 감염자 모형을 한 명씩 미리 올려 두어 길에서 처음 마주칠 때 멈추지 않게 한다.
+  for(const [n,o] of enemies.entries())if(n>1){
+   yield '감염자의 모습을 준비하고 있습니다.  '+(n-1)+' / '+(enemies.length-2)
+   show(o.rig,()=>renderer.render(scene,preview))
   }
  }
+ sleepScene(scene)
  return drawBay
 }
 
