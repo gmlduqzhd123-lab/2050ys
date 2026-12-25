@@ -11,7 +11,7 @@ export function drawHud25(d,o,$,text){
  hud.classList.toggle('pilot25',!foot)
  text('area',d.road33?course33(d).route[d.road33.stage].name:foot?area32(d,nearestDock(d),towns):o.where)
  text('target23',o.goal)
- const total=d.foes.reduce((n,e)=>n+(e.down?1:0),d.road33?.kills||0)
+ const total=d.foes.reduce((n,e)=>n+(e.down||e.crawl35!==undefined?1:0),d.road33?.kills||0)
  $('coastKills31').hidden=!foot||!!(d.field25.roof||d.field25.optic)||(!total&&!a)
  if(!$('coastKills31').hidden)text('coastKills31','처치  '+total)
  text('use23',o.action)

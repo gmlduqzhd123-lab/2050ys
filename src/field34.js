@@ -1,4 +1,5 @@
 import {kits35} from './street35.js'
+import {tug35} from './assault35.js'
 export const condition34=(d,i=d.kit?.slot)=>d.road33?.condition?.[i]??100
 export function service34(d){
  const i=d.kit?.slot
@@ -25,6 +26,7 @@ export function validField34(d){
  return j===undefined||d.seat===-1&&j&&Number.isInteger(j.at)&&j.at>=0&&d.clock>=j.at&&d.clock-j.at<=10&&Number.isFinite(j.yaw)&&Math.abs(j.yaw)<=Math.PI
 }
 export function dodge34(d,right,forward,basis=d.yaw){
+ if(d.held35)return tug35(d)
  if(!d.road33||d.seat>=0||d.air29||d.high29||d.jump25||d.road33.evade)return ''
  if(d.stamina25<24)return '숨을 고른 뒤 회피하세요.'
  if(d.kit.reload)return '장전 후 회피하세요.'

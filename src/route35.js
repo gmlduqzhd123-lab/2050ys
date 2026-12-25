@@ -1,6 +1,7 @@
 import {main35,portal35,trial35,places35,rotary35,plazas35,gatePath35,begin35,finish35,fork35,merge35,sidePortal35,westPortal35,side35,west35,alleys35,left35,right35,field35,clearance35,where35,at35,campus35,boxes35,supplies35,stops35,depots35,bay35} from './street35.js'
 import {goalInside35,planInside35,tour35} from './relief35.js'
 import {validInside35} from './rooms35.js'
+import {lairNear35} from './assault35.js'
 const [P0,P1]=portal35,{quay,turn,bridge,cross,bend,gate}=places35
 export const start35=stops35[0][1]
 const spot=([name,s])=>{const p=s===gate?gatePath35.road.at(9.6):at35(s,1.6);return {name,x:p.x,z:p.z,s}}
@@ -32,6 +33,12 @@ for(let s=start35+44,i=0;s<camp35-8;s+=spacing(s),i++)for(const u of [3.1,-2.7,.
  const p=at35(s,u)
  if(clearance35(p.x,p.z)<.8)continue
  nests35.push({x:p.x,z:p.z,s,face:Math.atan2(Math.sin(p.yaw+Math.PI),Math.cos(p.yaw+Math.PI))});break
+}
+// 열 자리마다 셋은 한데 모여 있다. 혼자 서 있는 감염자와 달리 옆으로 돌아 에워싼다.
+for(let i=17;i+2<nests35.length;i+=10)for(const j of [1,2])for(const u of [2.4,-2.2,.6,4,-3.6,1.6,-1]){
+ const lead=nests35[i],s=lead.s+1.7*j,p=at35(s,u)
+ if(clearance35(p.x,p.z)<.8||[lead,nests35[i+1]].some((q,k)=>k<j&&Math.hypot(q.x-p.x,q.z-p.z)<1.5))continue
+ nests35[i+j]={x:p.x,z:p.z,s,face:Math.atan2(Math.sin(p.yaw+Math.PI),Math.cos(p.yaw+Math.PI))};break
 }
 export function startRoad35(d){
  const p=at35(start35,1.6)
@@ -68,8 +75,9 @@ export function refill35(d,walkable){
   if(!q||q.s>s+150)return
   if(!walkable(d,q.x,q.z)||d.foes.some(o=>o!==e&&Math.hypot(o.x-q.x,o.z-q.z)<1.2))return
   a.nest++
-  if(e.down)a.kills++
-  d.foes[k]={x:q.x,z:q.z,face:q.face,down:0,kind25:k}
+  if(e.down||e.crawl35!==undefined)a.kills++
+  const lair=lairNear35(d,q.s,a.nest+k)
+  d.foes[k]=lair&&k!==5&&lair.s>s+47&&lair.s<camp35-8&&walkable(d,lair.x,lair.z)?{x:lair.x,z:lair.z,face:lair.face,down:0,kind25:k,hide35:true}:{x:q.x,z:q.z,face:q.face,down:0,kind25:k}
  }
 }
 // 멀리 두고 온 차는 보이지 않는 앞쪽 길가에 다시 세운다. 4km를 걸어서만

@@ -540,6 +540,7 @@ export function actor(kind,high=true,style=0){
  let counter=(capture(at)*1.88+.08)*m,side=d>0
  arm.rotation.z=d*(.137+.031*Math.sin(t*2+d)+.19*vault+(dead?.015+.063*Math.cos(phase+d+style):0))
  arm.rotation.x=-lean*.35-(.42+.29*run)*counter-.137+(dead?.23+.145*d+.91*extend+.106*Math.cos(phase*.5+d+style):side?extend*.43:0)+.6*vault*d
+ elbow.rotation.y=elbow.rotation.z=0
  elbow.rotation.x=.29+m*.28+run*.71+b*.47+(dead?.082+.21*Math.sin(phase+d)+.11*twitch:side?extend*.92:0)
  let channel=d<0?14:18
  if(!dead){

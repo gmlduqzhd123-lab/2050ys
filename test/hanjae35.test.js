@@ -271,7 +271,8 @@ test('35 울음을 듣고 온 감염자도 소리 난 쪽으로 돌아선다',()
   Object.assign(a,{x:d.x+fx*5,z:d.z+fz*5,down:0,face:d.yaw+Math.PI});Object.assign(b,{x:d.x+fx*9,z:d.z+fz*9,down:0,face:d.yaw})
   for(const e of [a,b]){assert(walkable(d,e.x,e.z));delete e.notice;delete e.target}
   d.clock=600;d.moving24=true
-  for(let i=0;i<40;i++){d.clock++;traffic23(d)}
+  // 실제 거리 길에서는 울기 전에 고개를 젖히는 예고가 있어 조금 더 걸린다.
+  for(let i=0;i<(d.road33.map?90:40);i++){d.clock++;traffic23(d)}
   for(const e of [a,b]){
    assert(e.target&&Number.isFinite(e.notice)&&Number.isFinite(e.x),'깨어난 때가 없는 감염자')
    const to=Math.atan2(e.target.x-e.x,e.z-e.target.z)-e.face;assert(Math.cos(to)>.6,'등을 돌린 감염자')

@@ -1,6 +1,8 @@
 // The same profile is sampled by the sight and every projectile. The outer
 // cylinder is only a broad phase. A soft edge is opt-in for touch / accessibility.
 export function zone32(e,x,z,h,yaw,distance,help=0,melee=false){
+ // 기어 오는 감염자는 바닥 가까이에 있다. 근접 무기는 아래로 내려친다.
+ if(e.crawl35!==undefined)return h>=0&&h<(melee?1.6:.6+.55*Math.min(1,Math.max(0,help||0)))&&Math.hypot(x-e.x,z-e.z)<.46+(melee?.14:.2*(help||0))?'head':''
  const crouch=e.kind25===4
  const scale=e.kind25==null?1:.93+((e.kind25*5)%8)*.021
  const y=(h+(crouch?.38:0))/scale

@@ -98,5 +98,6 @@ export function roadPanel33(d,b,map,o={},touch=false){
  return controls+'<h3>무기</h3><div class="routes18">'+arms24.map((w,i)=>b('kit24:'+i,(i===k.slot?'✓ ':'')+w.name,(w.cap?k.clip[i]+' / '+k.reserve[i]:'근접')+(i?' · 상태 '+condition34(d,i)+'%':' · 무제한'))).join('')+'</div>'+
   (condition34(d)<100?b('service34','장착 무기 정비','수리 키트 '+d.items.repair+'개 · 25% 이하에서 공격 간격 증가'):'')+
   '<p>'+(touch?'감염자가 다가오면 회피 버튼을 누르세요.':'회피 '+key31(o,'KeyZ')+' · 빠른 치료 '+key31(o,'KeyV')+' · 방호벽 엄폐 '+key31(o,'KeyC'))+'</p>'+
+  (d.road33.map?'<h3>감염자 공격과 대처</h3><p>덮치기는 옆으로 회피하세요. 붙잡으려 하면 물러나고, 붙잡히면 공격을 연타하세요. 발밑 감염자는 점프하거나 공격하세요. 울음을 준비하면 공격해 끊으세요. 에워싸면 벽을 등지세요. 차 두드리는 소리가 나면 뒤에 감염자가 숨어 있습니다.</p>':'')+
   (arms24[k.slot].cap?b('reload24','재장전'):'')+'<h3>생존 도구</h3>'+medicine+b('aid24:lure','유인기 던지기','보유 '+a.lure)
 }
