@@ -1286,6 +1286,4 @@ body:has(#upgrade15:not([hidden])) #layer.home .entry21{padding-bottom:85px}
 @media(max-height:760px){#layer.home .entry21:has(.resume) :is(.story,.hint21){display:none}}
 @media(max-height:520px) and (min-width:520px){
  #layer.home .restart33+.trial35{display:inline-flex;width:calc(min(100%,440px) - 170px);margin-left:6px;vertical-align:top}
- #layer.home .restart33+.trial35 em{display:none}
 }
-@media(max-width:340px){#layer.home .trial35 em{display:none}}

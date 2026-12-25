@@ -12,8 +12,19 @@ function geometry(name){
 export function hairstyle(root,name,infected,textures){
  let g=geometry(name),m=new T.MeshStandardMaterial({color:{short:0x54463f,bob:0x724f43,bun:0xc3aca4,braid:0xbbbfbf}[name],map:textures[name],roughness:infected?.85:.79,side:T.DoubleSide,alphaTest:.265,alphaToCoverage:true})
  let hair=mesh(root,g,m),p=g.attributes.position
+ // 머리카락 끝의 흔들림은 그래픽 장치가 점마다 계산한다. 점을 매번 새로 올려 보내지 않는다.
+ const loose=name==='braid',sway={sway:{value:new T.Vector4()},drift:{value:new T.Vector4()}}
+ const bend=shader=>{
+  Object.assign(shader.uniforms,sway)
+  shader.vertexShader='attribute float strand;uniform vec4 sway,drift;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   if(strand>0.){
+    float ang=sway.x-1.6*strand,flap=sin(ang)*sway.z;
+    transformed+=strand*vec3(.057*flap-drift.z+sway.w*.042+drift.x*strand+.008*sin(drift.y-strand),.084+.035*flap*flap,drift.w+.033*sin(ang*2.)*sway.y);
+   }`)
+ }
  // Fine, view-dependent highlights along the individual hair cards.
  m.onBeforeCompile=shader=>{
+  bend(shader)
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     float silk=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.);
     float part=vMapUv.x+sin(vMapUv.y*13.)*.004;
@@ -26,29 +37,30 @@ export function hairstyle(root,name,infected,textures){
     outgoingLight=outgoingLight*vec3(.92,.947,.97)*(.967+.035*line)+vec3(.025,.018,.012)*silk*(.4+.6*strand);
     #include <opaque_fragment>`)
  }
- hair.userData.keep=true;hair.castShadow=hair.receiveShadow=true
- let src=p.array.slice(),s=name==='bun'?1.09:name==='bob'?1.045:1
+ m.userData.strands=true;hair.userData.keep=true;hair.castShadow=hair.receiveShadow=true
+ hair.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+ hair.customDepthMaterial.onBeforeCompile=shader=>bend(shader)
+ let s=name==='bun'?1.09:name==='bob'?1.045:1
  hair.scale.set(s,s,s)
- let points=[],drag=0,vel=0,prev=-1
+ let moving=false,drag=0,vel=0,prev=-1
+ const weights=new Float32Array(p.count),share=name==='bob'?.16:name==='bun'?.06:1
  if(name!=='short')for(let j=0;j<p.count;j++){
   let y=p.getY(j),z=p.getZ(j),w=T.MathUtils.smoothstep(.143-y,0,.29)
-  if(w>0&&z>.026)points.push([j,w*(name==='bob'?.16:name==='bun'?.06:1)])
+  if(w>0&&z>.026){weights[j]=w*share;moving=true}
  }
+ g.setAttribute('strand',new T.BufferAttribute(weights,1))
  return (t,step,strength,turn)=>{
  m.roughness=(infected?.85:.79)-.16*(textures.hairWet||0)
- if(!points.length)return
+ if(!moving)return
  const dt=prev<0?0:T.MathUtils.clamp(t-prev,0,.047)
  prev=t
  const wet=textures.hairWet||0
  vel+=dt*((turn*.09+strength*Math.sin(step)*.032-drag)*148-vel*(15+wet*6))
  drag=T.MathUtils.clamp(drag+vel*dt,-.056,.056)
- for(let [j,w] of points){
- let ang=step-1.6*w,x=src[j*3],y=src[j*3+1],z=src[j*3+2]
  // Lay the plait over the folded hood and backpack, with a delay towards its tip.
- let flap=Math.sin(ang)*strength*(1-.26*(textures.hairWet||0))
- p.setXYZ(j,x+w*(.057*flap-(name==='braid'?.075:.005)+turn*.042+drag*w+.008*Math.sin(t*2.2-w)),y+w*(.084+.035*flap*flap),z+w*((name==='braid'?.221:.015)+.033*Math.sin(ang*2)*strength))
- }
- p.needsUpdate=true
+ const round=2*Math.PI
+ sway.sway.value.set(step%round,strength,strength*(1-.26*wet),turn)
+ sway.drift.value.set(drag,t*2.2%round,loose?.075:.005,loose?.221:.015)
  }
 }
 export function hand(parent,d,dead,color){

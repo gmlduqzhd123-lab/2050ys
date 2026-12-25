@@ -7,12 +7,30 @@ import {horizon} from './coast.js'
 import {makeSurfaces,packScenery} from './batching.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {fuse} from './fuse.js'
 import {sites,roads,center,ids,targets,obstructions,clamp} from './rules.js'
 export {T}
+// 빛이 닿지 않는 점등과 손전등은 반사 계산을 건너뛴다. 더해지는 값이 0이라 그림은 같다.
+{
+ const [points,...rest]=T.ShaderChunk.lights_fragment_begin.split('#if ( NUM_DIR_LIGHTS > 0 )')
+ T.ShaderChunk.lights_fragment_begin=[points.replaceAll('\t\tRE_Direct(','\t\tif ( directLight.visible ) RE_Direct('),...rest].join('#if ( NUM_DIR_LIGHTS > 0 )')
+}
+// 보이지 않는 묶음은 안쪽 물체의 위치를 다시 계산하지 않는다. 다시 보이면 한꺼번에 맞춘다.
+export function sleepHidden(o){
+ o.updateMatrixWorld=function(force){
+  if(this.visible)T.Object3D.prototype.updateMatrixWorld.call(this,force)
+  else this.matrixWorldNeedsUpdate=true
+ }
+ return o
+}
+export function sleepScene(scene){
+ scene.traverse(o=>{if(o.isGroup&&o.children.length&&!Object.hasOwn(o,'updateMatrixWorld'))sleepHidden(o)})
+}
 export const V=T.Vector3,pi=Math.PI
 let n=113122
 export const rand=()=>((n=16807*n%2147483647)/2147483647),jitter=()=>rand()-.5
+// 정해 둔 씨앗으로 만들고 흐름을 되돌린다. 언제 어떤 순서로 지어도 같은 모양이 나온다.
+export function sow(seed,make){const kept=n;n=1+Math.abs(Math.round(seed*48271+113122))%2147483645;rand();try{return make()}finally{n=kept}}
 export const textures={}
 const common=new Map(),geos=new Map()
 export async function loadTextures(quality,progress,prime){
@@ -70,14 +88,17 @@ export function canvas(w,h,fn){
  let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h)
  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
 }
-let labels=new Map()
+let labels=new Map(),grime=[]
 export function label(p,text,x,y,z,w,h,bg='#202e32',ink='#fff2cd',angle=0){
  let key=[text,bg,ink,text.length===1&&w/h<1.6].join('/')
  if(!labels.has(key)){
  let tex=canvas(640,128,g=>{
  g.fillStyle=bg;g.fillRect(0,0,640,128);g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(6,6,628,116)
  g.font='900 79px "Malgun Gothic",sans-serif';g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';if(text.length===1&&w/h<1.6){g.save();g.translate(320,64);g.scale(5,1);g.fillText(text,0,0,110);g.restore()}else g.fillText(text,320,64,585)
- for(let i=0;i<1550;i++){g.fillStyle='rgba(20,18,16,'+rand()*.48+')';g.fillRect(rand()*640,rand()*128,rand()*12,rand()*4)}
+ // 때 자국 네 벌을 한 번만 그려 두고 간판마다 돌려 쓴다.
+ const n=labels.size%4
+ grime[n]??=sow(n+1,()=>canvas(640,128,g=>{for(let i=0;i<1550;i++){g.fillStyle='rgba(20,18,16,'+rand()*.48+')';g.fillRect(rand()*640,rand()*128,rand()*12,rand()*4)}})).image
+ g.drawImage(grime[n],0,0)
  })
  labels.set(key,new T.MeshStandardMaterial({map:tex,roughness:.69,emissiveMap:tex,emissive:0x686059}))}
  let m=mesh(p,new T.PlaneGeometry(w,h),labels.get(key),x,y,z);m.rotation.y=angle;return m
@@ -107,21 +128,18 @@ export function batch(p,moving=false){
  p.traverse(o=>{
  if(!o.isMesh||o.userData.keep)return
  let m=o.material
- let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
- g.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld))
+ const part={geo:o.geometry,matrix:new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld)}
  if(!m.map&&!m.transparent&&m.isMeshStandardMaterial&&!m.emissiveMap&&m.emissive.getHex()===0){
- let col=new Float32Array(g.attributes.position.count*3)
- for(let i=0;i<col.length;i+=3)m.color.toArray(col,i)
- g.setAttribute('color',new T.BufferAttribute(col,3))
+ part.color=m.color.toArray();part.paint=true
  if(!colorMats.has('plain'))colorMats.set('plain',new T.MeshStandardMaterial({vertexColors:true}))
  m=colorMats.get('plain')
  }
  if(!batches.has(m))batches.set(m,[])
- batches.get(m).push(g);discard.push(o)
+ batches.get(m).push(part);discard.push(o)
  })
  for(let o of discard)o.removeFromParent()
- for(let [m,gs] of batches){
- let g=gs.length===1?gs[0]:mergeGeometries(gs),o=mesh(p,g,m)
+ for(let [m,parts] of batches){
+ let o=mesh(p,fuse(parts),m)
  if(!m.transparent&&!m.isMeshBasicMaterial){o.castShadow=true;o.receiveShadow=true}
  }
 }
@@ -162,7 +180,7 @@ export function skySea(scene,high){
  }`
  const vs='varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}'
  const frag=end=>commonGL+'\n'+end+'\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
- let sky=mesh(scene,new T.SphereGeometry(460,48,30),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,vertexShader:vs,fragmentShader:frag('void main(){gl_FragColor=vec4(sky(v-cameraPosition),1.);')}))
+ let sky=mesh(scene,new T.SphereGeometry(460,48,30),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,vertexShader:vs.replace('vec4(v,1.);','vec4(v,1.);gl_Position.z=gl_Position.w*.999999;'),fragmentShader:frag('void main(){gl_FragColor=vec4(sky(v-cameraPosition),1.);')}))
  // A pair of deep-water swells displaces the vertices. Finer wave normals
  // are evaluated per fragment, keeping the bright track aligned to the sun.
  const surfaceVS=vs.replace('varying vec3 v;', 'varying vec3 v;uniform float uTime,uWet;').replace('gl_Position=',`
@@ -208,7 +226,8 @@ export function skySea(scene,high){
  }
  gl_FragColor=vec4(mix(c,mix(vec3(.238,.253,.265),vec3(.024,.04,.065),uDusk),smoothstep(88.,205.,length(v-cameraPosition))),1.);
  `)}),85,-1.46,-10)
- sky.renderOrder=-6;sea.rotation.x=-pi/2
+ // 하늘과 먼 산은 다른 것을 모두 그린 뒤 빈 곳에만 칠한다. 가려질 화소를 두 번 칠하지 않는다.
+ sky.renderOrder=90;sea.rotation.x=-pi/2
  let silhouettes=group(scene),ridge=group(scene),mountains=[]
  for(let layer=0;layer<3;layer++){
  let g=new T.BufferGeometry(),vs=[],idx=[],R=295-layer*40
@@ -219,8 +238,9 @@ export function skySea(scene,high){
  }
  g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setIndex(idx)
  let range=new T.MeshBasicMaterial({color:[0x9a9592,0x7e7a78,0x535b62][layer],side:T.DoubleSide,fog:false,depthWrite:false})
+ range.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.z=gl_Position.w*.999999;')}
  mountains.push([range,range.color.clone(),new T.Color([0x293c58,0x1b2c44,0x111e2d][layer])])
- mesh(ridge,g,range).renderOrder=-5+layer
+ mesh(ridge,g,range).renderOrder=91+layer
  }
  const coast=scene.userData.rescueBay?()=>{}:horizon(scene,high)
  for(let j of [0,1]){

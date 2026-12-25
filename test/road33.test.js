@@ -84,8 +84,8 @@ test('33.6 처음 화면에 저장한 경유 단계와 정문 도착 후 탐험�
  const home=()=>menu(null,'normal','','',undefined,false,store.get('road33'))
  assert.match(home(),/data-action="route33"/)
  Object.assign(d,{x:-148,z:-322});d.road33.stage=7
- assert(store.write('road33',d));assert.match(home(),/한려초까지 이어하기<em>도심 경로 · 7\/8/)
+ assert(store.write('road33',d));assert.match(home(),/data-action="route33">짧은 도심 경로<em>이어하기 7\/8/)
  for(let i=0;i<127&&!d.road33.arrived;i++)coastTick(d,0,1,false,false)
  assert(d.road33.arrived);assert(store.write('road33',d))
- assert.match(home(),/data-action="resume33">도착 후 탐험<em>여수한려초등학교/)
+ assert.match(home(),/data-action="route33">짧은 도심 경로<em>도착함/)
 })

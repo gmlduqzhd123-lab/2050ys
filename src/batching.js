@@ -1,6 +1,7 @@
 import {lightCycle} from './evening.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {fuse} from './fuse.js'
 // One padded, repeatable PBR atlas for rigid scenery and one for people.
 // Store UV derivatives before wrapping, so repeated tiling doesn't blur the seams.
 let textile,paint,marks,textures,signs,signCount=0,tiles=new Map(),next=0
@@ -268,16 +269,8 @@ function addSign(g,map){
  let [x,y]=tiles.get(map),u=g.attributes.uv
  for(let i=0;i<u.count;i++)u.setXY(i,(x+2+u.getX(i)*252)/2048,1-(y+46-u.getY(i)*44)/2048)
 }
-function coat(g,m){
- let id=m.isMeshBasicMaterial?-2:-1
- if(m.map)id=slots.findIndex(k=>textures[k]===m.map)
- let n=g.attributes.position.count,colors=g.attributes.color
- if(!colors){let a=new Float32Array(n*3)
- for(let i=0;i<a.length;i+=3)m.color.toArray(a,i)
- g.setAttribute('color',new T.BufferAttribute(a,3))}
- g.setAttribute('atlasIndex',new T.BufferAttribute(new Float32Array(n).fill(id),1))
- return g
-}
+// 재질의 색과 무늬 번호. 이미 점마다 색이 있는 조각은 그 색을 그대로 쓴다.
+const coat=m=>({color:m.color.toArray(),atlas:m.map?slots.findIndex(k=>textures[k]===m.map):m.isMeshBasicMaterial?-2:-1})
 // 구역마다 직접 채우는 지형과 건물도 같은 재질 한 장으로 그린다.
 export const surface35=()=>paint||new T.MeshStandardMaterial({vertexColors:true})
 // 구역마다 직접 채우는 간판도 다른 간판과 같은 밝기로 켜지고 꺼진다.
@@ -292,15 +285,15 @@ export function packScenery(root){
  let m=o.material,sign=m.map?.isCanvasTexture&&m.emissiveMap===m.map
  if(sign&&!tiles.has(m.map)&&next>=336)return
  if(m.transparent||m.alphaTest||m.userData.wet||(!sign&&m.map&&!slots.some(k=>textures[k]===m.map)))return
- let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
- g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))
- if(sign)addSign(g,m.map);else coat(g,m)
- bins[+!!sign].push(g);remove.push(o)
+ const part={geo:o.geometry,matrix:new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)}
+ if(sign){const g=fuse([part]);addSign(g,m.map);bins[1].push({geo:g})}
+ else bins[0].push({...part,...coat(m)})
+ remove.push(o)
  })
  remove.forEach(o=>o.removeFromParent())
  bins.forEach((gs,i)=>{
  if(!gs.length)return
- let o=new T.Mesh(mergeGeometries(gs),i?marks:paint)
+ let o=new T.Mesh(fuse(gs),i?marks:paint)
  o.castShadow=!i;o.receiveShadow=true;root.add(o)
  })
 }
@@ -316,9 +309,7 @@ export function bindActor(root,jaw){
  if(m.map&&!slots.some(k=>textures[k]===m.map))return
  let bone=o.parent
  if(!bones.includes(bone))bones.push(bone)
- let b=bones.indexOf(bone),g=o.geometry.clone()
- if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i))
- g.applyMatrix4(o.matrixWorld);coat(g,m)
+ let b=bones.indexOf(bone),g=fuse([{geo:o.geometry,matrix:o.matrixWorld,...coat(m)}])
  let n=g.attributes.position.count,indices=new Uint16Array(n*4),weights=new Uint8Array(n*4)
  let p=g.attributes.position,joint=bone.userData.bend
  const pivotY=joint?.y??joint?.target.matrixWorld.elements[13]
@@ -329,11 +320,12 @@ export function bindActor(root,jaw){
  const midIndex=bones.indexOf(mid),shoulderIndex=bones.indexOf(shoulder)
  const digits=joint?.digits,inv=digits&&bone.matrixWorld.clone().invert(),local=new T.Vector3()
  if(digits)bones.push(...digits)
+ const bend=joint?bones.indexOf(joint.target):0,digitIndex=digits?.map(d=>bones.indexOf(d))
  for(let i=0;i<n;i++){
  indices[4*i]=b;weights[4*i]=255
  if(joint){
  let w=Math.round(255*(1-T.MathUtils.smoothstep(p.getY(i),pivotY-(joint.soft||.076),pivotY+(joint.soft||.076))))
- indices[4*i+1]=bones.indexOf(joint.target);weights[4*i+1]=w;weights[4*i]=255-w
+ indices[4*i+1]=bend;weights[4*i+1]=w;weights[4*i]=255-w
   if(mid){
    const k=4*i
    // Split an equal number of bytes from either end to keep a sum of 255.
@@ -348,7 +340,7 @@ export function bindActor(root,jaw){
    local.fromBufferAttribute(p,i).applyMatrix4(inv)
    const d=T.MathUtils.clamp(Math.floor(local.z/.019+2),0,3)
    const curl=Math.round(w*T.MathUtils.smoothstep(-local.y,.114,.147))
-   indices[4*i+2]=bones.indexOf(digits[d]);weights[4*i+2]=curl;weights[4*i+1]-=curl
+   indices[4*i+2]=digitIndex[d];weights[4*i+2]=curl;weights[4*i+1]-=curl
   }
  }
  if((m.map===textures.face||m.map===textures.male)&&p.getZ(i)<-.04){
@@ -374,6 +366,8 @@ export function bindActor(root,jaw){
  })
  remove.forEach(o=>o.removeFromParent())
  let skin=new T.SkinnedMesh(mergeGeometries(gs),textile)
+ // 그리는 순서를 정할 때 모든 점을 뼈에 맞춰 보지 않도록 몸 크기를 미리 알려 준다.
+ skin.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),1.3)
  root.add(skin);skin.bind(new T.Skeleton(bones));skin.castShadow=true;skin.receiveShadow=true;skin.frustumCulled=false
  return skin
 }
@@ -383,13 +377,15 @@ export function farModel(chunk){
  for(let o of chunk.children){
  if(!o.isMesh||o.material.transparent||o.material===marks||o.material.alphaTest)continue
  let g=o.geometry,p=g.attributes.position,col=g.attributes.color,a=[],c=[]
- if(g.index)continue
- for(let i=0;i<p.count;i+=3){
+ if(!g.userData.fused)continue
+ const index=g.index.array
+ for(let n=0;n<index.length;n+=3){
+ const i=index[n],i1=index[n+1],i2=index[n+2]
  let x=p.getX(i),y=p.getY(i),z=p.getZ(i)
- let ux=p.getX(i+1)-x,uy=p.getY(i+1)-y,uz=p.getZ(i+1)-z,vx=p.getX(i+2)-x,vy=p.getY(i+2)-y,vz=p.getZ(i+2)-z
+ let ux=p.getX(i1)-x,uy=p.getY(i1)-y,uz=p.getZ(i1)-z,vx=p.getX(i2)-x,vy=p.getY(i2)-y,vz=p.getZ(i2)-z
  if((uy*vz-uz*vy)**2+(uz*vx-ux*vz)**2+(ux*vy-uy*vx)**2<.015)continue
  let scale=g.attributes.atlasIndex?.getX(i)>=0?.35:.86
- for(let j=i;j<i+3;j++){
+ for(const j of [i,i1,i2]){
  a.push(p.getX(j),p.getY(j),p.getZ(j))
  if(col)c.push(col.getX(j)*scale,col.getY(j)*scale,col.getZ(j)*scale)
  else c.push(.12,.12,.11)

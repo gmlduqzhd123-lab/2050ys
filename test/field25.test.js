@@ -164,7 +164,7 @@ import {shop25,debris25} from '../src/street25.js'
 import {textures} from '../src/art.js'
 test('25.1 상점 전체와 거리 잔해의 3D 모형 생성',()=>{
  const prev=globalThis.document
- globalThis.document={createElement:()=>({getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){},fillText(){},strokeRect(){}})})}
+ globalThis.document={createElement:()=>({getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){},drawImage(){},fillText(){},strokeRect(){}})})}
  try{
   for(const k of ['wood','brick','stone','metal','rust'])textures[k]=new Texture()
   const scene=new Scene()

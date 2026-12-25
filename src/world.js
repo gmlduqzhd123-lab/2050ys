@@ -20,7 +20,7 @@ import {shoreRail,promenade,palm} from './coast.js'
 import {packScenery,farModel} from './batching.js'
 import {findBox,doorAt,journalSpot,safeField,unlimited} from './journey.js'
 import {outpost,makeAnnex} from './district.js'
-import {T,V,pi,mat,mesh,box,group,ball,cyl,beam,flare,shadow,label,batch,prune,rand,jitter,canvas,textures} from './art.js'
+import {T,V,pi,mat,mesh,box,group,ball,cyl,beam,flare,shadow,label,batch,prune,rand,jitter,sow,canvas,textures} from './art.js'
 import {center,sites,roads,ids,lamps,turtleZ,obstructions,clamp} from './rules.js'
 const iron='rust:6c706a',red='rust:d73420',grey='rock:b4b4ae',wood='wood:937152',warm='lit:ffdda0',steel=0x434a49
 const frontNames=['바다  슈퍼','동백식당','돌산 민박','파도 세탁','남해 수산','서울 약국','종포 건어물','여수사진관','여객선 매표소','갓김치','구항 상회']
@@ -103,15 +103,16 @@ function wet(k){
  wetMaterials[k]=m;return m
 }
 let leaves,wind={value:0}
-export function tree(p,x,z,h=5){
+export const tree=(p,x,z,h=5)=>sow(x*31.7+z*17.3+h*7.1+p.position.x*3.7+p.position.z*5.3,()=>plant(p,x,z,h))
+function plant(p,x,z,h){
  let g=group(p,x,0,z)
  cyl(g,'trunk:6d6853',0,h*.34,0,.09,.19,h*.71,8).rotation.z=.048
  if(!leaves){
- let t=canvas(512,512,g=>{g.scale(2,2);for(let i=0;i<1580;i++){
+ let t=sow(3,()=>canvas(512,512,g=>{g.scale(2,2);for(let i=0;i<1580;i++){
  let a=rand()*2*pi,r=Math.sqrt(rand())*(.88+.12*Math.cos(a*7)),x=Math.sin(a)*r*128,y=Math.cos(a)*r*120
  g.fillStyle=['#4b5233','#777743','#35402b','#797541','#504f30','#242e24'][Math.floor(rand()*6)]
  g.beginPath();g.ellipse(128+x,128+y,rand()*6+1,rand()*2.4+1,a*i,0,pi*2);g.fill()
- }})
+ }}))
  leaves=new T.MeshStandardMaterial({map:t,side:T.DoubleSide,alphaTest:.43,roughness:1});leaves.onBeforeCompile=q=>{q.uniforms.gust=wind;q.vertexShader='uniform float gust;\\n'.replace('\\n','\n')+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=sin(gust*1.48+position.x*.69+position.z)*.082*uv.y; transformed.z+=.052*cos(gust+position.y)*uv.y;')}
  }
  for(let i=0;i<11;i++){
@@ -449,8 +450,8 @@ export function world(scene){
 
  let pending=[],boat
  function chunk(x,y,z,r,create,mid){
- let c=mid||{x,y,z}
- pending.push({r,c,build(){
+ let c=mid||{x,y,z},seed=pending.length+1
+ pending.push({r,c,build:()=>sow(seed,()=>{
  let g=group(scene,x,y,z);create(g)
  let launch=g.getObjectByName('outbound')
  if(launch){
@@ -461,7 +462,7 @@ export function world(scene){
  let far=farModel(g);scene.add(far)
  g.traverse(o=>{if(o.isSprite)dots.push([o,o.getWorldPosition(new V()),o.scale.x])})
  chunks.push({g,r,c,far})
- }})
+ })})
  }
  function batchDistrict(g,launch){
  if(launch)launch.removeFromParent()
@@ -542,8 +543,9 @@ export function world(scene){
  let ray=mesh(rays,new T.ConeGeometry(3.4,11,12,1,true),new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.031,blending:T.AdditiveBlending,color:0xffd691,side:T.DoubleSide}),i*27+21,2.8,-3.6)
  ray.rotation.z=-.8
  }
- let departing=0
- return (s,cam,high,t,title,talk)=>{
+ let departing=0,rested=0
+ const reach=(part,at)=>Math.hypot(part.c.x-at.x,part.c.z-at.z)-part.r
+ const furnish=(s,cam,high,t,title,talk)=>{
  power(s);wind.value=t;annex(s.room?.front?null:s.room,t,s);outer(s,t,high);shutter(s);fleet(t,cam,s.room);beamSweep(t,cam,s.room,s.beacon,s.rewind)
  if(!s.room&&pending.length){
  // Stream independent districts from the bundled geometry definitions.
@@ -551,12 +553,13 @@ export function world(scene){
  // Spread the expensive batching of distant scenery over successive frames.
  let next,nearest=high?116:95
  pending=pending.filter(part=>{
-  const d=Math.min(Math.hypot(part.c.x-cam.position.x,part.c.z-cam.position.z),Math.hypot(part.c.x-s.x,part.c.z-s.z))-part.r
-  if(d<18||title&&d<=(high?116:95)){part.build();return false}
+  const eye=reach(part,cam.position),d=Math.min(eye,reach(part,s))
+  // 제목 화면은 가까이 보이는 구역만 먼저 만들고, 먼 윤곽은 차림표를 쓰는 동안 하나씩 채운다.
+  if(d<18||title&&eye<(high?47:22)){part.build();return false}
   if(d<nearest){nearest=d;next=part}
   return true
  })
- if(next){next.build();pending.splice(pending.indexOf(next),1)}
+ if(next&&(!title||++rested>14)){rested=0;next.build();pending.splice(pending.indexOf(next),1)}
  }
  if(boat){
  if(s.finish!=='escape')departing=0
@@ -586,6 +589,16 @@ export function world(scene){
  g.visible=!s.room&&distance<(talk?11:high?47:22)+r;far.visible=!s.room&&!g.visible&&distance<(talk?45:high?143:99)+r
  }
  }
+ // 첫 장면을 준비하는 동안 둘레 구역을 하나씩 만든다. 남은 것이 있으면 참을 준다. ask 이면 묻기만 한다.
+ furnish.fill=(s,high,ask=false)=>{
+  // 건물 안에서 이어 해도 문밖 거리를 미리 만든다. 봉쇄 구역의 방만 이 거리로 나오지 않는다.
+  if(s.room?.front)return false
+  const part=pending.filter(p=>reach(p,s)<(high?116:95)).sort((a,b)=>reach(a,s)-reach(b,s))[0]
+  if(!part||ask)return !!part
+  pending.splice(pending.indexOf(part),1);part.build()
+  return true
+ }
+ return furnish
 }
 
 

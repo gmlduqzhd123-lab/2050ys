@@ -22,7 +22,7 @@ import {eyelid,hairstyle,hand,complexion} from './anatomy.js'
 import {bindActor} from './batching.js'
 import stride from './stride.json'
 import heads from './heads.json'
-import {patterns,T,V,pi,box,ball,group,mesh,beam,cyl,batch,shadow,label,mat,prune,textures} from './art.js'
+import {sleepHidden,patterns,T,V,pi,box,ball,group,mesh,beam,cyl,batch,shadow,label,mat,prune,textures} from './art.js'
 import {clamp} from './rules.js'
 // Tailored rings with non-circular cross sections and compressed fabric along seams.
 import {detail26,followLoad26,pavement26} from './contact26.js'
@@ -53,7 +53,13 @@ function garment(parent,m,rows,fold=.004,count=22,order=2){
  let i=j*(count+1),a=new V().fromBufferAttribute(n,i).add(new V().fromBufferAttribute(n,i+count)).normalize();n.setXYZ(i,a.x,a.y,a.z);n.setXYZ(i+count,a.x,a.y,a.z)}
  return mesh(parent,g,m)
 }
-function curve(p,m,pts,w){mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(a=>new V(...a))),10,w,4),m)}
+// 휴대폰 화질에서는 화소 하나보다 가는 실밥과 솔기를 성기게 만든다. 굵은 끈은 그대로 둔다.
+let fine=true
+function curve(p,m,pts,w){
+ const line=new T.CatmullRomCurve3(pts.map(a=>new V(...a)));line.arcLengthDivisions=50
+ const thin=!fine&&w<.006
+ mesh(p,new T.TubeGeometry(line,thin?w<.0025?6:8:10,w,thin?3:4),m)
+}
 const dark=0x172023,steel=0x777c77,web=0x2b302c,pack='leather:ac926e',zip=0xb5a482,strap=0x493e2c
 function backpack(root){
  let p=group(root,0,.23,.143)
@@ -209,6 +215,7 @@ function face(p,infected,k,style=0){
 
 import {outfitting34,settle34} from './portrait34.js'
 export function actor(kind,high=true,style=0){
+ fine=high
  const hero=kind==='hero',dead=kind==='dead',rig=group(null),waist=group(rig,0,.925,0),body=group(waist),head=group(body,0,.514,-.014),parts=[]
  let coat=hero?'cloth:da9c5a':dead?['cloth:b9a68a','leather:ac654f','cloth:e2b36e','cloth:779b91','cloth:c8b7ab','leather:687369','cloth:807467','cloth:464941'][style]:kind==='B'?'cloth:ffc6ac':kind==='D'?'cloth:8cb3b6':'cloth:cad4a9'
  let trim=hero?'cloth:ca8c50':coat,pants=dead?style%2?'cloth:68645d':'cloth:455453':'cloth:3a464a',glove=dead?0x70665a:0x312d27
@@ -430,7 +437,7 @@ export function actor(kind,high=true,style=0){
  if(dead)wear29(style,body,parts,curve)
  if(hero||dead)fit27(parts,bag,curve)
  if(hero||dead)outfitting34({body,bag,parts,head,style},curve)
- let skin=bindActor(rig,jaw)
+ let skin=bindActor(rig,jaw);sleepHidden(rig)
  if(hero)bag.userData.harness27.drum.scale.setScalar(.0001)
  let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
  let chest=group(cheap,0,.91,0)

@@ -112,7 +112,7 @@ test('보행 중 차체 및 선착장 가장자리 통과 금지',()=>{
 })
 test('전체 18종 장비 및 6종 탈것의 렌더링 구성과 가동부',()=>{
  const prev=globalThis.document
- globalThis.document={createElement:()=>({getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){},fillText(){},strokeRect(){}})})}
+ globalThis.document={createElement:()=>({getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){},drawImage(){},fillText(){},strokeRect(){}})})}
  try{
   for(const k of ['metal','cloth','leather','wood','rock','rust'])textures[k]=new Texture()
   const scene=new Scene()

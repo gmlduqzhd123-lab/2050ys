@@ -90,7 +90,15 @@ if(plates.length>COLS*ROWS||stacks.length>25)throw Error('간판 자리가 모�
 function drawSigns(){
  return canvas(2048,2048,g=>{
   g.textAlign='center';g.textBaseline='middle'
-  const worn=(x,y,w,h,n)=>{for(let i=0;i<n;i++){g.fillStyle='rgba(20,18,16,'+noise(x+i,y)*.42+')';g.fillRect(x+noise(i,x)*w,y+noise(i,y+3)*h,noise(i,7)*9,noise(i,9)*3)}}
+  const speck=(g,x,y,w,h,n)=>{for(let i=0;i<n;i++){g.fillStyle='rgba(20,18,16,'+noise(x+i,y)*.42+')';g.fillRect(x+noise(i,x)*w,y+noise(i,y+3)*h,noise(i,7)*9,noise(i,9)*3)}}
+  // 때 자국은 크기마다 세 벌만 그려 두고 돌려 쓴다. 수만 번 칠하던 일을 간판마다 한 번으로 줄인다.
+  const sheets=new Map()
+  const worn=(x,y,w,h,n)=>{
+   if(n<100){speck(g,x,y,w,h,n);return}
+   const key=w+'/'+(x/w+y/h)%3
+   if(!sheets.has(key))sheets.set(key,canvas(w,h,g=>{g.translate(-x,-y);speck(g,x,y,w,h,n)}).image)
+   g.drawImage(sheets.get(key),x,y)
+  }
   plates.forEach(([t,bg,c,bare],i)=>{
    const x=i%COLS*CW,y=Math.floor(i/COLS)*CH
    g.fillStyle=bg;g.fillRect(x,y,CW,CH);g.strokeStyle=c;g.lineWidth=2;if(!bare)g.strokeRect(x+5,y+5,CW-10,CH-10)
@@ -1084,7 +1092,7 @@ function model(name){
  base(g);packScenery(g)
  let found=null
  g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&o.geometry.attributes.atlasIndex&&!found)found=o.geometry})
- const {position,normal,uv,color,atlasIndex}=found.attributes,out={n:position.count,position:position.array,normal:normal.array,uv:uv.array,color:color.array.slice(),tile:atlasIndex.array}
+ const {position,normal,uv,color,atlasIndex}=found.attributes,out={n:position.count,index:found.index.array,position:position.array,normal:normal.array,uv:uv.array,color:color.array.slice(),tile:atlasIndex.array}
  if(tint){
   // 차체 색만 바꾼다. 가장 넓게 쓰인 밝은 색이 차체다.
   const body=new T.Color(0xaaa393);for(let i=0;i<out.color.length;i+=3)if(Math.abs(out.color[i]-body.r)+Math.abs(out.color[i+1]-body.g)+Math.abs(out.color[i+2]-body.b)<.01)out.color.set(tint[1],i)
@@ -1100,8 +1108,8 @@ function stamp(pen,name,x,y,z,yaw,[dx,dz]=[0,0],wide=1,lean=0){
   const n=1/(Math.hypot(a,b,d)||1);N[k]=(a*c-d*s)*n;N[k+1]=(b+d*lean)*n;N[k+2]=(a*s+d*c)*n
  }
  pen.uv.set(m.uv,at*2);pen.color.set(m.color,at*3);pen.tile.set(m.tile,at)
- while(pen.items+m.n>pen.index.length)pen.grow(pen.size)
- for(let i=0;i<m.n;i++)pen.index[pen.items++]=at+i
+ while(pen.items+m.index.length>pen.index.length)pen.grow(pen.size-pen.count+1)
+ for(const i of m.index)pen.index[pen.items++]=at+i
  pen.count+=m.n
 }
 function fixture(pens,q){
