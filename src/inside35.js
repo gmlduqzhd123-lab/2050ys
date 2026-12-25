@@ -3,7 +3,7 @@ import {tint35} from './pen35.js'
 import {rooms35,doors35,stuff35,bays35,steps35,entry35,FLOOR35,SILL35,CEIL35,roomAt35,floor35,ceiling35} from './rooms35.js'
 import {wing35,place35,inFrame35,level35,RISE,indoors35} from './street35.js'
 // 본관 안 그림. 방의 나눔과 가구 자리는 rooms35.js의 지어낸 배치를 그대로 쓴다.
-// 벽과 바닥, 계단의 색과 계단참 전시 공간은 학교에서 찍은 영상을 참고했다. 전시한 글과 그림은 모두 새로 지었다.
+// 계단과 계단참의 색과 전시 공간은 학교에서 찍은 영상을 참고했고, 복도와 현관은 같은 색으로 맞췄다. 전시한 글과 그림은 모두 새로 지었다.
 // 자리는 긴 벽 기준이다. x는 동쪽, z는 운동장 쪽, y는 본관 마당에서 잰 높이다.
 const M=wing35,B=level35+RISE,F=FLOOR35,LINE=1.05,FOOT=.12,S=steps35
 const noise=(a,b=0)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)}
