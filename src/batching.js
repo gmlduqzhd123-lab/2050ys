@@ -280,6 +280,8 @@ function coat(g,m){
 }
 // 구역마다 직접 채우는 지형과 건물도 같은 재질 한 장으로 그린다.
 export const surface35=()=>paint||new T.MeshStandardMaterial({vertexColors:true})
+// 구역마다 직접 채우는 간판도 다른 간판과 같은 밝기로 켜지고 꺼진다.
+export const signs35=map=>{const m=new T.MeshStandardMaterial({map,roughness:.74,emissiveMap:map,emissive:0x756951});if(marks)m.onBeforeCompile=marks.onBeforeCompile;return m}
 export const slot35=name=>slots.indexOf(name)
 export function packScenery(root){
  let bins=[[],[]],remove=[]

@@ -1197,7 +1197,9 @@ body:not(.touch) #hud:not(.bay23) #actions{bottom:calc(var(--low) + 84px)}
 .road33 strong,.road33 li[aria-current]{color:#ffd18f;font-weight:800}
 .road33 .archive33{margin:0;grid-column:1/-1;font-size:14px;color:#e8d6bb}
 .road33 .archive33 img{width:100%;border-radius:6px}
-.road33.hill35{grid-template-columns:minmax(150px,58%) 1fr}#layer .hill35 text{font-size:32px}.hill35+p+p+p a{color:#a9efff}
+.road33.hill35{grid-template-columns:minmax(150px,60%) 1fr;align-items:start}#layer .hill35 text{font-size:100px;paint-order:stroke;stroke:#11262c;stroke-width:22px;stroke-linejoin:round}
+@media(max-width:560px){.road33.hill35{grid-template-columns:1fr}}
+.hill35+p+p+p a{color:#a9efff}
 #layer .road33 ol{margin:.44em 0 0;padding-left:1.4em}
 #layer .road33 li{margin:0}
 #layer.home .restart33:not(.trial35){margin-bottom:6px}

@@ -1,5 +1,4 @@
-// 시험 구간에서 수리 키트가 들어 있는 보급함
-export const kits35=[1,4]
+import {kits35} from './street35.js'
 export const condition34=(d,i=d.kit?.slot)=>d.road33?.condition?.[i]??100
 export function service34(d){
  const i=d.kit?.slot

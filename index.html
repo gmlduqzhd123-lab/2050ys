@@ -96,9 +96,16 @@
 <script>
 (() => {
  const loading=document.getElementById('loading'),alert=document.getElementById('alert')
+ let ready=false,late=false
+ // 첫 화면이 뜬 뒤 다른 지도를 불러오는 중에는 알리지 않고, 늦게라도 뜨면 알림을 거둔다.
+ new MutationObserver(()=>{
+  if(!loading.hidden)return
+  ready=true
+  if(late){late=false;alert.hidden=true;alert.innerHTML=''}
+ }).observe(loading,{attributes:true,attributeFilter:['hidden']})
  function retry(){
-  if(loading.hidden||!alert.hidden)return
-  alert.hidden=false
+  if(ready||loading.hidden||!alert.hidden)return
+  late=true;alert.hidden=false
   alert.innerHTML='<div><h2>불러오기가 지연되고 있어요</h2><p>인터넷 연결을 확인하고 다시 시도하세요.</p><button id="reload">다시 불러오기 ↻</button></div>'
   document.getElementById('reload').onclick=()=>location.reload()
   document.getElementById('reload').focus()

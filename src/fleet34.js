@@ -1,5 +1,6 @@
-import {begin35,where35} from './street35.js'
-export const dispatch34=d=>!!d.road33&&!d.road33.lockedFleet&&d.seat===-1&&!d.road33.stage&&!d.air29&&!d.high29&&!d.jump25&&!d.road33.evade&&(d.road33.map?where35(d.x,d.z).s<begin35+30:d.z>=-6)
+import {where35} from './street35.js'
+import {start35} from './route35.js'
+export const dispatch34=d=>!!d.road33&&!d.road33.lockedFleet&&d.seat===-1&&!d.road33.stage&&!d.air29&&!d.high29&&!d.jump25&&!d.road33.evade&&(d.road33.map?where35(d.x,d.z).s<start35+20:d.z>=-6)
 export const variantName34=(car,base)=>car?.model34==='bike'?'순찰 오토바이':car?.model34==='medic'?'구급차':base
 export function assignFleet34(d,i){
  if(!dispatch34(d)||![0,1].includes(i))return false

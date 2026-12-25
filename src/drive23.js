@@ -3,7 +3,7 @@ import {evadeStep34} from './field34.js'
 import {interior34,harvest34,buoy34} from './services34.js'
 import {goal33,open33,wall33,roadTick33,validRoad33,respawn33,haven33,collect33,course33,photo33,blocks33} from './route33.js'
 import {far35,slide35,clearance35,grade35,blocks35} from './street35.js'
-import {refill35,inside35} from './route35.js'
+import {refill35,depot35,inside35} from './route35.js'
 import {contact26,engagement26} from './encounter26.js'
 import {supplySite25,gather25,validField25} from './scavenge25.js'
 import {floor25,counters27,inCounters27,shopAt25,rubble25,stores25} from './blocks25.js'
@@ -229,7 +229,7 @@ export function drive23(d,throttle,turn,brake,wet=false){
   if(Math.abs(v.v)>2)v.hp=Math.max(0,v.hp-Math.ceil(Math.abs(v.v)*1.55))
   v.v=0;return Math.abs(last)>2?'충돌 · 내구도 '+v.hp+'%':''
  }
- v.fuel=Math.max(0,v.fuel-Math.abs(v.v)*[.00245,.00308,.00354,.00348,.004,.0041][i]*(bike?.68:1)*(d.road33?.map?.3:1)*mass*(1+(sea&&i===4 ? .52 : .12)*(v.v/top)**2+(wet?.055:0)))
+ v.fuel=Math.max(0,v.fuel-Math.abs(v.v)*[.00245,.00308,.00354,.00348,.004,.0041][i]*(bike?.68:1)*(d.road33?.map?.19:1)*mass*(1+(sea&&i===4 ? .52 : .12)*(v.v/top)**2+(wet?.055:0)))
  if(!sea)for(const e of d.foes){
   if(!e.down&&Math.abs(v.v)>2&&contact23(e,v,i,.27)){
    e.down=1;v.hp=Math.max(0,v.hp-4);v.v*=.71;return '감염자 충돌 · 차체 손상'
@@ -788,7 +788,7 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw){
  if(d.road33){
   const p=position23(d)
   if(!haven33(p.x,p.z))traffic23(d)
-  if(d.road33.map)refill35(d,walkable)
+  if(d.road33.map){refill35(d,walkable);depot35(d,clear23)}
   return roadTick33(d)||msg
  }
  patrol26(d,docks,walkable)

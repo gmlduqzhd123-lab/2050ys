@@ -2,9 +2,22 @@
 
 [GitHub Pages에서 플레이](https://gmlduqzhd123-lab.github.io/2050ys/)
 
+## 34.8.0 · 여수한려초등학교까지 실제 거리 4 km
+
+제목 화면의 **한려초까지 실제 거리**에서 이순신광장부터 여수한려초등학교 정문까지 약 4.0 km를 실제 길이로 갑니다. 쉬지 않고 걸으면 15분 남짓, 차로는 6분 남짓 걸립니다. 원래의 새 게임과 저장 기록은 그대로입니다.
+
+- 이순신광장, 충무로, 충무동로터리, 연등천 다리와 서시장, 한재사거리, 한재로 오르막, 한재터널(약 203 m), 한재터널로터리, 여서로, 여문1로를 차례로 지납니다. 여문문화의 거리를 지나면 학교까지 약 240 m입니다.
+- 길의 굽이와 폭, 로터리와 교차로 49곳, 골목, 연등천, 반대 방향 차로, 건물 1,211채의 윤곽은 OpenStreetMap 자료를 따랐습니다. 높이는 지형을 참고해 다듬었습니다. 건물 층수와 색, 상점 이름은 지어냈고 실제 이름은 도로와 공공장소에만 썼습니다.
+- 경유지 15곳에서 자동으로 저장합니다. 쓰러지면 마지막 경유지에서 다시 시작합니다. 감염자는 진행에 맞춰 앞쪽에 새로 나타나며 정문 앞은 안전지대입니다.
+- 멀리 두고 온 차는 앞쪽 길가에 연료를 채워 다시 세워 둡니다. 보급함은 27개이고 그중 9개에 무기 수리 키트가 있습니다.
+- 34.7.0 시험 구간에서 하던 기록은 새 길의 같은 자리에서 이어집니다. 도착한 기록은 터널 너머에서 계속합니다.
+- 학교 안에는 아직 들어갈 수 없습니다.
+- 접속하고 30초가 되는 순간에 다른 지도를 불러오고 있으면 지연 알림이 게임 화면을 덮고 사라지지 않던 문제를 고쳤습니다.
+- `src/hanjae35.json`이 지도 자료, `src/street35.js`가 지형과 충돌, `src/route35.js`가 규칙, `src/town35.js`가 화면을 담당합니다. 화면은 48 m씩 나눠 앞쪽만 만들고 지나온 곳은 치웁니다. 지도 자료는 `node tools/osm35.cjs <osm.json>`으로 다시 만듭니다.
+
 ## 34.7.0 · 실제 거리 시험 구간, 한재터널
 
-제목 화면의 **실제 거리 시험 구간**에서 한재로 오르막과 한재터널을 실제 길이로 걸어 볼 수 있습니다. 여수한려초등학교까지 가는 길을 현실에 가깝게 다시 만들기 위한 첫 구간입니다. 원래의 새 게임과 저장 기록은 그대로입니다.
+한재로 오르막과 한재터널 약 620 m를 실제 길이로 만든 첫 시험 구간입니다. 34.8.0부터는 전체 길에 들어 있습니다. 원래의 새 게임과 저장 기록은 그대로입니다.
 
 - 광무동 쪽 한재로에서 출발해 터널 너머 임시 초소까지 약 620 m입니다. 터널은 약 203 m입니다. 걸어서 2분 남짓, 차로 1분 남짓 걸립니다.
 - 도로의 길이와 굽이, 갈라지는 하행선, 골목 세 곳, 건물 118채의 윤곽은 OpenStreetMap 자료를 따랐습니다. 높이는 지형을 참고해 다듬었고, 건물 층수와 색, 간판 이름은 지어냈습니다.
@@ -592,7 +605,7 @@ node build.cjs --offline
 - [MakeHuman 코어 데이터](https://static.makehumancommunity.org/about/license.html)의 [기본 인체 중 머리와 손](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/3dobjs), [MPFB 변형 데이터](https://github.com/makehumancommunity/mpfb2/tree/master/src/mpfb/data/targets/macrodetails), [OnlyTheGhosts의 얼굴 질감](https://static.makehumancommunity.org/assets/assetpacks/skins01.html)을 가공했습니다. 모두 CC0입니다.
 - [MakeHuman Community CC0 에셋 팩](https://static.makehumancommunity.org/assets/assetpacks.html) 중 hair01의 Elvs, Cortu, RehmanPolanski, Toigo가 제작한 헤어 메시와 질감, skins02의 OnlyTheGhosts 얼굴 부분을 사용했습니다. 머리와 손은 게임 크기에 맞게 좌표를 변환했고 머리카락은 캐릭터 머리에 맞춰 변형했습니다.
 - 보행과 달리기 각도는 [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/)의 02_01과 02_03 구간을 선택해 휴머노이드용으로 재구성했습니다. [Bruce Hahne BVH 변환본](https://github.com/una-dinosauria/cmu-mocap)에서 추출했습니다. The collection of the data in this database was supported by NSF Grant #0196217.
-- 한재터널 시험 구간의 도로와 건물 윤곽은 [© OpenStreetMap 기여자](https://www.openstreetmap.org/copyright)의 자료이며 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)을 따릅니다. 가공한 자료 `src/hanjae35.json`도 같은 조건으로 공개합니다.
+- 실제 거리 경로의 도로와 하천, 건물 윤곽은 [© OpenStreetMap 기여자](https://www.openstreetmap.org/copyright)의 자료이며 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)을 따릅니다. 가공한 자료 `src/hanjae35.json`도 같은 조건으로 공개합니다.
 - Three.js의 MIT 라이선스와 Black Han Sans 부분 글꼴의 SIL OFL 사본은 assets에 있습니다.
 
 게임 안의 2050년 도시, 인물, 지리, 물때와 배편은 창작한 설정입니다. 실제 길 안내와 관계없습니다.
