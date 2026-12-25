@@ -1,7 +1,7 @@
 import {shops34,interior34,buoy34} from './services34.js'
 import {route33,blocks33,course33} from './route33.js'
 import {plan35} from './route35.js'
-import {trace35,side35,west35,alleys35,houses35,plazas35,rotary35,portal35,sidePortal35,westPortal35,blocks35,where35,split35,asphalt35} from './street35.js'
+import {trace35,side35,west35,alleys35,houses35,plazas35,rotary35,portal35,sidePortal35,westPortal35,blocks35,where35,split35,asphalt35,yard35,school35} from './street35.js'
 import {islands,docks,position23,nearestDock,towns,supplies23,gap,seaWork,openSight27} from './drive23.js'
 import {curve24} from './shore24.js'
 
@@ -66,6 +66,14 @@ export function hillMap(p){
  c.setTransform(2,0,0,2,2*w.ox,2*w.oz);c.fillStyle='#1c3a2f';c.fillRect(p.x-half,p.z-half,WINDOW,WINDOW)
  c.lineJoin='round'
  if(p.z>-1300&&p.x>-600){c.fillStyle='#1c4a5c';c.beginPath();for(const [x,z] of [[190,-840],[150,-906],[-17,-935],[-119,-955],[-274,-963],[-278,-840]])c.lineTo(x,z);c.fill()}
+ // 학교 마당과 운동장, 안쪽 길.
+ if(near(school35.pitch[0][0],school35.pitch[0][1],150)){
+  const area=(ring,fill)=>{c.fillStyle=fill;c.beginPath();ring.forEach(([x,z],k)=>k?c.lineTo(x,z):c.moveTo(x,z));c.fill()},road=(list,w)=>stroke(c,list.map(([x,z])=>({x,z})),'#5d7a70',w)
+  for(const q of school35.streets)road(q.points,q.half*2)
+  area(yard35,'#35523d');area(school35.pitch,'#8d7f5c')
+  for(const l of school35.drives)road(l,4)
+  road(school35.path,5.4)
+ }
  c.fillStyle='#3d5a55'
  for(const [i,{ring}] of houses35.entries()){
   const [x0,x1,z0,z1]=spans[i];if(x1<p.x-half||x0>p.x+half||z1<p.z-half||z0>p.z+half)continue

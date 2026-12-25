@@ -132,7 +132,17 @@ for(const q of streets){
 }
 const kindOf=({tags})=>tags.building==='school'?4:tags.building==='apartments'?tags['building:levels']>9?1:2:tags.amenity==='place_of_worship'?3:tags.amenity==='police'?5:0
 rings.sort((a,b)=>a.s-b.s||a.ring[0][0]-b.ring[0][0])
-const buildings=rings.map(q=>[kindOf(q),...q.ring.flat()])
+// 운동장에서 담 너머로 보이는 이웃 건물. 큰길 자료의 번호가 바뀌지 않게 맨 뒤에 붙인다.
+const yard=line(['62881873']),reach=p=>Math.min(...yard.slice(1).map((b,i)=>{const a=yard[i],n=far(a,b)||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/n/n));return Math.hypot(p[0]-a[0]-t*(b[0]-a[0]),p[1]-a[1]-t*(b[1]-a[1]))}))
+const beyond=[]
+for(const {nodes,tags={}} of Object.values(W)){
+ if(!tags.building||!nodes.every(n=>N[n]))continue
+ const ring=nodes.slice(0,-1).map(point);if(ring.length<3||far(ring[0],yard[0])>400)continue
+ const off=Math.min(...ring.map(reach))
+ if(off<(tags.building==='apartments'?90:46)&&Math.min(...ring.map(p=>project(p).far))>=62)beyond.push({ring,tags,off})
+}
+beyond.sort((a,b)=>a.off-b.off)
+const buildings=[...rings,...beyond].map(q=>[kindOf(q),...q.ring.flat()])
 const clip=(id,ok)=>W[id].nodes.map(point).filter(ok)
 const middle=id=>{const p=W[id].nodes.slice(0,-1).map(point),c=[0,1].map(k=>(Math.min(...p.map(q=>q[k]))+Math.max(...p.map(q=>q[k])))/2);return [...c.map(round),round(p.reduce((n,q)=>n+far(q,c),0)/p.length)]}
 const data={source:'© OpenStreetMap contributors',license:'ODbL 1.0',link:'https://www.openstreetmap.org/copyright',origin,shift,
@@ -140,6 +150,8 @@ const data={source:'© OpenStreetMap contributors',license:'ODbL 1.0',link:'http
  alleys,cross:cross.map(({name,kind,half,points})=>({name,kind,half,points})),
  stream:{east:clip('568320093',([x,z])=>z<-1190&&z>-1520&&x>-610),west:clip('568320093',([x,z])=>z<-1200&&z>-1520&&x<-590&&(x<-608||z<-1500))},
  coast:clip('568320091',([x,z])=>x>-279&&x<156&&z>-964&&z<-880+(x>-100?20:0)),
- school:{yard:line(['62881873']),pitch:line(['1347907875']),path:line(['1210560421']).reverse(),gate},buildings}
+ school:{yard,pitch:line(['1347907875']),path:line(['1210560421']).reverse(),gate,
+  drives:['1210560422','1210560423','1350870267','1350870269'].map(id=>line([id])),track:line(['1350870268']),back:line(['1350870269']).find((_,i)=>i===1),
+  streets:[['1356612159',4],['62881681',3.4],['62881830',3.2]].map(([id,half])=>({half,points:line([id]).filter(p=>reach(p)<95)}))},buildings}
 fs.writeFileSync(output,'{\n'+Object.entries(data).map(([k,v])=>' '+JSON.stringify(k)+':'+(['buildings','cross'].includes(k)?'[\n'+v.map(b=>'  '+JSON.stringify(b)).join(',\n')+'\n ]':JSON.stringify(v))).join(',\n')+'\n}\n')
 console.log(main.length,'도로 점 ·',Math.round(spans.at(-1).s+spans.at(-1).n)+'m ·',cross.length,'갈림길 ·',buildings.length,'건물')

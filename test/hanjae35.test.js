@@ -89,9 +89,9 @@ test('35 바다와 하천, 로터리와 광장은 실제 자리에 있고 물에
 })
 test('35 갈림길은 모두 막혀 있고 길 밖으로 새어 나갈 틈이 없다',()=>{
  const beside=(q,p)=>alleys35.some(r=>{if(r===q)return false;const t=r.road.probe35(p.x,p.z),o=r.road.at(t);return t<r.to&&Math.hypot(o.x-p.x,o.z-p.z)<r.half})
- for(const q of alleys35)for(let u=-q.half;u<=q.half;u+=.5){const p=q.road.at(q.to+1.2,u);assert(field35(p.x,p.z)<0||beside(q,p),(q.name||'골목')+' '+u.toFixed(1)+' '+field35(p.x,p.z).toFixed(2))}
- // 정문 앞까지는 걸어가고 교문은 닫혀 있다.
- const near=gatePath35.road.at(gatePath35.to-1),past=gatePath35.road.at(gatePath35.to+1.5);assert(clearance35(near.x,near.z)>.4);assert(clearance35(past.x,past.z)<0)
+ for(const q of alleys35)if(q!==gatePath35)for(let u=-q.half;u<=q.half;u+=.5){const p=q.road.at(q.to+1.2,u);assert(field35(p.x,p.z)<0||beside(q,p),(q.name||'골목')+' '+u.toFixed(1)+' '+field35(p.x,p.z).toFixed(2))}
+ // 정문은 열려 있어 길 앞에서 학교 안까지 걸어간다.
+ for(let t=1;t<=gatePath35.to+1.5;t+=.5){const p=gatePath35.road.at(t);assert(clearance35(p.x,p.z)>.8,'정문 길 '+t)}
  // 건물 안으로 들어가지 못한다.
  const d=hill();for(const h of houses35)if(facade35(h.box.x,h.box.z)<-.6)assert(!walkable(d,h.box.x,h.box.z),'건물 '+h.id)
 })
@@ -290,7 +290,7 @@ test('35 첫 차는 바꿔 탈 수 있는 구역 밖에 있고 수리 키트는 
  assert.equal(course35.length,Math.round(route35[last35].s-start35))
 })
 test('35 보급함은 모두 닿을 수 있고 한 번만 열린다',()=>{
- const d=hill();calm(d);assert.equal(supplies35.length,27);assert.equal(kits35.length,9)
+ const d=hill();calm(d);assert.equal(supplies35.length,28);assert.equal(kits35.length,9)
  for(const [i,q] of supplies35.entries()){
   const near=[];for(let a=0;a<12;a++)near.push({x:q.x+Math.sin(a*.524)*1.3,z:q.z+Math.cos(a*.524)*1.3})
   const spot=near.find(p=>walkable(d,p.x,p.z)&&action23(Object.assign(d,p))[0]==='box');assert(spot,'보급함 '+i)

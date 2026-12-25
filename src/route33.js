@@ -134,7 +134,8 @@ export function roadTick33(d){
 }
 export function respawn33(d,walkable){
  const {route,last}=course33(d)
- const q=route[Math.min(last-1,d.road33.stage)],next=route[Math.min(last,d.road33.stage+1)]
+ // 실제 거리 경로에서 도착한 뒤에는 교문으로 돌아온다.
+ const home=d.road33.map&&d.road33.arrived,q=route[home?last:Math.min(last-1,d.road33.stage)],next=home?course33(d).supplies.at(-1):route[Math.min(last,d.road33.stage+1)]
  delete d.road33.evade
  if(d.seat>=0)d.cars[d.seat].v=0
  d.seat=-1;d.cab=false;d.look=0;d.moveX25=d.moveZ25=0

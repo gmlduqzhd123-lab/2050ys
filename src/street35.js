@@ -169,9 +169,16 @@ const bankLine=points=>{
 }
 export const stream35={east:bankLine([[-594.2,-1319],[-574.6,-1495]]),west:bankLine([[-614.3,-1322],[-591.6,-1498]])}
 export const inStream35=(s,u)=>s>stream35.east.s+stream35.east.k*u&&s<stream35.west.s+stream35.west.k*u&&Math.abs(u)<130
+const round35=[{id:1188,at:[-3024.7,-2757.1],r:2.1}]
 const house=data.buildings.map(([kind,...v],id)=>{
  const ring=[]
  for(let i=0;i<v.length;i+=2)ring.push([v[i],v[i+1]])
+ // 한려관 별채는 정문 쪽 모서리가 둥글다.
+ const bend=round35.find(r=>r.id===id)
+ if(bend){
+  const [x,z]=bend.at,k=ring.reduce((m,[a,b],i)=>Math.hypot(a-x,b-z)<Math.hypot(ring[m][0]-x,ring[m][1]-z)?i:m,0),v=ring[k],toward=p=>{const n=Math.hypot(p[0]-v[0],p[1]-v[1]);return [v[0]+(p[0]-v[0])/n*bend.r,v[1]+(p[1]-v[1])/n*bend.r]}
+  const a=toward(ring[(k-1+ring.length)%ring.length]),b=toward(ring[(k+1)%ring.length]);ring.splice(k,1,...[0,1,2,3,4,5,6].map(i=>{const t=i/6,q=1-t;return [q*q*a[0]+2*q*t*v[0]+t*t*b[0],q*q*a[1]+2*q*t*v[1]+t*t*b[1]]}))
+ }
  // 가장 작은 회전 사각형. 지붕과 충돌에 함께 쓴다.
  let box=null
  for(let i=0;i<ring.length;i++){
@@ -210,10 +217,30 @@ for(const {ring,box,u:from} of house){
 // 도로에서 가장 가까운 건물까지의 옆 거리. 담장과 옹벽을 고를 때 쓴다.
 export const nearest35={left:trim.left,right:trim.right}
 export const school35=data.school
+// 학교 부지. 실제 담장 선을 쓰되 정문 남쪽 모퉁이만 보도 폭만큼 안으로 들인다.
+export const yard35=(()=>{
+ const ring=school35.yard.slice(0,-1).map(p=>[...p]),i=ring.findIndex(p=>p[0]===-3016.5),[a,b]=[ring[i],ring[i+1]],n=Math.hypot(b[0]-a[0],b[1]-a[1])
+ ring[i]=[a[0]+(b[0]-a[0])/n*1.3,a[1]+(b[1]-a[1])/n*1.3]
+ return ring
+})()
+const yardBox=[0,1].flatMap(k=>[Math.min(...yard35.map(p=>p[k])),Math.max(...yard35.map(p=>p[k]))])
+// 담장 안쪽이면 담까지의 거리, 바깥이면 음수.
+export function campus35(x,z){
+ if(x<yardBox[0]-9||x>yardBox[1]+9||z<yardBox[2]-9||z>yardBox[3]+9)return -9
+ let near=Infinity,inside=false
+ for(let k=0,j=yard35.length-1;k<yard35.length;j=k++){
+  const [a,b]=yard35[k],[c,d]=yard35[j],ex=c-a,ez=d-b,t=clamp(((x-a)*ex+(z-b)*ez)/(ex*ex+ez*ez),0,1),dx=x-a-t*ex,dz=z-b-t*ez
+  near=Math.min(near,dx*dx+dz*dz)
+  if((b>z)!==(d>z)&&x<ex*(z-b)/ez+a)inside=!inside
+ }
+ near=Math.sqrt(near);return inside?near:Math.max(-9,-near)
+}
+// 학교 옆을 지나는 동안 오른쪽 보도는 담장 앞에서 끝난다.
+const fence=s=>{if(s<gate-38)return 99;for(let u=6.4;u<13;u+=.05){const p=main35.at(s,u);if(campus35(p.x,p.z)>0)return u-.22}return 99}
 const row=fn=>table(span,Array.from({length:span+1},(_,s)=>[s,fn(s)]))
 const inTube=s=>ease(s,P0-1.5,P0+.5)*(1-ease(s,P1-.5,P1+1.5))
 const tubeWidth=(s,wide)=>wide+(tube35.half-wide)*inTube(s)
-export const right35=row(s=>Math.min(trim.right[s],tubeWidth(s,outerRight(s))))
+export const right35=row(s=>Math.min(trim.right[s],tubeWidth(s,outerRight(s)),fence(s)))
 export const left35=row(s=>{
  if(s<cross[1])return Math.min(trim.left[s],shore35(s)>0&&s>quay[0]?shore35(s)-.7:outerLeft(s))
  if(s<fork35)return Math.min(trim.left[s],southEdge(s))
@@ -242,7 +269,7 @@ for(const {name,kind,half,points} of data.cross){
  }
  if(to)alleys35.push({...stub({name,kind,wide},half,road,to),edge})
 }
-// 정문으로 들어가는 짧은 길. 교문은 닫혀 있다.
+// 정문으로 들어가는 짧은 길. 교문은 열려 있고 운동장으로 이어진다.
 const path=ribbon(data.school.path,2)
 export const gatePath35={name:'정문',kind:'gate',wide:false,road:path,half:3.4,from:0,to:14.6,edge:9.6}
 alleys35.push(gatePath35)
@@ -259,6 +286,8 @@ for(const q of alleys35){
  const list=[];for(let t=0;t<=q.to+1;t+=3)for(const u of [-q.half,0,q.half]){const p=q.road.at(t,u);list.push([p.x,p.z])}
  register(q,list)
 }
+const campus={kind:'campus'}
+{const list=[];for(let x=yardBox[0];x<yardBox[1];x+=3)for(let z=yardBox[2];z<yardBox[3];z+=3)if(campus35(x,z)>-3)list.push([x,z]);register(campus,list)}
 for(const q of plaza){const list=[];for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)list.push([q.x+q.w*i/4,q.z+q.h*j/4]);register(q,list)}
 for(const q of discs){const list=[];for(let a=0;a<6.28;a+=.26)for(const r of [.4,.8,1])list.push([q.x+Math.sin(a)*q.r*r,q.z+Math.cos(a)*q.r*r]);register(q,list)}
 // 건물 외벽까지의 거리. 안쪽이면 음수다. 5m보다 멀면 5로 본다.
@@ -283,6 +312,7 @@ export function facade35(x,z){
  return best
 }
 function areaField(q,x,z){
+ if(q===campus)return campus35(x,z)
  if(q.kind==='plaza')return Math.min(q.w-Math.abs(x-q.x),q.h-Math.abs(z-q.z))
  if(q.kind==='disc')return q.r-Math.hypot(x-q.x,z-q.z)
  const o=q.road.seg[0]
@@ -332,8 +362,20 @@ export const north35=s=>hillNorth(s)
 export const south35=s=>hillSouth(s)
 const hillSouth=table(span,[[M0,0],[S(-1331,-1528),-.05],[T0,-.07],[X(-1518.3),-.08],[X(-1578.3),.02],[X(-1669.5),.1],[P0,.18],[P1,.17],[P1+90,.2],[merge35+60,.12],[R2.s-50,0]],10)
 const slope=v=>v<=0?0:v*v/(v+7)
-function ground(s,u){
+// 운동장은 정문 높이로 고르고, 담장 안쪽 몇 걸음에서 길 높이와 부드럽게 잇는다.
+// 본관 마당은 운동장보다 한 단 높다. 가운데는 스탠드가 단을 만들고 양쪽은 오르막 통로다.
+export const level35=height(gate),RISE=1.4
+export function rise35(x,z,n=campus35(x,z)){
+ if(n<=2)return 0
+ const a=x-pitch35.x,b=z-pitch35.z,c=Math.cos(pitch35.yaw),d=Math.sin(pitch35.yaw),k=ease(Math.abs(a*c+b*d),35.5,46)
+ return RISE*ease(a*d-b*c,23.4-9.4*k,27.8+3.2*k)*ease(n,2,15)
+}
+function ground(s,u,x,z){
  const y=height(s)
+ if(u>6&&s>gate-40){
+  const n=campus35(x,z),w=Math.max(ease(n,0,4),ease(u,30,60)*ease(s,gate-31,gate-11))
+  return y+(level35+rise35(x,z,n)-y)*w
+ }
  if(u>8)return s<M0-20?y:y+hillNorth(s)*slope(Math.min(u,125)-9)
  if(u>-8||s<M0-20)return y
  const edge=s<P0?southEdge(s)+1.6:s<P1?34+(8-34)*ease(s,P0,P0+30):8+(southEdge(s)+1.6-8)*ease(s,P1+4,P1+34)
@@ -375,14 +417,14 @@ function kerb(s,u){
  return v<=edge||cut35(s,u)?0:kerb35*ease(v,edge,edge+.14)*outside(s)
 }
 // 턱을 뺀 노면 높이. 차도와 비탈을 그릴 때 쓴다.
-export function ground35(x,z){main35.probe(x,z);return ground(along,aside)}
-export function height35(x,z){main35.probe(x,z);const s=along,u=aside;return ground(s,u)+kerb(s,u)}
+export function ground35(x,z){main35.probe(x,z);return ground(along,aside,x,z)}
+export function height35(x,z){main35.probe(x,z);const s=along,u=aside;return ground(s,u,x,z)+(u>7.5&&s>gate-40&&campus35(x,z)>0?0:kerb(s,u))}
 const portalEast=mark(westward.at(-1)).s,portalWest=mark(eastward.at(-1)).s
 // 지면 위에 깎은 비탈과 터널 위 산을 더한 겉모습 높이.
 export function terrain35(x,z){
  main35.probe(x,z)
  const s=along,u=aside
- let y=ground(s,u)
+ let y=ground(s,u,x,z)
  if(s<S0)return inStream35(s,u)&&(u>right35(s)||u<-left35(s))||shore35(s)>0&&-u>shore35(s)?-1.4:y
  if(s>merge35+90)return y
  const bend=ease(-u,11,26),from=P0-(P0-portalEast-5)*bend,to=P1+(portalWest-5-P1)*bend,deep=Math.min(s-from,to-s)
@@ -472,7 +514,8 @@ const clearOf=(s,u,r,skip=[])=>{
 }
 // 길가 전봇대, 가로등, 가로수.
 export const poles35=[]
-const post=(s,u,side,kind,half=.15)=>{const n=at35(s,u);block(n,half,half,kind==='tree'?4:8,kind==='tree'?'tree':'pole',n.yaw);poles35.push({...n,s,side,kind})}
+// 정문 앞에는 가로수 대신 전봇대가 서서 학교가 가리지 않는다.
+const post=(s,u,side,kind,half=.15)=>{if(kind==='tree'&&s>gate-40)kind='pole';const n=at35(s,u);block(n,half,half,kind==='tree'?4:8,kind==='tree'?'tree':'pole',n.yaw);poles35.push({...n,s,side,kind})}
 for(let s=T0+9,i=0;s<P0-6;s+=31,i++){
  post(s,4.05,1,i%2?'pole':'lamp',.17)
  if(s<fork35-8){
@@ -518,6 +561,91 @@ for(let s=bridge[1]+14,i=0;s<cross[0]-22;s+=5.2,i++){
 }
 // 광장 이름을 새긴 돌.
 block({x:8,z:-1045},3.2,.35,1.5,'stone',0)
+// 본관 긴 벽과 운동장을 기준으로 한 자리. x는 벽과 운동장을 따라, z는 남쪽 담 쪽이다.
+// 중앙 현관은 긴 벽의 서쪽에 있고 유리 계단실 아래로 들어간다.
+export const door35=-20.025
+export const place35=(o,a,b)=>({x:o.x+a*Math.cos(o.yaw)-b*Math.sin(o.yaw),z:o.z+a*Math.sin(o.yaw)+b*Math.cos(o.yaw)})
+const longest=ring=>ring.map((p,i)=>[p,ring[(i+1)%ring.length]]).reduce((m,e)=>Math.hypot(e[1][0]-e[0][0],e[1][1]-e[0][1])>Math.hypot(m[1][0]-m[0][0],m[1][1]-m[0][1])?e:m).sort((a,b)=>a[0]-b[0])
+export const halls35={main:houses35.find(h=>h.kind===4&&h.area>1500),hall:houses35.find(h=>h.kind===4&&h.area>500&&h.area<700)}
+export const wing35=(([a,b])=>({x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,yaw:Math.atan2(b[1]-a[1],b[0]-a[0]),half:Math.hypot(b[0]-a[0],b[1]-a[1])/2}))(longest(halls35.main.ring))
+export const pitch35=(()=>{
+ const [a,b]=longest(school35.pitch.slice(0,-1)),yaw=Math.atan2(b[1]-a[1],b[0]-a[0]),c=Math.cos(yaw),n=Math.sin(yaw),X=school35.pitch.map(p=>p[0]*c+p[1]*n),Z=school35.pitch.map(p=>p[1]*c-p[0]*n),u=(Math.min(...X)+Math.max(...X))/2,v=(Math.min(...Z)+Math.max(...Z))/2
+ return {x:u*c-v*n,z:u*n+v*c,yaw,w:(Math.max(...X)-Math.min(...X))/2,h:(Math.max(...Z)-Math.min(...Z))/2}
+})()
+// 골대 자리와 그물이 놓이는 쪽.
+export const goals35=[[-31,-1],[19,1]]
+// 정문이 담장 선과 만나는 자리.
+export const gate35=(()=>{for(let t=4;t<12;t+=.05){const p=gatePath35.road.at(t);if(campus35(p.x,p.z)>0)return t}})()
+// 학교 시설. 자리는 실제 통로와 운동장 윤곽에 맞추고 시설 자체는 지어냈다.
+// 그리기와 충돌이 같은 목록을 쓴다. look은 모양, w와 h는 반폭과 반길이다.
+export const props35=[]
+const G=gatePath35.road
+{
+ const add=(x,z,yaw,w,h,height,look,more)=>{const q=block({x,z},w,h,height,'campus',yaw);Object.assign(q,{look},more);props35.push(q);return q}
+ const free=(x,z,r)=>campus35(x,z)>=r&&facade35(x,z)>=r&&!props35.some(q=>gap35(q,x,z)<r)
+ // 길이나 운동장 선까지의 거리.
+ const away=(line,x,z)=>{let n=99;for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[c,d]=line[i],ex=c-a,ez=d-b,t=clamp(((x-a)*ex+(z-b)*ez)/(ex*ex+ez*ez||1),0,1);n=Math.min(n,Math.hypot(x-a-t*ex,z-b-t*ez))}return n}
+ const lanes=[school35.path,...school35.drives],clear=(x,z,r)=>lanes.every(l=>away(l,x,z)>r)
+ const by=(o,x,z,yaw,...more)=>{const p=place35(o,x,z);return add(p.x,p.z,o.yaw+yaw,...more)}
+ // 막지 않고 그리기만 하는 것. 기둥처럼 막히는 부분은 따로 놓는다.
+ const show=(o,x,z,yaw,look,more)=>{const p=place35(o,x,z);props35.push({x:p.x,z:p.z,yaw:o.yaw+yaw,look,w:0,h:0,c:1,s:0,...more,ghost:true})}
+ // 정문: 화강석 기둥 셋. 왼쪽은 접어 둔 교문과 차를 막는 울, 오른쪽은 사람이 다니는 샛문이다.
+ const g=(t,u,...more)=>{const p=G.at(t,u);return add(p.x,p.z,p.yaw,...more)},half=gatePath35.half,P=pitch35,M=wing35,H=halls35.hall.box
+ for(const [u,w,part] of [[-half-.65,.65,0],[1.65,.6,1],[half+.65,.65,2]])g(gate35,u,w,.55,2.7,'pillar',{part})
+ g(gate35+.05,.57-half,.55,.3,1.55,'folded');g(gate35-.1,-1.55,.7,.3,1.15,'barricade')
+ // 한려관 현관 앞 계단참.
+ by(H,1.45,12.25,0,3.6,1.15,.6,'porch')
+ // 본관 앞: 현관 지붕 기둥과 화단, 마당 모퉁이의 자연석.
+ for(const x of [-2.7,2.7])by(M,door35+x,2.4,0,.14,.14,3,'')
+ for(const [a,b] of [[-43.4,-35.2],[-34.2,-26.4],[-13.6,-4.4],[-3.4,6.6],[7.6,17.4],[22.6,31.4],[32.4,42]])by(M,(a+b)/2,1.15,0,(b-a)/2,.6,.5,'bed')
+ for(const [a,b] of [[14.8,20.8],[25.2,34.2]])by(M,-44.0,(a+b)/2,0,.6,(b-a)/2,.5,'bed')
+ for(const [a,b] of [[36.4,41.4],[42.4,47.4]])by(M,-47,(a+b)/2,0,.6,(b-a)/2,.5,'bed')
+ by(M,-40.4,23.4,.3,1,.7,1.7,'boulder')
+ for(const x of [0,1.3,2.6])by(M,door35+7+x,13,0,.1,.1,8,'flag',{tall:x===1.3})
+ // 스탠드: 본관 마당에서 운동장으로 내려오는 계단식 관람석과 가운데 구령대.
+ by(P,-16,-25.6,0,18,2.1,1.4,'bleacher');by(P,24.2,-25.6,0,10.2,2.1,1.4,'bleacher');by(P,8,-25.6,0,4,2.1,1.4,'stage')
+ for(const x of [3,13])show(P,x,-25.6,0,'stairs')
+ // 축구 골대. 기둥과 그물만 막힌다.
+ for(const [x,d] of goals35){
+  show(P,x,0,d*Math.PI/2,'goal')
+  by(P,x+d*1.1,0,0,.05,2.5,2,'');for(const z of [-2.5,2.5])by(P,x+d*.55,z,0,.6,.06,2,'')
+ }
+ // 놀이터: 잔디밭 동쪽의 미끄럼틀 두 개, 구름사다리, 오름판, 철봉, 그네, 시소.
+ by(P,28.4,-6.25,0,.9,1.4,3,'tower');for(const z of [-5.5,-7])by(P,25.4,z,Math.PI/2,.42,2.05,1.9,'slide')
+ show(P,28,2,0,'ladder');for(const x of [-.55,.55])for(const z of [-2.4,0,2.4])by(P,28+x,2+z,0,.06,.06,2.3,'')
+ by(P,23.9,5.4,0,.9,1.15,1.7,'climb')
+ show(P,28,11.4,0,'bars');for(const x of [-3,-1,1,3])by(P,28+x*.85,11.4,0,.07,.07,2,'')
+ show(P,32.2,1,Math.PI/2,'swing');for(const z of [-2.6,0,2.6])by(P,32.2,1+z,0,.75,.08,2.4,'');by(P,32.2,1,0,.34,2.6,2.4,'')
+ for(const x of [23.4,25.2])by(P,x,11.6,0,.2,1.7,.8,'seesaw')
+ // 주차장과 운동장 사이의 파란 줄무늬 차양, 한려관 옆 둥근 차양.
+ for(const [z,h] of [[-16.6,4],[1.6,8]]){show(P,-37.6,z,0,'awning',{long:h});by(P,-36.55,z,0,.03,h-.2,1,'');for(let t=-h+.2;t<=h;t+=(2*h-.4)/Math.round(h/2))for(const x of [-1.05,1.05])by(P,-37.6+x,z+t,0,.06,.06,2.3,'')}
+ show(P,-49.8,1.6,0,'arch');for(const x of [-3.6,0,3.6])for(const z of [-1.6,1.6])by(P,-49.8+x,1.6+z,0,.06,.06,2.6,'')
+ for(const [x,z] of [[-36.3,-10.4],[-36.3,-22]])by(P,x,z,0,.09,.09,5,'lamp')
+ // 오르막 통로 옆의 주황 말뚝.
+ {const l=[...school35.drives[0].slice(0,2),...school35.drives[1].slice(2,4).reverse()];let left=0
+  for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,d]=l[i],n=Math.hypot(c-a,d-b);for(let t=left;t<n&&i<3;t+=2.4){const x=a+(c-a)*t/n+(d-b)/n*2.5,z=b+(d-b)*t/n-(c-a)/n*2.5;if(free(x,z,.5)&&clear(x,z,2.3))add(x,z,0,.08,.08,.8,'bollard')}left=1}}
+ // 임시 구호소: 천막, 배급 탁자, 물탱크, 보급 상자. 이야기를 위해 지어낸 시설이다.
+ for(const [x,z,tone] of [[-58.3,-15.5,0],[-50.4,8.6,1],[-50.4,14.4,2]])by(P,x,z,0,2,2.6,2.3,'tent',{tone})
+ show(P,-50.6,-15.6,0,'canopy');for(const x of [-2.4,2.4])for(const z of [-2.4,2.4])by(P,-50.6+x,-15.6+z,0,.06,.06,2.5,'')
+ by(P,-50.6,-16.5,0,1.6,.4,.8,'table');by(P,-54.6,-15,0,.8,.8,1.9,'tank');by(P,-54.6,-17.2,.2,.75,.55,1.3,'boxes')
+ // 안내 게시판과 쉼터 의자.
+ by(P,-76.4,-14.6,0,1.5,.1,2,'notice')
+ for(const [x,z,yaw] of [[-62.5,-5.6,Math.PI],[-22,21.6,Math.PI],[-9,21.6,Math.PI],[9,21.6,Math.PI],[22,21.6,Math.PI]])by(P,x,z,yaw,.9,.24,.5,'bench')
+ // 두고 간 차. 통로 옆 주차 자리에 서 있다.
+ for(const [x,z,turn] of [[-41.3,4.4,Math.PI/2+.03],[-41.3,12.2,-Math.PI/2-.04]]){const p=place35(P,x,z);block(p,.98,2.42,1.72,'van',P.yaw+turn)}
+ for(const [x,z,turn] of [[-38.6,15.2,.04],[-33.6,15.6,Math.PI-.03],[31,-16.5,Math.PI/2],[12.8,-15.8,.1]]){const p=place35(M,x,z);block(p,.98,2.42,1.72,'van',M.yaw+turn)}
+ // 나무. 담장 안쪽을 따라 심고 통로와 시설은 비워 둔다.
+ const near=G.at(gate35),tree=(x,z,seed,r=1.05)=>{if(Math.hypot(x-near.x,z-near.z)>27&&free(x,z,r)&&clear(x,z,2.5)&&blocks35.slice(-60).every(q=>gap35(q,x,z)>r)&&away([[...Object.values(place35(P,-P.w,-20.4))],[...Object.values(place35(P,P.w+3,-20.4))]],x,z)>2.6&&!inField(x,z))add(x,z,noise(seed,5)*6,.22,.22,4,'tree',{seed})}
+ const inField=(x,z)=>{const a=x-P.x,b=z-P.z,c=Math.cos(P.yaw),n=Math.sin(P.yaw);return Math.abs(a*c+b*n)<P.w+.8&&Math.abs(b*c-a*n)<P.h+.8}
+ let seed=0
+ for(let i=0;i<yard35.length;i++){
+  const [a,b]=yard35[i],[c,d]=yard35[(i+1)%yard35.length],n=Math.hypot(c-a,d-b),side=campus35((a+c)/2+(d-b)/n,(b+d)/2-(c-a)/n)>0?1:-1
+  for(let t=3.4;t<n;t+=8.2+noise(i,t)){seed++;const k=1.75+.5*noise(seed,2);tree(a+(c-a)*t/n+(d-b)/n*side*k,b+(d-b)*t/n-(c-a)/n*side*k,seed)}
+ }
+ for(const [o,x,z] of [[M,-31,8],[M,-27.5,14.5],[M,-13.5,9],[M,-8,15],[M,-3.5,7],[M,2.5,11.5],[M,8.5,6.5],[M,14,10],[M,22,6],[M,30,5],[P,-30,-29.4],[P,-14,-29.4],[P,-46.6,-19.6],[P,39.4,6],[P,39.6,15],[P,-40.2,-23.6]]){const p=place35(o,x,z);tree(p.x,p.z,++seed)}
+}
+// 운동장 구호소 옆 보급함. 번호가 밀리지 않게 맨 뒤에 붙인다.
+{const p=place35(pitch35,-53.9,-12.6);supplies35.push({x:p.x,z:p.z,s:mark([p.x,p.z]).s,yaw:pitch35.yaw,kit:false});block(p,.52,.39,.92,'supply',pitch35.yaw)}
 const bins=new Map(),bin=(x,z)=>Math.floor(x/12)*WIDE+Math.floor(z/12)
 for(const q of blocks35){
  const r=Math.hypot(q.w,q.h)+2.2
@@ -569,5 +697,6 @@ for(let s=begin35;s<finish35+7;s+=8){const p=main35.at(Math.min(s,finish35),0);t
 export const boxes35=(()=>{
  const x=[],z=[]
  for(let s=begin35;s<=finish35;s+=10){const p=at35(s);x.push(p.x);z.push(p.z)}
+ for(const [a,b] of yard35){x.push(a+60);z.push(b+60)}
  return [Math.min(...x)-70,Math.max(...x)+70,Math.min(...z)-70,Math.max(...z)+70]
 })()

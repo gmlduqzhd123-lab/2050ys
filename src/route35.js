@@ -1,4 +1,4 @@
-import {main35,portal35,trial35,places35,rotary35,plazas35,gatePath35,begin35,finish35,fork35,merge35,sidePortal35,westPortal35,side35,west35,alleys35,left35,right35,field35,clearance35,where35,at35,boxes35,supplies35,stops35,depots35,bay35} from './street35.js'
+import {main35,portal35,trial35,places35,rotary35,plazas35,gatePath35,begin35,finish35,fork35,merge35,sidePortal35,westPortal35,side35,west35,alleys35,left35,right35,field35,clearance35,where35,at35,campus35,boxes35,supplies35,stops35,depots35,bay35} from './street35.js'
 const [P0,P1]=portal35,{quay,turn,bridge,cross,bend,gate}=places35
 export const start35=stops35[0][1]
 const spot=([name,s])=>{const p=s===gate?gatePath35.road.at(9.6):at35(s,1.6);return {name,x:p.x,z:p.z,s}}
@@ -12,12 +12,16 @@ export const course35={
  turns:{1:'길 끝에서 오른쪽 충무로로 꺾으세요',2:'로터리에서 왼쪽 진남로로 나가세요',10:'로터리에서 왼쪽 여서로로 나가세요',11:'오른쪽 여문1로로 꺾으세요'},
  // 꺾는 안내를 보여 줄 거리. 경유지는 모퉁이를 지난 곳에 있어 따로 정한다.
  turnAt:{1:[places35.turn-30,places35.turn+3],2:[R1.s-R1.outer-22,R1.s+R1.outer],10:[R2.s-R2.outer-22,R2.s+R2.outer],11:[places35.bend-30,places35.bend+3]},
- title:'한려초까지 실제 길',safe:'정문 앞은 안전지대입니다.',arrive:'정차 후 내려서 정문까지 걸어가세요'
+ title:'한려초까지 실제 길',safe:'학교와 정문 앞은 안전지대입니다.',arrive:'정차 후 내려서 정문까지 걸어가세요'
 }
 const position=d=>d.cars[d.seat]||d
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 export const camp35=gate-34
-export const haven35=(x,z)=>where35(x,z).s>=camp35
+// 교문을 지나 운동장에 들어왔는지.
+// 담장 모퉁이 바깥을 스친 것은 도착이 아니다.
+export const onCampus35=p=>campus35(p.x,p.z)>.3
+// 정문 앞 길과 학교 안 전체가 안전지대다.
+export const haven35=(x,z)=>where35(x,z).s>=camp35||campus35(x,z)>0
 // 감염자가 다시 나타날 자리. 언제나 플레이어보다 앞쪽, 보이지 않는 거리에 놓는다.
 // 시장과 상가에는 촘촘하게, 건물이 없는 내리막에는 드물게 둔다.
 const spacing=s=>s<turn?23:s<bridge[0]?18:s<cross[1]?13.5:s<trial35[0]?21:s<P1?19:s<rotary35[1].s?29:s<bend?22:18
@@ -85,7 +89,7 @@ export function roadTick35(d){
  const a=d.road33
  if(a.arrived)return ''
  const p=position(d),{s,u}=where35(p.x,p.z)
- if(d.seat<0&&!d.air29&&!d.high29&&distance(p,route35[last35])<3.4){
+ if(d.seat<0&&!d.air29&&!d.high29&&(distance(p,route35[last35])<3.4||onCampus35(p))){
   a.stage=last35;a.arrived=true
   return '여수한려초등학교 정문 도착'
  }
@@ -138,7 +142,9 @@ export function plan35(d){
  const p=position(d),a=d.road33,goal=route35[a.stage+1]
  if(!goal)return {path:[p],title:'도착 · 탐험',remaining:0,s:where35(p.x,p.z).s}
  const {s,u}=where35(p.x,p.z),path=[p]
- let from=rejoin(p,s,u,path)
+ // 오토바이로 교문을 지난 뒤에는 길로 되돌리지 않고 교문을 바로 가리킨다.
+ const inside=onCampus35(p)
+ let from=inside?goal.s:rejoin(p,s,u,path)
  if(path.length===1&&u<-4&&s>fork35-14&&s<fork35+10){
   // 갈림목에서는 두 길 사이 풀밭을 가로지르지 않도록 갈라지기 전으로 안내한다.
   const q=main35.at(s+13,s+13>fork35?.8:1.6)
@@ -146,9 +152,9 @@ export function plan35(d){
  }
  const way=goal.s>=from?1:-1
  for(let t=from+way*13;way*(goal.s-t)>6;t+=way*13){const q=main35.at(t,t>fork35&&t<merge35?.8:1.6);path.push({x:q.x,z:q.z})}
- if(a.stage===last35-1){
+ if(a.stage===last35-1&&!inside){
   // 교문이 바로 보이는 곳까지 왔으면 길 쪽으로 돌려보내지 않는다.
-  const q=gatePath35.road.at(3)
+  const q=gatePath35.road.at(6.2)
   if(distance(p,goal)>distance(q,goal)+3||!straight(p,goal))path.push({x:q.x,z:q.z})
  }
  path.push({x:goal.x,z:goal.z})
