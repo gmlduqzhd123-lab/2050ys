@@ -251,7 +251,8 @@ function* mainHall(kit){
    skin(a,D-1.85,0,TOP,brick,'brick',2.4);skin(D+1.85,b,0,TOP,brick,'brick',2.4);skin(D-1.85,D+1.85,2.7,TOP,brick,'brick',2.4)
   }else painted((a+b)/2)?skin(a,b,0,TOP,red,'wall',3.4):skin(a,b,0,TOP,brick,'brick',2.4)}
   if(end){yield* nameWall(kit,n);continue}
-  for(const f of [0,1,2,3])if(long&&!f)for(const [a,b] of [[-n/2,D-1.85],[D+1.85,n/2]])pen.box(cream,(a+b)/2,-.12,.06,b-a,.44,.16);else pen.box(cream,0,f*FLOOR-.12,.06,n,.44,.16)
+  // 현관과, 안에서 내다보는 계단참 유리벽 앞은 가로 띠를 끊는다.
+  for(const f of [0,1,2,3])if(long&&f<2)for(const [a,b] of f?[[-n/2,18.05],[21.98,n/2]]:[[-n/2,D-1.85],[D+1.85,n/2]])pen.box(cream,(a+b)/2,-.12,.06,b-a,.44,.16);else pen.box(cream,0,f*FLOOR-.12,.06,n,.44,.16)
   if(n<2.2){yield;continue}
   for(const d of [-1,1])pen.box(cream,d*(n/2-.21),TOP/2-.2,.07,.42,TOP+.3,.2)
   if(n<5.4){for(let f=0;f<4;f++)casement(pen,glass,pane,0,f*FLOOR+1.95,Math.min(1.3,n-1.4),1,(i+f)%4,2);yield;continue}
