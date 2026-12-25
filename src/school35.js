@@ -1,6 +1,6 @@
 import {T} from './art.js'
 import {Pen35} from './pen35.js'
-import {at35,where35,right35,field35,campus35,ground35,level35,yard35,school35,halls35,wing35,pitch35,door35,place35,gatePath35,gate35,props35,goals35,places35,RISE,rise35} from './street35.js'
+import {at35,where35,right35,field35,campus35,ground35,level35,yard35,school35,halls35,wing35,pitch35,door35,place35,gatePath35,gate35,props35,goals35,places35,RISE,rise35,inFrame35 as inFrame} from './street35.js'
 // 여수한려초등학교의 겉모습. 건물 윤곽과 운동장, 통로의 자리와 크기는 공개
 // 지도를 따랐고 벽돌과 흰 띠, 처마, 지붕, 기둥의 모습은 실제 사진을 보고
 // 그렸다. 뒷면과 창의 상태, 임시 구호소는 지어냈다. 충돌은 street35.js가 정한다.
@@ -13,7 +13,6 @@ const row=at35(from35).yaw,across=[Math.cos(row),Math.sin(row)]
 
 // 땅. 운동장 안은 걷는 높이 그대로, 담장 밖은 조금 낮게 깐다.
 const cols=[0,.6,1.4,2.4,3.4,4.6,6,8];while(cols.at(-1)<150)cols.push(cols.at(-1)+3);cols.push(162,180,205)
-const inFrame=(o,x,z)=>{const a=x-o.x,b=z-o.z,c=Math.cos(o.yaw),s=Math.sin(o.yaw);return [a*c+b*s,b*c-a*s]}
 // 땅의 종류마다 색과 무늬가 다르다. 풀밭과 담장 밖은 흙 무늬를 함께 쓴다.
 const front=gatePath35.road.at(gate35)
 const soil=(name,f,c)=>{const v=c.map(n=>n*f);v.kind=name;return v}
@@ -246,10 +245,13 @@ function* mainHall(kit){
   for(const o of [pen,glass,sign])o.at(e.x,B,e.z,e.yaw)
   const {n}=e,P=(a,b,c=0)=>pen.point(a,b,c),long=n>88,end=e.x===face.x&&e.z===face.z,skin=(x0,x1,y0,y1,color,name,scale=3.2)=>pen.face([P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)],color,name,scale,y0<0?[.7,.7,1,1]:null,[[x0/scale,y0/scale],[x1/scale,y0/scale],[x1/scale,y1/scale],[x0/scale,y1/scale]])
   // 긴 벽은 나눠 칠해 빛이 고르게 닿게 한다. 본관 동쪽 외벽은 빨갛게 칠했다.
-  const cuts=Math.max(1,Math.round(n/11.2)),painted=x=>long&&x>11||n>9.4&&n<10.6&&inFrame(wing35,e.x,e.z)[0]>40
-  for(let j=0;j<cuts;j++){const a=-n/2+n*j/cuts,b=a+n/cuts;skin(a,b,-3,0,brick,'brick',2.4);painted((a+b)/2)?skin(a,b,0,TOP,red,'wall',3.4):skin(a,b,0,TOP,brick,'brick',2.4)}
+  const D=door35,cuts=Math.max(1,Math.round(n/11.2)),painted=x=>long&&x>11||n>9.4&&n<10.6&&inFrame(wing35,e.x,e.z)[0]>40
+  for(let j=0;j<cuts;j++){const a=-n/2+n*j/cuts,b=a+n/cuts;skin(a,b,-3,0,brick,'brick',2.4);if(long&&a<D-1.85&&b>D+1.85){
+   // 중앙 현관은 뚫려 있어 안으로 들어갈 수 있다.
+   skin(a,D-1.85,0,TOP,brick,'brick',2.4);skin(D+1.85,b,0,TOP,brick,'brick',2.4);skin(D-1.85,D+1.85,2.7,TOP,brick,'brick',2.4)
+  }else painted((a+b)/2)?skin(a,b,0,TOP,red,'wall',3.4):skin(a,b,0,TOP,brick,'brick',2.4)}
   if(end){yield* nameWall(kit,n);continue}
-  for(const f of [0,1,2,3])pen.box(cream,0,f*FLOOR-.12,.06,n,.44,.16)
+  for(const f of [0,1,2,3])if(long&&!f)for(const [a,b] of [[-n/2,D-1.85],[D+1.85,n/2]])pen.box(cream,(a+b)/2,-.12,.06,b-a,.44,.16);else pen.box(cream,0,f*FLOOR-.12,.06,n,.44,.16)
   if(n<2.2){yield;continue}
   for(const d of [-1,1])pen.box(cream,d*(n/2-.21),TOP/2-.2,.07,.42,TOP+.3,.2)
   if(n<5.4){for(let f=0;f<4;f++)casement(pen,glass,pane,0,f*FLOOR+1.95,Math.min(1.3,n-1.4),1,(i+f)%4,2);yield;continue}
@@ -313,10 +315,8 @@ function* eaves(pen,ring){
 // 중앙 현관: 유리 계단실 아래의 흰 지붕과 유리문.
 function* frontDoor({pens:{solid:pen,glass,sign},pane,board,plain},e){
  const at=place35(wing35,door35,0);for(const o of [pen,glass,sign])o.at(at.x,B,at.z,e.yaw)
- pen.panel(cream,0,1.7,.09,4.2,3.4);pen.panel(ink,0,1.35,.11,3.7,2.7)
- for(const x of [-1.38,-.46,.46,1.38]){pane(glass,x,1.32,.13,.86,2.5,Math.round(x+3)%4);pen.box(0xb8bdb9,x+(x>0?-.36:.36),1.15,.17,.04,.6,.05)}
- // 문에는 출입 금지 띠와 안내문이 붙어 있다.
- pen.box(0xe0b64a,0,1.05,.2,3.8,.12,.02);board(sign,plain.locked,0,2.1,.2,2.2,.36)
+ // 열어 둔 문 둘레의 흰 틀. 문짝은 안쪽으로 접혀 있다.
+ for(const d of [-1,1])pen.box(cream,d*1.965,1.7,.03,.26,3.4,.14);pen.box(cream,0,3.04,.03,3.7,.72,.14,'',3,true);board(sign,plain.relief,0,2.83,.11,1.5,.22)
  for(const x of [-2.7,2.7])pen.tube(0xe6e8e4,x,1.5,2.4,.12,.12,3,9)
  pen.box(0xf1efe6,0,3.12,1.4,6.6,.36,2.8,'',3,true);pen.box(0x8fc7cf,0,3.34,1.4,6.2,.1,2.5);board(sign,plain.school,0,3.12,2.81,2.2,.3)
  yield
@@ -479,7 +479,7 @@ else if(look==='bars'){for(let j=0;j<4;j++)pen.tube(0xaab2b1,(-3+j*2)*.85,1.05,0
  }else if(look==='table'){pen.box(0xe3dfd2,0,.74,0,3.2,.06,.8,'wood',1.4);for(const x of [-1.45,1.45])pen.box(steel,x,.37,0,.05,.74,.7);for(let j=0;j<5;j++)pen.box([0xb7a07a,0x4d86a3,0xd8564a,0xe9e6da,0x7fae62][j],-1.2+j*.6,.92,.08*(j%2),.36,.3,.3,'wood',.8)}
  else if(look==='tank'){pen.tube(0x3f78a0,0,.95,0,.78,.78,1.9,14);for(const b of [.5,1,1.5])pen.tube(0x356889,0,b,0,.8,.8,.06,14,'',false);board(sign,plain.water,0,1.25,.8,1,.24);pen.box(steel,0,.4,.84,.08,.12,.16)}
  else if(look==='boxes'){for(const [x,b,z,s] of [[-.4,.3,0,.6],[.3,.3,-.1,.62],[-.05,.9,.02,.58],[.52,.22,.35,.42]])pen.box([0xb08a58,0x9a7a4c,0xa9864f][Math.round(s*10)%3],x,b,z,s,s,s,'wood',1)}
- else if(look==='notice'){for(const x of [-1.4,1.4])pen.tube(steel,x,1,0,.05,.05,2,6);pen.box(0x6b4a34,0,1.35,0,3,1.3,.1,'wood',1.4);pen.box(0x4f8391,0,2.08,0,3.2,.1,.4,'',3,true);board(sign,plain.relief,0,1.8,.06,2.7,.32);board(sign,plain.locked,0,1.36,.06,2.7,.34);board(sign,plain.foot,0,.94,.06,2.7,.34)}
+ else if(look==='notice'){for(const x of [-1.4,1.4])pen.tube(steel,x,1,0,.05,.05,2,6);pen.box(0x6b4a34,0,1.35,0,3,1.3,.1,'wood',1.4);pen.box(0x4f8391,0,2.08,0,3.2,.1,.4,'',3,true);board(sign,plain.relief,0,1.8,.06,2.7,.32);board(sign,plain.open,0,1.36,.06,2.7,.34);board(sign,plain.foot,0,.94,.06,2.7,.34)}
  else if(look==='bench'){pen.box(0x9a7049,0,.45,0,1.8,.07,.46,'wood',1.4);for(const x of [-.7,.7])pen.box(0x4c5654,x,.21,0,.08,.44,.4)}
 }
 // 학교 뒤와 운동장 너머의 솔숲 언덕. 갈 수 없는 먼 배경이다.

@@ -1,4 +1,4 @@
-import {tunnel35} from './street35.js'
+import {tunnel35,indoors35} from './street35.js'
 // Shop fronts use local metres, positive u toward the back of the shop.
 // Walls, actor navigation, sight lines and the art pass share these dimensions.
 export const shops34=[
@@ -19,6 +19,7 @@ export function interior34(x,z,r=0){
 export function roof34(p){
  if(Math.abs(p.z+68)<10&&p.x< -19&&p.x> -68.2)return 'market'
  if(tunnel35(p.x,p.z)>1)return 'tunnel'
+ if(p.z<-600&&indoors35(p.x,p.z))return 'school'
  return interior34(p.x,p.z)?'shop':''
 }
 export function sheltered34(d){

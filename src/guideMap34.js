@@ -1,7 +1,9 @@
 import {shops34,interior34,buoy34} from './services34.js'
 import {route33,blocks33,course33} from './route33.js'
 import {plan35} from './route35.js'
-import {trace35,side35,west35,alleys35,houses35,plazas35,rotary35,portal35,sidePortal35,westPortal35,blocks35,where35,split35,asphalt35,yard35,school35} from './street35.js'
+import {roomIn35} from './relief35.js'
+import {rooms35,doors35,finds35,nextTask35} from './rooms35.js'
+import {trace35,side35,west35,alleys35,houses35,plazas35,rotary35,portal35,sidePortal35,westPortal35,blocks35,where35,split35,asphalt35,yard35,school35,wing35,inFrame35} from './street35.js'
 import {islands,docks,position23,nearestDock,towns,supplies23,gap,seaWork,openSight27} from './drive23.js'
 import {curve24} from './shore24.js'
 
@@ -93,6 +95,17 @@ export function hillMap(p){
  for(const q of blocks35)if(near(q.x,q.z)&&['van','bus','barrier','crate','stall'].includes(q.kind)){c.save();c.translate(q.x,q.z);c.rotate(q.yaw);c.fillStyle='#223137';c.fillRect(-q.w,-q.h,q.w*2,q.h*2);c.restore()}
  return w
 }
+// 본관 안에서는 지금 있는 층의 방과 문을 그린다. 게임에서 지어낸 배치다.
+function floorMap(c,d,up,k){
+ const q=d.road33.inside,task=nextTask35(q),on=r=>r.floor===up||r.id==='stairs',at=id=>rooms35.find(r=>r.id===id)
+ c.save();c.translate(wing35.x,wing35.z);c.rotate(wing35.yaw)
+ c.fillStyle='#14292a';c.fillRect(-46,-18,92,18.4);c.lineWidth=.24;c.strokeStyle='#b9d2c9'
+ for(const r of rooms35)if(on(r)){c.fillStyle=r.id.startsWith('hall')||r.id==='stairs'?'#5a7a74':'#3a5d57';c.fillRect(r.a0,r.b0,r.a1-r.a0,r.b1-r.b0);c.strokeRect(r.a0,r.b0,r.a1-r.a0,r.b1-r.b0)}
+ c.fillStyle='#f2dfa8';for(const r of doors35)if(on(at(r.room)))r.turned?c.fillRect(r.a-.22,r.b-r.wide/2,.44,r.wide):c.fillRect(r.a-r.wide/2,r.b-.22,r.wide,.44)
+ for(const f of finds35)if(on(at(f.room))&&!q?.taken.includes(f.id)){c.fillStyle=mint;c.fillRect(f.a-3/k,f.b-3/k,6/k,6/k)}
+ if(task&&on(at(task.room)))dot(c,task.a,task.b,4.5/k,gold)
+ c.restore()
+}
 function baseMap(road){
  const bitmap=document.createElement('canvas')
  bitmap.width=road?480:900;bitmap.height=road?780:600
@@ -129,7 +142,7 @@ export function miniMap34($,text){
   last=d;clock=d.clock;prevSeat=i;stage=level
   plan=road?streetPlan34(d):null
   if(!show||!c)return plan
-  const k=road?(i>=0?.91:1.55):i>=3?.55:i>=0?.85:1.42
+  const room=d.road33?.map?roomIn35(d):null,k=room?3.3:road?(i>=0?.91:1.55):i>=3?.55:i>=0?.85:1.42
   const y=q=>q.z+(road?0:curve24(q.x,q.z)),a=p.yaw+(d.look||0)
   const title=road?plan.title:d.return34?(d.lift34?'도심 복귀':'부표 '+Math.ceil(gap(p,buoy34))+' m'):i>=3?'해상 · '+d.done.length+'/3':towns[nearestDock(p)]
   text('dist34',title)
@@ -139,9 +152,10 @@ export function miniMap34($,text){
   c.setTransform(2,0,0,2,0,0);c.fillStyle=road?'#172e31':'#15485d';c.fillRect(0,0,160,116)
   c.translate(80,58);c.scale(k,k);c.translate(-p.x,-y(p))
   c.drawImage(base.bitmap,-base.ox,-base.oz,base.bitmap.width/2,base.bitmap.height/2)
+  if(room)floorMap(c,d,room.id==='stairs'?+(inFrame35(wing35,p.x,p.z)[0]>20.025):room.floor,k)
   if(road){
    c.lineJoin='round'
-   const passed=hill?trace35.filter(q=>q.s<plan.s&&q.s>plan.s-200):route33.slice(0,stage+1)
+   const passed=plan.done?[]:hill?trace35.filter(q=>q.s<plan.s&&q.s>plan.s-200):route33.slice(0,stage+1)
    const later=hill?trace35.filter(q=>q.s>(plan.goal??1e9)&&q.s<plan.s+260):route33.slice(stage+2)
    stroke(c,[...passed,p],mint,2/k,[3/k,3/k])
    stroke(c,[...plan.path,...later],gold,3/k)

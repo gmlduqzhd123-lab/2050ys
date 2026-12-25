@@ -77,7 +77,7 @@ test('운동장에서도 도착과 저장, 이어하기, 귀환이 이어진다'
  coastTick(d,0,0,false,false);assert(!d.road33.arrived);assert.match(goal35(d),/내려서/)
  const plan=plan35(d);assert.equal(plan.path.length,2);assert.equal(plan.path[1].x,route35[last35].x);assert(valid20('road35',copy(d)))
  const v=d.cars[0],p=[[1.3,0],[-1.3,0],[0,1.6]].map(([a,b])=>({x:v.x+a,z:v.z+b})).find(p=>walkable({...d,seat:-1},p.x,p.z));d.seat=-1;Object.assign(d,p);coastTick(d,0,0,false,false);assert(d.road33.arrived)
- assert.match(goal35(d),/도착/);assert.match(result35(d),/운동장/);assert.match(result35(d),/건물 안은 아직 닫혀/)
+ assert.match(goal35(d),/도착/);assert.match(result35(d),/운동장/);assert.match(result35(d),/본관 현관이 열려.*게임을 위해 지어낸 것/)
  const store=makeStore(()=>null,true)
  for(const [x,z] of yard(7)){const c=copy(d);c.x=x;c.z=z;if(!walkable(c,x,z))continue;assert(store.write('road35',c),x+' '+z);const r=store.get('road35');assert(Math.hypot(r.x-x,r.z-z)<1e-9&&r.road33.arrived)}
  tow23(d);assert.equal(d.seat,-1);assert(Math.hypot(d.x-route35[last35].x,d.z-route35[last35].z)<4,'정문으로 귀환');assert(onCampus35(d));assert(walkable(d,d.x,d.z))
@@ -108,8 +108,8 @@ test('학교 바닥과 시설은 걷는 규칙과 같은 자리에 그려진다'
  const town=step.value,d=hill(),look=(x,z)=>{for(let i=0;i<900;i++)town.visit33(d,{x,z},{rain:0,power:1},false);scene.updateMatrixWorld(true)}
  const middle=place35(pitch35,0,0);look(middle.x,middle.z);const made=town.tiles.filter(q=>q.p);assert(made.filter(q=>q.school>=0).length>4)
  // 운동장 어디에 서 있어도 정문 앞 거리가 사라지지 않는다.
- for(const [a,b] of [[30,-10],[-60,-60],[20,-50]]){const p=place35(pitch35,a,b);look(p.x,p.z);assert(town.tiles.every(q=>!(q.school>=0)||q.p)&&town.tiles.some(q=>q.p&&q.school===undefined&&q.a<places35.gate&&q.b>places35.gate),'사라진 거리')}
- const list=[];for(const tile of town.tiles)if(tile.school>=0)tile.p.traverse(q=>{if(q.isMesh&&!q.material.transparent)list.push(q)})
+ for(const [a,b] of [[30,-10],[-60,-60],[20,-50]]){const p=place35(pitch35,a,b);look(p.x,p.z);assert(town.tiles.every(q=>typeof q.k==='number'||q.p)&&town.tiles.some(q=>q.p&&typeof q.k==='number'&&q.a<places35.gate&&q.b>places35.gate),'사라진 거리')}
+ const list=[];for(const tile of town.tiles)if(typeof tile.k==='string')tile.p.traverse(q=>{if(q.isMesh&&!q.material.transparent)list.push(q)})
  const down=new Vector3(0,-1,0),cast=(o,v,far)=>new Raycaster(o,v,0,far).intersectObjects(list,false)[0];let n=0
  for(const [x,z] of yard(5.3)){if(clearance35(x,z)<.5||field35(x,z)<.5)continue;n++;const y=height35(x,z),hit=cast(new Vector3(x,y+1.6,z),down,4);assert(hit&&Math.abs(hit.point.y-y)<.1,'바닥 '+x.toFixed(1)+' '+z.toFixed(1)+' '+(hit?hit.point.y-y:'없음'))}
  assert(n>250,'살펴본 자리 '+n)

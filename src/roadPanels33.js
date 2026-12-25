@@ -4,7 +4,9 @@ import {key31} from './input31.js'
 import {shops34,canSail34} from './services34.js'
 import {goal33,route33,supplies33} from './route33.js'
 import {course35,left35Way} from './route35.js'
-import {boxes35,trace35,portal35,side35,west35,sidePortal35,westPortal35,alleys35,houses35,where35,yard35,school35} from './street35.js'
+import {rooms35,doors35,finds35,tasks35,entry35,nextTask35} from './rooms35.js'
+import {roomIn35,visited35,places35Inside} from './relief35.js'
+import {boxes35,trace35,portal35,side35,west35,sidePortal35,westPortal35,alleys35,houses35,where35,yard35,school35,wing35,inFrame35} from './street35.js'
 import {arms24} from './arsenal24.js'
 
 export function result33(d){
@@ -19,7 +21,26 @@ const line35=(road,a,b)=>{const out=[];for(let s=a;s<b;s+=16)out.push(road.at(s,
 const places=[['이순신광장',105,-1120,'end'],['충무동로터리',-520,-1260,'end'],['서시장',-640,-1490,'start'],['한재로',-1150,-1520,'start'],['한재터널',-1950,-1770,'start'],['여서로',-2560,-1900,'end'],['여문문화의 거리',-2830,-2520,'start'],['한려초',-2950,-2700,'start']]
 export function result35(d){
  const a=d.road33
- return '<p>이순신광장에서 여수한려초등학교 정문까지 실제 거리로 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 지나왔습니다.</p><p>보급함 '+a.found.length+' / '+course35.supplies.length+'　·　처치 '+(a.kills+d.foes.filter(e=>e.down).length)+'　·　남은 체력 '+d.run24.health+'</p><p>교문이 열려 있습니다. 운동장과 건물 둘레를 걸어서 둘러보세요. 건물 안은 아직 닫혀 있습니다.</p>'
+ return '<p>이순신광장에서 여수한려초등학교 정문까지 실제 거리로 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 지나왔습니다.</p><p>보급함 '+a.found.length+' / '+course35.supplies.length+'　·　처치 '+(a.kills+d.foes.filter(e=>e.down).length)+'　·　남은 체력 '+d.run24.health+'</p><p>교문과 본관 현관이 열려 있어 운동장과 건물 안을 걸어서 둘러볼 수 있습니다. 본관 1층 전기실의 비상 발전기를 켜고, 2층에서 구조 방송을 보내세요. 건물 안 구조는 게임을 위해 지어낸 것입니다.</p>'
+}
+// 임무를 마쳤을 때의 정리.
+export function relief35Panel(d){
+ const q=d.road33.inside
+ return '<p>학교 안전지대의 위치가 구조 주파수로 나갔습니다. 라디오를 켠 생존자들이 여수한려초등학교로 모일 수 있습니다.</p><p>둘러본 곳 '+visited35(q)+' / '+places35Inside+'　·　찾은 구호품 '+q.taken.length+' / '+finds35.length+'</p><p>남은 방과 운동장은 계속 둘러볼 수 있습니다. 건물 안 구조는 게임을 위해 지어낸 것입니다.</p>'
+}
+// 본관 안내도. 게임에서 쓰는 가상 배치이며 실제 건물의 도면이 아니다.
+export function floors35Plan(d){
+ const a=d.road33,q=a.inside,here=roomIn35(d),spot=here&&inFrame35(wing35,d.x,d.z),task=nextTask35(q),level=r=>rooms35.find(e=>e.id===r.room).floor,up=spot&&spot[0]>20.025?1:0
+ const text=(r,x,y)=>{const words=r.name.replace(/^[12]층 |중앙 /,'').split(' '),thin=r.a1-r.a0<5&&words.length>1,size=r.a1-r.a0<5?1.45:2;return (thin?words:[words.join(' ')]).map((t,i)=>`<text x="${x.toFixed(2)}" y="${(y+.6+(thin?(i-.5)*1.7:0)).toFixed(2)}" style="font-size:${size}px">${t}</text>`).join('')}
+ const room=(r,f)=>{const hall=r.id.startsWith('hall')||r.id==='stairs',on=here===r&&(r.id!=='stairs'||up===f);return `<rect x="${r.a0}" y="${r.b0}" width="${(r.a1-r.a0).toFixed(2)}" height="${(r.b1-r.b0).toFixed(2)}" fill="${on?'#3f8f86':hall?'#54706b':'#35554f'}" stroke="#a9c4bb" stroke-width=".16"/>${text(r,(r.a0+r.a1)/2,(r.b0+r.b1)/2+(r.id==='power'?1.6:0))}`}
+ const mark=(t,fill,r)=>`<circle cx="${t.a}" cy="${t.b}" r="${r}" fill="${fill}" stroke="#0a2634" stroke-width=".18"/>`
+ const plan=(f,box,name)=>`<figure><figcaption>${name}</figcaption><svg role="img" aria-label="${name} 가상 안내도${here&&up===f?', 지금 있는 곳 '+here.name:''}" viewBox="${box}">${rooms35.filter(r=>r.floor===f||r.id==='stairs').map(r=>room(r,f)).join('')}
+  ${doors35.filter(r=>level(r)===f).map(r=>`<rect x="${(r.turned?r.a-.2:r.a-r.wide/2).toFixed(2)}" y="${(r.turned?r.b-r.wide/2:r.b-.2).toFixed(2)}" width="${r.turned?.4:r.wide}" height="${r.turned?r.wide:.4}" fill="#f2dfa8"/>`).join('')}${f?'':`<path d="M${entry35.a-1.2} 1.2L${entry35.a} -.3 ${entry35.a+1.2} 1.2Z" fill="#81ffe2"/>`}
+  ${finds35.filter(t=>level(t)===f&&!q?.taken.includes(t.id)).map(t=>mark(t,'#7bf4bb',.55)).join('')}${tasks35.filter(t=>level(t)===f&&!q?.[t.id]).map(t=>mark(t,t===task?'#ffd080':'#9aa8a2',t===task?1:.7)).join('')}
+  ${spot&&up===f?`<g transform="translate(${spot[0].toFixed(2)} ${spot[1].toFixed(2)}) rotate(${((d.yaw-wing35.yaw)*180/Math.PI).toFixed(0)})"><circle r="1.4" fill="#0a2634" stroke="#fff" stroke-width=".22"/><path fill="#62deff" d="M0 -1.1L.8 .8 0 .4 -.8 .8Z"/></g>`:''}</svg></figure>`
+ return `<div class="inner35">${plan(0,'-45.2 -18 68.2 19.6','본관 1층')}${plan(1,'17.2 -11.6 28.2 13.2','본관 2층')}</div>
+  <div class="tasks35"><strong>본관 안내도 · 가상 구조</strong><ol>${tasks35.map(t=>`<li${t===task?' aria-current="step"':''}>${q?.[t.id]?'✓ ':''}${t.goal}</li>`).join('')}</ol><p>둘러본 곳 ${visited35(q)}/${places35Inside} · 구호품 ${q?.taken.length||0}/${finds35.length}</p>
+  <p>▲ 현관　<span style="color:#ffd080">●</span> 다음 할 일　<span style="color:#7bf4bb">●</span> 구호품. 건물 안 구조는 게임을 위해 지어낸 것이며 실제 학교와 다릅니다.</p></div>`
 }
 function map35(d){
  const a=d.road33,p=d.cars[d.seat]||d,[x0,x1,z0,z1]=boxes35,{s}=where35(p.x,p.z),{route}=course35
@@ -28,7 +49,7 @@ function map35(d){
   '<polyline stroke-width="12" points="'+line35(side35,0,sidePortal35)+'"/><polyline stroke-width="12" points="'+line35(west35,0,westPortal35)+'"/><polyline stroke-width="26" points="'+points(trace35)+'"/><polyline stroke="#1b2f2c" stroke-width="18" points="'+points(trace35.filter(q=>q.s>=portal35[0]&&q.s<=portal35[1]))+'"/></g>'
  const passed=points([...trace35.filter(q=>q.s<s),p]),rest=points([p,...trace35.filter(q=>q.s>s)])
  const list=route.map((q,i)=>`<li${i===a.stage+1?' aria-current="step"':''}>${i<=a.stage?'✓ ':''}${q.name}</li>`).join('')
- return `<div class="road33 hill35"><svg role="img" aria-label="이순신광장에서 여수한려초등학교까지의 실제 거리 경로, 내 위치" viewBox="${[x0,z0,x1-x0,z1-z0+90].map(Math.round).join(' ')}">
+ return (a.arrived?floors35Plan(d):'')+`<div class="road33 hill35"><svg role="img" aria-label="이순신광장에서 여수한려초등학교까지의 실제 거리 경로, 내 위치" viewBox="${[x0,z0,x1-x0,z1-z0+90].map(Math.round).join(' ')}">
   ${ground35}
   <polyline points="${passed}" fill="none" stroke="#81ffe2" stroke-width="13" stroke-dasharray="26 20"/><polyline points="${rest}" fill="none" stroke="#ffd080" stroke-width="15"/>
   ${route.map((q,i)=>`<circle cx="${q.x.toFixed(0)}" cy="${q.z.toFixed(0)}" r="${i===a.stage+1?36:24}" fill="${i<=a.stage?'#ffc480':i===a.stage+1?'#fff':'#82908d'}"/>`).join('')}

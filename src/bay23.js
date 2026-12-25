@@ -3,7 +3,9 @@ import {buoy34,shops34} from './services34.js'
 import {buildTown33} from './town33.js'
 import {buildTown35} from './town35.js'
 import {open33} from './route33.js'
-import {far35,height35,grade35,where35,tunnel35,vault35} from './street35.js'
+import {far35,height35,grade35,where35,tunnel35,vault35,indoors35} from './street35.js'
+import {ceiling35} from './rooms35.js'
+import {calm35} from './relief35.js'
 import {shopRows32,stairs32,moor32} from './coast32.js'
 import {pane29,asphalt29} from './harbor29.js'
 import {jumpPose29} from './leap29.js'
@@ -270,7 +272,7 @@ export function bayScene(renderer,high,road=false){
 }
 const coastGeometry={position24,curve24,floor25}
 const lay35=new T.Quaternion(),tilt35=new T.Quaternion(),slope=new T.Vector3(),up35=new T.Vector3(0,1,0)
-const flat=()=>0,dusk35=new T.Color(0x1c1712)
+const flat=()=>0,dusk35=new T.Color(0x1c1712),tube35=new T.Color(0xf3eee2)
 const townGeometry={position24:p=>({...p}),curve24:flat,floor25:flat}
 // 규칙은 모두 땅에서 잰 높이로 계산한다. 화면에서만 실제 경사를 더한다.
 const hillGeometry={...townGeometry,floor25:height35}
@@ -377,7 +379,7 @@ export function* buildBay32(renderer,high,road=false){
  const reticle30=new V(),deck30=document.getElementById('deck23')
  const target31=document.getElementById('target31'),marker31=new V()
  let lastAimX,lastAimY
- let wallView=false,convergence=8,zoom=2.5,frames=0,offset25=.5,focus25=0
+ let wallView=false,convergence=8,zoom=2.5,frames=0,offset25=.5,focus25=0,hold35=1,lowered35=0
  let slope35=0
  let lastSeat=null,lastBay,armLength,reverse=0,widen=0,facing=0,chase=0,docking=0
  // Only reuse a visual guide between renders of the same simulation tick.
@@ -520,7 +522,10 @@ export function* buildBay32(renderer,high,road=false){
   }
   const forward=new V(Math.sin(v.yaw),0,-Math.cos(v.yaw)),pos=new V(v.x,water?-.22:1.08+(hill?step+base:0),v.z)
   const age=17-(d.ready-d.clock)
-  const weapon=arms24[d.kit?.slot||0]
+  // 구호소 안에서는 무기를 내려 둔다.
+  const weapon=arms24[hill&&calm35(d)?0:d.kit?.slot||0]
+  // 현관에서 무기를 내리고 들 때 시점이 튀지 않게 천천히 옮긴다.
+  hold35=hill&&armLength!==null?T.MathUtils.damp(hold35,weapon.id?1:0,7,dt):weapon.id?1:0
   const limit=d.waveStop27??10
   const reach=Math.min(Math.max(.03,limit-.045),.23+age*.704)
   wave.visible=!weapon.id&&!riding&&age>=0&&age<13&&age<(limit-.23)/.704+2
@@ -623,7 +628,7 @@ export function* buildBay32(renderer,high,road=false){
    const tell=d.run24?(lunge26?.strike||0):!e.down&&range<2?1-range*.48:0
    o.pose(fall===1?((e.hit??0)+18)/30+n:t+n,(q.phase||0)+n,walk||0,n===4?.78:0,e.turn||0,tell,0,{notice32:e.target?moment-e.notice:null,listen27:!!e.target?.listen,walk27:Math.min(1,(walk||0)*.6),lunge26,fall26:fall,fold28:e.fold28,limp18:e.leg,weakArm18:e.arm,corner:T.MathUtils.clamp(e.turn||0,-1,1),search:!!e.target&&!walk,tell19:tell,hitAge:d.clock-(e.hit??-99),zone:e.zone})
   }
-  const footDistance=bodyDistance(zoom,weapon.id?3.85:3.55)
+  const footDistance=bodyDistance(zoom,3.55+.3*hold35)
   const frame=(1-focus25)*frameWeight(zoom)
   let available=footDistance
   if(interior){
@@ -652,7 +657,7 @@ export function* buildBay32(renderer,high,road=false){
    if(!riding&&dist<.67)hero.rig.visible=false
    // Leave a strip below the soles for the boarding / search button on phones.
    const compact=1-T.MathUtils.smoothstep(innerHeight,320,590)
-   const footHeight=1.89-(weapon.id?.41+.41*compact:.23+.12*compact)*frame
+   const footHeight=1.89-(.23+.12*compact+(.18+.29*compact)*hold35)*frame
    cam.position.set(v.x-dx*dist,water?3.16+1.12*docking:riding?3.41:footHeight,v.z-dz*dist)
    cam.position.y-=Math.sin(pitch)*dist*.75
    if(water){
@@ -661,8 +666,8 @@ export function* buildBay32(renderer,high,road=false){
     cam.position.z=v.z+Math.cos(azimuth)*dist
     cam.position.y+=assist27*.62
    }else if(riding)cam.position.y+=reverse*.61
-   if(!riding&&weapon.id){
-    const shoulder=Math.min(aspect<1?.4:.57,dist*.47)*offset25
+   if(!riding&&hold35>.01){
+    const shoulder=Math.min(aspect<1?.4:.57,dist*.47)*offset25*hold35
     const space=clearFraction(ratio=>{
      const x=cam.position.x-dz*shoulder*ratio,z=cam.position.z+dx*shoulder*ratio
      return clear29(x,z-curve24(x,z))
@@ -679,10 +684,15 @@ export function* buildBay32(renderer,high,road=false){
    // 오르내리는 땅과 터널 천장 사이에 렌즈를 둔다.
    const {x,z}=cam.position,floor=height35(x,z)
    cam.position.y=Math.max(cam.position.y,floor+.42)
+   const room=indoors35(x,z),low=room?Math.max(0,cam.position.y-floor-ceiling35(room[0],room[1])+.24):0
+   // 천장 밑으로는 바로 내리고, 계단실처럼 높아지는 곳에서는 천천히 올린다.
+   lowered35=room?low>lowered35?low:T.MathUtils.damp(lowered35,low,6,dt):0
+   cam.position.y-=lowered35
    if(tunnel35(x,z))cam.position.y=Math.min(cam.position.y,floor+vault35(where35(x,z).u)-.32)
   }
   cam.rotation.set((interior?-.063:water?-.275-.08*docking-.055*reverse:riding?-.244-.13*reverse:-.134)+pitch+slope35,-yaw,0,'YXZ')
-  if(!riding&&weapon.id){
+  if(!riding&&hold35>.01){
+   const plain35=hold35<.995?cam.quaternion.clone():null
    // Converge on the live ray, including the curved shoreline projection.
    const range=visualRange(d,pitch,ui.help32)
    convergence=T.MathUtils.damp(convergence,range,15,dt)
@@ -691,6 +701,7 @@ export function* buildBay32(renderer,high,road=false){
    reticle30.set(x,1.27+Math.tan(pitch)*r+above(x,z)+cameraRise-(d.cover25?.36:0),z+curve24(x,z))
    if(fixed30)cam.rotation.x=pitch+slope35-(interior?.046:.071)
    else cam.lookAt(reticle30)
+   if(plain35)cam.quaternion.slerpQuaternions(plain35,cam.quaternion.clone(),hold35)
   }
   if(water&&!interior){
    cam.rotation.y+=rail27*1.28*assist27
@@ -790,6 +801,13 @@ export function* buildBay32(renderer,high,road=false){
    const {sun,sky,back}=scene.userData.light35,k=cave.shade
    sun.intensity*=1-.985*k;sky.intensity*=1-.8*k;back.intensity*=1-.9*k;fill.intensity*=1-.78*k
    scene.fog.color.lerp(dusk35,k*.94);scene.fog.density+=.004*k
+  }
+  if(cave?.room?.k){
+   // 벽과 천장이 햇빛을 가린다. 불이 들어오면 낮이나 밤이나 비슷하게 밝다.
+   const {sun,sky,back}=scene.userData.light35,{k,power}=cave.room
+   sun.intensity*=1-.45*k;back.intensity*=1-.3*k;fill.intensity*=1-.3*k
+   sky.intensity+=((power?1.24:.3+sky.intensity*.55)-sky.intensity)*k
+   if(power){sky.color.lerp(tube35,k*.8);sky.groundColor.lerp(tube35,k*.45)}
   }
   renderer.shadowMap.needsUpdate=frames++%(stressed?4:2)===0
   renderer.toneMappingExposure=1.19-hall*.09

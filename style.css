@@ -1200,6 +1200,13 @@ body:not(.touch) #hud:not(.bay23) #actions{bottom:calc(var(--low) + 84px)}
 .road33.hill35{grid-template-columns:minmax(150px,60%) 1fr;align-items:start}#layer .hill35 text{font-size:100px;paint-order:stroke;stroke:#11262c;stroke-width:22px;stroke-linejoin:round}
 @media(max-width:560px){.road33.hill35{grid-template-columns:1fr}}
 .hill35+p+p+p a{color:#a9efff}
+.inner35{display:grid;grid-template-columns:68fr 28fr;gap:10px;align-items:end;margin:14px 0 8px}
+.inner35 figure{margin:0}.inner35 figcaption{font-size:14px;color:#ffd18f;font-weight:700}
+.inner35 svg{display:block;width:100%;background:#11262c;border:1px solid #94c2cc44;border-radius:8px}
+#layer .inner35 text{fill:#f2f0e2;stroke:none;font-family:sans-serif;font-weight:600;letter-spacing:0;text-anchor:middle}
+.tasks35 strong,.tasks35 li[aria-current]{color:#ffd18f;font-weight:800}
+#layer .tasks35 ol{margin:.3em 0;padding-left:1.4em}#layer .tasks35 li{margin:0}#layer .tasks35 p{font-size:14px;margin:4px 0}
+@media(max-width:560px){.inner35{grid-template-columns:1fr}}
 #layer .road33 ol{margin:.44em 0 0;padding-left:1.4em}
 #layer .road33 li{margin:0}
 #layer.home .restart33:not(.trial35){margin-bottom:6px}
