@@ -1,4 +1,6 @@
 import {main35,portal35,trial35,places35,rotary35,plazas35,gatePath35,begin35,finish35,fork35,merge35,sidePortal35,westPortal35,side35,west35,alleys35,left35,right35,field35,clearance35,where35,at35,campus35,boxes35,supplies35,stops35,depots35,bay35} from './street35.js'
+import {goalInside35,planInside35,tour35} from './relief35.js'
+import {validInside35} from './rooms35.js'
 const [P0,P1]=portal35,{quay,turn,bridge,cross,bend,gate}=places35
 export const start35=stops35[0][1]
 const spot=([name,s])=>{const p=s===gate?gatePath35.road.at(9.6):at35(s,1.6);return {name,x:p.x,z:p.z,s}}
@@ -39,7 +41,7 @@ export function startRoad35(d){
  for(let i=0;i<8;i++){const {x,z,face}=nests35[i];Object.assign(d.foes[i],{x,z,face})}
  return d
 }
-export const validRoad35=a=>a.map==='yeosu'&&Number.isInteger(a.nest)&&a.nest>=8&&a.nest<=nests35.length&&Number.isInteger(a.kills)&&a.kills>=0&&a.kills<=nests35.length
+export const validRoad35=a=>a.map==='yeosu'&&Number.isInteger(a.nest)&&a.nest>=8&&a.nest<=nests35.length&&Number.isInteger(a.kills)&&a.kills>=0&&a.kills<=nests35.length&&validInside35(a.inside)&&(a.inside===undefined||a.arrived===true)
 export const inside35=p=>Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=boxes35[0]&&p.x<=boxes35[1]&&p.z>=boxes35[2]&&p.z<=boxes35[3]
 // 34.7.0 시험 구간의 기록을 전체 길의 같은 자리로 옮긴다. 좌표계와 시설이
 // 같으므로 위치와 소지품은 그대로 두고 경유지와 보급함 번호만 바꾼다.
@@ -87,7 +89,7 @@ export function depot35(d,clear){
 }
 export function roadTick35(d){
  const a=d.road33
- if(a.arrived)return ''
+ if(a.arrived)return tour35(d)
  const p=position(d),{s,u}=where35(p.x,p.z)
  if(d.seat<0&&!d.air29&&!d.high29&&(distance(p,route35[last35])<3.4||onCampus35(p))){
   a.stage=last35;a.arrived=true
@@ -138,9 +140,8 @@ function straight(p,q){
  for(let t=.1;t<1;t+=.1)if(clearance35(p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t)<.4)return false
  return true
 }
-export function plan35(d){
- const p=position(d),a=d.road33,goal=route35[a.stage+1]
- if(!goal)return {path:[p],title:'도착 · 탐험',remaining:0,s:where35(p.x,p.z).s}
+// 길을 따라 경유지까지 가는 점들.
+function trip35(p,goal,gateway){
  const {s,u}=where35(p.x,p.z),path=[p]
  // 오토바이로 교문을 지난 뒤에는 길로 되돌리지 않고 교문을 바로 가리킨다.
  const inside=onCampus35(p)
@@ -152,12 +153,19 @@ export function plan35(d){
  }
  const way=goal.s>=from?1:-1
  for(let t=from+way*13;way*(goal.s-t)>6;t+=way*13){const q=main35.at(t,t>fork35&&t<merge35?.8:1.6);path.push({x:q.x,z:q.z})}
- if(a.stage===last35-1&&!inside){
+ if(gateway&&!inside){
   // 교문이 바로 보이는 곳까지 왔으면 길 쪽으로 돌려보내지 않는다.
   const q=gatePath35.road.at(6.2)
   if(distance(p,goal)>distance(q,goal)+3||!straight(p,goal))path.push({x:q.x,z:q.z})
  }
  path.push({x:goal.x,z:goal.z})
+ return {s,path}
+}
+export function plan35(d){
+ const p=position(d),a=d.road33,goal=route35[a.stage+1]
+ // 도착한 뒤 길가로 나갔으면 다시 길을 따라 정문까지 이어 준다.
+ if(!goal)return {s:where35(p.x,p.z).s,...planInside35(d,onCampus35(p)?null:trip35(p,route35[last35],true).path)||{path:[p],title:'도착 · 탐험',remaining:0},done:true}
+ const {s,path}=trip35(p,goal,a.stage===last35-1)
  let remaining=0
  for(let i=1;i<path.length;i++)remaining+=distance(path[i],path[i-1])
  const next=path[1],theta=Math.atan2(next.x-p.x,p.z-next.z)-p.yaw-(d.look||0)
@@ -166,7 +174,7 @@ export function plan35(d){
 }
 export function goal35(d){
  const p=position(d),a=d.road33
- if(a.arrived)return '도착 · 여수한려초등학교'
+ if(a.arrived)return goalInside35(d,plan35(d))
  if(d.seat>=0&&haven35(p.x,p.z))return course35.arrive
  const plan=plan35(d)
  return plan.arrow+' '+route35[a.stage+1].name+' · '+Math.max(1,Math.round(plan.remaining))+' m'

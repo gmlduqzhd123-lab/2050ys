@@ -1,4 +1,5 @@
 import data from './hanjae35.json' with {type:'json'}
+import {indoor35,within35,floor35,climb35,stuff35} from './rooms35.js'
 // 이순신광장에서 여수한려초등학교까지 약 4km를 실제 크기로 옮긴 길. 도로
 // 중심선과 건물 윤곽은 OpenStreetMap에서, 높이의 흐름은 공개 고도 자료에서
 // 가져왔고 폭과 건물 층수는 게임에 맞게 정했다.
@@ -287,6 +288,10 @@ for(const q of alleys35){
  register(q,list)
 }
 const campus={kind:'campus'}
+// 본관 안. 긴 벽의 자리가 정해지기 전에는 비어 있다.
+let inner=null
+const local=(x,z)=>{const a=x-inner.x,b=z-inner.z;return [a*inner.c+b*inner.s,b*inner.c-a*inner.s]}
+export const rooms35At=(x,z)=>{if(!inner||Math.abs(x-inner.x)+Math.abs(z-inner.z)>76)return -99;const p=local(x,z);return indoor35(p[0],p[1])}
 {const list=[];for(let x=yardBox[0];x<yardBox[1];x+=3)for(let z=yardBox[2];z<yardBox[3];z+=3)if(campus35(x,z)>-3)list.push([x,z]);register(campus,list)}
 for(const q of plaza){const list=[];for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)list.push([q.x+q.w*i/4,q.z+q.h*j/4]);register(q,list)}
 for(const q of discs){const list=[];for(let a=0;a<6.28;a+=.26)for(const r of [.4,.8,1])list.push([q.x+Math.sin(a)*q.r*r,q.z+Math.cos(a)*q.r*r]);register(q,list)}
@@ -326,7 +331,7 @@ export function area35(x,z,s=S(x,z),least=-99,skip=null){
  if(list)for(let i=0;i<list.length;i++){
   if(list[i]===skip)continue
   const n=areaField(list[i],x,z)
-  if(n>best)best=Math.max(best,Math.min(n,facade35(x,z)))
+  if(n>best)best=Math.max(best,Math.min(n,list[i]===campus?Math.max(facade35(x,z),rooms35At(x,z)):facade35(x,z)))
  }
  return best
 }
@@ -418,7 +423,11 @@ function kerb(s,u){
 }
 // 턱을 뺀 노면 높이. 차도와 비탈을 그릴 때 쓴다.
 export function ground35(x,z){main35.probe(x,z);return ground(along,aside,x,z)}
-export function height35(x,z){main35.probe(x,z);const s=along,u=aside;return ground(s,u,x,z)+(u>7.5&&s>gate-40&&campus35(x,z)>0?0:kerb(s,u))}
+const surface=(s,u,x,z)=>ground(s,u,x,z)+(u>7.5&&s>gate-40&&campus35(x,z)>0?0:kerb(s,u))
+// 본관 안이면 벽을 기준으로 한 자리, 아니면 null.
+export function indoors35(x,z){if(!inner||Math.abs(x-inner.x)+Math.abs(z-inner.z)>76)return null;const p=local(x,z);return within35(p[0],p[1])?p:null}
+export function height35(x,z){const p=indoors35(x,z);if(p)return level35+RISE+floor35(p[0],p[1]);main35.probe(x,z);return surface(along,aside,x,z)}
+const outdoor=(x,z)=>{main35.probe(x,z);return surface(along,aside,x,z)}
 const portalEast=mark(westward.at(-1)).s,portalWest=mark(eastward.at(-1)).s
 // 지면 위에 깎은 비탈과 터널 위 산을 더한 겉모습 높이.
 export function terrain35(x,z){
@@ -445,7 +454,11 @@ export function terrain35(x,z){
 const S0=X(-1611.7)+12
 export const where35=(x,z)=>{main35.probe(x,z);return {s:along,u:aside}}
 export const at35=(s,u)=>main35.at(s,u)
-export const grade35=(x,z,yaw)=>(height35(x+Math.sin(yaw)*1.4,z-Math.cos(yaw)*1.4)-height35(x-Math.sin(yaw)*1.4,z+Math.cos(yaw)*1.4))/2.8
+// 건물 안에서는 벽 너머 다른 층의 높이가 섞이지 않게 계단의 기울기만 쓴다.
+export function grade35(x,z,yaw){
+ const p=indoors35(x,z);if(p)return -climb35(p[0],p[1])*Math.cos(yaw-inner.yaw)
+ return (outdoor(x+Math.sin(yaw)*1.4,z-Math.cos(yaw)*1.4)-outdoor(x-Math.sin(yaw)*1.4,z+Math.cos(yaw)*1.4))/2.8
+}
 export function tunnel35(x,z){
  if(!far35(z))return 0
  main35.probe(x,z)
@@ -564,10 +577,13 @@ block({x:8,z:-1045},3.2,.35,1.5,'stone',0)
 // 본관 긴 벽과 운동장을 기준으로 한 자리. x는 벽과 운동장을 따라, z는 남쪽 담 쪽이다.
 // 중앙 현관은 긴 벽의 서쪽에 있고 유리 계단실 아래로 들어간다.
 export const door35=-20.025
+// 틀 안의 자리. place35의 반대다.
+export const inFrame35=(o,x,z)=>{const a=x-o.x,b=z-o.z,c=Math.cos(o.yaw),s=Math.sin(o.yaw);return [a*c+b*s,b*c-a*s]}
 export const place35=(o,a,b)=>({x:o.x+a*Math.cos(o.yaw)-b*Math.sin(o.yaw),z:o.z+a*Math.sin(o.yaw)+b*Math.cos(o.yaw)})
 const longest=ring=>ring.map((p,i)=>[p,ring[(i+1)%ring.length]]).reduce((m,e)=>Math.hypot(e[1][0]-e[0][0],e[1][1]-e[0][1])>Math.hypot(m[1][0]-m[0][0],m[1][1]-m[0][1])?e:m).sort((a,b)=>a[0]-b[0])
 export const halls35={main:houses35.find(h=>h.kind===4&&h.area>1500),hall:houses35.find(h=>h.kind===4&&h.area>500&&h.area<700)}
 export const wing35=(([a,b])=>({x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,yaw:Math.atan2(b[1]-a[1],b[0]-a[0]),half:Math.hypot(b[0]-a[0],b[1]-a[1])/2}))(longest(halls35.main.ring))
+inner={x:wing35.x,z:wing35.z,yaw:wing35.yaw,c:Math.cos(wing35.yaw),s:Math.sin(wing35.yaw)}
 export const pitch35=(()=>{
  const [a,b]=longest(school35.pitch.slice(0,-1)),yaw=Math.atan2(b[1]-a[1],b[0]-a[0]),c=Math.cos(yaw),n=Math.sin(yaw),X=school35.pitch.map(p=>p[0]*c+p[1]*n),Z=school35.pitch.map(p=>p[1]*c-p[0]*n),u=(Math.min(...X)+Math.max(...X))/2,v=(Math.min(...Z)+Math.max(...Z))/2
  return {x:u*c-v*n,z:u*n+v*c,yaw,w:(Math.max(...X)-Math.min(...X))/2,h:(Math.max(...Z)-Math.min(...Z))/2}
@@ -646,6 +662,8 @@ const G=gatePath35.road
 }
 // 운동장 구호소 옆 보급함. 번호가 밀리지 않게 맨 뒤에 붙인다.
 {const p=place35(pitch35,-53.9,-12.6);supplies35.push({x:p.x,z:p.z,s:mark([p.x,p.z]).s,yaw:pitch35.yaw,kit:false});block(p,.52,.39,.92,'supply',pitch35.yaw)}
+// 본관 안 가구. 방의 나눔과 가구 자리는 rooms35.js에 있다.
+export const indoorProps35=stuff35.map(q=>{const p=place35(wing35,q.a,q.b);return q.ghost?{...q,x:p.x,z:p.z}:Object.assign(block(p,q.w,q.h,q.tall,'indoor',wing35.yaw),{room:q.room,look:q.look,low:q.tall<1.3})})
 const bins=new Map(),bin=(x,z)=>Math.floor(x/12)*WIDE+Math.floor(z/12)
 for(const q of blocks35){
  const r=Math.hypot(q.w,q.h)+2.2
@@ -673,6 +691,20 @@ export function clearance35(x,z){
  const list=bins.get(bin(x,z))
  if(list)for(let i=0;i<list.length;i++)d=Math.min(d,gap35(list[i],x,z))
  return d
+}
+// clearance35(x,z)>=r과 같은 답을 낸다. 교정 안이 분명하면 길 쪽 계산을 건너뛴다.
+export function clear35(x,z,r){
+ if(Math.min(campus35(x,z),Math.max(facade35(x,z),rooms35At(x,z)))<r)return clearance35(x,z)>=r
+ const list=bins.get(bin(x,z))
+ if(list)for(let i=0;i<list.length;i++)if(gap35(list[i],x,z)<r)return false
+ return true
+}
+// 방 안에서는 렌즈가 책상과 침대 위를 지나가고 벽과 높은 가구 앞에서만 멈춘다.
+export function lens35(x,z){
+ if(rooms35At(x,z)<.2)return false
+ const list=bins.get(bin(x,z))
+ if(list)for(let i=0;i<list.length;i++)if(!list[i].low&&gap35(list[i],x,z)<.2)return false
+ return true
 }
 // 막힌 이동을 벽을 따라 흐르는 이동으로 바꾼다. 파고든 깊이만큼 되밀어 기둥이나 차 모서리에서도 멈추지 않는다.
 export function slide35(x,z,dx,dz,ok,clearance,need=.372){

@@ -2,8 +2,9 @@ import {validFleet34,variantName34} from './fleet34.js'
 import {evadeStep34} from './field34.js'
 import {interior34,harvest34,buoy34} from './services34.js'
 import {goal33,open33,wall33,roadTick33,validRoad33,respawn33,haven33,collect33,course33,photo33,blocks33} from './route33.js'
-import {far35,slide35,clearance35,grade35,blocks35} from './street35.js'
+import {far35,slide35,clearance35,grade35,blocks35,indoors35,lens35} from './street35.js'
 import {refill35,depot35,inside35} from './route35.js'
+import {reliefAction35,useRelief35} from './relief35.js'
 import {contact26,engagement26} from './encounter26.js'
 import {supplySite25,gather25,validField25} from './scavenge25.js'
 import {floor25,counters27,inCounters27,shopAt25,rubble25,stores25} from './blocks25.js'
@@ -94,7 +95,7 @@ function contact23(p,v,i,r){return touchesHull27(p.x,p.z,v,i,r)}
 export function clear23(d,i,x,z,yaw){
  const sea=i>=3
  for(const p of hull23({x,z,yaw,model34:d.cars[i].model34},i)){
-  if(sea?!onWater(p.x,p.z,p.r):d.road33?p.z< -326&&!far35(p.z)||interior34(p.x,p.z,.05)||!open33(p.x,p.z,p.r):p.z>5.45-p.r||p.z< -12+p.r||plaza32(d,p.x,p.z,p.r)||!onLand(p.x,p.z,p.r))return false
+  if(sea?!onWater(p.x,p.z,p.r):d.road33?p.z< -326&&!far35(p.z)||interior34(p.x,p.z,.05)||!open33(p.x,p.z,p.r)||far35(p.z)&&!!indoors35(p.x,p.z):p.z>5.45-p.r||p.z< -12+p.r||plaza32(d,p.x,p.z,p.r)||!onLand(p.x,p.z,p.r))return false
   if(d.cars.some((v,k)=>i!==k&&sea===(k>=3)&&gap(p,v)<6&&contact23(p,v,k,p.r)))return false
  }
  return true
@@ -504,6 +505,8 @@ function interaction23(d,choice){
   const shop=interior34(d.x,d.z)
   if(shop&&!d.road33.visited?.includes(shop.id)&&(d.x-shop.x)*shop.side>=1)return ['visit34',shop.name+' 수색',shop.id]
   if(!d.road33.photo&&gap(d,photo33)<2.8)return ['photo33','광장 기록 사진 보기']
+  const relief=d.road33.map&&reliefAction35(d)
+  if(relief)return relief
   const options=[]
   for(const [i,p] of course33(d).supplies.entries())if(!d.road33.found.includes(i)&&gap(p,d)<2.25&&reachable31(d,p,-2))options.push(['box','보급함 열기',i,p])
   for(let i=0;i<3;i++)if(canBoard31(d,d.cars[i],i))options.push(['board',variantName34(d.cars[i],fleet[i][0])+' 탑승',i,d.cars[i]])
@@ -541,6 +544,7 @@ export function use23(d,choice){
  const [action,,i]=action23(d,choice)
  if(action==='salvage34'){d.lift34=true;return '보급품 인양 · 지도에서 도심으로 복귀하세요.'}
  if(action==='visit34')return harvest34(d,interior34(d.x,d.z))
+ if(action==='relief35'||action==='find35')return useRelief35(d,action,i)
  if(action==='photo33'){d.road33.photo=true;return '광장 사진을 경로 지도에 보관했습니다.'}
  if(d.road33&&action==='box')return collect33(d,i)
  if(action==='cache27'){
@@ -701,7 +705,7 @@ export function jumpCoast29(d,direction){
 // Near a hood, ignore the car underfoot so it does not pull the camera in. Its
 // far end and walls still do. Downtown has streets instead of the shoreline.
 export function cameraClear29(d,x,z){
- if(walkable(d,x,z))return true
+ if(walkable(d,x,z)||d.road33?.map&&far35(z)&&indoors35(x,z)&&lens35(x,z))return true
  const p=d.high29
  if(!p||Math.hypot(x-p.tx,z-p.tz)>=2.24)return false
  return p.id===3||(d.road33?open33(x,z,.13):onLand(x,z,.13))

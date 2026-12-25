@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import map from '../src/hanjae35.json' with {type:'json'}
 import {blocks35,poles35,main35,side35,west35,westPortal35,portal35,trial35,places35,rotary35,plazas35,alleys35,gatePath35,shore35,inStream35,begin35,finish35,fork35,merge35,sidePortal35,at35,where35,far35,field35,facade35,tunnel35,vault35,clearance35,ground35,height35,terrain35,grade35,supplies35,kits35,houses35,depots35,bay35,left35,right35,asphalt35} from '../src/street35.js'
-import {start35,route35,course35,startRoad35,plan35,camp35,haven35,nests35,last35,refill35,renew35} from '../src/route35.js'
+import {start35,route35,course35,startRoad35,plan35,goal35,camp35,haven35,nests35,last35,refill35,renew35} from '../src/route35.js'
 import {plan35Town} from '../src/town35.js'
 import {startRoad33,course33,haven33,route33,collect33} from '../src/route33.js'
 import {newCoast,prepare25,coastTick,walkable,use23,action23,tow23,drive23,walk23,traffic23,clear23,vault25} from '../src/drive23.js'
@@ -178,7 +178,7 @@ test('35 걸어서 경유지를 차례로 지나 학교 정문에 도착하고 �
   if(t%90===0)assert(valid20('road35',copy(d)),'저장 '+JSON.stringify([d.x,d.z,d.road33]))
  }
  assert(d.road33.arrived);assert.deepEqual(seen,names);assert(haven33(d.x,d.z));assert(valid20('road35',copy(d)))
- assert.match(result35(d),/여수한려초등학교/);assert.match(streetPlan34(d).title,/도착/)
+ assert.match(result35(d),/여수한려초등학교/);assert.match(goal35(d),/도착/);assert.match(streetPlan34(d).title,/학교 정문|본관 현관/)
  assert(d.clock/1800>12&&d.clock/1800<20,'걸린 시간 '+d.clock/1800)
 })
 test('35 차로 막힘 없이 지나고 정문 앞에서는 내려야 도착한다',()=>{

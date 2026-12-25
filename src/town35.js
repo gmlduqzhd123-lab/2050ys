@@ -6,6 +6,7 @@ import {turtle} from './world.js'
 import {Pen35} from './pen35.js'
 import {main35,side35,west35,portal35,sidePortal35,westPortal35,places35,rotary35,plazas35,gatePath35,ship35,stage35,begin35,finish35,fork35,merge35,split35,alleys35,houses35,left35,right35,asphalt35,gap35At,north35,south35,shore35,sea35,inStream35,stream35,cuts35,cut35,facade35,at35,where35,field35,ground35,height35,terrain35,tunnel35,vault35,tube35,kerb35,blocks35,poles35,supplies35,grade35,campus35,pitch35,halls35} from './street35.js'
 import {drawSchool35,pieces35,from35} from './school35.js'
+import {inside35Parts,drawInside35,insideSigns35,insideLight35} from './inside35.js'
 // 가까운 구간만 조각으로 나눠 만들고 멀어지면 지운다. 전체 길이가 4km로
 // 늘어나도 기억 공간과 그리기 수가 늘지 않게 하는 것이 목적이다.
 const [P0,P1]=portal35,{quay,turn,bridge,cross,bend,gate,trial:T0}=places35,[R1,R2]=rotary35,TILE=48,ROW=4
@@ -82,7 +83,7 @@ const posts=[
  R(R2.s-52,5.4,[['↖  여서로 · 문수동'],['한재터널로터리','B']]),R(R2.s+52,9.9,[['여서로','B'],['↑  여문1로 · 문수로']]),R(bend-48,9.9,[['→  여문1로'],['여수한려초등학교  0.8km']]),
  R(bend+44,6.9,[['여문1로','B'],['여수한려초등학교  700m']]),R(gate-262,6.9,[['여문문화의 거리','B'],['여수한려초등학교  250m']]),R(gate-160,6.9,[['↑  문수로','B']]),R(gate-52,6.9,[['학교 앞 천천히'],['여수한려초등학교 정문','B']])
 ]
-const plain={gate:plate('여수한려초등학교','#e9e2cc','#2a3b35'),school:plate('여수한려초등학교 ','#2c5c4c','#f6f2df'),market:plate('서 시 장','#a53a2a','#fff0cf'),shut:plate('통행금지','#8f2f22','#fff1dc'),city:plate('광장 동쪽 통행금지','#8f2f22','#fff1dc'),far:plate('문수동 방면 통행금지','#8f2f22','#fff1dc'),tube:plate('한재터널','#26332f','#e9dfbf'),closed:plate('하행선 폐쇄','#8f2f22','#fff1dc'),tunnel:plate('터널','#d9b13b','#22282a'),lamp:plate('전조등 켜기',B,'#f4f4ea'),plaza:plate('이순신광장','#28493f'),safe:plate('안전지대 · 걸어서 정문으로','#174f45','#d9fff0'),kids:plate('어린이보호구역','#d9b13b','#22282a'),hall:plate('한    려    관','#eeece3','#b23a55',true),wall:plate('여 수 한 려 초 등 학 교','#eee9da','#1c4aa0',true),locked:plate('건물 안 출입 통제','#8f2f22','#fff1dc'),relief:plate('임시 구호소','#1f6a78','#f0fbf6'),water:plate('급수','#1f4c86','#f2f4e8'),foot:plate('차는 정문 밖에 세우세요','#d9b13b','#22282a')}
+const plain={gate:plate('여수한려초등학교','#e9e2cc','#2a3b35'),school:plate('여수한려초등학교 ','#2c5c4c','#f6f2df'),market:plate('서 시 장','#a53a2a','#fff0cf'),shut:plate('통행금지','#8f2f22','#fff1dc'),city:plate('광장 동쪽 통행금지','#8f2f22','#fff1dc'),far:plate('문수동 방면 통행금지','#8f2f22','#fff1dc'),tube:plate('한재터널','#26332f','#e9dfbf'),closed:plate('하행선 폐쇄','#8f2f22','#fff1dc'),tunnel:plate('터널','#d9b13b','#22282a'),lamp:plate('전조등 켜기',B,'#f4f4ea'),plaza:plate('이순신광장','#28493f'),safe:plate('안전지대 · 걸어서 정문으로','#174f45','#d9fff0'),kids:plate('어린이보호구역','#d9b13b','#22282a'),hall:plate('한    려    관','#eeece3','#b23a55',true),wall:plate('여 수 한 려 초 등 학 교','#eee9da','#1c4aa0',true),locked:plate('건물 안 출입 통제','#8f2f22','#fff1dc'),open:plate('본관 1층으로 오세요','#2c5c4c','#f6f2df'),relief:plate('임시 구호소','#1f6a78','#f0fbf6'),water:plate('급수','#1f4c86','#f2f4e8'),foot:plate('차는 정문 밖에 세우세요','#d9b13b','#22282a')}
 const exits=[];for(let m=30;m<=100;m+=10)for(const a of ['→','←'])exits.push(plate(a+' 비상구 '+m+'m','#0f6b45','#e8ffee'))
 const COLS=5,ROWS=27,CW=409,CH=60,SW=81,SH=408
 if(plates.length>COLS*ROWS||stacks.length>25)throw Error('간판 자리가 모자랍니다')
@@ -1175,18 +1176,20 @@ export function* buildTown35(scene,high=true){
  const leaves=new T.MeshStandardMaterial({map:leafMap(),vertexColors:true,side:T.DoubleSide,alphaTest:.42,roughness:1})
  // 잎 카드는 뒷면도 위에서 빛을 받은 것처럼 밝힌다.
  leaves.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;')}
- const panes=glass35(),texts=signs35(drawSigns()),pens={solid:new Pen35(49152),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512)}
+ const panes=glass35(),texts=signs35(drawSigns()),texts2=signs35(insideSigns35()),pens={solid:new Pen35(49152),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512)}
  const tiles=[]
  for(let k=0;k*TILE<main35.length-8;k++)tiles.push({k,a:k*TILE,b:(k+1)*TILE,p:null,seen:0})
  for(let i=0;i<pieces35+Math.ceil(neighbours.length/12);i++)tiles.push({k:'school'+i,school:i,a:from35,b:main35.length+90,p:null,seen:0})
+ // 본관 안은 들어가거나 문 앞에 왔을 때만 보이는 구역이다. 길과 건물 겉을 먼저 만든다.
+ inside35Parts.forEach((floor,i)=>tiles.push({k:'inside'+i,inside:i,floor,a:gate-40,b:main35.length+90,p:null,seen:0}))
  const paint=surface35(),stats={built:0,removed:0,worst:0}
  // 로터리 테두리는 달리는 동안 끊기지 않게 미리 구해 둔다.
  for(const q of rotary35){rim(q);yield '로터리와 샛길을 준비하고 있습니다.'}
  let job=null
- const begin=tile=>{for(const p of Object.values(pens))p.clear();job={tile,step:tile.school===undefined?build(tile.k,pens,high):campus(pens,tile.school)}}
+ const begin=tile=>{for(const p of Object.values(pens))p.clear();job={tile,step:tile.inside!==undefined?drawInside35(pens,tile.inside):tile.school===undefined?build(tile.k,pens,high):campus(pens,tile.school)}}
  function finish(){
   const {tile}=job,p=group(scene);job=null
-  for(const [key,m] of [['solid',paint],['road',road],['glass',panes],['leaf',leaves],['sign',texts]]){
+  for(const [key,m] of [['solid',paint],['road',road],['glass',panes],['leaf',leaves],['sign',tile.inside===undefined?texts:texts2]]){
    if(!pens[key].items)continue
    const o=new T.Mesh(pens[key].geometry(),m)
    o.castShadow=key==='solid'||key==='leaf';o.receiveShadow=key!=='glass';o.matrixAutoUpdate=false;p.add(o)
@@ -1225,6 +1228,7 @@ export function* buildTown35(scene,high=true){
  })
  const bulbs=[0,1].map(()=>{const l=new T.PointLight(0xffa04a,0,21,1.35);scene.add(l);return l})
  const spots=lamps35.filter(q=>q.on).map(q=>({...q,glow:flare(scene,q.x,q.y-.12,q.z,1.9,0xffac5a)}))
+ const rooms=insideLight35(scene)
  let last=null
  const water=scene.userData.sea35={x:-150,y:sea35,z:-551,on:true}
  return {segments:[],layout32(){},stats,tiles,visit33(d,v,sky,stressed){
@@ -1236,14 +1240,16 @@ export function* buildTown35(scene,high=true){
   const back=stressed?92:128,ahead=stressed?150:196
   if(last===null||Math.abs(s-last)>40)for(const t of tiles)if(t.b>s-70&&t.a<s+95)complete(t)
   last=s
+  rooms.look(d,v)
   let next=null,best=Infinity
   // 학교는 구역이 커서 조금 더 일찍부터 만든다.
   for(const t of tiles){
-   const far=s<t.a?t.a-s:s>t.b?s-t.b:0,want=t.a<s+Math.max(ahead,back)+(t.school===undefined?0:80)&&t.b>s-Math.max(ahead,back)||s<P0&&s>P0-430&&ridge(t)
+   const far=s<t.a?t.a-s:s>t.b?s-t.b:0,want=t.a<s+Math.max(ahead,back)+(typeof t.k==='number'?0:80)&&t.b>s-Math.max(ahead,back)||s<P0&&s>P0-430&&ridge(t)
    if(!want&&far>250)gone(t)
    else if(want&&!t.p&&far<best){best=far;next=t}
-   if(t.p)t.p.visible=want&&seen(t.a,t.b)
+   if(t.p)t.p.visible=want&&seen(t.a,t.b)&&(t.inside===undefined||rooms.shown(t.floor,t.inside))
   }
+  rooms.veil(tiles.some(t=>t.inside===0&&t.p?.visible))
   if(next&&!job)begin(next)
   if(job)work(best<60?6:stressed?1.6:2.6)
   for(let i=0;i<boxes.length;i++)boxes[i].visible=!d.road33.found.includes(i)&&Math.abs(supplies35[i].s-s)<120
@@ -1255,6 +1261,7 @@ export function* buildTown35(scene,high=true){
    o.bright.material.opacity=light*.97;o.bright.visible=light>.01
    o.halo.visible=light>.2;o.halo.material.opacity=.42*light
   }
+  rooms.leave(bulbs)
   let first=null,second=null
   for(const q of spots){
    const n=Math.abs(q.s-s);q.glow.visible=n<95&&(depth>0||n<60);q.glow.material.opacity=.5*sky.power
@@ -1266,6 +1273,7 @@ export function* buildTown35(scene,high=true){
    bulbs[i].intensity=o?lit(o.n)*58*(1-ease(o.n,17,30))*sky.power:0
    if(o)bulbs[i].position.set(o.q.x,o.q.y-.5,o.q.z)
   }
-  return {depth,shade:ease(depth,0,24)}
+  rooms.light(bulbs)
+  return {depth,shade:ease(depth,0,24),room:rooms.now}
  }}
 }
