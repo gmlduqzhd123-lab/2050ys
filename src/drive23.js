@@ -118,6 +118,7 @@ export function walk23(d,dx,dz){
  if(walkable(d,d.x,d.z+dz))d.z+=dz
 }
 function reachable31(d,v,i){
+ if(i>=0&&d.road33?.map&&!across35(d,v))return false
  const dx=v.x-d.x,dz=v.z-d.z,n=Math.ceil(Math.hypot(dx,dz)/.32)
  for(let j=1;j<n;j++){
   const x=d.x+dx*j/n,z=d.z+dz*j/n
@@ -157,6 +158,8 @@ export function board23(d,i,selected=false){
  if(d.road33)d.road33.lockedFleet=true
  return variantName34(v,fleet[i][0])+' 탑승 · 방향키로 이동'
 }
+// 얇은 담장 너머로 타거나 내리지 못하게 사이를 촘촘히 살핀다.
+function across35(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.1);for(let j=1;j<n;j++)if(!open33(a.x+(b.x-a.x)*j/n,a.z+(b.z-a.z)*j/n,.05))return false;return true}
 function landing23(d){
  const i=d.seat,v=d.cars[i]
  if(!v)return ''
@@ -168,7 +171,7 @@ function landing23(d){
   q={x,z}
  }else for(let j=0;j<16;j++){
   const a=v.yaw+Math.PI/2+j*Math.PI/8,x=v.x+2.18*Math.sin(a),z=v.z-2.18*Math.cos(a)
-  if(walkable(d,x,z)&&!d.foes.some(p=>!p.down&&gap(p,{x,z})<1)){q={x,z};break}
+  if(walkable(d,x,z)&&(!d.road33?.map||across35(v,{x,z}))&&!d.foes.some(p=>!p.down&&gap(p,{x,z})<1)){q={x,z};break}
  }
  if(!q)return '내릴 공간이 없습니다. 위치를 옮겨 보세요.'
  return q

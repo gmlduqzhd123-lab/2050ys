@@ -4,7 +4,7 @@ import {key31} from './input31.js'
 import {shops34,canSail34} from './services34.js'
 import {goal33,route33,supplies33} from './route33.js'
 import {course35,left35Way} from './route35.js'
-import {boxes35,trace35,portal35,side35,west35,sidePortal35,westPortal35,alleys35,houses35,where35} from './street35.js'
+import {boxes35,trace35,portal35,side35,west35,sidePortal35,westPortal35,alleys35,houses35,where35,yard35,school35} from './street35.js'
 import {arms24} from './arsenal24.js'
 
 export function result33(d){
@@ -19,11 +19,11 @@ const line35=(road,a,b)=>{const out=[];for(let s=a;s<b;s+=16)out.push(road.at(s,
 const places=[['이순신광장',105,-1120,'end'],['충무동로터리',-520,-1260,'end'],['서시장',-640,-1490,'start'],['한재로',-1150,-1520,'start'],['한재터널',-1950,-1770,'start'],['여서로',-2560,-1900,'end'],['여문문화의 거리',-2830,-2520,'start'],['한려초',-2950,-2700,'start']]
 export function result35(d){
  const a=d.road33
- return '<p>이순신광장에서 여수한려초등학교 정문까지 실제 거리로 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 지나왔습니다.</p><p>보급함 '+a.found.length+' / '+course35.supplies.length+'　·　처치 '+(a.kills+d.foes.filter(e=>e.down).length)+'　·　남은 체력 '+d.run24.health+'</p><p>학교 안은 아직 들어갈 수 없습니다.</p>'
+ return '<p>이순신광장에서 여수한려초등학교 정문까지 실제 거리로 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 지나왔습니다.</p><p>보급함 '+a.found.length+' / '+course35.supplies.length+'　·　처치 '+(a.kills+d.foes.filter(e=>e.down).length)+'　·　남은 체력 '+d.run24.health+'</p><p>교문이 열려 있습니다. 운동장과 건물 둘레를 걸어서 둘러보세요. 건물 안은 아직 닫혀 있습니다.</p>'
 }
 function map35(d){
  const a=d.road33,p=d.cars[d.seat]||d,[x0,x1,z0,z1]=boxes35,{s}=where35(p.x,p.z),{route}=course35
- ground35||='<path fill="#1c4a5c" d="M'+x1+' -906L-17 -935L-119 -955L-274 -963L-278 '+(z1+90)+'H'+x1+'Z"/><path fill="#44605a" d="'+houses35.map(q=>'M'+q.ring.map(v=>v.map(n=>n.toFixed(0)).join(' ')).join('L')+'Z').join('')+'"/>'+
+ ground35||='<path fill="#1c4a5c" d="M'+x1+' -906L-17 -935L-119 -955L-274 -963L-278 '+(z1+90)+'H'+x1+'Z"/><path fill="#3f5a45" d="M'+yard35.map(q=>q.map(n=>n.toFixed(0)).join(' ')).join('L')+'Z"/><path fill="#8d7f5c" d="M'+school35.pitch.map(q=>q.map(n=>n.toFixed(0)).join(' ')).join('L')+'Z"/><path fill="#44605a" d="'+houses35.map(q=>'M'+q.ring.map(v=>v.map(n=>n.toFixed(0)).join(' ')).join('L')+'Z').join('')+'"/>'+
   '<g fill="none" stroke="#6d8683" stroke-linejoin="round">'+alleys35.filter(q=>q.wide).map(q=>'<polyline stroke-width="8" points="'+line35(q.road,0,q.to)+'"/>').join('')+
   '<polyline stroke-width="12" points="'+line35(side35,0,sidePortal35)+'"/><polyline stroke-width="12" points="'+line35(west35,0,westPortal35)+'"/><polyline stroke-width="26" points="'+points(trace35)+'"/><polyline stroke="#1b2f2c" stroke-width="18" points="'+points(trace35.filter(q=>q.s>=portal35[0]&&q.s<=portal35[1]))+'"/></g>'
  const passed=points([...trace35.filter(q=>q.s<s),p]),rest=points([p,...trace35.filter(q=>q.s>s)])
@@ -38,7 +38,7 @@ function map35(d){
   ${places.map(([t,x,z,at])=>`<text x="${x}" y="${z}" style="text-anchor:${at}">${t}</text>`).join('')}</svg>
   <div><strong>${goal33(d)}</strong><p>학교 정문까지 약 ${(left35Way(d)/1000).toFixed(1)} km</p><ol>${list}</ol></div></div>
   <p>▲ 내 위치　<span style="color:#7bf4bb">■ 보급함</span>　▯ 차량　금색 선은 갈 길입니다. 지도는 북쪽이 위입니다. 쓰러지면 마지막 경유지에서 다시 시작하고, 멀리 두고 온 차는 앞쪽 길가에 다시 세워 둡니다.</p>
-  <p>길이와 굽이, 건물 윤곽은 실제 자료를 따랐습니다. 건물 층수와 색, 상점 이름은 지어낸 것입니다.</p>
+  <p>길이와 굽이, 건물 윤곽은 실제 자료를, 학교 겉모습은 실제 사진을 참고했습니다. 다른 건물의 층수와 색, 상점 이름, 학교 안의 임시 구호소는 지어낸 것입니다.</p>
   <p>지도 자료 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 기여자</a> (ODbL)</p>`
 }
 function map33(d){

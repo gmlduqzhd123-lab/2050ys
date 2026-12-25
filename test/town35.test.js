@@ -28,7 +28,7 @@ test('35 그려진 도로, 터널, 벽은 걷는 규칙과 같은 자리에 있�
  let most=0
  for(let s=begin35+20;s<finish35-12;s+=24){
   const p=put({},s);for(let i=0;i<400;i++)town.visit33(d,p,sky,false)
-  scene.updateMatrixWorld(true);most=Math.max(most,town.tiles.filter(t=>t.p).length)
+  scene.updateMatrixWorld(true);most=Math.max(most,town.tiles.filter(t=>t.p&&t.school===undefined).length);if(s<3700)assert(!town.tiles.some(t=>t.p&&t.school>=0),'너무 일찍 만든 학교 '+s)
   for(const u of [-2.6,0,2.6]){
    const q=at35(s,u);if(clearance35(q.x,q.z)<.4)continue
    const y=height35(q.x,q.z),hit=cast(new Vector3(q.x,y+1.6,q.z),down,4)

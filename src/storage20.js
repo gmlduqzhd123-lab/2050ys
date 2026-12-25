@@ -1,6 +1,7 @@
 import {canSail34} from './services34.js'
 import {validCoast,walkable,clear23} from './drive23.js'
 import {renew35} from './route35.js'
+import {campus35} from './street35.js'
 import {hydrate} from './journey.js'
 import {inside18,ids18,relocate19} from './district18.js'
 export const prefix='ys2050.v3.'
@@ -110,19 +111,23 @@ export function valid20(k,v){
  if(k==='daily20')return Object.entries(v).every(([d,n])=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)&&count(n)&&n>0)
  return k==='tutorial20'&&Object.values(v).every(x=>typeof x==='boolean')
 }
-// 옮긴 자리가 벽에 살짝 닿으면 가까운 빈 곳으로 비켜 세운다.
+// 옮긴 자리나 새로 생긴 담장, 말뚝에 닿은 자리는 가까운 빈 곳으로 비켜 세운다.
 function settle35(d,old){
- if(d===old||valid20('road35',d))return d
- const copy={...d,cars:d.cars.map(v=>({...v}))},near=(p,ok)=>{
-  if(ok(p.x,p.z))return
-  for(let r=.15;r<3;r+=.15)for(let a=0;a<6.28;a+=.4){const x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(ok(x,z)){p.x=x;p.z=z;return}}
+ if(d?.road33?.map!=='yeosu'||!Array.isArray(d.cars)||!d.cars.every(object))return d
+ // 교문 말뚝 안쪽에 차가 갇히지 않도록 차는 길 쪽으로 뺀다. 오토바이는 드나들 수 있다.
+ const caught=(v,i,x,z)=>i<3&&v.model34!=='bike'&&campus35(x,z)>0
+ if(valid20('road35',d)&&!d.cars.some((v,i)=>caught(v,i,v.x,v.z)))return d
+ const copy={...d,cars:d.cars.map(v=>({...v}))},near=(p,ok,most=3)=>{
+  if(!Number.isFinite(p.x)||!Number.isFinite(p.z)||ok(p.x,p.z))return
+  for(let r=.15;r<most;r+=.15)for(let a=0;a<6.28;a+=.4){const x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(ok(x,z)){p.x=x;p.z=z;return}}
  }
  // 점프하거나 보닛에 올라선 채 저장된 기록은 그 동작을 끝낸 자리에서 잇는다.
  if(copy.jump25)Object.assign(copy,{x:copy.jump25.x,z:copy.jump25.z})
  else if(copy.high29)Object.assign(copy,{x:copy.high29.x,z:copy.high29.z})
  delete copy.jump25;delete copy.high29;delete copy.air29
- copy.cars.forEach((v,i)=>near(v,(x,z)=>clear23(copy,i,x,z,v.yaw)))
+ copy.cars.forEach((v,i)=>near(v,(x,z)=>clear23(copy,i,x,z,v.yaw)&&!caught(v,i,x,z),9))
  if(copy.seat<0)near(copy,(x,z)=>walkable(copy,x,z))
+ else if(copy.cars[copy.seat])Object.assign(copy,{x:copy.cars[copy.seat].x,z:copy.cars[copy.seat].z})
  return valid20('road35',copy)?copy:old
 }
 // Recover only a provable legacy overflow. The original bytes remain untouched on read.

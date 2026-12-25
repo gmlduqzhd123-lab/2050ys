@@ -4,7 +4,8 @@ import {glass35,asphalt29} from './harbor29.js'
 import {abandoned,barricade,supply} from './town33.js'
 import {turtle} from './world.js'
 import {Pen35} from './pen35.js'
-import {main35,side35,west35,portal35,sidePortal35,westPortal35,places35,rotary35,plazas35,gatePath35,school35,ship35,stage35,begin35,finish35,fork35,merge35,split35,alleys35,houses35,left35,right35,asphalt35,gap35At,north35,south35,shore35,sea35,inStream35,stream35,cuts35,cut35,facade35,at35,where35,field35,ground35,height35,terrain35,tunnel35,vault35,tube35,kerb35,blocks35,poles35,supplies35,grade35} from './street35.js'
+import {main35,side35,west35,portal35,sidePortal35,westPortal35,places35,rotary35,plazas35,gatePath35,ship35,stage35,begin35,finish35,fork35,merge35,split35,alleys35,houses35,left35,right35,asphalt35,gap35At,north35,south35,shore35,sea35,inStream35,stream35,cuts35,cut35,facade35,at35,where35,field35,ground35,height35,terrain35,tunnel35,vault35,tube35,kerb35,blocks35,poles35,supplies35,grade35,campus35,pitch35,halls35} from './street35.js'
+import {drawSchool35,pieces35,from35} from './school35.js'
 // 가까운 구간만 조각으로 나눠 만들고 멀어지면 지운다. 전체 길이가 4km로
 // 늘어나도 기억 공간과 그리기 수가 늘지 않게 하는 것이 목적이다.
 const [P0,P1]=portal35,{quay,turn,bridge,cross,bend,gate,trial:T0}=places35,[R1,R2]=rotary35,TILE=48,ROW=4
@@ -63,13 +64,14 @@ const signs=['#28565c','#8c382b','#194976','#ece0bf','#324338','#d49b33','#73384
 const pale=c=>['#ece0bf','#d49b33'].includes(c)?'#2c2f2c':'#fff2d4'
 const G='#1d5c40',B='#1f4c86',W='#f2f4e8'
 const slotsOf=new Map(),plates=[],stacks=[]
-const plate=(text,bg=G,ink=W)=>{const key=text+bg;if(!slotsOf.has(key)){slotsOf.set(key,plates.length);plates.push([text,bg,ink])}return key}
+// bare는 테두리와 얼룩 없이 벽에 붙인 글자다.
+const plate=(text,bg=G,ink=W,bare=false)=>{const key=text+bg;if(!slotsOf.has(key)){slotsOf.set(key,plates.length);plates.push([text,bg,ink,bare])}return key}
 const shopKeys={},stackKeys={}
 for(const [k,list] of Object.entries(names)){
  shopKeys[k]=list.map((t,i)=>{const c=signs[(i*3+k.length)%signs.length];return plate(t,c,pale(c))})
  if(k!=='hill')stackKeys[k]=list.slice(0,5).map((t,i)=>{const c=signs[(i*5+2)%signs.length];stacks.push([t.replace(' ',''),c,pale(c)]);return stacks.length-1})
 }
-stacks.push(['여수한려초등학교','#e9e2cc','#2a3b35']);const gateStack=stacks.length-1
+stacks.push(['여수한려초등학교','#55644a','#e9e4c8']);const gateStack=stacks.length-1
 // 도로 표지: 길 거리, 옆 거리(양수면 오른쪽), 여러 줄의 글.
 const R=(s,u,lines)=>({s,u,keys:lines.map(([t,c])=>plate(t,c==='B'?B:G))})
 const posts=[
@@ -80,7 +82,7 @@ const posts=[
  R(R2.s-52,5.4,[['↖  여서로 · 문수동'],['한재터널로터리','B']]),R(R2.s+52,9.9,[['여서로','B'],['↑  여문1로 · 문수로']]),R(bend-48,9.9,[['→  여문1로'],['여수한려초등학교  0.8km']]),
  R(bend+44,6.9,[['여문1로','B'],['여수한려초등학교  700m']]),R(gate-262,6.9,[['여문문화의 거리','B'],['여수한려초등학교  250m']]),R(gate-160,6.9,[['↑  문수로','B']]),R(gate-52,6.9,[['학교 앞 천천히'],['여수한려초등학교 정문','B']])
 ]
-const plain={gate:plate('여수한려초등학교','#e9e2cc','#2a3b35'),school:plate('여수한려초등학교 ','#2c5c4c','#f6f2df'),market:plate('서 시 장','#a53a2a','#fff0cf'),shut:plate('통행금지','#8f2f22','#fff1dc'),city:plate('광장 동쪽 통행금지','#8f2f22','#fff1dc'),far:plate('문수동 방면 통행금지','#8f2f22','#fff1dc'),tube:plate('한재터널','#26332f','#e9dfbf'),closed:plate('하행선 폐쇄','#8f2f22','#fff1dc'),tunnel:plate('터널','#d9b13b','#22282a'),lamp:plate('전조등 켜기',B,'#f4f4ea'),plaza:plate('이순신광장','#28493f'),safe:plate('안전지대 · 걸어서 정문으로','#174f45','#d9fff0'),kids:plate('어린이보호구역','#d9b13b','#22282a')}
+const plain={gate:plate('여수한려초등학교','#e9e2cc','#2a3b35'),school:plate('여수한려초등학교 ','#2c5c4c','#f6f2df'),market:plate('서 시 장','#a53a2a','#fff0cf'),shut:plate('통행금지','#8f2f22','#fff1dc'),city:plate('광장 동쪽 통행금지','#8f2f22','#fff1dc'),far:plate('문수동 방면 통행금지','#8f2f22','#fff1dc'),tube:plate('한재터널','#26332f','#e9dfbf'),closed:plate('하행선 폐쇄','#8f2f22','#fff1dc'),tunnel:plate('터널','#d9b13b','#22282a'),lamp:plate('전조등 켜기',B,'#f4f4ea'),plaza:plate('이순신광장','#28493f'),safe:plate('안전지대 · 걸어서 정문으로','#174f45','#d9fff0'),kids:plate('어린이보호구역','#d9b13b','#22282a'),hall:plate('한    려    관','#eeece3','#b23a55',true),wall:plate('여 수 한 려 초 등 학 교','#eee9da','#1c4aa0',true),locked:plate('건물 안 출입 통제','#8f2f22','#fff1dc'),relief:plate('임시 구호소','#1f6a78','#f0fbf6'),water:plate('급수','#1f4c86','#f2f4e8'),foot:plate('차는 정문 밖에 세우세요','#d9b13b','#22282a')}
 const exits=[];for(let m=30;m<=100;m+=10)for(const a of ['→','←'])exits.push(plate(a+' 비상구 '+m+'m','#0f6b45','#e8ffee'))
 const COLS=5,ROWS=27,CW=409,CH=60,SW=81,SH=408
 if(plates.length>COLS*ROWS||stacks.length>25)throw Error('간판 자리가 모자랍니다')
@@ -88,10 +90,10 @@ function drawSigns(){
  return canvas(2048,2048,g=>{
   g.textAlign='center';g.textBaseline='middle'
   const worn=(x,y,w,h,n)=>{for(let i=0;i<n;i++){g.fillStyle='rgba(20,18,16,'+noise(x+i,y)*.42+')';g.fillRect(x+noise(i,x)*w,y+noise(i,y+3)*h,noise(i,7)*9,noise(i,9)*3)}}
-  plates.forEach(([t,bg,c],i)=>{
+  plates.forEach(([t,bg,c,bare],i)=>{
    const x=i%COLS*CW,y=Math.floor(i/COLS)*CH
-   g.fillStyle=bg;g.fillRect(x,y,CW,CH);g.strokeStyle=c;g.lineWidth=2;g.strokeRect(x+5,y+5,CW-10,CH-10)
-   g.font='900 42px "Malgun Gothic",sans-serif';g.fillStyle=c;g.fillText(t.trim(),x+CW/2,y+CH/2+2,CW-34);worn(x,y,CW,CH,260)
+   g.fillStyle=bg;g.fillRect(x,y,CW,CH);g.strokeStyle=c;g.lineWidth=2;if(!bare)g.strokeRect(x+5,y+5,CW-10,CH-10)
+   g.font='900 '+(bare?52:42)+'px "Malgun Gothic",sans-serif';g.fillStyle=c;if(bare){g.lineWidth=2.4;g.strokeText(t.trim(),x+CW/2,y+CH/2+2,CW-20)}g.fillText(t.trim(),x+CW/2,y+CH/2+2,CW-(bare?20:34));worn(x,y,CW,CH,bare?24:260)
   })
   stacks.forEach(([t,bg,c],i)=>{
    const x=i*SW,y=2048-SH
@@ -179,6 +181,8 @@ function design(h){
   const [a,b]=ring[(i+1)%ring.length],n=Math.hypot(a-x,b-z)||1,e={x,z,u:a,v:b,n,nx:(b-z)/n,nz:-(a-x)/n}
   const mx=(x+a)/2,mz=(z+b)/2,w=where35(mx,mz),p=at35(clamp(w.s,0,main35.length),0)
   e.facing=((p.x-mx)*e.nx+(p.z-mz)*e.nz)/(Math.abs(w.u)||1);e.far=Math.abs(w.u);low=Math.min(low,rest(x,z))
+  // 학교 담 너머로 보이는 벽에도 창을 낸다.
+  if(s>from35-60){const X=pitch35.x-mx,Z=pitch35.z-mz,m=Math.hypot(X,Z);e.seen=m<150&&(X*e.nx+Z*e.nz)/m>.15}
   if(n>2.8&&e.facing>.6&&(!front||e.far<front.far-.4||e.far<front.far+.6&&n>front.n))front=Object.assign(e,{mx,mz})
   return e
  })
@@ -187,7 +191,9 @@ function design(h){
  const gable=!city&&!kind&&area<95&&area>box.w*box.h*4*.86&&noise(id,8)>.35&&ring.length<=8
  const shop=!!front&&front.n>(city?3.4:4.6)&&front.far<(city?26:18.5)&&!gable&&!kind
  const [name,color]=kind===1||kind===2?['wall',[0xd8d2c3,0xcfd3cf,0xe0d8c6][id%3]]:kind===4?['wall',0xe2d5b8]:tints[Math.floor(noise(id,5)*tints.length)]
- const q={id,kind,mark:id===ship35.id?'ship':id===stage35.id?'stage':'',ring,edges,box,s,u,low,door,floors,gable,front,shop,name,color,zone:district(s,u),top:door+floors*3.05+(shop?.45:0)}
+ // 학교 바로 뒤에 선 흰 아파트. 앞면에 승강기 탑 세 개가 튀어나와 있다.
+ const white=kind===1&&s>from35-60
+ const q={id,kind,white,mark:id===ship35.id?'ship':id===stage35.id?'stage':'',ring,edges,box,s,u,low,door,floors,gable,front,shop,name:white?'':name,color:white?0xeceeec:color,zone:district(s,u),top:door+floors*3.05+(shop?.45:0)}
  known.set(id,q);return q
 }
 const rows=new Map()
@@ -200,14 +206,19 @@ function pane(glass,x,y,z,w,h,i){
 function facade(pens,q,e){
  const {solid:pen,glass,sign}=pens,yaw=Math.atan2(e.v-e.z,e.u-e.x),front=e===q.front
  // 길 반대쪽 벽에는 창을 내지 않는다. 볼 수 없는 자리다.
- if(!front&&(e.facing<-.25||e.far>70))return
+ if(!front&&!e.seen&&(e.facing<-.25||e.far>70))return
  const mx=(e.x+e.u)/2,mz=(e.z+e.v)/2,flip=-Math.sin(yaw)*e.nx+Math.cos(yaw)*e.nz>0?yaw:yaw+Math.PI
  for(const p of [pen,glass,sign])p.at(mx,q.door,mz,flip)
- const lift=q.shop?.45:0,shop=q.shop&&front,near=e.far<34
+ const lift=q.shop?.45:0,shop=q.shop&&front,near=e.far<34&&!(e.seen&&!front)
  if(q.kind===1||q.kind===2||q.kind===4){
   // 아파트와 학교는 층마다 길게 이어지는 창으로 그린다.
   const wide=q.kind===4?3.4:4.1,n=Math.max(1,Math.floor((e.n-1)/wide)),w=(e.n-1)/n
   if(e.n<7){for(let f=0;f<q.floors;f+=2)pane(glass,0,f*3.05+1.7,.04,1.2,1.1,(q.id+f)%4);return}
+  if(q.white){
+   const tall=q.floors*3.05;for(let j=0;j<n;j++){const x=(j-(n-1)/2)*w;pen.panel(0x59636b,x,tall/2,.04,w-.9,tall-.6);for(let f=0;f<q.floors;f++){pane(glass,x,f*3.05+1.75,.06,w-1.3,1.45,(q.id+f*3+j)%4);pen.panel(0xc9cfd2,x,f*3.05+.55,.07,w-.9,.7)}}
+   if(e.n>40)for(const k of [-.3,0,.3]){pen.box(0xf4f5f3,k*e.n,tall/2+2.4,1.1,3.4,tall+4.8,2.2);pen.panel(0x59636b,k*e.n,tall/2,2.21,1.1,tall-2);pen.box(0x7d878d,k*e.n,tall+4.9,1.1,3.9,.4,2.7)}
+   return
+  }
   for(let f=0;f<q.floors;f++){
    const y=f*3.05
    if(q.kind!==4&&e.facing>.2)pen.box(0xbfbab0,0,y+.52,.42,e.n-.6,.92,.09)
@@ -412,12 +423,10 @@ function inside(ring,x,z){
  }
  return n
 }
-// 땅 색. 산길은 풀과 흙, 도심은 콘크리트와 자갈, 학교 운동장은 모래다.
-const inYard=(x,z)=>x>-3060&&x<-2900&&z<-2725&&z>-2880&&inside(school35.yard,x,z)
+// 땅 색. 산길은 풀과 흙, 도심은 콘크리트와 자갈이다.
 const earth=(x,z,y,out,s)=>{
  const n=noise(Math.floor(x/7),Math.floor(z/7))*.5+noise(Math.floor(x/2.3),Math.floor(z/2.3))*.5
  const f=.78+.34*n
- if(s>gate-160&&inYard(x,z))return [.86*f,.72*f,.5*f]
  if(s>bridge[0]-60&&s<bridge[1]+60){const {u}=where35(x,z);if(Math.min(Math.abs(s-stream35.east.s-stream35.east.k*u),Math.abs(s-stream35.west.s-stream35.west.k*u))<9||inStream35(s,u))return [.5*f,.62*f,.74*f]}
  if(s<cross[1]+40)return n>.8?[.42*f,.47*f,.3*f]:[.52*f,.52*f,.48*f]
  if(s>R2.s-20)return out<2||n<.42?[.5*f,.51*f,.46*f]:[.32*f,.47*f,.24*f]
@@ -427,7 +436,8 @@ const sink=(s,f)=>f>-.3?.42:town(s)?.1:.06
 function* land(pen,a,b){
  const list=rowsOf(a,b),all=[a-ROW,...list,b+ROW],end=main35.length
  for(const d of [1,-1,0]){
-  if(d===0&&(b<P0||a>P1))continue
+  // 학교 쪽 땅은 school35.js가 한 장으로 깐다.
+  if(d===0&&(b<P0||a>P1)||d>0&&a>=from35)continue
   const grid=[],count=d?cols.length:9
   for(const s of all){
    const line=[],pad=s>P0&&s<P1?.6:0,l=left35(clamp(s,0,end))+pad,r=right35(clamp(s,0,end))+pad
@@ -690,7 +700,9 @@ function boat(pen,x,y,z,yaw,seed){
 // 잰 폭을 그대로 이으면 안쪽은 겹치고 바깥쪽은 비기 때문이다.
 const corners=[[turn-10,turn+14],[bend-19,bend+21]]
 const turning=s=>corners.some(([a,b])=>s>a&&s<b)
-const breaks=[...cuts35.flat().filter(q=>q.flat).flatMap(q=>[q.s-q.w,q.s+q.w]),...places35.cross,rotary35[1].s-16,fork35,merge35,P0,P1,...corners.flat()].sort((a,b)=>a-b)
+// 어린이 보호구역. 정문 앞 차도는 붉게 포장했다.
+const zone35=[gate-34,gate+26]
+const breaks=[...zone35,...cuts35.flat().filter(q=>q.flat).flatMap(q=>[q.s-q.w,q.s+q.w]),...places35.cross,rotary35[1].s-16,fork35,merge35,P0,P1,...corners.flat()].sort((a,b)=>a-b)
 const lip=(v,d)=>cuts35[d>0?0:1].some(q=>q.flat&&Math.abs(Math.abs(v-q.s)-q.w)<.01)
 // 폭이 고르게 이어지는 곳은 길게, 갑자기 바뀌는 곳은 1m씩 나눈다.
 function* pieces(a,b){
@@ -751,7 +763,8 @@ function* build(k,pens,high){
  for(const [s,e] of pieces(a,b)){
   // 경계에서 값이 갑자기 바뀌므로 끝점은 조각 안쪽에서 잰다.
   const width=(v,d)=>{const n=asphalt35(Math.min(e-.002,Math.max(s+.002,v)),d),o=asphalt35(v,d);return Math.abs(n-o)>.05?n:o}
-  strip(road,main,s,e,v=>-width(v,-1),v=>width(v,1),0,0xffffff,'',3,1,true)
+  if((s+e)/2>zone35[0]&&(s+e)/2<zone35[1])strip(solid,main,s,e,v=>-width(v,-1),v=>width(v,1),0,[.33,.105,.088],'wall',3)
+  else strip(road,main,s,e,v=>-width(v,-1),v=>width(v,1),0,0xffffff,'',3,1,true)
   if(s<P0-.01||e>P1+.01)sidewalk(s,e)
  }
  // 샛길이 만나는 자리는 보도 폭만큼 길바닥을 먼저 깔아 틈을 없앤다.
@@ -845,11 +858,11 @@ function* build(k,pens,high){
  yield* carriage(pens,side,side35,sidePortal35,forkSide,fork35,P0,a,b,-1)
  yield* carriage(pens,west,west35,westPortal35,mergeSide,merge35,P1,a,b,1)
  yield* squares(pens,a,b)
- for(const {q,s} of stubAt.get(k)||[]){crossing(pens,q,s);yield}
+ for(const {q,s} of stubAt.get(k)||[])if(q.kind!=='gate'){crossing(pens,q,s);yield}
  if(b>quay[0]&&a<quay[1]+4)harbour(pens,a,b)
  if(bridge[0]>=a&&bridge[0]<b)river(pens)
  yield
- for(const h of rows.get(k)||[]){house(pens,design(h));yield}
+ for(const h of rows.get(k)||[])if(h!==halls35.main&&h!==halls35.hall){house(pens,design(h));yield}
  if(b>P0&&a<P1){tunnel(solid,a,b);yield}
  for(let s=P0+34;s<P1-20;s+=34)if(s>=a&&s<b)for(const d of [-1,1]){
   const p=at35(s,d*4.6),near=s-P0<P1-s,m=Math.round(Math.min(s-P0,P1-s)/10)*10
@@ -1014,9 +1027,9 @@ function* squares(pens,a,b){
 
 // 큰길에서 갈라지는 길. 스무 걸음쯤 들어가면 막혀 있고 그 너머는 보이기만 한다.
 function crossing(pens,q,s){
- const {solid,road,sign}=pens,line={at:(t,u)=>{if(t>=0)return q.road.at(t,u);const a=q.road.at(0,u),b=q.road.at(1,u);return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,yaw:a.yaw}}},far=q.kind==='gate'?0:Math.min(q.road.length-1,q.to+(q.wide?30:3))
+ const {solid,road,sign}=pens,line={at:(t,u)=>{if(t>=0)return q.road.at(t,u);const a=q.road.at(0,u),b=q.road.at(1,u);return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,yaw:a.yaw}}},far=Math.min(q.road.length-1,q.to+(q.wide?30:3))
  // 비스듬히 만나도 빈틈이 없도록 양쪽 모서리가 모두 큰길에 덮인 곳부터 깐다.
- const under=(t,u)=>{const p=line.at(t,u),w=where35(p.x,p.z);return Math.abs(w.u)<(q.wide||q.kind==='gate'?asphalt35(w.s,w.u)-.4:(w.u>0?right35(w.s):left35(w.s))-.9)||rotary35.some(r=>Math.hypot(p.x-r.x,p.z-r.z)<r.road-.6)}
+ const under=(t,u)=>{const p=line.at(t,u),w=where35(p.x,p.z);return Math.abs(w.u)<(q.wide?asphalt35(w.s,w.u)-.4:(w.u>0?right35(w.s):left35(w.s))-.9)||rotary35.some(r=>Math.hypot(p.x-r.x,p.z-r.z)<r.road-.6)}
  const hid=t=>[-1,0,1].every(j=>under(t,j*q.half))
  let from=0
  if(hid(0))while(from<q.to&&hid(from+.25))from+=.25
@@ -1025,23 +1038,13 @@ function crossing(pens,q,s){
  if(q.wide)for(const [t,e] of span(from,far,ROW)){
   const wide=q.half+(t<(q.edge||0)?.4:0);strip(road,line,t,e,-wide,wide,-.01,0xffffff,'',3,1,true)
   if(t>=(q.edge||0)+1&&q.half>3){if(q.half>4.5)for(const u of [-.12,.12])strip(solid,line,t,e,u-.05,u+.05,.002,yellow);else if(t%8<4)strip(solid,line,t,Math.min(e,t+2.6),-.06,.06,.002,0xc9c7ba)}
- }else if(q.kind==='gate')for(const [t,e] of span(from,q.to+9,2))strip(solid,line,t,e,-q.half,q.half,-.014,[1.02,.84,.7],'brick',2.4)
+ }
  else for(const [t,e] of span(from,q.to,2)){strip(solid,line,t,e,-q.half-.05,q.half+.05,kerb35-.012,[.95,.95,.92],'stone',2.2);strip(solid,line,t,e,-.24,.24,kerb35-.004,0x6f6d66,'metal',1)}
  // 큰길 담과 만나는 모퉁이에서는 큰길 담과 같은 재료를 쓴다.
  const tone=o=>{const w=where35((o.a[0]+o.b[0])/2,(o.a[1]+o.b[1])/2);return Math.abs(Math.abs(w.u)-(w.u>0?right35(w.s):left35(w.s)))<1.6?w.s:s+Math.floor(o.a[0]/9)*12}
  for(const o of rim(q)){const P=([x,z])=>[x,ground35(x,z),z];guard(solid,P(o.a),P(o.b),'yard',o.face,0,0,tone(o))}
- const o=q.road.at(q.kind==='gate'?q.to+.5:q.to-.05),y=ground35(o.x,o.z)
+ const o=q.road.at(q.to-.05),y=ground35(o.x,o.z)
  solid.at(o.x,y,o.z,o.yaw);sign.at(o.x,y,o.z,o.yaw)
- if(q.kind==='gate'){
-  // 닫힌 교문. 학교 안은 아직 들어갈 수 없다.
-  for(const d of [-1,1]){solid.box([1.0,.74,.58],d*(q.half+.5),1.8,0,1.1,3.6,1.1,'brick',2.4);solid.box(0xc3c0b4,d*(q.half+.5),3.68,0,1.35,.16,1.35);solid.box(0xffe2a8,d*(q.half+.5),3.95,0,.42,.38,.42,'lit')}
-  for(let j=-7;j<=7;j++)solid.box(0x4d7260,j*q.half/7.4,.95,0,.07,1.7,.06);for(const h of [.2,1,1.75])solid.box(0x4d7260,0,h,0,q.half*2,.09,.08)
-  for(const x of [-q.half-3.4,q.half+3.4]){solid.box([1.0,.74,.58],x,.85,0,4.8,1.7,.45,'brick',2.4);solid.box(0xc3c0b4,x,1.76,0,5,.12,.6)}
-  // 이름판은 큰길에서 읽히도록 왼쪽 기둥과 오른쪽 담장 위에 단다.
-  sign.panel(0xffffff,-q.half-.5,2.15,.57,.52,2.5,'',1,stackUV(gateStack))
-  solid.box(0x4c5654,q.half+3.4,2.32,0,4.5,.92,.12);board(sign,plain.gate,q.half+3.4,2.32,.075,4.36,.8)
-  return
- }
  if(q.wide){
   // 바리케이드 줄과 통행금지 표지, 뒤에 버려진 차.
   const n=Math.max(1,Math.round(q.half/2)),w=q.half/n
@@ -1149,17 +1152,23 @@ function* woods(k,pens,a,b,high){
  for(let i=0;i<wanted*2;i++){
   const s=a+(b-a)*noise(k*31+i,1),d=noise(k+i,2)>.5?1:-1,r=noise(k*7+i,3)**1.5*92,over=s>P0+2&&s<P1-2
   const u=over?(noise(i,9)-.5)*150:d*((d>0?right35(s):left35(s))+(city?1.4:3.4)+r)
-  if(Math.abs(u)<(over?0:3))continue
+  if(Math.abs(u)<(over?0:3)||d>0&&s>=from35)continue
   const p=spread(s,u)
   if(!over&&(field35(p.x,p.z)>(city?-1.1:-2.6)||inStream35(s,u)||shore35(s)>0&&-u>shore35(s)-2))continue
-  if(near.some(q=>Math.hypot(q.box.x-p.x,q.box.z-p.z)<Math.hypot(q.box.w,q.box.h)+1.6)||city&&(inYard(p.x,p.z)&&noise(i,4)>.2||stubs.some(({q})=>Math.abs(q.road.seg[0].x-p.x)+Math.abs(q.road.seg[0].z-p.z)<100&&(o=>Math.hypot(o.x-p.x,o.z-p.z)<q.half+1.5)(q.road.at(q.road.probe35(p.x,p.z)))))){if(i%3===2)yield;continue}
+  if(near.some(q=>Math.hypot(q.box.x-p.x,q.box.z-p.z)<Math.hypot(q.box.w,q.box.h)+1.6)||city&&(campus35(p.x,p.z)>-1||stubs.some(({q})=>Math.abs(q.road.seg[0].x-p.x)+Math.abs(q.road.seg[0].z-p.z)<100&&(o=>Math.hypot(o.x-p.x,o.z-p.z)<q.half+1.5)(q.road.at(q.road.probe35(p.x,p.z)))))){if(i%3===2)yield;continue}
   const y=terrain35(p.x,p.z)+(over?0:bank35(s,d)*(1-ease(r+3.4,16,40)))-.12
   if(y<2)continue
   if(noise(k+i,8)>.33)tree(solid,leaf,p.x,y,p.z,4.2+4.4*noise(i,k+5),k*100+i);else bush(leaf,p.x,y,p.z,.8+1.1*noise(i,k),k*100+i)
   if(i%6===5)yield
  }
 }
-export const plan35Town={get design(){return houses35.map(design)},edgeKind,bank35,rim}
+// 학교와 담 너머 이웃. 큰길 구역보다 넓어 따로 한 구역으로 만든다.
+const neighbours=houses35.filter(h=>Math.floor(h.s/TILE)*TILE>=main35.length-8&&h!==halls35.main)
+function* campus(pens,i){
+ if(i<pieces35)yield* drawSchool35({pens,tree,bush,pane,board,plain,earth,slot:slotDirt(),stack:(sign,x,y,z,w,h)=>sign.panel(0xffffff,x,y,z,w,h,'',1,stackUV(gateStack))},i)
+ else for(const h of neighbours.slice((i-pieces35)*12,(i-pieces35+1)*12)){house(pens,design(h));yield}
+}
+export const plan35Town={campus,get design(){return houses35.map(design)},edgeKind,bank35,rim}
 
 export function* buildTown35(scene,high=true){
  const road=mat('rock:55595a').clone();asphalt29(road)
@@ -1169,11 +1178,12 @@ export function* buildTown35(scene,high=true){
  const panes=glass35(),texts=signs35(drawSigns()),pens={solid:new Pen35(49152),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512)}
  const tiles=[]
  for(let k=0;k*TILE<main35.length-8;k++)tiles.push({k,a:k*TILE,b:(k+1)*TILE,p:null,seen:0})
+ for(let i=0;i<pieces35+Math.ceil(neighbours.length/12);i++)tiles.push({k:'school'+i,school:i,a:from35,b:main35.length+90,p:null,seen:0})
  const paint=surface35(),stats={built:0,removed:0,worst:0}
  // 로터리 테두리는 달리는 동안 끊기지 않게 미리 구해 둔다.
  for(const q of rotary35){rim(q);yield '로터리와 샛길을 준비하고 있습니다.'}
  let job=null
- const begin=tile=>{for(const p of Object.values(pens))p.clear();job={tile,step:build(tile.k,pens,high)}}
+ const begin=tile=>{for(const p of Object.values(pens))p.clear();job={tile,step:tile.school===undefined?build(tile.k,pens,high):campus(pens,tile.school)}}
  function finish(){
   const {tile}=job,p=group(scene);job=null
   for(const [key,m] of [['solid',paint],['road',road],['glass',panes],['leaf',leaves],['sign',texts]]){
@@ -1218,7 +1228,8 @@ export function* buildTown35(scene,high=true){
  let last=null
  const water=scene.userData.sea35={x:-150,y:sea35,z:-551,on:true}
  return {segments:[],layout32(){},stats,tiles,visit33(d,v,sky,stressed){
-  const {s}=where35(v.x,v.z),depth=tunnel35(v.x,v.z)
+  // 운동장에서는 길 거리가 크게 튀므로 정문 앞 거리로 고정한다.
+  const s=campus35(v.x,v.z)>0?gate:where35(v.x,v.z).s,depth=tunnel35(v.x,v.z)
   water.on=s<turn+190
   // 입구의 밝은 막이 다 덮은 뒤에만 그 너머를 끈다.
   const seen=(a,b)=>!depth||!(b<=P0-6&&s-P0>66||a>=P1+6&&P1-s>66)
@@ -1226,8 +1237,9 @@ export function* buildTown35(scene,high=true){
   if(last===null||Math.abs(s-last)>40)for(const t of tiles)if(t.b>s-70&&t.a<s+95)complete(t)
   last=s
   let next=null,best=Infinity
+  // 학교는 구역이 커서 조금 더 일찍부터 만든다.
   for(const t of tiles){
-   const far=s<t.a?t.a-s:s>t.b?s-t.b:0,want=t.a<s+Math.max(ahead,back)&&t.b>s-Math.max(ahead,back)||s<P0&&s>P0-430&&ridge(t)
+   const far=s<t.a?t.a-s:s>t.b?s-t.b:0,want=t.a<s+Math.max(ahead,back)+(t.school===undefined?0:80)&&t.b>s-Math.max(ahead,back)||s<P0&&s>P0-430&&ridge(t)
    if(!want&&far>250)gone(t)
    else if(want&&!t.p&&far<best){best=far;next=t}
    if(t.p)t.p.visible=want&&seen(t.a,t.b)
