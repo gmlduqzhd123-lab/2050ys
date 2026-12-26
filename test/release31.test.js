@@ -88,7 +88,7 @@ for(const boat of [false,true])test('31.2 '+(boat?'선박':'자동차')+' 승하
 test('31.3 처음 안내와 도움말의 키 이름은 선택한 배치를 따른다',()=>{
  const o=fresh()
  assert.match(hint31(o),/WASD.*왼쪽 클릭.*E/)
- assert.equal(help(o).match(/<details/g).length,5)
+ assert.equal(help(o).match(/<details/g).length,6)
  const s={started:true,hp:99,films:2,kits:1,killLog:[],enemies:[{}],loadout:{selected:0}}
  const tip=seen=>coachHint31(s,o,false,{near:4},seen)
  assert.match(tip({})[1],/왼쪽 클릭/);assert(!tip({attack31:true}))

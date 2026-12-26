@@ -103,6 +103,14 @@
   ready=true
   if(late){late=false;alert.hidden=true;alert.innerHTML=''}
  }).observe(loading,{attributes:true,attributeFilter:['hidden']})
+ // 느린 연결에서 잘 받고 있는 중이면 가리지 않는다. 받은 파일 수가 20초 동안 그대로일 때만 알린다.
+ let seen=-1
+ function slow(){
+  const n=performance.getEntriesByType?.('resource').length||0
+  if(ready||loading.hidden)return
+  if(n!==seen){seen=n;setTimeout(slow,20000);return}
+  retry()
+ }
  function retry(){
   if(ready||loading.hidden||!alert.hidden)return
   late=true;alert.hidden=false
@@ -111,7 +119,7 @@
   document.getElementById('reload').focus()
  }
  addEventListener('error',event=>{if(event.target?.tagName==='SCRIPT'&&event.target.src.endsWith('/game.js'))retry()},true)
- setTimeout(retry,30000)
+ setTimeout(slow,30000)
 })()
 </script>
 <script src="./game.js"></script>

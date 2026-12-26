@@ -7,7 +7,8 @@ import {course35,left35Way} from './route35.js'
 import {rooms35,doors35,finds35,tasks35,entry35,nextTask35} from './rooms35.js'
 import {roomIn35,visited35,places35Inside} from './relief35.js'
 import {lines35,style35,crew35,gathered35} from './ending35.js'
-import {boxes35,trace35,portal35,side35,west35,sidePortal35,westPortal35,alleys35,houses35,where35,yard35,school35,wing35,inFrame35} from './street35.js'
+import {jams35,cleared35Jam} from './jam35.js'
+import {at35,boxes35,trace35,portal35,side35,west35,sidePortal35,westPortal35,alleys35,houses35,where35,yard35,school35,wing35,inFrame35} from './street35.js'
 import {arms24,owned24} from './arsenal24.js'
 import {names25} from './scavenge25.js'
 import {throws35,stock35,quick35} from './items35.js'
@@ -63,11 +64,12 @@ function map35(d){
   <polyline points="${passed}" fill="none" stroke="#81ffe2" stroke-width="13" stroke-dasharray="26 20"/><polyline points="${rest}" fill="none" stroke="#ffd080" stroke-width="15"/>
   ${route.map((q,i)=>`<circle cx="${q.x.toFixed(0)}" cy="${q.z.toFixed(0)}" r="${i===a.stage+1?36:24}" fill="${i<=a.stage?'#ffc480':i===a.stage+1?'#fff':'#82908d'}"/>`).join('')}
   ${d.cars.slice(0,3).map((q,i)=>i===d.seat?'':`<path transform="translate(${q.x.toFixed(0)} ${q.z.toFixed(0)}) rotate(${(q.yaw*180/Math.PI).toFixed(0)})" d="M-22 -38H22V38H-22Z" fill="#fff4dc" stroke="#173f48" stroke-width="6"/>`).join('')}
+  ${jams35.map((q,k)=>cleared35Jam(d,k)?'':`<g transform="translate(${at35(q.s,0).x.toFixed(0)} ${at35(q.s,0).z.toFixed(0)})"><circle r="40" fill="#3a1d12" stroke="#ff9a6b" stroke-width="9"/><path d="M-17 -17L17 17M17 -17L-17 17" stroke="#ff9a6b" stroke-width="11" stroke-linecap="round"/></g>`).join('')}
   ${course35.supplies.map((q,i)=>a.found.includes(i)?'':`<rect x="${(q.x-19).toFixed(0)}" y="${(q.z-19).toFixed(0)}" width="38" height="38" fill="#7bf4bb"/>`).join('')}
   <g transform="translate(${p.x.toFixed(0)} ${p.z.toFixed(0)}) rotate(${(p.yaw*180/Math.PI).toFixed(0)})"><circle r="66" fill="#0a2634" stroke="#fff" stroke-width="9"/><path fill="#62deff" d="M0 -52L39 39 0 19 -39 39Z"/></g>
   ${places.map(([t,x,z,at])=>`<text x="${x}" y="${z}" style="text-anchor:${at}">${t}</text>`).join('')}</svg>
   <div><strong>${goal33(d)}</strong><p>학교 정문까지 약 ${(left35Way(d)/1000).toFixed(1)} km</p><ol>${list}</ol></div></div>
-  <p>▲ 내 위치　<span style="color:#7bf4bb">■ 보급함</span>　▯ 차량　금색 선은 갈 길입니다. 지도는 북쪽이 위입니다. 쓰러지면 조금 뒤에서 다시 일어나고, 멀리 두고 온 차는 앞쪽 길가에 다시 세워 둡니다.</p>
+  <p>▲ 내 위치　<span style="color:#7bf4bb">■ 보급함</span>　▯ 차량　<span style="color:#ff9a6b">✕ 차가 막히는 곳</span>　금색 선은 갈 길입니다. ✕는 걸어서는 지나갈 수 있고, 치우면 지도에서 사라집니다. 지도는 북쪽이 위입니다. 쓰러지면 조금 뒤에서 다시 일어나고, 멀리 두고 온 차는 앞쪽 길가에 다시 세워 둡니다.</p>
   <p>길이와 굽이, 건물 윤곽은 실제 자료를, 학교 겉모습은 실제 사진을 참고했습니다. 학교 계단과 계단참의 색과 전시 공간은 실제 영상을 참고했고 전시한 글과 그림은 새로 지었습니다. 다른 건물의 층수와 색, 상점 이름, 학교 안의 다른 방과 임시 구호소는 지어낸 것입니다.</p>
   <p>지도 자료 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 기여자</a> (ODbL)</p>`
 }

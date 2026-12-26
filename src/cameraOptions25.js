@@ -40,9 +40,9 @@ export function cameraOptions(o){
  return inputPanel31(values)+'<section class="cameraPrefs25" aria-label="카메라 설정"><h3>카메라</h3>'+
   '<label class="mode30">도보 시점<select data-setting="autoFollow">'+modes30.map(([id,name])=>'<option value="'+id+'" '+(mode===id?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
   '<p data-description aria-live="polite">'+describe(mode,values)+'</p>'+
-  '<p data-look31>'+usage(values)+'</p>'+
-  '<div>'+labels.map(([key,label])=>'<label'+(key==='mouseLook'&&values.layout31!=='legacy'?' hidden':'')+'>'+(key==='turnBack'?'<span><i data-back31>'+(values.layout31==='standard'?'S':'↓')+'</i> 길게 눌러 뒤돌기</span>':label)+'<input type="checkbox" data-setting="'+key+'" '+(values[key]?'checked':'')+(key==='turnBack'&&mode!=='classic'?' disabled':key==='combatHold'?disabled:'')+'></label>').join('')+'</div>'+
-  ranges.map(([key,label,min,max,step,unit])=>'<label><span>'+label+'</span><input type="range" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" data-setting="'+key+'" value="'+values[key]+'"'+(key==='turnSpeed'?disabled:'')+'><output data-unit="'+unit+'">'+values[key]+unit+'</output></label>').join('')+
+  '<p class="keys35" data-look31>'+usage(values)+'</p>'+
+  '<div>'+labels.map(([key,label])=>'<label'+(key==='mouseLook'||key==='turnBack'?' class="keys35"':'')+(key==='mouseLook'&&values.layout31!=='legacy'?' hidden':'')+'>'+(key==='turnBack'?'<span><i data-back31>'+(values.layout31==='standard'?'S':'↓')+'</i> 길게 눌러 뒤돌기</span>':label)+'<input type="checkbox" data-setting="'+key+'" '+(values[key]?'checked':'')+(key==='turnBack'&&mode!=='classic'?' disabled':key==='combatHold'?disabled:'')+'></label>').join('')+'</div>'+
+  ranges.map(([key,label,min,max,step,unit])=>'<label'+(key==='vertical31'?' class="keys35"':'')+'><span>'+label+'</span><input type="range" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" data-setting="'+key+'" value="'+values[key]+'"'+(key==='turnSpeed'?disabled:'')+'><output data-unit="'+unit+'">'+values[key]+unit+'</output></label>').join('')+
   '<button type="button" data-action="cameraDefaults25">카메라 기본값 복원</button><span role="status"></span></section>'
 }
 export function cameraValue(input){

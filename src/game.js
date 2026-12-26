@@ -11,7 +11,7 @@ import {startRoad33,course33} from './route33.js'
 import {throw35,quick35,stock35,turn35,choose35,spare35,heals35,throws35} from './items35.js'
 import {trade35} from './needs35.js'
 import {about35,wild35} from './assault35.js'
-import {before35,after35,slip35,feelSound35,buzz35,fallCard35} from './feel35.js'
+import {before35,after35,slip35,feelSound35,buzz35,fallCard35,help35} from './feel35.js'
 import {seated35} from './rides35.js'
 import {startRoad35,remain35} from './route35.js'
 import {warm35} from './lane35.js'
@@ -393,7 +393,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('34.22.1　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('34.23.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -1375,16 +1375,23 @@ function coastCommand(c){
  if(c==='mine35'&&ui.mode==='rescue23'){stale35=false;store20.hold(slot26(d));menuOpen('play');suspend();return}
  if(c==='pause'){
   suspend()
-  menuOpen('pause',pane(d.road33?course33(d).name+'　/　'+d.road33.stage+'/'+course33(d).last:'여수 해안 구조대　/　'+d.done.length+'·3','일시 정지',
-   button('resume','계속하기','','primary')+(d.road33?.map&&d.road33.arrived?button('result35','여정 결과 보기'):'')+zoomMenu()+button('map',d.return34?'해상 보급 · 도심 복귀':d.road33?'경로 지도':'해안 지도',d.road33?.map==='yeosu'&&heard35(d.road33).length?'학교 무전 '+heard35(d.road33).length+'건 읽기':'')+button('bag',d.seat<0?'배낭과 무기':'정비와 적재함')+(wild35(d)?button('controls25','난이도와 조작 설정','난이도 '+names35[rank35(opts)]):button('controls25','조작과 화면 설정'))+button('eco35','절전',opts.quality==='eco'?'켜짐 · 초당 30장':'꺼짐 · 발열 줄이기')+
-   (d.seat<0?button('shoulder25','어깨 시점 전환 · Q')+button('cover25',d.cover25?'엄폐 해제 · C':'엄폐 · C'):'')+button('perspective','시점 전환')+button('light',d.lights?'조명 끄기':'조명 켜기')+button('change23','날씨 바꾸기',d.weather==='sun'?'맑음 → 비':'비 → 맑음')+
+  const head=d.road33?course33(d).name+'　/　'+d.road33.stage+'/'+course33(d).last:'여수 해안 구조대　/　'+d.done.length+'·3'
+  // 자주 쓰는 아홉 가지만 한 화면에 담는다. 시점, 날씨, 시간은 '화면과 날씨'에 모았다.
+  menuOpen('pause',pane(head,'일시 정지',
+   button('resume','계속하기','','primary')+(d.road33?.map&&d.road33.arrived?button('result35','여정 결과 보기'):'')+button('map',d.return34?'해상 보급 · 도심 복귀':d.road33?'경로 지도':'해안 지도',d.road33?.map==='yeosu'&&heard35(d.road33).length?'학교 무전 '+heard35(d.road33).length+'건 읽기':'')+button('bag',d.seat<0?'배낭과 무기':'정비와 적재함')+(wild35(d)?button('controls25','난이도와 조작 설정','난이도 '+names35[rank35(opts)]):button('controls25','조작과 화면 설정'))+
+   button('view35','화면과 날씨','시점 · 조명 · 날씨 · 시간')+button('eco35','절전',opts.quality==='eco'?'켜짐 · 초당 30장':'꺼짐 · 발열 줄이기')+
+   (wild35(d)?button('help35','플레이 방법'):'')+button('tow23','긴급 귀환')+button('home','저장 후 제목 화면'),'menu35'));return
+ }
+ if(c==='view35'&&ui.mode==='pause'){
+  menuOpen('pause',pane('일시 정지','화면과 날씨',zoomMenu()+
+   (d.seat<0?button('shoulder25','어깨 시점 전환',touch?'':'Q')+button('cover25',d.cover25?'엄폐 해제':'엄폐',touch?'':'C'):'')+button('perspective','시점 전환')+button('light',d.lights?'조명 끄기':'조명 켜기')+button('change23','날씨 바꾸기',d.weather==='sun'?'맑음 → 비':'비 → 맑음')+
    button('steady24','수평선 고정',d.steady24?'켜짐':'꺼짐')+
    (d.road33?.map==='yeosu'?button('zone35','구역별 하늘',follows35(d)?'켜짐 · 고갯길은 비, 터널 뒤는 노을':'꺼짐 · 고른 날씨와 시간 유지'):'')+
    button('auto25','시간 흐름과 정전',d.field25.auto?'자동 · 누르면 현재 낮 또는 밤으로 고정':'고정 · 누르면 자동 변화')+
    button('time23','시간대 바꾸기',d.night?'밤 → 낮':'낮 → 밤')+
-   button('fullscreen',display?.active()?'전체화면 종료':'전체화면')+
-   button('tow23','긴급 귀환')+button('home','저장 후 제목 화면')));return
+   button('fullscreen',display?.active()?'전체화면 종료':'전체화면')+button('pause','일시 정지 메뉴','','ret'),'menu35'));return
  }
+ if(c==='help35'&&ui.mode==='pause'){menuOpen('pause',pane('플레이 방법','학교까지 가는 길',help35(touch)+button('resume','게임으로 돌아가기','','primary')+button('pause','일시 정지 메뉴','','ret')));return}
  if(c==='result35'){
   if(d.road33?.map&&d.road33.arrived){const done=d.road33.inside?.cast;menuOpen('rescue23',pane('실제 거리 길　/　여정 결과',done?'구조 방송 완료':'여수한려초등학교 도착',(done?relief35Panel(d):result35(d))+ends35('돌아가기')))}
   return
@@ -1392,7 +1399,7 @@ function coastCommand(c){
  if(c==='wheel25'&&walking()&&d.seat<0&&!d.field25.roof&&!d.field25.optic){menuOpen('wheel25',wheel25(d,button,opts.slow25,easy35()));return}
  if(c==='shoulder25'){d.left25=!d.left25;menuOpen('play');return}
  if(c==='cover25'&&d.seat<0){d.cover25=!!cover25(d)&&!d.cover25;menuOpen('play');say(d.cover25?'엄폐 · 소음 감소':cover25(d)?'엄폐 해제':'방호벽 가까이에서 엄폐하세요.',1.2);return}
- if(c==='controls25'){menuOpen('controlPanel25',options25(opts,button,pane,wild35(d)));return}
+ if(c==='controls25'){menuOpen('controlPanel25',options25(opts,button,pane,wild35(d),touch));return}
  if(c==='eco35'){
   const top=layer.querySelector('.pane')?.scrollTop||0
   eco35(opts);save('prefs',opts);view.setQuality?.(opts.quality);coastCommand('pause')
@@ -2313,7 +2320,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('34.22.1　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('34.23.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2773,6 +2780,27 @@ document.addEventListener('input',e=>{
  save('prefs',opts);if(opts.mute)audio.stop()
 })
 let from35=''
+// 설정을 위아래로 넘기다 막대에 손이 닿으면 값이 바뀐다. 넘기기로 끝난 손길이면 닿기 전 값으로 되돌린다.
+let slide35=null
+document.addEventListener('pointerdown',e=>{
+ slide35=e.pointerType==='touch'&&e.target.matches?.('.pane input[type=range]')?{el:e.target,was:e.target.value,y:e.clientY,x:e.clientX}:null
+},true)
+document.addEventListener('pointermove',e=>{if(slide35&&!slide35.swipe&&Math.abs(e.clientY-slide35.y)>12&&Math.abs(e.clientY-slide35.y)>Math.abs(e.clientX-slide35.x)*1.5)slide35.swipe=true},true)
+const undo35=e=>{
+ const q=slide35;slide35=null
+ if(!q||e.type==='pointerup'&&!q.swipe||q.el.value===q.was)return
+ q.el.value=q.was;q.el.dispatchEvent(new Event('input',{bubbles:true}))
+}
+document.addEventListener('pointercancel',undo35,true)
+document.addEventListener('pointerup',undo35,true)
+// 휴대폰의 뒤로 가기는 열린 창만 닫고, 걷는 중에는 일시 정지를 연다. 제목 화면에서는 그대로 나간다.
+function guard35(){try{if(ui.mode!=='home'&&history.state?.ys35!==1)history.pushState({ys35:1},'')}catch{}}
+addEventListener('pointerdown',guard35,true)
+addEventListener('popstate',()=>{
+ if(ui.mode==='home')return
+ try{cancel()}catch(e){console.error(e)}
+ guard35()
+})
 addEventListener('focusin',e=>{if(e.target.dataset?.setting==='quality')from35=opts.quality})
 // Enter 를 누르고 있어도 절전은 한 번만 바뀐다.
 addEventListener('keydown',e=>{if(e.repeat&&e.code.endsWith('Enter')&&e.target.dataset?.action==='eco35')e.preventDefault()},true)
@@ -3276,7 +3304,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='34.22.1'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='34.23.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{
