@@ -4,6 +4,8 @@ import {scenesOf35,pull35} from './scenes35.js'
 import {spots35} from './spots35.js'
 import {take35,tell35,step35} from './needs35.js'
 import {levelName35,validArrivals35} from './level35.js'
+import {visited35,places35Inside,stroll35} from './relief35.js'
+import {finds35} from './rooms35.js'
 // 실제 거리 길의 끝. 정문 앞 마지막 무리, 방송을 듣고 오는 생존자, 여정의 결과와
 // 최고 기록을 정한다. 그리지 않고 셈만 하며 1초는 30틱이다.
 const gate=places35.gate,gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
@@ -139,7 +141,8 @@ export function settleEnding35(d){
 const int=(v,l,h)=>Number.isInteger(v)&&v>=l&&v<=h
 export function validEnding35(d){
  const a=d.road33,q=a.last35,time=v=>v===undefined||Number.isFinite(v)&&v>=0&&v<=d.clock
- if(a.map!=='yeosu')return ['last35','cast35','arrive35','met35','rode35','falls35'].every(k=>a[k]===undefined)
+ if(a.map!=='yeosu')return ['last35','cast35','arrive35','met35','rode35','falls35','stroll35'].every(k=>a[k]===undefined)
+ if(a.stroll35!==undefined&&a.stroll35!==true)return false
  return d.foes.every(e=>e.last35===undefined||e.last35===1||e.last35===2)&&time(a.cast35)&&time(a.arrive35)&&
   (a.cast35===undefined||a.inside?.cast===true)&&(a.arrive35===undefined||a.arrived===true)&&
   (a.rode35===undefined||Number.isFinite(a.rode35)&&a.rode35>=0&&a.rode35<=1e7)&&(a.falls35===undefined||int(a.falls35,0,999))&&
@@ -152,8 +155,55 @@ export const minutes35=t=>{const n=Math.round(t/30),m=Math.floor(n/60);return (m
 const km=m=>(Math.max(0,m)/1000).toFixed(1)+' km'
 // 기록에 남길 수 있는 시간. 예전 버전에서 시작한 길은 5분이 넘을 때만 센다.
 const timed=a=>a.arrive35>0&&(a.rode35!==undefined||a.arrive35>=9000)
+// ── 감염자 없이 걷는 길 ──
+// 무서워하는 어린이와 수업을 위한 방식이다. 감염자는 길 밖 먼 곳에 세워 두고 사건도 벌어지지 않는다.
+const AWAY=9000
+export function away35(d){
+ if(!stroll35(d))return false
+ for(const [i,e] of d.foes.entries())if(e.down||e.x!==AWAY+i*4||e.z!==AWAY)d.foes[i]={x:AWAY+i*4,z:AWAY,face:0,down:0,kind25:e.kind25??i}
+ delete d.held35;delete d.alarm35
+ return true
+}
+// ── 해 본 일 도장 ──
+// 학교 가는 길에서 해 볼 수 있는 일. 한 번 받은 도장은 생존 기록에 남는다.
+export const stamps35=[
+ ['arrive','정문 도착','감염자를 지나 학교 정문까지 갑니다'],
+ ['cast','구조 방송','전기를 켜고 2층에서 방송을 보냅니다'],
+ ['foot','끝까지 걸어서','탈것을 타지 않고 정문까지 갑니다'],
+ ['ride','탈것으로','길의 절반 넘게 탈것을 타고 갑니다'],
+ ['nofall','쓰러지지 않고','한 번도 쓰러지지 않고 정문까지 갑니다'],
+ ['events','길에서 만난 일','길에서 벌어지는 일을 모두 해결합니다'],
+ ['hard','어려움 도착','어려움 난이도로 정문까지 갑니다'],
+ ['rooms','학교 둘러보기','본관의 방을 모두 둘러봅니다'],
+ ['finds','학교 물건 찾기','본관에 있는 물건을 모두 찾습니다'],
+ ['calm','평화로운 산책','감염자 없이 걷기로 정문까지 갑니다']
+]
+const stampIds=stamps35.map(q=>q[0])
+// 지금 여정에서 받을 수 있는 도장.
+export function earned35(d,when){
+ const a=d.road33,out=[],q=a.inside,calm=stroll35(d)
+ if(when==='gate'){
+  if(calm)out.push('calm')
+  else{
+   out.push('arrive')
+   if(a.rode35<50)out.push('foot')
+   if(a.rode35>course35.length/2)out.push('ride')
+   if(!falls35(d))out.push('nofall')
+   if(a.level35===2)out.push('hard')
+   const [done,all]=events35(d);if(done===all)out.push('events')
+  }
+ }
+ if(when==='cast')out.push('cast')
+ if(q&&visited35(q)>=places35Inside)out.push('rooms')
+ if(q&&q.taken.length>=finds35.length)out.push('finds')
+ return out
+}
 export function book35(old,d,when){
  const a=d.road33,b={v:1,n:0,casts:0,...old},won=[]
+ const marks=[...(b.stamps||[])],fresh=earned35(d,when).filter(k=>!marks.includes(k))
+ if(fresh.length){b.stamps=stampIds.filter(k=>marks.includes(k)||fresh.includes(k));}
+ // 감염자 없이 걸은 길은 도장만 남기고 도착 횟수와 시간, 처치에는 넣지 않는다.
+ if(stroll35(d))return {best:b,won,stamps:fresh}
  // 첫 여정의 방송은 견줄 예전 기록이 없으므로 '새 기록'이라고 하지 않는다.
  const put=(k,v,better)=>{if(!(v>0)||b[k]!==undefined&&!better(v,b[k]))return;if(b[k]!==undefined&&!(when==='cast'&&b.n<2))won.push(k);b[k]=Math.round(v)},less=(v,w)=>v<w,more=(v,w)=>v>w
  if(when==='gate'){
@@ -163,7 +213,7 @@ export function book35(old,d,when){
  }
  if(when==='cast')b.casts++
  put('kills',kills35(d),more);put('people',helped35Count(d),more)
- return {best:b,won}
+ return {best:b,won,stamps:fresh}
 }
 // 예전에 이미 도착한 기록. 처치와 도운 사람은 옮기고, 시간은 알 수 없으므로 지어내지 않는다.
 export function former35(d){
@@ -174,7 +224,7 @@ export function former35(d){
  if(people)b.people=people
  return b
 }
-export const validBest35=b=>!!b&&typeof b==='object'&&!Array.isArray(b)&&b.v===1&&['n','casts'].every(k=>int(b[k],0,1e9))&&['time','foot','kills','people'].every(k=>b[k]===undefined||int(b[k],1,1e10))&&validArrivals35(b.level,b.n)
+export const validBest35=b=>!!b&&typeof b==='object'&&!Array.isArray(b)&&b.v===1&&['n','casts'].every(k=>int(b[k],0,1e9))&&['time','foot','kills','people'].every(k=>b[k]===undefined||int(b[k],1,1e10))&&validArrivals35(b.level,b.n)&&(b.stamps===undefined||Array.isArray(b.stamps)&&b.stamps.every(k=>stampIds.includes(k))&&new Set(b.stamps).size===b.stamps.length)
 const post=spots35.findIndex(q=>q.kind==='post')
 export function events35(d){
  const a=d.road33,l=a.scenes35||{}
@@ -183,6 +233,7 @@ export function events35(d){
  return [list.filter(k=>l[k]?.done&&(k!=='check'||opened)).length+(a.last35?.done?1:0),list.length+1]
 }
 export function style35(d){
+ if(stroll35(d))return '감염자 없는 길을 천천히 걸어 학교까지 왔습니다.'
  const a=d.road33,fell=falls35(d),n=kills35(d),ride=a.rode35,[done,all]=events35(d)
  if(a.level35===2&&!fell)return '어려움에서 한 번도 쓰러지지 않고 '+(ride<50?'끝까지 걸어왔습니다.':'도착했습니다.')
  if(ride<50&&!fell)return '한 번도 쓰러지지 않고 끝까지 걸어왔습니다.'
@@ -201,5 +252,6 @@ export function lines35(d){
  if(a.level35!==undefined)out.push(['level','난이도',levelName35(d)])
  out.push(['kills','처치',''+kills35(d)],['people','도운 사람',helped35Count(d)+'명'],['falls','쓰러진 횟수',falls35(d)?falls35(d)+'번':'없음'],['events','해결한 사건',done+' / '+all])
  if(a.relief35)out.push(['gift','전한 구호품',a.relief35+'개'])
- return out
+ // 감염자 없이 걸은 길에는 싸움과 난이도에 관한 줄을 적지 않는다.
+ return stroll35(d)?out.filter(([k])=>!['level','kills','falls','events'].includes(k)):out
 }

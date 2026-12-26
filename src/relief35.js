@@ -11,7 +11,9 @@ export function roomIn35(d){
  const p=d.road33?.map&&d.seat<0?indoors35(d.x,d.z):null
  return p&&roomAt35(p[0],p[1],.25)
 }
-export const calm35=d=>!!roomIn35(d)
+// 감염자 없이 걷는 길. 무기를 들지 않고 던지지도 않는다.
+export const stroll35=d=>d?.road33?.stroll35===true
+export const calm35=d=>!!roomIn35(d)||stroll35(d)
 // 손이 닿는 거리의 할 일. 벽 너머 물건은 집지 못하게 같은 방에서만 된다.
 export function reliefAction35(d){
  const a=d.road33,room=a.arrived?roomIn35(d):null

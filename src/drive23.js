@@ -9,7 +9,7 @@ import {sceneAct35,useScene35,sceneTick35,settleScenes35,validScenes35} from './
 import {validRadio35} from './radio35.js'
 import {jamGap35,jamWall35,jamAct35,useJam35,jamTick35,jamExit35,settleJams35,validJams35,trapped35} from './jam35.js'
 import {refill35,inside35} from './route35.js'
-import {gateTick35,crewTick35,settleEnding35,validEnding35,cast35} from './ending35.js'
+import {gateTick35,crewTick35,settleEnding35,validEnding35,cast35,away35} from './ending35.js'
 import {rides35,ride35,kind35,park35,aboard35,sirens35,wail35,siege35,shove35,loose35,seated35,settleRides35,validRides35,nose35,unstick35,berth35} from './rides35.js'
 import {reliefAction35,useRelief35} from './relief35.js'
 import {pick35,spend35,charge35,levelTick35,validLevel35} from './level35.js'
@@ -886,9 +886,14 @@ function wound35(d,blow,easy){
  return woke35
 }
 export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
+ // 감염자 없이 걷는 길에서는 틱이 끝날 때마다 감염자를 길 밖으로 돌려보낸다.
+ const out=tick35(d,x,up,brake,wet,basis,easy);away35(d);return out
+}
+function tick35(d,x,up,brake,wet,basis,easy){
  charge24(d)
  if(wild35(d))levelTick35(d,easy)
  d.clock++;d.flare=Math.max(0,d.flare-1)
+ away35(d)
  let msg='',moved=d.seat>=0
  if(d.seat<0){
   const speed=(d.run24?.winch===-1 ? .133 : .17)/Math.max(1,Math.hypot(x,up)),yaw=basis
@@ -903,7 +908,7 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
    else walk23(d,...velocity29(d.air29,(x*Math.cos(yaw)+up*Math.sin(yaw))*speed,(x*Math.sin(yaw)-up*Math.cos(yaw))*speed))
   }
   const a=d.run24
-  const calm=d.road33&&haven33(d.x,d.z)
+  const calm=d.road33&&haven33(d.x,d.z)||away35(d)
   let enemy=calm?null:a?engagement26(d,walkable):!d.jump25&&contact26(d),harm=22,how=''
   if(wild35(d)){
    harm=pick35([22,22,26],easy)
@@ -941,11 +946,12 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
   if(wild){
    const v=d.cars[d.seat],ok=(x,z)=>!haven33(x,z)&&walkable(d,x,z)
    if(haven33(v.x,v.z)){loose35(d,(x,z)=>walkable(d,x,z));for(const e of d.foes)delete e.swing26}
-   else msg=wound35(d,siege35(d,ok,easy),easy)||msg
+   else if(!away35(d))msg=wound35(d,siege35(d,ok,easy),easy)||msg
    if(d.seat>=0)msg=spotTick35(d,true)||itemTick35(d,true)||msg
   }
  }
- if(wild35(d))sirens35(d)
+ const quiet=away35(d)
+ if(wild35(d)&&!quiet)sirens35(d)
  const grip=d.signal32?.grip
  if(grip){
   if(d.air29||d.jump25||d.high29||!canBoard31(d,d.cars[grip.i],grip.i)){
@@ -959,7 +965,7 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
  if(d.road33){
   const p=position23(d)
   if(!haven33(p.x,p.z))traffic23(d,easy)
-  if(d.road33.map){msg=sceneTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;msg=jamTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z),up)||msg;if(d.jamGo35?.at===d.clock){unstick35(d);settleLate35(d)};msg=gateTick35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;if(d.seat>=0&&d.road33.rode35!==undefined&&!d.road33.arrived)d.road33.rode35+=Math.abs(d.cars[d.seat].v)/30;refill35(d,walkable);park35(d,clear23);if(d.clock%15===0)weather35(d)}
+  if(d.road33.map){if(!quiet)msg=sceneTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;msg=jamTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z),up)||msg;if(d.jamGo35?.at===d.clock){unstick35(d);settleLate35(d)};if(!quiet)msg=gateTick35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;if(d.seat>=0&&d.road33.rode35!==undefined&&!d.road33.arrived)d.road33.rode35+=Math.abs(d.cars[d.seat].v)/30;refill35(d,walkable);park35(d,clear23);if(d.clock%15===0)weather35(d)}
   // 방 이름과 같은 틱에 겹쳐도 무전과 인사는 한 번뿐이므로 먼저 보여 준다.
   const place=roadTick33(d,easy);return d.road33.map&&crewTick35(d)||place||msg
  }

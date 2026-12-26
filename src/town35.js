@@ -1326,7 +1326,8 @@ export function* buildTown35(scene,high=true){
  for(const zone of Object.keys(names)){lineUp(zone);yield '거리의 간판을 준비하고 있습니다.'}
  const panes=glass35(),texts=signs35(drawSigns())
  yield '거리의 간판을 준비하고 있습니다.'
- const texts2=signs35(insideSigns35()),pens={solid:new Pen35(49152),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512),word:new Pen35(256)}
+ const texts2=signs35(insideSigns35()),pens={solid:new Pen35(49152),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512),word:new Pen35(256),lit:new Pen35(256)}
+ const glow=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.62,depthWrite:false,toneMapped:false})
  const lettering=new T.MeshStandardMaterial({map:drawWords(),vertexColors:true,roughness:.74});lettering.emissiveMap=lettering.map;lettering.emissive.set(0x2c2820)
  const tiles=[]
  for(let k=0;k*TILE<main35.length-8;k++)tiles.push({k,a:k*TILE,b:(k+1)*TILE,p:null,seen:0})
@@ -1340,10 +1341,11 @@ export function* buildTown35(scene,high=true){
  const begin=tile=>{for(const p of Object.values(pens))p.clear();job={tile,step:tile.inside!==undefined?drawInside35(pens,tile.inside):tile.school===undefined?build(tile.k,pens,high):campus(pens,tile.school)}}
  function finish(){
   const {tile}=job,p=group(scene);job=null
-  for(const [key,m] of [['solid',paint],['road',road],['glass',panes],['leaf',leaves],['sign',tile.inside===undefined?texts:texts2],['word',lettering]]){
+  for(const [key,m] of [['solid',paint],['road',road],['glass',panes],['leaf',leaves],['sign',tile.inside===undefined?texts:texts2],['word',lettering],['lit',glow]]){
    if(!pens[key].items)continue
    const o=new T.Mesh(pens[key].geometry(),m)
-   o.castShadow=key==='solid'||key==='leaf';o.receiveShadow=key!=='glass';o.matrixAutoUpdate=false;p.add(o)
+   o.castShadow=key==='solid'||key==='leaf';o.receiveShadow=key!=='glass'&&key!=='lit';o.matrixAutoUpdate=false;p.add(o)
+   if(key==='lit'){o.userData.lit35=true;o.visible=false;o.renderOrder=2}
   }
   p.matrixAutoUpdate=false;tile.p=p;stats.built++
  }
@@ -1404,6 +1406,8 @@ export function* buildTown35(scene,high=true){
   if(last===null||Math.abs(s-last)>40)for(const t of tiles)if(round(t,s))complete(t)
   last=s
   rooms.look(d,v)
+  // 발전기를 켠 뒤에는 밖에서도 본관 창에 불이 보인다.
+  for(const t of tiles)if(t.school!==undefined&&t.p)for(const o of t.p.children)if(o.userData.lit35)o.visible=rooms.now.power
   let next=null,best=Infinity
   // 학교는 구역이 커서 조금 더 일찍부터 만든다.
   for(const t of tiles){

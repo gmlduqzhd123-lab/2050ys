@@ -1397,3 +1397,26 @@ body:has(#upgrade15:not([hidden])) #layer.home .entry21{padding-bottom:85px}
  .pane.menu35>h2{margin:0 0 6px}
  .pane.menu35>button{min-height:44px}
 }
+
+/* 34.25.0 학교와 결말, 수업 */
+body.quiet35 #coastKills31,body.quiet35 #arms34,body.quiet35 #throw35{display:none!important}
+.stamps35{list-style:none;margin:8px 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.stamps35 li{border:2px dashed rgba(255,255,255,.28);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;opacity:.72}
+.stamps35 li b{font-size:15px}.stamps35 li span{font-size:12px;line-height:1.35}
+.stamps35 li.got35{border:2px solid #f0b35a;background:rgba(240,179,90,.14);opacity:1}
+.stamps35 li.got35 b::before{content:"✔ ";color:#f0b35a}
+.fresh35{color:#f6d28a;font-weight:700}
+.air35 .dial35{display:flex;gap:5px;align-items:flex-end;height:46px;margin:4px 0 12px}
+.air35 .dial35 i{flex:1;max-width:14px;background:#7fe0c4;border-radius:3px;height:20%;animation:wave35 .9s ease-in-out infinite alternate}
+.air35 .dial35 i:nth-child(2n){animation-duration:.6s}.air35 .dial35 i:nth-child(3n){animation-duration:1.2s}
+@keyframes wave35{to{height:100%}}
+.air35 .say35 p{margin:6px 0;font-size:17px;line-height:1.5;opacity:0;animation:line35 .6s ease-out both;animation-delay:calc(var(--n)*2.1s + .3s)}
+.air35 .say35 p:last-child{color:#f6d28a}
+@keyframes line35{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.air35 .after35{display:none}
+.air35.done35 .after35{display:block}.air35.done35 .skip35,.air35.done35 .dial35{display:none}
+.air35.done35 .say35 p{animation:none;opacity:.8;font-size:14px;margin:2px 0}
+.pane .air35 button.skip35{width:max-content;margin:12px 0 0 auto;display:block;padding:8px 14px}
+.pane button.card35{margin-top:8px}
+.card35Image{display:block;width:100%;max-width:360px;height:auto;margin:12px auto 0;border-radius:10px}
+.pane button.stroll35 small,.entry21 button.stroll35 small{opacity:.8}
