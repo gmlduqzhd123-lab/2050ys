@@ -102,7 +102,7 @@ export function roadTick35(d){
  if(field35(p.x,p.z)<0||u<-left35(s)-30)return ''
  for(let i=last35-1;i>a.stage;i--)if(s>=route35[i].s-1.5){
   a.stage=i
-  return route35[i].name+' · 경유지 통과'
+  return route35[i].name+' 통과 · 학교까지 '+remain35(d)
  }
  return ''
 }
@@ -185,3 +185,7 @@ export function goal35(d){
 }
 // 학교까지 남은 실제 거리. 지도와 제목 화면에 쓴다.
 export const left35Way=d=>{const p=position(d);return d.road33.arrived?0:Math.max(0,Math.round(gate-where35(p.x,p.z).s))}
+export function remain35(d){
+ const m=left35Way(d)
+ return m>=1000?(m/1000).toFixed(1)+' km':Math.max(10,Math.round(m/10)*10)+' m'
+}

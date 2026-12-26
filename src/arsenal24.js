@@ -1,7 +1,7 @@
 import {wear34} from './field34.js'
 import {zone32,shell32} from './hit32.js'
 import {floor25} from './blocks25.js'
-import {open35} from './assault35.js'
+import {open35,stoop35} from './assault35.js'
 export const arms24=[
  {name:'파동 장갑',id:0},
  {name:'쇠파이프',id:4,range:2.21,noise:5,delay:17},
@@ -104,14 +104,20 @@ export function strike24(d,pitch,obstruction,help=0){
  const shot=d.shot24={at:d.clock,id:w.id,points:[]}
  let result=''
  const seen=new Set()
+ // 발밑을 기는 감염자에게는 총구를 숙여 겨눈다.
+ // 숙인 총알이 낮은 가림막이나 상자에 막히면 숙이지 않고 겨눈 대로 쏜다.
+ const dip=melee?null:stoop35(d,ray27(d,pitch,d.yaw,w.range,obstruction,help))
+ const low=dip&&ray27(d,dip.pitch,dip.yaw,w.range,obstruction,help).e?dip:null
+ if(low)pitch=low.pitch
+ const facing=low?low.yaw:d.yaw
  // Sample the whole spread at the same instant. Dropping a target on
  // the first pellet must not open a path for the other four pellets.
  const offsets=w.id===9?[-.126,-.067,0,.067,.126]:w.sweep?[0,.36,-.36]:melee?[0,.28,-.28]:w.pierce?[0,0]:[0]
- const spread=w.id===9?offsets.map(a=>ray27(d,pitch,d.yaw+a,w.range,obstruction,help)):null
+ const spread=w.id===9?offsets.map(a=>ray27(d,pitch,facing+a,w.range,obstruction,help)):null
  let struck=null
  for(const [n,offset] of offsets.entries()){
   if(w.pierce&&n&&!struck)break
-  const yaw=d.yaw+offset
+  const yaw=facing+offset
   const ray=spread?spread[n]:ray27(d,pitch,yaw,w.range,obstruction,help,melee,w.pierce||w.sweep?seen:null)
   const {x,y,z,e,zone,material}=ray
   if(material){

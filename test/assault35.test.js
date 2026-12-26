@@ -139,9 +139,9 @@ test('35 공격 도중의 저장은 유효하고 이어 하면 서 있는 상태
 })
 
 test('35 공격마다 화면 글과 소리로 피하는 방법과 쪽을 알린다',()=>{
- const guide=trainer34(),say=(d,o={},touch=true)=>guide(d,plan35(d),{guide34:'normal',...o},touch,false,'','').text
+ const guide=trainer34(),say=(d,o={},touch=true)=>guide(d,plan35(d),{guide34:'normal',...o},touch,false,'','').cue?.word||''
  const d=field(),e=foe(d,1,.1,3.2);until(d,()=>e.move35?.type==='pounce',60)
- assert.match(say(d),/^→ .*옆으로 회피/);assert.match(say(d,{},false),/Z · 덮치기/);assert.doesNotMatch(say(d,{guide34:'survival'}),/덮치기/)
+ assert.equal(say(d),'뒤로 회피');assert.equal(say(d,{},false),'Z 뒤로 회피');assert.equal(say(d,{guide34:'survival'}),'');d.stamina25=10;assert.equal(say(d),'뒤로 피하기','기력이 없으면 회피하라고 하지 않는다')
  const heard=[];hear25(d,(...a)=>heard.push(a),()=>{});const at=d.clock;d.clock=e.move35.at;hear25(d,(...a)=>heard.push(a),()=>{});d.clock=at
  assert(heard.some(a=>a[0]===92&&a[5]>.9),'오른쪽에서 나는 으르렁 소리')
  const c=field();foe(c,0,1.5);until(c,()=>c.held35,80);assert.match(say(c),/연타/);assert.match(say(c,{guide34:'survival'}),/연타/);assert.match(say(c,{},false),/연타/)

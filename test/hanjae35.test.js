@@ -164,8 +164,8 @@ test('35 화살표만 따라가도 교문에 닿고 첫 차 옆에서는 배차�
  }
 })
 test('35 꺾는 안내는 모퉁이와 로터리에 닿기 전에 나오고 학교 앞에서는 정문을 알려 준다',()=>{
- const d=hill(),guide=trainer34();calm(d)
- const read=(stage,s)=>{put(d,s,1.6);d.road33.stage=stage;d.road33.found=supplies35.map((_,i)=>i);progress34(d).moved=true;d.cars.forEach(v=>{v.x+=400});d.clock+=3;const t=guide(d,plan35(d),{},true,false,'none','').text;d.cars.forEach(v=>{v.x-=400});return t}
+ const d=hill();calm(d);d.clock=100
+ const read=(stage,s)=>{const guide=trainer34();put(d,s,1.6);d.road33.stage=stage;d.road33.found=supplies35.map((_,i)=>i);progress34(d).moved=true;d.cars.forEach(v=>{v.x+=400});d.clock+=3;const t=guide(d,plan35(d),{},true,false,'none','').text;d.cars.forEach(v=>{v.x-=400});return t}
  const {turn,bend}=places35,[a,b]=rotary35
  read(1,turn-60)
  for(const [stage,s,want] of [[1,turn-60,/길 끝까지/],[1,turn-16,/오른쪽 충무로/],[1,turn-4,/오른쪽 충무로/],[2,a.s-a.outer-12,/왼쪽 진남로/],[2,a.s+9,/왼쪽 진남로/],[10,b.s-b.outer-12,/왼쪽 여서로/],[10,b.s-120,/로터리까지/],[11,bend-20,/오른쪽 여문1로/],[11,bend-90,/여서로를 따라/],[14,route35[14].s+30,/학교 정문까지/],[14,camp35-20,/학교 정문까지/]])assert.match(read(stage,s),want,stage+' '+s)
@@ -335,7 +335,7 @@ test('35 길 안내는 화면 글과 지도, 되돌아가는 길을 함께 맞�
  const actions=html=>[...html.matchAll(/data-action="((?:route|resume)3\d)"/g)].map(m=>m[1])
  assert.deepEqual(actions(home(null,null)),['route35','route33']);assert.match(home(null,null),/새 게임<em>여수한려초까지 약 4 km/)
  assert.deepEqual(actions(home(city(),null)),['route35','route33']);assert.match(home(city(),null),/짧은 도심 경로<em>이어하기 \d\/8/)
- assert.deepEqual(actions(home(city(),d)),['resume35','route35','route33']);assert.match(home(city(),d),/한려초까지 이어하기<em>경유지 1\/15/)
+ assert.deepEqual(actions(home(city(),d)),['resume35','route35','route33']);assert.match(home(city(),d),/한려초까지 이어하기<em>학교까지 \d\.\d km/)
  const there=copy(d);there.road33.arrived=true;assert.match(home(null,there),/data-action="resume35">도착 후 탐험<em>여수한려초등학교/)
  assert.match(home({return34:{road33:{stage:3}}},null),/짧은 도심 경로<em>해상 보급 중/)
  // 기록을 덮어쓰는 단추가 있는 창은 무엇이 지워지는지 먼저 알린다.

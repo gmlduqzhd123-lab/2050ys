@@ -157,7 +157,7 @@ test('35 예전 기록에서 고른 밤과 비는 그대로 두고 새 게임은
  const d=field();delete d.road33.sky35;assert.equal(prepare25(copy(d)).road33.sky35,true)
 })
 test('35 사건 안내보다 회복, 장전, 회피, 갈림길 안내가 먼저 나온다',()=>{
- const guide=trainer34(),say=d=>guide(d,plan35(d),{guide34:'normal'},true,false,'','').text
+ const say=d=>trainer34()(d,plan35(d),{guide34:'normal'},true,false,'','').text
  const d=field(portal35[0]+30);walk(d,portal35[0]+30,portal35[0]+62);d.foes.forEach(e=>e.down=30);assert(say(d).includes('비상 전원'))
  d.run24.health=30;d.run24.med=2;assert(say(d).includes('회복'),say(d));d.run24.health=100;d.kit.slot=2;d.kit.clip[2]=0;assert(say(d).includes('장전'),say(d))
  d.kit.clip[2]=9;d.seat=0;Object.assign(d.cars[0],{x:d.x,z:d.z,yaw:d.yaw,fuel:60,v:0});d.lights=true;assert(say(d).includes('정전')&&!say(d).includes('조명을 켜'),say(d));d.lights=false;assert(say(d).includes('조명을 켜'),say(d));d.cars[0].fuel=5;assert(say(d).includes('연료'),say(d))

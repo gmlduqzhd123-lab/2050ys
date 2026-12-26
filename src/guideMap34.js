@@ -1,6 +1,6 @@
 import {shops34,interior34,buoy34} from './services34.js'
 import {route33,blocks33,course33} from './route33.js'
-import {plan35} from './route35.js'
+import {plan35,remain35} from './route35.js'
 import {roomIn35} from './relief35.js'
 import {rooms35,doors35,finds35,nextTask35} from './rooms35.js'
 import {trace35,side35,west35,alleys35,houses35,plazas35,rotary35,portal35,sidePortal35,westPortal35,blocks35,where35,split35,asphalt35,yard35,school35,wing35,inFrame35} from './street35.js'
@@ -149,6 +149,9 @@ export function miniMap34($,text){
   const y=q=>q.z+(road?0:curve24(q.x,q.z)),a=p.yaw+(d.look||0)
   const title=road?plan.title:d.return34?(d.lift34?'도심 복귀':'부표 '+Math.ceil(gap(p,buoy34))+' m'):i>=3?'해상 · '+d.done.length+'/3':towns[nearestDock(p)]
   text('dist34',title)
+  // 다음 경유지 아래에 학교까지 남은 거리를 늘 보여 준다.
+  const left=road&&d.road33.map==='yeosu'&&!d.road33.arrived,row=$('left35')
+  if(row){if(row.hidden===left)row.hidden=!left;if(left)text('left35','학교 '+remain35(d))}
   const label='미니맵 · '+title+' · 전체 경로 열기'
   if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label)
   const hill=!!d.road33?.map,base=hill?hillMap(p):bases[road?1:0]??=baseMap(road)

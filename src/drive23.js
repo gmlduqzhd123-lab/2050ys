@@ -9,7 +9,7 @@ import {sceneAct35,useScene35,sceneTick35,settleScenes35,validScenes35} from './
 import {refill35,inside35} from './route35.js'
 import {rides35,ride35,kind35,park35,aboard35,sirens35,wail35,siege35,shove35,loose35,seated35,settleRides35,validRides35} from './rides35.js'
 import {reliefAction35,useRelief35} from './relief35.js'
-import {wild35,palm35,contact35,swing35,swinging35,tug35,crawl35,wake35,pack35,goal35,provoke35,call35,assault35,rest35,settleAssault35,validAssault35,room35,turns35,turned35} from './assault35.js'
+import {clear35,wild35,palm35,contact35,swing35,swinging35,tug35,crawl35,wake35,pack35,goal35,provoke35,call35,assault35,rest35,settleAssault35,validAssault35,room35,turns35,turned35} from './assault35.js'
 import {settleItems35,itemTick35,trunk35,search35,drop35,veiled35,beacon35,trunks35,crates35,box35,give35} from './items35.js'
 import {contact26,engagement26} from './encounter26.js'
 import {supplySite25,gather25,validField25} from './scavenge25.js'
@@ -21,6 +21,8 @@ import {arms24,strike24,charge24,validKit24} from './arsenal24.js'
 import {pumping32,load32,plaza32,reach32,cancel32} from './signal32.js'
 import {canRecover27,cache27,byShutter26,shutter26,gate26,patrol26,validRain26} from './rain26.js'
 import {arcade24,alley26} from './shore24.js'
+// 달리기로는 이 아래까지 기력이 줄지 않는다. 회피 한 번에 24가 든다.
+const reserve35=26
 export const docks=[-132,-56,32,110,190]
 export const towns=['이순신광장','여수수산시장','종포해양공원','하멜전시관','하멜등대']
 export const roadblocks=[[-101,2,2,1.3],[-22,-6,3,1.2],[75,2,2,1.6],[145,-7,2,1]]
@@ -508,7 +510,7 @@ export function tow23(d){
  if(wild35(d))rest35(d)
  delete d.air29;delete d.high29
  if(d.field25){d.field25.roof=d.field25.optic=false;delete d.jump25}
- if(d.road33){respawn33(d,walkable);return}
+ if(d.road33){respawn33(d,walkable);clear35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z));return}
  if(i<0){d.x=docks[nearestDock(d)];d.z=7;d.yaw=Math.PI;return}
  const v=d.cars[i]
  const starts=docks.map(x=>({x:x+(i>=3?4.1:0),z:i>=3?16:1})).sort((a,b)=>gap(a,v)-gap(b,v))
@@ -833,7 +835,10 @@ function foot25(d,x,z,basis){
  }
  if(!cover25(d))d.cover25=false
  const n=Math.min(1,Math.hypot(x,z))
- d.stamina25=clamp(d.stamina25+(n>.85&&!d.cover25?-.052:.48),0,100)
+ // 실제 거리 길에서는 달리기만으로 회피 한 번 분량까지 쓰지 않는다. 그 아래로 떨어지면
+ // 달리면서도 천천히 찬다.
+ const run=n>.85&&!d.cover25
+ d.stamina25=clamp(d.stamina25+(!run?.48:!wild35(d)||d.stamina25>reserve35+.06?-.052:d.stamina25<reserve35-.08?.08:0),0,100)
  const scale=(a?.winch===-1?.133:.17)*(d.cover25?.42:d.stamina25<1?(d.road33?.map?.85:.62):a?.health<32?.73:1)*(d.snare35>d.clock?.45:1)/Math.max(1,Math.hypot(x,z))
  // Blend velocity in world space so a change of view cannot rotate inertia.
  const gain=n?.36:.67,c=Math.cos(basis),s=Math.sin(basis)
@@ -890,7 +895,7 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
      if(plate&&held?.guard===undefined)d.field25.pack.armor--
      if(held)held.guard=!!armor
      a.health=Math.max(0,a.health-(armor?Math.round(harm*7/22):d.field25?.buff>d.clock?Math.round(harm*12/22):harm));a.hurt=d.clock+(how==='hold'?17:39)
-     msg=(how==='hold'?'붙잡힘':how==='crawl'?'발목 잡힘':'피격')+' · 체력 '+a.health+(how==='hold'?' · 공격을 연타하세요':' · 가방에서 치료')
+     msg=(how==='hold'?'붙잡힘':how==='crawl'?'발목 잡힘':'피격')+' · 체력 '+a.health+(how==='hold'?' · 공격을 연타하세요':wild35(d)?'':' · 가방에서 치료')
      if(!a.health){
       if(d.road33?.lessons)d.road33.lessons.deaths=Math.min(99,d.road33.lessons.deaths+1)
       const safe=docks[d.rain26?.safe]

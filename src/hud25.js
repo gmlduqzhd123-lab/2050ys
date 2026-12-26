@@ -63,7 +63,7 @@ export function options25(o,b,pane){
  const toggle=(key,name)=>'<label><input type="checkbox" data-setting="'+key+'" '+(o[key]?'checked':'')+'>'+name+'</label>'
  return pane('플레이 설정','조작과 화면', '<div class="controls25">'+
   slider('stick25','이동 스틱 크기',80,135)+slider('rise25','스틱 높이',0,65)+slider('alpha25','버튼 불투명도',50,100)+slider('buttons','터치 버튼 크기',85,120)+
-  '<label>길 안내<select data-setting="guide34">'+[['friendly','친절한 안내'],['normal','기본 안내'],['survival','생존 · 최소 안내']].map(([key,name])=>'<option value="'+key+'" '+(guidanceLevel34(o)===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+toggle('map34','실시간 미니맵')+toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+cameraOptions(o)+
+  '<label>길 안내<select data-setting="guide34">'+[['friendly','친절한 안내'],['normal','기본 안내'],['survival','생존 · 최소 안내']].map(([key,name])=>'<option value="'+key+'" '+(guidanceLevel34(o)===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+toggle('map34','실시간 미니맵')+toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('haptic35','맞을 때 진동')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+cameraOptions(o)+
   b('resume','게임으로 돌아가기','','primary')+b('pause','일시 정지 메뉴'))
 }
 
