@@ -347,7 +347,7 @@ test('35 처치 수는 감염자가 다시 나타나도 줄지 않는다',()=>{
  const read=()=>{drawHud25(d,{goal:'',where:'',action:''},$,(k,v)=>{$(k).t=v});return +$('coastKills31').t.match(/\d+/)[0]}
  d.foes.slice(0,3).forEach(e=>{e.down=30});assert.equal(read(),3)
  for(let s=begin35+20;s<begin35+160;s+=1){put(d,s,1.6);d.clock=Math.round(s)*12;refill35(d,walkable);assert.equal(read(),3)}
- assert.equal(d.road33.kills,3);assert.match(result35(d),/처치 3/)
+ assert.equal(d.road33.kills,3);assert.match(result35(d),/처치<\/span><b>3</)
 })
 test('35 터널 안은 지붕이 있고 건물이나 산이 안으로 튀어나오지 않는다',()=>{
  for(let s=portal35[0]+2;s<portal35[1]-2;s+=3){

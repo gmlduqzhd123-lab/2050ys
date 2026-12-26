@@ -1,3 +1,4 @@
+import {gateHint35} from './ending35.js'
 import {arms24} from './arsenal24.js'
 import {names25} from './scavenge25.js'
 import {quick35,heals35} from './items35.js'
@@ -136,7 +137,7 @@ export function trainer34(){
   if(caption)return guide
   if(wild&&told>d.clock&&!haven&&!vehicle){guide.text=tell;guide.now=true;return guide}
   const store=interior34(p.x,p.z)
-  const scene=sceneHint35(d)
+  const scene=sceneHint35(d)||gateHint35(d)
   // 바로 해야 하는 일은 앞의 안내가 남아 있어도 곧장 바꾼다.
   guide.now=haven||turning&&level<2||!vehicle&&(arms24[k.slot].cap&&k.clip[k.slot]===0||d.run24.health<55&&!!d.run24.med&&!near||near&&!l.attacked&&urged<4)
   if(haven)guide.text=vehicle?(Math.abs(p.v)>.6?(touch?'제동을 눌러 멈추세요':'Space로 차를 멈추세요'):(touch?'하차를 누르세요':act+' · 차에서 내리세요')):'안전지대 · '+home+'까지 걸어가세요'

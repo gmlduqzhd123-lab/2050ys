@@ -1,3 +1,4 @@
+import {gathered35} from './ending35.js'
 import {roof34} from './services34.js'
 import {resting35} from './spots35.js'
 import {shopAt25,stores25} from './blocks25.js'
@@ -38,12 +39,12 @@ function omen35(d,note,side){
  for(const e of d.foes){
   const m=e.move35,pan=m||e.knock35===t?side(e):0
   if(m?.type==='pounce'){
-   if(m.at===t){note(92,.46,.15,0,58,pan);note(0,.4,.1,.03,290,pan)}
+   if(m.at===t){note(92,.46,.15,0,58,pan);note(0,.4,.1,.03,290,pan);note(820,.32,.08,0,480,pan,2600);note(0,.3,.1,.02,1700,pan)}
    if(m.at+m.wind===t){note(0,.22,.1,0,1500,pan);note(210,.2,.09,0,96,pan)}
   }else if(m?.type==='grab'){
-   if(m.at===t){note(72,.55,.13,0,116,pan);note(0,.3,.05,.2,540,pan)}
+   if(m.at===t){note(72,.55,.13,0,116,pan);note(0,.3,.05,.2,540,pan);note(560,.45,.08,.04,1040,pan,2600)}
   }else if(m?.type==='crawl'){
-   if(m.at===t){note(0,.34,.11,0,430,pan);note(64,.36,.1,.05,49,pan)}
+   if(m.at===t){note(0,.34,.11,0,430,pan);note(64,.36,.1,.05,49,pan);for(const u of [0,.13])note(0,.1,.16,u,1900,pan)}
   }else if(m?.type==='call'&&m.at===t){
    note(0,.7,.06,0,2100,pan);note(176,1,.075,.45,430,pan)
   }
@@ -68,15 +69,44 @@ export function engine35(d,v,speed,push,play){
  if(v.brake&&speed>5&&t%6===0)play(0,.156,.042,0,d.weather==='rain'?2310:q.open?4200:3630)
 }
 // 구역마다 다른 먼 소리. 1초에 한 번보다 드물게 난다.
-function zone35(d,note){
- const t=d.clock,z=mood35(d).zone,n=Math.floor(t/60)%4,p=n%2?.6:-.5
- if(z==='sea'){note(0,2,.034,0,330,-p);if(n!==1)for(const k of [0,.26,.5])note(1480-k*340,.17,.017,.2+k,1010,p)}
- else if(z==='town'){if(n===0){note(0,.42,.03,.1,880,p);note(196,.3,.012,.16,142,p)}else if(n===2)note(410,.34,.01,0,372,-p);else note(0,1.7,.02,0,420,p)}
- else if(z==='market'){if(n<2){note(0,.24,.03,0,1420,p);note(0,.2,.024,.3,1180,p)}else{note(213,.36,.02,.1,121,-p);note(0,.12,.022,.12,760,-p)}}
- else if(z==='hill'){note(0,2,.042,0,250,p);if(n===3)note(0,1.4,.034,.5,140,-p)}
- else if(z==='sunset')for(let k=0;k<5;k++)note(4150+n*60,.045,.0075,.13*k+(k>2?.35:0),4080,p)
- else if(z==='avenue'){if(n===1){note(330,.12,.026,0,205,p);note(318,.13,.026,.25,196,p)}else if(n===3)note(560,1.5,.007,0,740,-p);else note(0,1.8,.02,0,380,p)}
- else{for(let k=0;k<3;k++)note(3700,.05,.006,.16*k,3640,-p);if(n===2)for(const k of [0,.31])note(2080,.07,.011,.3+k,2030,p)}
+function zone35(d,play){
+ // 네 번마다 차례가 바뀌고 시작이 0~0.8초씩 늦어져 박자처럼 들리지 않는다. 비가 오면 벌레와 새가 없다.
+ const m=mood35(d),k=Math.floor(d.clock/60),late=k*37%11*.08,note=(hz,length,loud,at=0,...rest)=>play(hz,length,loud,at+late,...rest),n=(k*7+(k>>2)*3)%4,p=[-.5,.6,.2,-.7][(k>>1)%4],z=d.weather==='rain'?'rain':m.zone
+ // 바다: 갈매기와 배를 묶은 줄. 멀리서 뱃고동이 가끔 난다.
+ if(z==='sea'){
+  if(n===1)for(const u of [0,.27,.52])note(1480-u*340,.2,.075,.1+u,1010,p,2600)
+  else if(n===3){note(148,.5,.07,0,121,-p);note(0,.2,.05,.1,700,-p)}
+  if(k%16===5){note(147,2.4,.05,.2,145,.75);note(294,2.4,.026,.2,290,.75,700)}
+ // 상가: 덜컹대는 셔터, 흔들리는 간판, 굴러가는 깡통.
+ }else if(z==='town'){
+  if(n===0){for(const u of [0,.09,.2])note(0,.11,.1-u*.2,.1+u,1500,p);note(196,.3,.06,.1,142,p)}
+  else if(n===2)note(640,.42,.036,0,560,-p,1700)
+  else if(n===3)for(const u of [0,.13,.24,.33])note(1240-u*500,.06,.045,u,980,p,3000)
+ // 시장: 천막 자락, 떨어지는 물, 쇠문.
+ }else if(z==='market'){
+  if(n<2)for(const u of [0,.16,.38])note(0,.13,.14-u*.12,u,1250-u*900,p)
+  else if(n===2){note(1320,.06,.06,.1,880,-p,3000);note(1180,.06,.042,.52,800,-p,3000)}
+  else{note(213,.4,.075,.1,121,-p);note(0,.12,.07,.12,1300,-p)}
+ // 고갯길: 마른 가지, 비가 오면 홈통에서 떨어지는 물과 먼 천둥.
+ }else if(z==='hill'){
+  if(n===1)note(430,.5,.06,0,320,p,1400);else if(n===3)for(const u of [0,.11])note(0,.07,.18,u,2200,-p)
+ }else if(z==='rain'){
+  if(n!==2)for(const u of [0,.21,.47])note(1050+n*130-u*300,.06,.09,u,720,p,2600)
+  if(k%16===9&&conditions25(d).rain>.6){note(52,3.2,.09,0,31,-p);note(0,2.8,.13,.05,210,-p);note(0,1.5,.12,.4,520,p)}
+ // 내리막: 풀벌레와 바람에 우는 전깃줄.
+ }else if(z==='sunset'){
+  for(let i=0;i<5;i++)note(4150+n*60,.05,.055,.13*i+(i>2?.35:0),4080,p,7000)
+  if(n===2)note(420,1.5,.028,.2,440,-p,900)
+ // 상가 거리: 비둘기와 현수막, 멀리서 닫히는 문.
+ }else if(z==='avenue'){
+  if(n===1)for(const u of [0,.26,.6])note(520,.18,.05,u,430,p,1200)
+  else if(n===3)for(const u of [0,.14,.33])note(0,.12,.12-u*.15,u,1000,-p)
+  else if(n===0){note(120,.3,.09,0,58,p);note(0,.12,.07,0,640,p)}
+ // 학교 앞: 풀벌레와 깃대에 부딪히는 줄.
+ }else{
+  for(let i=0;i<3;i++)note(3700,.05,.045,.16*i,3640,-p,7000)
+  if(n%2)for(const u of [0,.31,.52])note(2080,.09,.04-u*.035,.3+u,2030,p,5000)
+ }
 }
 // 여섯 가지 사건의 소리.
 function scene35Sound(d,note,v,yaw){
@@ -95,6 +125,17 @@ function scene35Sound(d,note,v,yaw){
  if(live35(d,'help')&&!cleared35(d)&&t%150===40){const [p,k]=at('help');if(k>0)for(const u of [0,.28])note(240,.2,.05*k+.003,u,300,p)}
  if(l.herd?.at===t){note(88,.9,.07,0,54,-.4);note(97,.8,.06,.3,60,.5)}
 }
+// 정문 앞 무리를 만났을 때와 물리쳤을 때, 방송 뒤의 답신과 모두 모였을 때의 소리.
+function ending35Sound(d,note){
+ const a=d.road33,t=d.clock,q=a.last35
+ if(q?.at===t){note(88,.9,.08,0,54,-.3);note(97,.8,.07,.3,60,.3);note(0,1.3,.045,.2,260)}
+ if(q?.done&&q.end===t){note(740,.1,.05,0,740,0,2400);note(990,.16,.05,.08,990,0,2400)}
+ if(a.cast35===undefined)return
+ const age=t-a.cast35
+ if(age===62)for(const u of [0,.5,1.1])note(0,.32,.04,u,2500,.1)
+ if(age===66)note(980,.1,.05,0,980,0,2400)
+ if(age===gathered35){note(523,.16,.05,0,523,0,2400);note(659,.16,.05,.13,659,0,2400);note(784,.3,.05,.26,784,0,2400)}
+}
 // 차를 두드리는 소리, 매달리고 떨어지는 소리, 경찰차 사이렌.
 function ride35Sound(d,note,side,v){
  const t=d.clock,h=d.cling35
@@ -105,7 +146,7 @@ function ride35Sound(d,note,side,v){
   const left=q.siren35-t
   if(!(left>0))continue
   const near=Math.max(0,1-Math.hypot(q.x-v.x,q.z-v.z)/80),up=left%60>=30
-  if(near>.02&&left%10===0)note(up?560+(30-left%30)*13:950-(30-left%30)*13,.36,.05*near,0,up?690+(30-left%30)*13:820-(30-left%30)*13,q===v?0:side(q))
+  if(near>.02&&left%10===0)note(up?560+(30-left%30)*13:950-(30-left%30)*13,.36,.035*near,0,up?690+(30-left%30)*13:820-(30-left%30)*13,q===v?0:side(q),1500)
  }
 }
 // 던진 물건과 차량 경보. 멀수록 작게 들린다.
@@ -125,9 +166,9 @@ function things35(d,play,side,v){
  }
  for(const e of d.foes)if(e.burn35===t)note(0,.22,.07*far(e),0,900,side(e))
  const a=d.alarm35
- if(a){const k=Math.max(0,1-Math.hypot(a.x-v.x,a.z-v.z)/60),age=t-a.at;if(age%10===0)note(age%20?690:930,.26,.075*k,0,age%20?700:940,side(a))}
+ if(a){const k=Math.max(0,1-Math.hypot(a.x-v.x,a.z-v.z)/60),age=t-a.at;if(age%10===0)note(age%20?690:930,.26,.05*k,0,age%20?700:940,side(a),1500)}
  if(d.search35&&(t-d.search35.at)%7===2&&!resting35(d))note(0,.11,.06,0,620+(t%3)*240)
- if(d.found35===t){note(740,.08,.05);note(990,.1,.045,.07)}
+ if(d.found35===t){note(740,.1,.05,0,740,0,2400);note(990,.16,.05,.08,990,0,2400)}
 }
 export function hear25(d,note,danger){
  const t=d.clock,v=d.cars[d.seat]||d,yaw=v.yaw+(d.look||0)
@@ -139,16 +180,18 @@ export function hear25(d,note,danger){
   const pan=Math.sin(Math.atan2(e.x-v.x,v.z-e.z)-yaw)
   note(146+e.kind25*8,.22,.084,0,68,pan)
   note(0,.18,.073,.045,760,pan)
+  if(d.road33.map)note(0,.18,.13,.02,1700,pan)
   break
  }
  const side=e=>Math.sin(Math.atan2(e.x-v.x,v.z-e.z)-yaw)
  if(d.howl25===t)danger(side(d.foes[5]))
  if(d.seat<0&&d.road33?.map)omen35(d,note,side)
- if(d.road33?.map){things35(d,note,side,v);ride35Sound(d,note,side,v);if(d.road33.map==='yeosu'&&!d.road33.inside)scene35Sound(d,note,v,yaw)}
+ if(d.road33?.map){things35(d,note,side,v);ride35Sound(d,note,side,v);if(d.road33.map==='yeosu'&&!d.road33.inside)scene35Sound(d,note,v,yaw);ending35Sound(d,note)}
  if(t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof){
   const pan=t%20?.21:-.21
-  note(0,.106,d.cover25?.025:.071,0,dock?515:tunnel?1120:market||school?1500:shop?920:d.weather==='rain'?2020:784,pan)
-  note(dock?153:82,.123,.038,.01,46,pan)
+  const wild=d.road33?.map==='yeosu'?1.7:1
+  note(0,.106,(d.cover25?.025:.071)*wild,0,dock?515:tunnel?1120:market||school?1500:shop?920:d.weather==='rain'?2020:784,pan)
+  note(dock?153:82,.123,.038*wild,.01,46,pan)
   if(shop||market||school)note(0,.12,.026,.094,1340,-pan)
   // 콘크리트 벽에 두 번 되돌아오는 발소리.
   if(tunnel){note(0,.17,.031,.12,980,-pan);note(0,.22,.017,.25,760,pan)}
@@ -159,17 +202,19 @@ export function hear25(d,note,danger){
    const e=close[Math.floor(t/45)%close.length],x=e.x-v.x,z=e.z-v.z
    const strength=1-Math.hypot(x,z)/17,pan=Math.sin(Math.atan2(x,-z)-yaw)
    note(111,.49,.136*strength,0,52,pan);note(0,.52,.168*strength,.12,710,pan)
+   if(d.road33?.map)note(0,.5,.12*strength,.1,1500,pan)
   }
  }
   if(t%60===8&&d.road33?.map==='yeosu'&&!roof)zone35(d,note)
  if(t%60===23){
   if(tunnel){
-   note(54,1.9,.034,0,51,.2);note(t%240===23?930:610,.09,.021,.42,t%240===23?1180:905,-.55)
-   note(610,.08,.011,.61,905,.5)
+   const cut=d.road33?.map?2600:0
+   note(54,1.9,.034,0,51,.2);note(t%240===23?930:610,.09,cut?.06:.021,.42,t%240===23?1180:905,-.55,cut)
+   note(610,.08,cut?.034:.011,.61,905,.5,cut)
   }else if(school){
    // 발전기를 켜면 전등이 낮게 울고, 그 전에는 창틈으로 바람이 든다.
-   if(d.road33.inside?.power)note(118,1.4,.011,0,96,.1)
-   else note(0,.9,.015,0,410,-.4)
+   if(d.road33.inside?.power){note(118,1.4,.045,0,112,.1);note(480,1.4,.015,0,470,.1,1200)}
+   else note(0,.9,.05,0,620,-.4)
   }else if(market||shop){
    if(market&&v.z< -21){
     // A short metallic echo at the loading bay.
@@ -184,7 +229,7 @@ export function hear25(d,note,danger){
     note(market?841:120,.34,.025,0,market?457:119,-.58)
     note(0,.16,.041,.28,1230,.75)
    }
-  }else{
+  }else if(d.road33?.map!=='yeosu'){
    note(0,1.67,sea?.13:dock?.097:.048,0,410,Math.cos(yaw)*.65)
    if(dock&&!sea)note(227,.43,.03,.26,142,-.61)
    if(t%480===23){note(128,1.42,.044,0,125,.8);note(189,1.45,.023,.04,186,.8)}

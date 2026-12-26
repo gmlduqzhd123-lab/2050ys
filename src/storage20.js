@@ -1,3 +1,4 @@
+import {validBest35} from './ending35.js'
 import {canSail34} from './services34.js'
 import {validCoast,walkable,clear23} from './drive23.js'
 import {renew35} from './route35.js'
@@ -62,7 +63,7 @@ export function validPrefs(v){
 const unique=v=>Array.isArray(v)&&new Set(v).size===v.length
 const count=n=>Number.isSafeInteger(n)&&n>=0
 function validRecord(v){
- return ['wins','kills','max'].every(f=>!(f in v)||count(v[f]))&&(!('max' in v)||v.max<=3)
+ return (!('road35' in v)||validBest35(v.road35))&&['wins','kills','max'].every(f=>!(f in v)||count(v[f]))&&(!('max' in v)||v.max<=3)
   &&['awards','album','outcomes','ends','missions','calls'].every(f=>!(f in v)||unique(v[f])&&v[f].every(x=>typeof x==='string'||count(x)))
   &&(!v.album||v.album.every(c=>/^(?:[A-F]|memory[0-8])$/.test(c)))
   &&(!('times' in v)||object(v.times)&&Object.values(v.times).every(t=>Number.isFinite(t)&&t>=0))

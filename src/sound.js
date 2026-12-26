@@ -1,11 +1,13 @@
 import {relativeSound} from './listening.js'
-let delay,send,heartbeat=0,stepsAt=0,rainAt=0,ctx,master,sea,wind,noise,opts,voice
+let loops=[],layers=null
+const sent=new Map()
+let delay,send,heartbeat=0,stepsAt=0,rainAt=0,ctx,master,shore,sea,wind,noise,opts,voice
 export function sound(settings){
  opts=settings
  if(!window.AudioContext)return
  if(!ctx){
  ctx=new AudioContext()
- master=ctx.createGain();master.connect(ctx.destination);delay=ctx.createDelay();delay.delayTime.value=.117;send=ctx.createGain();send.gain.value=.08;delay.connect(send);send.connect(master);send.connect(delay)
+ master=ctx.createGain();master.connect(ctx.destination);delay=ctx.createDelay();delay.delayTime.value=.117;send=ctx.createGain();send.gain.value=.08;delay.connect(send);send.connect(master);send.connect(delay);shore=ctx.createGain();shore.connect(master)
  noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
  const a=noise.getChannelData(0)
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
@@ -13,22 +15,65 @@ export function sound(settings){
  let source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
  filter.type='lowpass';filter.frequency.value=n
  if(n===260)sea=filter;else wind=filter
- source.buffer=noise;source.loop=true;source.playbackRate.value=n/480;source.connect(filter).connect(gain).connect(master)
+ source.buffer=noise;source.loop=true;source.playbackRate.value=n/480;source.connect(filter).connect(gain).connect(shore)
  gain.gain.value=n===260?.25:.054;source.start()
  let mod=ctx.createOscillator(),mix=ctx.createGain();mix.gain.value=n===260?.133:.03;mod.frequency.value=n===260?.16:.31;mod.connect(mix).connect(gain.gain);mod.start()
+ loops.push({filter,gain,mix,hz:n,loud:gain.gain.value,sway:mix.gain.value})
  }
  }
- ctx.resume().catch(()=>{});volume(1)
+ ctx.resume().catch(()=>{});rest35();volume(1)
 }
-export function volume(v){if(ctx)master.gain.setTargetAtTime(opts.mute?0:v*.78,ctx.currentTime,.08)}
-export function note(hz,length=.4,loud=.08,offset=0,end=hz,pan=0){
+export function volume(v){if(ctx&&v&&!opts.mute&&ctx.state!=='running')ctx.resume().catch(()=>{});if(ctx)master.gain.setTargetAtTime(opts.mute?0:v*.78,ctx.currentTime,.08)}
+// 음높이가 있는 소리는 350Hz 위가 깎인다. 높은 소리를 그대로 내려면 cut에 밝기를 준다.
+export function note(hz,length=.4,loud=.08,offset=0,end=hz,pan=0,cut=0){
  // 크기가 0인 소리를 넘기면 브라우저가 오류를 내고 게임이 멈춘다.
  if(!ctx||opts.mute||!(loud>.00002))return
  let at=ctx.currentTime+offset,g=ctx.createGain(),o=hz?ctx.createOscillator():ctx.createBufferSource(),f=ctx.createBiquadFilter()
- if(hz){o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(end,at+length)}
+ if(hz){o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(end,at+length);if(cut)f.frequency.value=cut}
  else{o.buffer=noise;f.type='lowpass';f.frequency.value=end||510}
  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(loud,at+Math.min(.085,length*.23));g.gain.exponentialRampToValueAtTime(.00001,at+length)
  let p=ctx.createStereoPanner();p.pan.value=pan;o.connect(f).connect(g).connect(p).connect(master);p.connect(delay);o.start(at);o.stop(at+length)
+}
+// 실제 거리 길에서만 쓰는 이어지는 소리. 마디는 처음 한 번만 만들고 그 뒤로는 크기와 밝기만
+// 옮긴다. 값이 2% 넘게 달라졌을 때만 보내므로 걷는 동안 새로 만드는 것이 없다.
+function glide(param,value,slow){
+ const was=sent.get(param)
+ if(was!==undefined&&Math.abs(was-value)<=value*.02)return
+ sent.set(param,value);param.setTargetAtTime(value,ctx.currentTime,was===undefined?.05:slow)
+}
+// 빗소리 3초. 잔 빗발 위에 1초에 300방울쯤 굵은 방울이 튄다.
+function shower35(){
+ const b=ctx.createBuffer(1,noise.length,ctx.sampleRate),a=b.getChannelData(0),w=noise.getChannelData(0),fade=Math.exp(-1/(.0016*ctx.sampleRate))
+ for(let i=0,drop=0;i<a.length;i++){if(Math.random()<300/ctx.sampleRate)drop=.25+.75*Math.random()**3;a[i]=w[i]*(.22+drop);drop*=fade}
+ return b
+}
+function build35(){
+ const bus=ctx.createGain(),rainy=shower35();bus.connect(master)
+ const pass=(type,hz,q)=>{const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=hz;if(q)f.Q.value=q;return f}
+ const layer=(sources,...filters)=>{const g=ctx.createGain();g.gain.value=0;for(const o of sources){o.connect(filters[0]);o.start()}filters.reduce((q,f)=>q.connect(f)).connect(g).connect(bus);return g}
+ const fall=rate=>{const o=ctx.createBufferSource();o.buffer=rainy;o.loop=true;o.playbackRate.value=rate;return o}
+ const hum=hz=>{const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=hz;return o}
+ const edge=pass('lowpass',300)
+ layers={bus,edge,rain:layer([fall(1)],pass('highpass',1100),pass('lowpass',7200)),roof:layer([fall(.53)],pass('bandpass',560,.7)),tense:layer([hum(110),hum(116.5)],edge)}
+}
+function blow35(l,hz,loud,sway){glide(l.filter.frequency,hz,.9);glide(l.gain.gain,loud,.9);glide(l.mix.gain,loud*sway,.9)}
+export function air35(q){
+ if(!ctx)return
+ if(!layers)build35()
+ blow35(loops[0],q.seaHz,q.sea,q.surf);blow35(loops[1],q.windHz,q.wind,.556)
+ glide(send.gain,q.send,.3);glide(delay.delayTime,q.delay,.3)
+ glide(layers.rain.gain,q.rain,.7);glide(layers.roof.gain,q.roof,.7)
+ glide(layers.tense.gain,q.tense,.35);glide(layers.edge.frequency,q.edge,.35)
+ for(const g of [layers.bus,shore])glide(g.gain,q.duck,q.duck<1?.03:.35)
+}
+// 다른 게임을 시작하면 처음 만들었을 때의 바람과 바다로 되돌린다.
+function rest35(){
+ if(!layers)return
+ const t=ctx.currentTime
+ sent.clear();shore.gain.setTargetAtTime(1,t,.05)
+ for(const l of loops){l.filter.frequency.setTargetAtTime(l.hz,t,.05);l.gain.gain.setTargetAtTime(l.loud,t,.05);l.mix.gain.setTargetAtTime(l.sway,t,.05)}
+ send.gain.setTargetAtTime(.08,t,.05);delay.delayTime.setTargetAtTime(.117,t,.05)
+ for(const k of ['rain','roof','tense'])layers[k].gain.setTargetAtTime(0,t,.05)
 }
 export function voiceover(text){
  if(!ctx||!opts.voice||opts.mute||!window.speechSynthesis)return
@@ -37,7 +82,8 @@ export function voiceover(text){
  speechSynthesis.cancel()
  let u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=.91;u.pitch=.88;u.volume=.86;speechSynthesis.speak(u)
 }
-export function stop(){if(window.speechSynthesis)window.speechSynthesis.cancel();volume(0)}
+export const hush=()=>window.speechSynthesis?.cancel()
+export function stop(){if(window.speechSynthesis)window.speechSynthesis.cancel();volume(0);if(layers)for(const k of ['rain','roof','tense'])glide(layers[k].gain,0,.12)}
 export function horn(){
  for(let f of [98,147,195.6,294.2])note(f,3.8,.086,0,f*.984)
 }

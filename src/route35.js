@@ -45,7 +45,7 @@ for(let i=17;i+2<nests35.length;i+=10)for(const j of [1,2])for(const u of [2.4,-
 }
 export function startRoad35(d,luck=0){
  const p=at35(start35,1.6)
- Object.assign(d,{x:p.x,z:p.z,yaw:p.yaw,night:false,weather:'sun',road33:{v:1,map:'yeosu',stage:0,photo:false,found:[],arrived:false,nest:8,kills:0,sky35:true}})
+ Object.assign(d,{x:p.x,z:p.z,yaw:p.yaw,night:false,weather:'sun',road33:{v:1,map:'yeosu',stage:0,photo:false,found:[],arrived:false,nest:8,kills:0,sky35:true,rode35:0,falls35:0}})
  d.field25.auto=false
  pack35New(d,luck)
  for(const [i,q] of [at35(begin35+40,2.1),at35(quay[1]-64,-6.6),stands35[0]].entries())Object.assign(d.cars[i],{x:q.x,z:q.z,yaw:q.yaw})
@@ -83,7 +83,7 @@ export function refill35(d,walkable){
   }
   while(a.nest<nests35.length&&nests35[a.nest].s<s+47)a.nest++
   const q=nests35[a.nest]
-  if(!q||q.s>s+150)return
+  if(!q||q.s>s+150||a.last35===undefined&&s<gate-121&&q.s>gate-175)return
   if(!walkable(d,q.x,q.z)||d.foes.some(o=>o!==e&&Math.hypot(o.x-q.x,o.z-q.z)<1.2))return
   a.nest++
   if(e.down||e.crawl35!==undefined)a.kills=Math.min(nests35.length,a.kills+1)
@@ -96,7 +96,7 @@ export function roadTick35(d){
  if(a.arrived)return tour35(d)
  const p=position(d),{s,u}=where35(p.x,p.z)
  if(d.seat<0&&!d.air29&&!d.high29&&(distance(p,route35[last35])<3.4||onCampus35(p))){
-  a.stage=last35;a.arrived=true
+  a.stage=last35;a.arrived=true;a.arrive35=d.clock
   return '여수한려초등학교 정문 도착'
  }
  if(field35(p.x,p.z)<0||u<-left35(s)-30)return ''

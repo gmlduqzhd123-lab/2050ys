@@ -1303,6 +1303,17 @@ body:has(#upgrade15:not([hidden])) #layer.home .entry21{padding-bottom:85px}
 #layer:has(.fall35){animation:fall35 .7s ease-out}
 @keyframes fall35{from{background:#000}}
 .lowMotion #layer:has(.fall35){animation:none}
+/* 34.20.0 · 학교에서 온 무전. 길 안내와 같은 자리에 테두리와 말하는 곳을 붙인다. */
+#hud.bay23.town34 #deck23 #directions31 #line23.call35{border:1px solid #81ffe2;color:#e9fff8;text-align:left;text-wrap:pretty}
+#line23.call35::before{content:'학교 무전';display:block;font-size:12px;line-height:1.25;font-weight:750;color:#81ffe2}
+/* 가로로 든 휴대폰에서는 긴 글이 앞길을 가리지 않게 미니맵과 위쪽 단추 사이에 넓게 띄운다. */
+@media(orientation:landscape) and (max-height:500px) and (min-width:500px){.touch #hud.bay23.town34.mini34 #deck23:not(.pilot25) #directions31 #line23.call35{left:0;top:0;max-width:100%}}
+@media(orientation:landscape) and (max-height:500px) and (min-width:736px){.touch #hud.bay23.town34.mini34 #deck23:not(.pilot25) #directions31 #line23.call35{left:calc(var(--edge25) + 132px - 48vw);max-width:calc(100vw - 2*var(--edge25) - 284px)}}
+#layer .calls35{margin:10px 0 0;padding:0 12px;background:#11262c;border:1px solid #335052;border-radius:7px}
+#layer .calls35 summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;color:#a4f5dc;font-weight:700}
+#layer .calls35 ol{margin:0 0 10px;padding:0;list-style:none;font-size:calc(15px * var(--font20,1));line-height:1.5}
+#layer .calls35 li{margin:6px 0;word-break:keep-all}
+#layer .calls35 b{display:block;font-size:.85em;color:#81ffe2}
 /* 가로 화면은 위쪽 안내와 겹치지 않게 주인공 발치에 띄운다. */
 @media(max-height:430px){#left35{line-height:1.1;padding:0 1px 2px}}
 @media(max-height:500px) and (orientation:landscape){#hud.bay23 #deck23 #omen35{top:min(calc(50% + 72px),calc(100% - var(--base25) - 86px));font-size:17px;padding:3px 11px}}
@@ -1337,3 +1348,20 @@ body:has(#upgrade15:not([hidden])) #layer.home .entry21{padding-bottom:85px}
 @media(max-height:520px) and (min-width:520px){
  #layer.home .restart33+.trial35{display:inline-flex;width:calc(min(100%,440px) - 170px);margin-left:6px;vertical-align:top}
 }
+
+/* 여정 결과. 두 단추는 창이 길어도 늘 보인다. */
+#layer .score35{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin:6px 0 10px}
+#layer .score35 .line{min-height:34px;padding:2px 0;flex-wrap:wrap;gap:0 10px;font-size:calc(15px * var(--font20,1))}
+#layer .score35 .line b{margin-left:auto;color:#ffe2a8;text-align:right;white-space:nowrap}
+#layer .score35 .line i{font-style:normal;font-size:calc(12px * var(--font20,1));color:#10211f;background:#ffd080;border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}
+#layer .score35 .wide35{grid-column:1/-1}
+#layer .ends35{position:sticky;bottom:calc(-1*clamp(22px,4vh,43px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 0 10px;background:#0d1618}
+#layer .ends35 button{margin:0;justify-content:center;text-align:center;border:1px solid #dbe7dc40;border-radius:6px}
+@media(max-height:565px){
+ #layer .score35{grid-template-columns:repeat(auto-fit,minmax(calc(150px * var(--font20,1)),1fr));grid-auto-flow:dense;gap:0 14px;margin:2px 0 6px}
+ #layer .score35 .line{min-height:28px;font-size:calc(14px * var(--font20,1))}
+ #layer .score35 .wide35{grid-column:span 2}
+ #layer .pane:has(.score35) p{margin:3px 0 6px}
+ #layer .ends35{bottom:-14px;padding:6px 0}
+}
+@media(max-width:420px){#layer .score35{grid-template-columns:1fr}}

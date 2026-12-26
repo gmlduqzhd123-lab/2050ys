@@ -2,17 +2,17 @@ import {where35,portal35,places35,rotary35,campus35} from './street35.js'
 // 실제 거리 길의 구역별 하늘. 광장은 맑고 고갯길에는 비가 오고, 터널을 나서면
 // 노을이 지고 학교 앞에서는 해가 넘어간다. 걷는 자리만으로 정하므로 저장할 것이 없다.
 const [P0,P1]=portal35,R2=rotary35[1].s,{cross,gate}=places35
-// 길 거리, 어두움, 비, 안개, 노을빛, 구역.
+// 길 거리, 어두움, 비, 안개, 노을빛, 구역, 구름, 바닷소리. 구름은 비보다 먼저 몰려오고 터널 안에서 걷힌다.
 const marks=[
- [0,.05,0,0,.1,'sea'],[520,.06,0,0,.1,'town'],[cross[0]-60,.12,0,0,0,'market'],[cross[1]+110,.17,0,.001,0,'hill'],
- [cross[1]+250,.26,.62,.002,0,'hill'],[P0-420,.31,.95,.0035,0,'hill'],[P0,.34,1,.004,0,'hill'],
+ [0,.05,0,0,.1,'sea',0,1],[520,.06,0,0,.1,'town',0,.3],[cross[0]-60,.12,0,0,0,'market'],[cross[1]+110,.17,0,.001,0,'hill',.4],
+ [cross[1]+250,.26,.62,.002,0,'hill',.92],[P0-420,.31,.95,.0035,0,'hill',1],[P0,.34,1,.004,0,'hill',1],
  [P1,.14,0,.001,.95,'sunset'],[R2-60,.2,0,0,1,'sunset'],[R2+420,.3,0,0,.8,'avenue'],[gate-420,.44,0,0,.55,'avenue'],[gate-90,.52,0,.0005,.42,'school'],[gate+400,.52,0,.0005,.42,'school']
 ]
 const smooth=u=>u*u*(3-2*u)
 export function mood35At(s){
  let i=1;while(i<marks.length-1&&marks[i][0]<s)i++
- const a=marks[i-1],b=marks[i],u=smooth(Math.max(0,Math.min(1,(s-a[0])/(b[0]-a[0])))),mix=k=>a[k]+(b[k]-a[k])*u
- return {sky:mix(1),rain:mix(2),mist:mix(3),warm:mix(4),west:s>(P0+P1)/2?-1:1,zone:u<.5?a[5]:b[5]}
+ const a=marks[i-1],b=marks[i],u=smooth(Math.max(0,Math.min(1,(s-a[0])/(b[0]-a[0])))),mix=k=>(a[k]||0)+((b[k]||0)-(a[k]||0))*u
+ return {sky:mix(1),rain:mix(2),mist:mix(3),warm:mix(4),veil:mix(6),shore:mix(7),west:s>(P0+P1)/2?-1:1,zone:u<.5?a[5]:b[5]}
 }
 // 운동장에서는 길 거리가 크게 튀므로 정문 앞 값을 쓴다.
 // 3 m마다 한 번만 새로 셈해서 화면의 빛깔이 매 장 바뀌지 않게 한다.
