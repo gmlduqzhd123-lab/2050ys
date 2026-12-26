@@ -6,11 +6,13 @@ import {goal33,route33,supplies33} from './route33.js'
 import {course35,left35Way} from './route35.js'
 import {rooms35,doors35,finds35,tasks35,entry35,nextTask35} from './rooms35.js'
 import {roomIn35,visited35,places35Inside} from './relief35.js'
+import {lines35,style35,crew35,gathered35} from './ending35.js'
 import {boxes35,trace35,portal35,side35,west35,sidePortal35,westPortal35,alleys35,houses35,where35,yard35,school35,wing35,inFrame35} from './street35.js'
 import {arms24,owned24} from './arsenal24.js'
 import {names25} from './scavenge25.js'
 import {throws35,stock35,quick35} from './items35.js'
 import {ride35} from './rides35.js'
+import {radioLog35} from './radio35.js'
 
 export function result33(d){
  const a=d.road33
@@ -22,14 +24,15 @@ let ground35=''
 const points=list=>list.map(q=>q.x.toFixed(0)+','+q.z.toFixed(0)).join(' ')
 const line35=(road,a,b)=>{const out=[];for(let s=a;s<b;s+=16)out.push(road.at(s,0));out.push(road.at(b,0));return points(out)}
 const places=[['이순신광장',105,-1120,'end'],['충무동로터리',-520,-1260,'end'],['서시장',-640,-1490,'start'],['한재로',-1150,-1520,'start'],['한재터널',-1950,-1770,'start'],['여서로',-2560,-1900,'end'],['여문문화의 거리',-2830,-2520,'start'],['한려초',-2950,-2700,'start']]
-export function result35(d){
- const a=d.road33
- return '<p>이순신광장에서 여수한려초등학교 정문까지 실제 거리로 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 지나왔습니다.</p><p>보급함 '+a.found.length+' / '+course35.supplies.length+'　·　처치 '+(a.kills+d.foes.filter(e=>e.down).length)+'　·　남은 체력 '+d.run24.health+'</p><p>교문과 본관 현관이 열려 있어 운동장과 건물 안을 걸어서 둘러볼 수 있습니다. 본관 1층 전기실의 비상 발전기를 켜고, 2층에서 구조 방송을 보내세요. 건물 안 구조는 게임을 위해 지어낸 것입니다.</p>'
+// 여정의 결과. 이번에 새로 쓴 최고 기록에는 표시를 붙인다.
+const card35=(d,won=[])=>'<div class="score35">'+lines35(d).map(([k,name,value])=>'<div class="line'+(k==='way'?' wide35':'')+'"><span>'+name+(won.includes(k)||k==='way'&&won.includes('foot')?' <i>새 기록</i>':'')+'</span><b>'+value+'</b></div>').join('')+'</div>'
+export function result35(d,won){
+ return '<p>이순신광장에서 여수한려초등학교까지 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 왔습니다. '+style35(d)+'</p>'+card35(d,won)+'<p>교문과 본관 현관이 열려 있어 운동장과 건물 안을 둘러볼 수 있습니다. 전기실의 비상 발전기를 켜고 2층에서 구조 방송을 보내세요. 건물 안 구조는 게임을 위해 지어낸 것입니다.</p>'
 }
-// 임무를 마쳤을 때의 정리.
-export function relief35Panel(d){
- const q=d.road33.inside
- return '<p>학교 안전지대의 위치가 구조 주파수로 나갔습니다. 라디오를 켠 생존자들이 여수한려초등학교로 모일 수 있습니다.</p><p>둘러본 곳 '+visited35(q)+' / '+places35Inside+'　·　찾은 구호품 '+q.taken.length+' / '+finds35.length+'</p><p>남은 방과 운동장은 계속 둘러볼 수 있습니다. 건물 안 구조는 게임을 위해 지어낸 것입니다.</p>'
+// 임무를 마쳤을 때의 정리. 지도와 일시 정지에서 다시 열 수 있다.
+export function relief35Panel(d,won){
+ const q=d.road33.inside,here=d.road33.cast35!==undefined&&d.clock-d.road33.cast35>=gathered35
+ return '<p>'+(here?'방송을 들은 생존자들이 모두 학교에 모였습니다. '+style35(d):'학교 위치가 구조 주파수로 나갔습니다. 방송을 들은 생존자 '+crew35.length+'명이 정문으로 오고 있습니다.')+'</p>'+card35(d,won)+'<p>둘러본 곳 '+visited35(q)+'/'+places35Inside+' · 구호품 '+q.taken.length+'/'+finds35.length+' · 건물 안 구조는 게임을 위해 지어낸 것입니다.</p>'
 }
 // 본관 안내도. 게임에서 쓰는 가상 배치이며 실제 건물의 도면이 아니다.
 export function floors35Plan(d){
@@ -129,7 +132,7 @@ export function roadPanel33(d,b,map,o={},touch=false,tab=0){
   const car=d.cars[i],base=i?'SUV':'경차'
   return b('fleet34:'+i,(i?d.road33.map?'터미널 앞':'서시장':'광장')+' · '+variantName34(car,base),car.model34?base+'로 변경':i?'구급차로 변경 · 정차 치료 1회':'오토바이로 변경 · 빠른 가속')
  }).join('')+'</div>':''
- if(map)return controls+(d.road33.map?map35(d):map33(d))+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'현재 위치에서 돌아가기')+'</div>'
+ if(map)return controls+(d.road33.map&&d.road33.arrived?b('result35','여정 결과 보기'):'')+(d.road33.map?radioLog35(d.road33)+map35(d):map33(d))+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'현재 위치에서 돌아가기')+'</div>'
  const medicine=b('aid24:med','붕대 사용','체력 '+a.health+' · 붕대 '+a.med)+b('aid24:food','식량 먹기','보유 '+a.food)
  const ride=v&&d.road33.map?ride35(v,d.seat):null,load=ride?ride.load:v?.model34==='bike'?1:d.seat===2?5:2
  if(v)return controls+(ride?'<p>'+ride.name+' · '+ride.note+(ride.open?'. 감염자가 붙으면 탄 사람이 다칩니다.':'.')+'</p>':'')+(v.model34==='medic'&&!v.treated34?b('medic34','구급차 응급 처치','정차 후 체력 전부 회복 · 1회'):'')+(load?b('stow23','연료통 싣기','적재 '+v.cargo+' / '+load)+b('cargo23','연료통 꺼내기','보관 '+v.cargo):'')+(ride?.fuel===0?'':b('fuel23',ride?.power35?'배터리 바꾸기':'연료 보충',Math.ceil(v.fuel)+'% · '+(ride?.power35?'예비 배터리 '+d.items.battery:'연료통 '+d.items.fuel)))+b('repair23','차량 수리',v.hp+'% · 수리 키트 '+d.items.repair)+medicine+(d.road33.map?['tools','aid','can','water'].filter(key=>d.field25.pack[key]>0).map(key=>b('item25:'+key,names25[key]+' '+d.field25.pack[key],uses35[key])).join(''):'')

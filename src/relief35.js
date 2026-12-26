@@ -95,7 +95,10 @@ export function planInside35(d,way){
 }
 export function goalInside35(d,plan=planInside35(d)){
  const a=d.road33,q=a.inside||empty35()
- if(!plan?.task)return '구조 방송 완료 · 학교 탐험 · 구호품 '+q.taken.length+'/'+finds35.length
+ if(!plan?.task){
+  const all=(a.scenes35?.help?.done?1:0)+(a.cast35===undefined?0:3),met=Math.min(all,a.met35?.length||0)
+  return '구조 방송 완료 · '+(met<all?'생존자 인사 '+met+'/'+all:'학교 탐험')+' · 구호품 '+q.taken.length+'/'+finds35.length
+ }
  // 아직 들어가 보지 않았으면 현관부터, 마당에 나와 있으면 현관까지의 거리를 알린다.
  if(!a.inside)return '도착 · '+plan.arrow+' '+plan.title
  return plan.arrow+' '+plan.task.goal+' · '+Math.max(1,Math.round(plan.remaining))+' m'

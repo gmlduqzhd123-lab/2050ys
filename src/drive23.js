@@ -6,7 +6,9 @@ import {far35,slide35,clearance35,grade35,blocks35,indoors35,lens35,relaxed35} f
 import {spots35,spot35,spotLabel35,probe35,spotTick35,validSpots35} from './spots35.js'
 import {weather35,settleSky35} from './mood35.js'
 import {sceneAct35,useScene35,sceneTick35,settleScenes35,validScenes35} from './scenes35.js'
+import {validRadio35} from './radio35.js'
 import {refill35,inside35} from './route35.js'
+import {gateTick35,crewTick35,settleEnding35,validEnding35,cast35} from './ending35.js'
 import {rides35,ride35,kind35,park35,aboard35,sirens35,wail35,siege35,shove35,loose35,seated35,settleRides35,validRides35} from './rides35.js'
 import {reliefAction35,useRelief35} from './relief35.js'
 import {clear35,wild35,palm35,contact35,swing35,swinging35,tug35,crawl35,wake35,pack35,goal35,provoke35,call35,assault35,rest35,settleAssault35,validAssault35,room35,turns35,turned35} from './assault35.js'
@@ -87,7 +89,7 @@ export function prepare25(d){
  settleAssault35(d)
  settleItems35(d)
  settleRides35(d)
- if(d.road33?.map){settleSky35(d);settleScenes35(d)}
+ if(d.road33?.map){settleSky35(d);settleScenes35(d);settleEnding35(d)}
  d.stamina25??=100
  d.moveX25=d.moveZ25=0
  if(d.jump25){d.x=d.jump25.x;d.z=d.jump25.z;delete d.jump25}
@@ -634,7 +636,11 @@ export function use23(d,choice){
  const [action,,i]=action23(d,choice)
  if(action==='salvage34'){d.lift34=true;return '보급품 인양 · 지도에서 도심으로 복귀하세요.'}
  if(action==='visit34')return harvest34(d,interior34(d.x,d.z))
- if(action==='relief35'||action==='find35')return useRelief35(d,action,i)
+ if(action==='relief35'||action==='find35'){
+  const sent=d.road33.inside?.cast,note=useRelief35(d,action,i)
+  if(!sent&&d.road33.inside?.cast)cast35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z))
+  return note
+ }
  if(action==='photo33'){d.road33.photo=true;return '광장 사진을 경로 지도에 보관했습니다.'}
  if(d.road33&&action==='box')return collect33(d,i)
  if(action==='trunk')return search35(d,i)
@@ -849,6 +855,11 @@ function foot25(d,x,z,basis){
  walk23(d,...stride)
 }
 // 차 안이나 두 바퀴 탈것 위에서 다친다. 방호판은 걸을 때처럼 한 번을 막는다.
+function fell35(d){
+ const a=d.road33
+ if(a?.lessons)a.lessons.deaths=Math.min(99,a.lessons.deaths+1)
+ if(a?.map)a.falls35=Math.min(999,(a.falls35||0)+1)
+}
 function wound35(d,blow){
  const a=d.run24
  if(!blow||!a||a.hurt>d.clock)return ''
@@ -857,7 +868,7 @@ function wound35(d,blow){
  a.health=Math.max(0,a.health-(plate?Math.round(harm*7/22):d.field25.buff>d.clock?Math.round(harm*12/22):harm));a.hurt=d.clock+22
  d.incoming25=Math.atan2(e.x-v.x,v.z-e.z)
  if(a.health)return (e.cling35?Math.abs(v.v)>2.5?'매달린 감염자 · 핸들을 꺾어 떨치세요':'매달린 감염자 · 출발하거나 내려서 떨치세요':'피격 · 속도를 내세요')+' · 체력 '+a.health
- if(d.road33.lessons)d.road33.lessons.deaths=Math.min(99,d.road33.lessons.deaths+1)
+ fell35(d)
  loose35(d,(x,z)=>walkable(d,x,z));tow23(d);a.health=65
  return '긴급 구조 · 최근 경유지로 복귀'
 }
@@ -897,7 +908,7 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
      a.health=Math.max(0,a.health-(armor?Math.round(harm*7/22):d.field25?.buff>d.clock?Math.round(harm*12/22):harm));a.hurt=d.clock+(how==='hold'?17:39)
      msg=(how==='hold'?'붙잡힘':how==='crawl'?'발목 잡힘':'피격')+' · 체력 '+a.health+(how==='hold'?' · 공격을 연타하세요':wild35(d)?'':' · 가방에서 치료')
      if(!a.health){
-      if(d.road33?.lessons)d.road33.lessons.deaths=Math.min(99,d.road33.lessons.deaths+1)
+      fell35(d)
       const safe=docks[d.rain26?.safe]
       if(safe!=null&&walkable(d,safe,7)){delete d.high29;delete d.air29;d.x=safe;d.z=7;d.moveX25=d.moveZ25=0}
       else tow23(d)
@@ -933,8 +944,9 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
  if(d.road33){
   const p=position23(d)
   if(!haven33(p.x,p.z))traffic23(d,easy)
-  if(d.road33.map){msg=sceneTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;refill35(d,walkable);park35(d,clear23);if(d.clock%15===0)weather35(d)}
-  return roadTick33(d)||msg
+  if(d.road33.map){msg=sceneTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;msg=gateTick35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;if(d.seat>=0&&d.road33.rode35!==undefined&&!d.road33.arrived)d.road33.rode35+=Math.abs(d.cars[d.seat].v)/30;refill35(d,walkable);park35(d,clear23);if(d.clock%15===0)weather35(d)}
+  // 방 이름과 같은 틱에 겹쳐도 무전과 인사는 한 번뿐이므로 먼저 보여 준다.
+  const place=roadTick33(d);return d.road33.map&&crewTick35(d)||place||msg
  }
  patrol26(d,docks,walkable)
  traffic23(d)
@@ -973,7 +985,7 @@ export function validCoast(d){
  if(d.exit25&&(!num(d.exit25.at,0,d.clock)||!num(d.exit25.x)||!num(d.exit25.z)||!Number.isInteger(d.exit25.i)||!num(d.exit25.i,0,5)))return false
  if(d.foes.some(({swing26:s})=>s!=null&&!(num(s.at,0,d.clock)&&num(s.angle,-Math.PI,Math.PI)&&[9,12,16].includes(s.delay))))return false
  if(d.foes.some(e=>e.push25!=null&&!num(e.push25)||e.call25!=null&&!num(e.call25,0,1e10)))return false
- if(!validShift24(d)||!validAssault35(d)||!validRides35(d)||d.road33&&(!validSpots35(d.road33,d.search35,d.clock)||!validScenes35(d)))return false
+ if(!validShift24(d)||!validAssault35(d)||!validRides35(d)||d.road33&&(!validSpots35(d.road33,d.search35,d.clock)||!validScenes35(d)||!validEnding35(d)||!validRadio35(d.road33)))return false
  if(d.run24&&d.done.includes('구조')!==!!d.passengers24)return false
  if(d.steady24!=null&&typeof d.steady24!=='boolean')return false
  if(d.entry24&&(!num(d.entry24.at,0,d.clock)||!num(d.entry24.yaw)))return false

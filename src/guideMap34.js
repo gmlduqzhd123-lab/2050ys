@@ -9,6 +9,7 @@ import {curve24} from './shore24.js'
 import {trunks35,zones35} from './items35.js'
 import {spots35,spotOpen35} from './spots35.js'
 import {scenes35,live35} from './scenes35.js'
+import {people35} from './ending35.js'
 
 const gold='#ffd080',mint='#81ffe2',dark='#091b20'
 const alley=[{x:-18,z:-68},{x:-18,z:-84},{x:-69,z:-84},{x:-69,z:-68}]
@@ -194,6 +195,7 @@ export function miniMap34($,text){
    if(d.road33.map==='yeosu'){
     c.fillStyle=mint;for(const [j,q] of spots35.entries())if(gap(q,p)<70&&q.kind!=='hut'&&spotOpen35(d,j)){const r=2.9/k;c.beginPath();c.moveTo(q.x,q.z-r);c.lineTo(q.x+r,q.z);c.lineTo(q.x,q.z+r);c.lineTo(q.x-r,q.z);c.fill()}
     if(d.road33.scenes35){const w=c.lineWidth,l=c.strokeStyle;c.strokeStyle=gold;c.lineWidth=2/k;for(const j in scenes35)if(live35(d,j)&&gap(scenes35[j].at,p)<220){c.beginPath();c.arc(scenes35[j].at.x,scenes35[j].at.z,6/k,0,7);c.stroke()}c.lineWidth=w;c.strokeStyle=l}
+    if(d.road33.arrived)for(const q of people35(d))if(q.far<90)dot(c,q.x,q.z,3.2/k,'#bfe9ff')
    }
    for(const q of d.areas35||[])if(gap(q,p)<70){c.fillStyle=q.key==='fire'?'#ff8a3c88':q.key==='flash'?'#ff5a4866':'#cfd8d488';c.beginPath();c.arc(q.x,q.z,q.key==='flash'?5:zones35[q.key].radius,0,7);c.fill()}
   }

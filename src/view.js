@@ -1,4 +1,3 @@
-import {sheltered34} from './services34.js'
 import {jumpPose29} from './leap29.js'
 import {bodyDistance,frameWeight,roomFov,clearPlayerView} from './camera23.js'
 import {bayScene,buildBay32} from './bay23.js'
@@ -128,8 +127,8 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
   const index=s.harbor23.road33?s.harbor23.road33.map?2:1:0
   const bay=bays[index]??=bayScene(renderer,high,index)
   bay(s,ui,dt,speed,cam.aspect,throttle||plan.plain||!high,motion)
-  // 실제 거리 길에서는 터널과 시장 지붕 아래로 들어가면 화면의 빗방울도 걷힌다.
-  document.body.classList.toggle('raining',s.weather==='rain'&&!(index===2&&sheltered34(s.harbor23)))
+  // 실제 거리 길의 비는 장면 안에 그린다. 화면에 붙은 물방울 무늬는 다른 임무에서만 쓴다.
+  document.body.classList.toggle('raining',s.weather==='rain'&&index!==2)
   return
  }
  let freeze=!!studio||['pause','help','credits','settings','mapPause','ask'].includes(ui.mode)

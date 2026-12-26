@@ -46,8 +46,10 @@ import {contact35,front35} from './assault35.js'
 import {loot35} from './loot35.js'
 import {quick35,stock35,trunks35} from './items35.js'
 import {spots35,resting35} from './spots35.js'
+import {shower35,veilOf35} from './shower35.js'
 import {scenes35} from './scenes35.js'
 import {helped35} from './stage35.js'
+import {people35,crew35} from './ending35.js'
 const stone='stone:8d9190',iron='metal:33413f',glow='lit:ffca7d',wood='wood:886140',cyan='lit:63efd9'
 const poleOffset=j=>j===3?1:[0,8].includes(j)?-13:3
 function* waterfront(scene){
@@ -299,7 +301,7 @@ export function* buildBay32(renderer,high,road=false){
  const lift=hill?height35:flat
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.055,520)
  scene.userData.rescueBay=true
- const sky=skySea(scene,high)
+ const sky=skySea(scene,high),shower=hill?shower35(scene,high):null
  const {segments,layout32,visit33,near}=hill?yield* buildTown35(scene,high):road?yield* buildTown33(scene):yield* waterfront(scene)
  yield hill?'이순신광장 주변을 준비하고 있습니다.':road?'이순신광장과 도심 경로를 준비하고 있습니다.':'시장 통로와 정박지를 준비하고 있습니다.'
  const trail=road?floorTrail34(scene):null
@@ -353,6 +355,14 @@ export function* buildBay32(renderer,high,road=false){
  }
  const passengers=[]
  const survivors27=()=>passengers[0]??=actor('B',false)
+ // 0은 문구점에서 도운 사람, 1부터는 방송을 듣고 온 사람이다. 한 장면에 한 명만 새로 만든다.
+ let made35=-1
+ const person35=n=>{
+  if(passengers[n])return passengers[n]
+  if(made35===frames)return null
+  made35=frames
+  const p=passengers[n]=actor(n?crew35[n-1].kind:'B',false);p.rig.visible=false;scene.add(p.rig);return p
+ }
  const fairlead=new V(),floatAt=new V(-112,-1.26,53),axis27=new V(0,1,0),tether=new V()
  let assist27=0,rail27=1,lowLight27=1
  const arc27=new V()
@@ -402,7 +412,7 @@ export function* buildBay32(renderer,high,road=false){
  const target31=document.getElementById('target31'),marker31=new V()
  let lastAimX,lastAimY
  let wallView=false,convergence=8,zoom=2.5,frames=0,offset25=.5,focus25=0,hold35=1,lowered35=0,aside35=0,turn35=0,glare35=1
- let slope35=0
+ let slope35=0,wash35=-1,veil35=0
  let lastSeat=null,lastBay,armLength,reverse=0,widen=0,facing=0,chase=0,docking=0
  // Only reuse a visual guide between renders of the same simulation tick.
  // Shooting still casts an independent ray for every projectile.
@@ -428,6 +438,7 @@ export function* buildBay32(renderer,high,road=false){
   const above=(x,z)=>hill?height35(x,z):step
   if(lastSeat!==i||lastBay!==d){
    layout32(!!d.signal32)
+   if(lastBay!==d)wash35=-1
    lastBay=d;lastSeat=i;wallView=false;convergence=visualRange(d,s.pitch,ui.help32);stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
    zoom=ui.distance23??2.5;offset25=d.left25?-1:1;focus25=0;aside35=0
   }
@@ -476,7 +487,7 @@ export function* buildBay32(renderer,high,road=false){
   rope.visible=d.hoist24?.key==='구조'&&water
   const progress27=rope.visible?1-(d.hoist24.left-Math.min(1,Math.max(0,moment-d.clock)))/d.hoist24.span:0
   assist27=T.MathUtils.damp(assist27,rope.visible&&!ui.hold25&&!ui.steadyView&&!ui.reduced?1:0,rope.visible?3.4:2.7,dt)
-  for(const p of passengers)p.rig.visible=false
+  for(const p of passengers)if(p)p.rig.visible=false
   if(!d.done.includes('구조')&&gap(loc,seaWork[0][2])<26){
    const swimmer=survivors27()
    if(swimmer.rig.parent!==scene)scene.add(swimmer.rig)
@@ -669,8 +680,22 @@ export function* buildBay32(renderer,high,road=false){
   if(friend){
    const p=passengers[0]??=actor('B',false)
    if(p.rig.parent!==scene)scene.add(p.rig)
-   p.rig.visible=true;p.rig.position.set(friend.x,.012+floor25(friend.x,friend.z),friend.z);p.rig.rotation.set(0,-friend.yaw,0)
+   p.lod(0,high);p.rig.visible=true;p.rig.position.set(friend.x,.012+floor25(friend.x,friend.z),friend.z);p.rig.rotation.set(0,-friend.yaw,0)
    p.pose(t+3,friend.pace?t*5.4:0,friend.pace*.6,0,.09*Math.sin(t*.8),friend.wave?.9:0,0,{waiting:!friend.pace})
+  }
+  if(hill)for(const q of people35(d,moment)){
+   if(q.far>70)continue
+   const p=person35(q.id===3?0:q.id+1)
+   if(!p)continue
+   if(p.rig.parent!==scene)scene.add(p.rig)
+   // 몸이 겹치면 한 걸음 비켜 선다.
+   const push=Math.max(0,.72-q.far)/Math.max(.05,q.far),x=q.x+(q.x-loc.x)*push,z=q.z+(q.z-loc.z)*push
+   // 멀리서 감염자와 헷갈리지 않게 자세한 모습을 조금 더 멀리까지 쓴다.
+   p.rig.visible=true;p.lod(stressed?q.far:q.far*.6,high,stressed&&q.far>17)
+   p.rig.position.set(x,.012+floor25(x,z),z);p.rig.rotation.set(0,-q.yaw,0)
+   if(q.far>19&&frames%3!==q.id%3&&p.rig.userData.posed35)continue
+   p.rig.userData.posed35=true
+   p.pose(t+q.id*3,q.pace?t*5.4:0,q.pace*.6,0,q.pace?0:.09*Math.sin(t*.8+q.id),q.wave&&!q.pace?.9:0,0,{waiting:!q.pace})
   }
   for(const [n,e] of d.foes.entries()){
    const range=gap(loc,e)
@@ -847,6 +872,12 @@ export function* buildBay32(renderer,high,road=false){
   flash.intensity=armed&&weapon.cap&&clock<3&&!ui.reduced?({9:26,16:21,14:18,15:10,10:0,17:0}[weapon.id]??14)*(1-clock/3)**2:0
   fx(combat,armed&&!!tip&&!ui.reduced,tip?.getWorldPosition(new V())||pos,forward,cam,stressed,flash)
   const sky25=conditions25(d)
+  if(hill){
+   // 메뉴에서 날씨를 바꾸거나 되돌아가도 하늘이 한 장 만에 바뀌지 않는다.
+   const veil=veilOf35(sky25.veil,sky25.rain),snap=wash35<0
+   wash35=snap?sky25.rain:T.MathUtils.damp(wash35,sky25.rain,2.2,dt);veil35=snap?veil:T.MathUtils.damp(veil35,veil,2.2,dt)
+   sky25.rain=wash35
+  }
   const shop=!road&&shopAt25(loc.x,loc.z)
   cabinLight.color.setHex(0xffddb1)
   if(!road&&!riding&&arcade24(loc.x,loc.z,.1)){
@@ -860,7 +891,7 @@ export function* buildBay32(renderer,high,road=false){
    cabinLight.intensity=sky25.cut&&!d.run24?.power?2.4:13
   }
   lightCycle.dusk.value=sky25.sky;lightCycle.power.value=sky25.cut?.11:1;lightCycle.wet.value=.18+.82*sky25.rain
-  lightCycle.warm.value=sky25.warm||0;lightCycle.west.value=sky25.west||1;scene.userData.mood35=sky25.soft?sky25:null
+  lightCycle.warm.value=sky25.warm||0;lightCycle.west.value=sky25.west||1;lightCycle.veil.value=veil35;scene.userData.mood35=hill?sky25:null
   // Smooth the doorway transition without moving the view or strobing exposure.
   const hall=road?0:Math.max(0,Math.min(1,(Math.min(4.35-Math.abs(loc.x+56),-loc.z-9))*.5))
   fill.intensity=1.03+hall*.46
@@ -882,7 +913,7 @@ export function* buildBay32(renderer,high,road=false){
   }
   else live25(sky25,v,t,stressed,ui.reduced)
   sky(cam,t,s,false,false,ui.reduced,stressed)
-  scene.fog.density=Math.min(scene.fog.density,water?.0084:.0103)+sky25.mist
+  scene.fog.density=Math.min(scene.fog.density,water?.0084:.0103)+Math.min(.0085,sky25.mist+.0024*veil35)
   if(cave?.shade){
    // 산 아래로 들어갈수록 햇빛과 하늘빛이 닿지 않는다.
    const {sun,sky,back}=scene.userData.light35,k=cave.shade
@@ -898,6 +929,7 @@ export function* buildBay32(renderer,high,road=false){
    beamLight.intensity*=1-(power?.75:.4)*k
    if(power){sky.color.lerp(tube35,k*.8);sky.groundColor.lerp(tube35,k*.45)}
   }
+  shower?.draw(cam,v,dx,dz,t,sky25.rain,sky25.sky,riding&&interior?3:1.2,!!ui.reduced,renderer.domElement.height)
   renderer.shadowMap.needsUpdate=frames++%(stressed?4:2)===0
   renderer.toneMappingExposure=1.19-hall*.09
   if(interior&&riding&&!water&&cab.mirror){
@@ -905,9 +937,17 @@ export function* buildBay32(renderer,high,road=false){
    mirror(cab.mirror,v,t,(garage?ride35(v,i).half:fleet[i][4])+.28)
   }
   clearPlayerView(enemies,hero.rig,cam.position,!riding&&hero.rig.visible)
+  if(hill)clearPlayerView(passengers,hero.rig,cam.position,!riding&&hero.rig.visible)
   renderer.render(scene,cam)
  }
- drawBay.near=near
+ // 처음 설 자리의 길과, 그 자리에서 보일 사람들을 조금씩 미리 만든다. 남은 것이 있으면 참이다.
+ drawBay.near=!hill?near:v=>{
+  if(near(v))return true
+  const a=v.road33;if(!a?.arrived)return false
+  const n=a.scenes35?.help?.done&&!passengers[0]?0:a.cast35===undefined?-1:crew35.findIndex((q,i)=>!passengers[i+1])+1||-1
+  if(n<0)return false
+  made35=-1;person35(n);return true
+ }
  // Start program compilation before the first interactive frame.
  // Older WebGL drivers can still compile at the first real render.
  drawBay.warm=function*(){

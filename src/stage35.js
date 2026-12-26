@@ -1,5 +1,5 @@
 import {T,group,cyl,batch} from './art.js'
-import {height35,place35,pitch35} from './street35.js'
+import {height35} from './street35.js'
 import {spots35,spotOpen35} from './spots35.js'
 import {trunks35} from './items35.js'
 import {scenes35,drop35At,breaker35,door35At,shop35,live35,landed35,sceneAct35,fall35} from './scenes35.js'
@@ -18,8 +18,6 @@ export function marks35(d){
  if(sceneAct35(d)?.[2]==='help')add(door35At.x,door35At.z,2.4,1)
  return found.sort((a,b)=>a.far-b.far)
 }
-// 구호소 천막 옆. 도와준 사람이 먼저 와 기다린다.
-const camp={...place35(pitch35,-50.9,-10.7),yaw:pitch35.yaw-Math.PI/2}
 export function stage35(scene,crate35){
  const drop=group(scene),box=crate35(drop,'rescue'),sail=group(drop)
  const cloth=new T.Mesh(new T.SphereGeometry(2.1,14,5,0,Math.PI*2,0,Math.PI*.46),new T.MeshStandardMaterial({color:0xd9752e,roughness:.9,side:T.DoubleSide}));cloth.position.y=2.5;sail.add(cloth)
@@ -58,7 +56,8 @@ let gone35,seen35
 export function helped35(d,moment){
  const q=d.road33?.scenes35?.help
  if(!q)return null
- if(q.done&&d.road33.arrived)return Math.hypot(camp.x-d.x,camp.z-d.z)<45?{...camp,pace:0,wave:Math.hypot(camp.x-d.x,camp.z-d.z)<6}:null
+ // 도착한 뒤에는 학교에 모인 사람들과 함께 그린다. ending35.js
+ if(q.done&&d.road33.arrived)return null
  const opening=d.search35?.scene==='help'?clamp((moment-d.search35.at)/scenes35.help.span,0,1):0
  if(!q.done)return opening>.35?{x:door35At.x-way.x*.35,z:door35At.z-way.z*.35,yaw:door35At.yaw,pace:0,wave:false}:null
  // 문을 나와 손을 흔들고 학교 쪽으로 걸어간다. 보고 있는 앞에서 사라지지 않게,

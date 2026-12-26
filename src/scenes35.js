@@ -42,21 +42,24 @@ export const landed35=d=>{const q=state(d,'radio');return !!q&&d.clock-q.at>=fal
 export const dark35=d=>d.road33?.map==='yeosu'&&live35(d,'dark')
 const position=d=>d.cars[d.seat]||d
 // 쓰러졌거나 멀리 떨어진 감염자를 사건 자리로 옮긴다.
-function gather(d,p,k,ok,most){
+export function pull35(d,p,list,ok,most,make){
  const free=d.foes.map((e,n)=>({e,n,r:gap(e,p)})).filter(({e,r})=>!e.cling35&&(e.down>=30?r>24:!e.down&&r>46)).sort((a,b)=>(b.e.down?1e3:0)+b.r-(a.e.down?1e3:0)-a.r)
  let n=0
- for(const q of crowd[k]){
+ for(const q of list){
   const w=free[n]
   if(!w)break
   if(gap(q,p)<40||!ok(q.x,q.z)||d.foes.some(e=>e!==w.e&&gap(e,q)<.9))continue
   if(w.e.down||w.e.crawl35!==undefined)d.road33.kills=Math.min(most,d.road33.kills+1)
-  const e={x:q.x,z:q.z,face:k==='help'?Math.atan2(-shop35.nx,shop35.nz):k==='herd'?0:back(q),down:0,kind25:w.n}
-  if(k==='herd'){e.herd35=n;e.notice=d.clock}
-  if(k==='help')e.door35=true
-  d.foes[w.n]=e;n++
+  d.foes[w.n]=make(q,n,w.n);n++
  }
  return n
 }
+const gather=(d,p,k,ok,most)=>pull35(d,p,crowd[k],ok,most,(q,n,kind25)=>{
+ const e={x:q.x,z:q.z,face:k==='help'?Math.atan2(-shop35.nx,shop35.nz):k==='herd'?0:back(q),down:0,kind25}
+ if(k==='herd'){e.herd35=n;e.notice=d.clock}
+ if(k==='help')e.door35=true
+ return e
+})
 const near={check:[48,76],herd:[50,84],radio:[52,R.s+158-(R.s+36)],help:[42,66]}
 function starts(d,k,s,p){
  const q=scenes35[k],r=Math.abs(s-q.s)

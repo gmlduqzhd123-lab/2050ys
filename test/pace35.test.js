@@ -146,6 +146,6 @@ test('34.19 게임이 실제로 장수 제한, 자동 조절, 절전 단추, 미
  assert.match(game,/if\(opts\.quality==='eco'&&from35&&from35!=='eco'\)opts\.before35=from35/);assert.match(game,/e\.repeat&&e\.code\.endsWith\('Enter'\)&&e\.target\.dataset\?\.action==='eco35'\)e\.preventDefault\(\)/)
  assert.match(game,/k==='quality'\)view\?\.setQuality/);assert.match(game,/window\.classroom20\|\|schoolLink/)
  // 타고 가다 저장한 길은 탈것이 있는 곳을 준비한다.
- assert.match(game,/ahead35\.spot=ahead35\.far\?position23\(ahead35\.far\)/);assert.match(game,/position23\(s\.harbor23\):null\)/)
+ assert.match(game,/ahead35\.spot=ahead35\.far&&!ahead35\.far\.road33\?\.inside\?\.cast\?position23\(ahead35\.far\)/);assert.match(game,/position23\(s\.harbor23\):null\)/)
  assert.match(view,/pace\.tick\(dt,eco\?1\/30:1\/60\)/);assert.match(view,/plan35\(quality,wide\)/);assert.match(panels,/picker35\(o\)/)
 })
