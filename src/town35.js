@@ -6,7 +6,7 @@ import {glass35,asphalt29} from './harbor29.js'
 import {abandoned,barricade} from './town33.js'
 import {turtle} from './world.js'
 import {Pen35,tint35} from './pen35.js'
-import {main35,side35,west35,portal35,sidePortal35,westPortal35,places35,rotary35,plazas35,gatePath35,ship35,stage35,begin35,finish35,fork35,merge35,split35,alleys35,houses35,left35,right35,asphalt35,gap35At,north35,south35,shore35,sea35,inStream35,stream35,cuts35,cut35,facade35,at35,where35,field35,ground35,height35,terrain35,tunnel35,vault35,tube35,kerb35,blocks35,poles35,supplies35,grade35,campus35,pitch35,halls35,huts35,slide35At,post35} from './street35.js'
+import {clearance35,main35,side35,west35,portal35,sidePortal35,westPortal35,places35,rotary35,plazas35,gatePath35,ship35,stage35,begin35,finish35,fork35,merge35,split35,alleys35,houses35,left35,right35,asphalt35,gap35At,north35,south35,shore35,sea35,inStream35,stream35,cuts35,cut35,facade35,at35,where35,field35,ground35,height35,terrain35,tunnel35,vault35,tube35,kerb35,blocks35,poles35,supplies35,grade35,campus35,pitch35,halls35,huts35,slide35At,post35} from './street35.js'
 import {drawSchool35,pieces35,from35} from './school35.js'
 import {drawProp35,drawHut35,drawSlide35} from './props35.js'
 import {fronts35} from './spots35.js'
@@ -78,6 +78,51 @@ for(const [k,list] of Object.entries(names)){
  if(k!=='hill')stackKeys[k]=list.slice(0,5).map((t,i)=>{const c=signs[(i*5+2)%signs.length];stacks.push([t.replace(' ',''),c,pale(c)]);return stacks.length-1})
 }
 stacks.push(['여수한려초등학교','#55644a','#e9e4c8']);const gateStack=stacks.length-1
+// 가게 이름을 늘리는 낱말. 앞말과 업종을 짝지어 이름을 짓고, 낱말은 작은 그림 한 장에 따로 그린다.
+// 모두 지어낸 이름이다. 낱말마다 밝은 판과 어두운 판 두 벌을 두고 색은 그릴 때 입힌다.
+const heads=['노을','물안개','돌고래','동백','솔잎','반달','은하수','토담','새참','보리','달팽이','민들레','종달새','징검돌','옹달샘','감나무']
+const trades={port:['횟집','건어물','낚시점','민박','선구점','찻집'],old:['양복점','사진관','금은방','이발관','다방','서점'],market:['반찬','떡집','정육점','청과','생선','국밥'],hill:['슈퍼','세탁소','철물점','카센터','식당','분식'],mun:['문구','학원','빵집','미용실','약국','꽃집']}
+const words=[...heads,...Object.values(trades).flat()],tails=Object.values(trades).flat()
+const WC=5,WW=204,WH=51,TW=51,TH=204,TY=1024,MW=341,MH=200,MY=1640
+const muralUV=i=>{const x=i%3*MW,y=MY+Math.floor(i/3)*MH;return [[(x+1)/1024,1-(y+MH-1)/2048],[(x+MW-1)/1024,1-(y+MH-1)/2048],[(x+MW-1)/1024,1-(y+1)/2048],[(x+1)/1024,1-(y+1)/2048]]}
+const lightTint=[[1,.95,.82],[.84,.93,.88],[.98,.86,.78],[.86,.9,.97],[.97,.93,.7]],darkTint=[[1.25,1,.55],[.6,1.12,1],[1.3,.68,.58],[.68,.88,1.3],[.85,1.15,.62],[1.15,1.1,.98]]
+function drawWords(){
+ return canvas(1024,2048,g=>{
+  g.textAlign='center';g.textBaseline='middle'
+  for(const dark of [0,1]){
+   const bg=dark?'#4b4b4b':'#f6f3ea',ink=dark?'#ffffff':'#23272a'
+   words.forEach((t,i)=>{
+    const n=i+dark*words.length,x=n%WC*WW,y=Math.floor(n/WC)*WH
+    // 앞말은 오른쪽으로, 업종은 왼쪽으로 붙여 두 칸을 나란히 놓으면 한 이름으로 읽힌다.
+    g.fillStyle=bg;g.fillRect(x,y,WW,WH);g.fillStyle=ink;g.font='900 36px "Malgun Gothic",sans-serif';g.textAlign=i<heads.length?'right':'left';g.fillText(t,i<heads.length?x+WW-12:x+12,y+WH/2+2,WW-20);g.textAlign='center'
+    for(let k=0;k<26;k++){g.fillStyle='rgba(30,26,22,'+noise(n,k)*.3+')';g.fillRect(x+noise(k,n)*WW,y+noise(k,n+3)*WH,noise(k,7)*8,noise(k,9)*3)}
+   })
+   tails.forEach((t,i)=>{
+    const n=i+dark*tails.length,x=n%20*TW,y=TY+Math.floor(n/20)*TH,step=(TH-16)/t.length
+    g.fillStyle=bg;g.fillRect(x,y,TW,TH);g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(x+3,y+3,TW-6,TH-6)
+    g.fillStyle=ink;g.font='900 '+Math.min(40,step*.84).toFixed(0)+'px "Malgun Gothic",sans-serif';[...t].forEach((k,j)=>g.fillText(k,x+TW/2,y+10+step*(j+.5),TW-10))
+   })
+  }
+  // 고갯길 담장에 그린 벽화 여섯 점. 사람은 그리지 않고 바다와 꽃, 물고기, 등대, 언덕 마을, 연을 그린다.
+  for(let i=0;i<6;i++){
+   const x=i%3*MW,y=MY+Math.floor(i/3)*MH,R=(k,a,b)=>a+noise(i*31+k,7)*(b-a)
+   g.save();g.beginPath();g.rect(x,y,MW,MH);g.clip();g.translate(x,y)
+   g.fillStyle=['#bfe0e6','#f3e3c4','#cfe6ee','#f1d9b8','#dcebd2','#cfe0f2'][i];g.fillRect(0,0,MW,MH)
+   const blob=(cx,cy,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(cx,cy,r,0,7);g.fill()}
+   if(i===0){blob(262,58,30,'#f2b25a');for(const [cx,w,c] of [[70,90,'#6f9a7a'],[190,120,'#57866c']]){g.fillStyle=c;g.beginPath();g.ellipse(cx,118,w,46,0,Math.PI,0);g.fill()}for(let k=0;k<4;k++){g.fillStyle=['#3f86a8','#4d97b6','#2f7396','#5aa5c0'][k];g.beginPath();g.moveTo(0,118+k*22);for(let a=0;a<=MW;a+=20)g.quadraticCurveTo(a+10,108+k*22,a+20,118+k*22);g.lineTo(MW,MH);g.lineTo(0,MH);g.fill()}}
+   if(i===1){for(let k=0;k<7;k++){const cx=30+k*47,cy=R(k,60,140);g.strokeStyle='#4d6b3f';g.lineWidth=5;g.beginPath();g.moveTo(cx,MH);g.quadraticCurveTo(cx+R(k+9,-20,20),cy+50,cx,cy);g.stroke();for(let a=0;a<5;a++)blob(cx+Math.cos(a*1.257)*13,cy+Math.sin(a*1.257)*13,12,'#c8403a');blob(cx,cy,8,'#f0c64a');g.fillStyle='#4d7a45';g.beginPath();g.ellipse(cx+16,cy+44,16,7,.6,0,7);g.fill()}}
+   if(i===2){for(let k=0;k<9;k++){const cx=R(k,30,310),cy=R(k+20,30,170),c=['#e0714a','#f2b040','#3f7fa0','#d95f6e'][k%4],w=R(k+40,20,34);g.fillStyle=c;g.beginPath();g.ellipse(cx,cy,w,w*.45,0,0,7);g.fill();g.beginPath();g.moveTo(cx+w*.8,cy);g.lineTo(cx+w*1.5,cy-w*.4);g.lineTo(cx+w*1.5,cy+w*.4);g.fill();blob(cx-w*.5,cy-w*.1,3,'#1f2a30')}for(let k=0;k<12;k++){g.strokeStyle='#ffffffaa';g.lineWidth=2;g.beginPath();g.arc(R(k+60,10,330),R(k+80,10,190),R(k,3,7),0,7);g.stroke()}}
+   if(i===3){g.fillStyle='#4b93b0';g.fillRect(0,138,MW,62);g.fillStyle='#8a8f8c';g.fillRect(0,128,150,14);g.fillStyle='#f4f1e8';g.beginPath();g.moveTo(84,128);g.lineTo(92,44);g.lineTo(116,44);g.lineTo(124,128);g.fill();g.fillStyle='#c8463c';g.fillRect(88,70,32,14);g.fillRect(90,30,28,16);g.fillStyle='#f6d766';g.beginPath();g.moveTo(118,38);g.lineTo(330,4);g.lineTo(330,74);g.fill();g.strokeStyle='#3b4a52';g.lineWidth=3;for(let k=0;k<5;k++){const cx=R(k,170,320),cy=R(k+9,90,125);g.beginPath();g.moveTo(cx-10,cy);g.quadraticCurveTo(cx-5,cy-8,cx,cy);g.quadraticCurveTo(cx+5,cy-8,cx+10,cy);g.stroke()}}
+   if(i===4){for(const [cx,w,h,c] of [[60,130,90,'#8fb37a'],[200,170,120,'#7aa56a'],[310,120,80,'#9bbd84']]){g.fillStyle=c;g.beginPath();g.ellipse(cx,MH,w,h,0,Math.PI,0);g.fill()}for(let k=0;k<9;k++){const cx=20+k*36,cy=R(k,108,160),c=['#e9d9b8','#f0c9a0','#d9e3ea'][k%3];g.fillStyle=c;g.fillRect(cx,cy,26,22);g.fillStyle=['#c0503c','#3f6f8f','#d08a3a'][k%3];g.beginPath();g.moveTo(cx-4,cy);g.lineTo(cx+13,cy-14);g.lineTo(cx+30,cy);g.fill();g.fillStyle='#5a4a3a';g.fillRect(cx+9,cy+9,8,13)}blob(290,40,22,'#f6d766')}
+   if(i===5){for(let k=0;k<5;k++){const cx=40+k*64,cy=R(k,34,96),c=['#e0564a','#f2b040','#4f9a6a','#4a86c0','#b667a8'][k];g.fillStyle=c;g.beginPath();g.moveTo(cx,cy-26);g.lineTo(cx+20,cy);g.lineTo(cx,cy+30);g.lineTo(cx-20,cy);g.fill();g.strokeStyle='#5a5a5a';g.lineWidth=2;g.beginPath();g.moveTo(cx,cy+30);g.bezierCurveTo(cx+18,cy+60,cx-18,cy+90,cx+8,MH);g.stroke()}for(let k=0;k<3;k++){g.fillStyle='#ffffffcc';g.beginPath();g.ellipse(R(k+30,40,300),R(k+50,20,60),36,12,0,0,7);g.fill()}}
+   // 오래된 벽화처럼 군데군데 벗겨졌다.
+   for(let k=0;k<70;k++){g.fillStyle='rgba(120,116,104,'+(.15+noise(i,k)*.35)+')';g.fillRect(noise(k,i)*MW,noise(k,i+5)*MH,2+noise(k,3)*16,1+noise(k,4)*5)}
+   g.strokeStyle='#f3efe2';g.lineWidth=6;g.strokeRect(3,3,MW-6,MH-6);g.restore()
+  }
+ })
+}
+const wordUV=(i,dark)=>{const n=i+dark*words.length,x=n%WC*WW,y=Math.floor(n/WC)*WH;return [[(x+1)/1024,1-(y+WH-1)/2048],[(x+WW-1)/1024,1-(y+WH-1)/2048],[(x+WW-1)/1024,1-(y+1)/2048],[(x+1)/1024,1-(y+1)/2048]]}
+const tailUV=(i,dark)=>{const n=i+dark*tails.length,x=n%20*TW,y=TY+Math.floor(n/20)*TH;return [[(x+1)/1024,1-(y+TH-1)/2048],[(x+TW-1)/1024,1-(y+TH-1)/2048],[(x+TW-1)/1024,1-(y+1)/2048],[(x+1)/1024,1-(y+1)/2048]]}
 // 도로 표지: 길 거리, 옆 거리(양수면 오른쪽), 여러 줄의 글.
 const R=(s,u,lines)=>({s,u,keys:lines.map(([t,c])=>plate(t,c==='B'?B:G))})
 const posts=[
@@ -187,6 +232,22 @@ function storeys({id,kind,area,s,u}){
 }
 // 건물은 가까이 갔을 때 한 채씩 정하고 기억해 둔다.
 const known=new Map()
+// 가게 이름. 구역마다 길을 따라 차례를 매겨, 같은 이름이 가까이에서 되풀이되지 않게 한다.
+// 구역 어귀에서는 네 집에 한 집이 예전부터 쓰던 이름이고, 나머지는 앞말과 업종을 짝지은 이름이다.
+const order35=new Map(),lined=new Set()
+// 한 구역의 가게만 길 따라 차례를 매긴다. 집을 모두 살펴야 하므로 길을 올릴 때 구역마다 한 번씩 해 둔다.
+function lineUp(zone){
+ if(lined.has(zone))return
+ lined.add(zone);let n=0
+ for(const h of [...houses35].filter(h=>district(h.s,h.u)===zone).sort((a,b)=>a.s-b.s||a.id-b.id))if(design(h).shop)order35.set(h.id,n++)
+}
+function nameOf(q){
+ lineUp(q.zone)
+ const list=names[q.zone],n=order35.get(q.id)||0,L=list.length
+ if(n%4===0&&n<L*4)return {text:list[n/4],old:n/4}
+ const c=(n<L*4?n-Math.floor(n/4)-1:n-L)*37%96,head=c%16,tail=Math.floor(c/16),dark=noise(q.id,61)>.45?1:0,tones=dark?darkTint:lightTint
+ return {text:heads[head]+' '+trades[q.zone][tail],head,tail:heads.length+Object.keys(trades).indexOf(q.zone)*6+tail,dark,tint:tones[Math.floor(noise(q.id,62)*tones.length)]}
+}
 function design(h){
  if(known.has(h.id))return known.get(h.id)
  const {id,ring,area,box,kind,s,u}=h
@@ -218,11 +279,11 @@ function pane(glass,x,y,z,w,h,i){
  glass.panel(0xffffff,x,y,z,w,h,'',1,[[a,0],[b,0],[b,1],[a,1]])
 }
 function facade(pens,q,e){
- const {solid:pen,glass,sign}=pens,yaw=Math.atan2(e.v-e.z,e.u-e.x),front=e===q.front
+ const {solid:pen,glass,sign,word}=pens,yaw=Math.atan2(e.v-e.z,e.u-e.x),front=e===q.front
  // 길 반대쪽 벽에는 창을 내지 않는다. 볼 수 없는 자리다.
  if(!front&&!e.seen&&(e.facing<-.25||e.far>70))return
  const mx=(e.x+e.u)/2,mz=(e.z+e.v)/2,flip=-Math.sin(yaw)*e.nx+Math.cos(yaw)*e.nz>0?yaw:yaw+Math.PI
- for(const p of [pen,glass,sign])p.at(mx,q.door,mz,flip)
+ for(const p of [pen,glass,sign,word])p.at(mx,q.door,mz,flip)
  const lift=q.shop?.45:0,shop=q.shop&&front,near=e.far<34&&!(e.seen&&!front)
  if(q.kind===1||q.kind===2||q.kind===4){
   // 아파트와 학교는 층마다 길게 이어지는 창으로 그린다.
@@ -247,14 +308,18 @@ function facade(pens,q,e){
  if(near&&e.n>5)for(let f=1;f<q.floors;f++)pen.panel(0x8f8c82,0,f*3.05+lift-.06,.03,e.n-.1,.17)
  const count=Math.floor((e.n-.5)/(near?2.7:3.3))
  if(shop){
-  const shut=noise(q.id,11)>.6,list=shopKeys[q.zone]
-  pen.box(ink,0,3.17,.13,e.n-.3,.92,.25);board(sign,list[q.id%list.length],0,3.17,.268,Math.min(6.6,e.n-.45),.84)
+  const shut=noise(q.id,11)>.6,list=shopKeys[q.zone],name=nameOf(q),wide=Math.min(6.6,e.n-.45)
+  pen.box(ink,0,3.17,.13,e.n-.3,.92,.25)
+  if(name.old!==undefined)board(sign,list[name.old],0,3.17,.268,wide,.84)
+  else{const w=Math.min(wide,5.2)/2;word.panel(name.tint,-w/2,3.17,.268,w,.84,'',1,wordUV(name.head,name.dark));word.panel(name.tint,w/2,3.17,.268,w,.84,'',1,wordUV(name.tail,name.dark));if(wide>w*2+.1)for(const d of [-1,1])pen.panel(name.tint.map(v=>v*(name.dark?.07:.9)),d*(w+(wide/2-w)/2),3.17,.266,wide/2-w,.84)}
   pen.box(0x7f7a70,0,.07,.3,e.n-.2,.16,.6,'stone',2)
   const bays=Math.max(1,Math.round((e.n-.6)/2.6)),w=(e.n-.6)/bays
   for(let j=0;j<bays;j++){
    const x=(j-(bays-1)/2)*w
    if(shut||noise(q.id,j+30)>.72){
     shutter(pen,q.id,j,x,.05,2.67,w-.1,.05)
+    // 닫은 가게 셔터에 붙여 둔 안내문. 글자는 읽히지 않는 줄로만 그린다.
+    if(near&&noise(q.id,j+70)>.62){const nx=x+(noise(q.id,j+71)-.5)*(w-.7),ny=1.5+noise(q.id,j+72)*.3;pen.panel(0xe9e4d2,nx,ny,.082,.3,.42);for(let k=0;k<4;k++)pen.panel(k?0x55595a:0x8f2f22,nx-(k===3?.04:0),ny+.13-k*.085,.086,k===3?.14:.22,k?.022:.04)}
    }else{
     pen.panel(0x3f4643,x,1.36,.035,w-.04,2.68)
     pane(glass,x,1.42,.055,w-.2,2.44,Math.floor(noise(q.id,j)*4))
@@ -277,12 +342,13 @@ function facade(pens,q,e){
    pen.panel(c,0,2.33,reach+.01,e.n-.4,.2)
   }
   // 벽에서 튀어나온 세로 간판과 이층 창 위의 간판.
-  if(reach>.8&&q.floors>1&&q.zone!=='hill'&&noise(q.id,41)>.3){
-   const x=(noise(q.id,42)>.5?1:-1)*(e.n/2-.35),stack=stackKeys[q.zone][q.id%5],y=5.1
-   pen.box(steel,x,y,.62,.16,2.5,.72)
-   for(const d of [-1,1]){const P=(z,b)=>sign.point(x+d*.09,b,z),z0=.27,z1=.97;sign.face(d>0?[P(z1,y-1.22),P(z0,y-1.22),P(z0,y+1.22),P(z1,y+1.22)]:[P(z0,y-1.22),P(z1,y-1.22),P(z1,y+1.22),P(z0,y+1.22)],0xffffff,'',1,null,stackUV(stack))}
+  // 예전 이름은 그 이름을 세로로 쓴 간판이 있을 때만, 새 이름은 업종만 적어 건다. 걸린 간판이 다른 가게를 가리키지 않는다.
+  if(reach>.8&&q.floors>1&&noise(q.id,41)>.3&&(name.old===undefined||name.old<5&&q.zone!=='hill')){
+   const x=(noise(q.id,42)>.5?1:-1)*(e.n/2-.35),y=5.1,tall=name.old===undefined?1.9:2.44,uv=name.old===undefined?tailUV(name.tail-heads.length,name.dark):stackUV(stackKeys[q.zone][name.old]),to=name.old===undefined?word:sign
+   pen.box(steel,x,y,.62,.16,tall+.06,.72)
+   for(const d of [-1,1]){const P=(z,b)=>to.point(x+d*.09,b,z),z0=.27,z1=.97;to.face(d>0?[P(z1,y-tall/2),P(z0,y-tall/2),P(z0,y+tall/2),P(z1,y+tall/2)]:[P(z0,y-tall/2),P(z1,y-tall/2),P(z1,y+tall/2),P(z0,y+tall/2)],name.old===undefined?name.tint:0xffffff,'',1,null,uv)}
   }
-  if(q.floors>2&&e.n>6&&q.zone!=='hill'&&noise(q.id,44)>.45)board(sign,list[(q.id+3)%list.length],-e.n*.12,6.62,.09,Math.min(4.6,e.n*.6),.62)
+  if(q.floors>2&&e.n>6&&q.zone!=='hill'&&noise(q.id,44)>.45)board(sign,list[((name.old??order35.get(q.id)??0)+3)%list.length],-e.n*.12,6.62,.09,Math.min(4.6,e.n*.6),.62)
  }
  for(let f=shop?1:0;f<q.floors;f++)for(let j=0;j<count;j++){
   const x=(j-(count-1)/2)*(e.n-.4)/count,y=f*3.05+lift+1.62
@@ -394,7 +460,9 @@ function house(pens,q){
  }
 }
 
-function guard(pen,p,q,kind,face,h0,h1,s){
+// 벽화를 그릴 담장 토막. 24 m마다 많아야 한 점이고, 벽돌담은 빼고 밋밋한 회색 담에만 그린다.
+const mural35=(g,h)=>{const b=Math.floor(g/24),at=b*24+5+noise(b,20)*12;return g>1250&&h<1700&&noise(b,19)>.2&&g<=at&&at<h}
+function guard(pen,p,q,kind,face,h0,h1,s,word){
  const [ax,ay,az]=p,[bx,by,bz]=q,n=Math.hypot(bx-ax,bz-az)||1,ox=-(bz-az)/n*face,oz=(bx-ax)/n*face
  const back=v=>k=>[v[0]+ox*k,v[1],v[2]+oz*k],P=back(p),Q=back(q)
  const lid=(y0,y1,w,color,name='')=>{
@@ -408,6 +476,12 @@ function guard(pen,p,q,kind,face,h0,h1,s){
   const h=1.15+.5*noise(Math.floor(s/12),face)
   wall(pen,p,q,h,h,face,noise(Math.floor(s/12),4)>.5?[1.05,.72,.58]:0xb4b1a4,noise(Math.floor(s/12),4)>.5?'brick':'wall',2.6,.7);lid(h,h,.2,0x9d9a8f)
   wall(pen,Q(.2),P(.2),h,h,face,0x9d9a8f)
+  // 고갯길의 밋밋한 담장에 벽화를 드문드문 그린다.
+  const piece=Math.floor(s/12)
+  if(word&&n>2.6&&noise(piece,4)<=.5){
+   const w=Math.min(3.1,n-.5),tall=Math.min(h-.2,w*.586)
+   word.at((ax+bx)/2-ox*.03,(ay+by)/2,(az+bz)/2-oz*.03,Math.atan2(bz-az,bx-ax)+(face>0?Math.PI:0));word.panel([1,1,1],0,h/2+.02,0,tall/.586,tall,'',1,muralUV((piece*7+(face>0?0:3))%6))
+  }
  }else if(kind==='rail'){
   const u=Math.atan2(bz-az,bx-ax)
   pen.at((ax+bx)/2,(ay+by)/2,(az+bz)/2,u)
@@ -873,7 +947,7 @@ function* build(k,pens,high){
     if(kind&&kind!=='face'){
      // 건물과 맞닿는 쪽은 살짝 겹쳐 틈을 남기지 않는다.
      const g=last==='face'?Math.max(s,from-.25):from,h=next==='face'?Math.min(e,v+.25):v
-     guard(solid,put(main,g,u(g)),put(main,h,u(h)),kind,d,bank35(g,d)-.02,bank35(h,d)-.02,s)
+     guard(solid,put(main,g,u(g)),put(main,h,u(h)),kind,d,bank35(g,d)-.02,bank35(h,d)-.02,s,mural35(g,h)&&pens.word)
     }
     if(kind==='hedge'||kind==='rail'&&town(mid)&&mid>R2.s)for(let t=from;t<v;t+=1.3){const p=main35.at(t+.6,u(t)+d*.55);bush(leaf,p.x,ground35(p.x,p.z)-.05,p.z,.62+.25*noise(t,d),t+d)}
     from=v;last=kind;kind=next
@@ -925,6 +999,8 @@ function* build(k,pens,high){
  }
  yield
  for(const q of blockAt.get(k)||[]){fixture(pens,q);yield}
+ // 저사양에서는 종이와 상자를 놓지 않는다.
+ if(high){litter(solid,a,b);yield}
  for(const h of huts35)if(h.s>=a&&h.s<b){drawHut35(h,height35(h.x,h.z),grade35(h.x,h.z,h.yaw),pens,board,plain);yield}
  if(slide35At>=a&&slide35At<b){drawSlide35(at35,slide35At,(...v)=>solid.face(...v),height35);yield}
  // 터널 벽의 비상 전원함.
@@ -1119,14 +1195,14 @@ const makers={
 }
 function model(name){
  if(stock.has(name))return stock.get(name)
- const tint={van0:null,van1:[[.4,.36,.29],[.13,.24,.29]],van2:[[.4,.36,.29],[.3,.09,.07]]}[name],g=group(null),base=makers[name.replace(/\d/,'')]
+ const tint={van0:null,van1:[[.4,.36,.29],[.13,.24,.29]],van2:[[.4,.36,.29],[.3,.09,.07]],bus1:[0,[.12,.27,.2]],bus2:[0,[.42,.3,.1]],bus3:[0,[.16,.24,.4]]}[name],g=group(null),base=makers[name.replace(/\d/,'')]
  base(g);packScenery(g)
  let found=null
  g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&o.geometry.attributes.atlasIndex&&!found)found=o.geometry})
  const {position,normal,uv,color,atlasIndex}=found.attributes,out={n:position.count,index:found.index.array,position:position.array,normal:normal.array,uv:uv.array,color:color.array.slice(),tile:atlasIndex.array}
  if(tint){
   // 차체 색만 바꾼다. 가장 넓게 쓰인 밝은 색이 차체다.
-  const body=new T.Color(0xaaa393);for(let i=0;i<out.color.length;i+=3)if(Math.abs(out.color[i]-body.r)+Math.abs(out.color[i+1]-body.g)+Math.abs(out.color[i+2]-body.b)<.01)out.color.set(tint[1],i)
+  const body=new T.Color(name.startsWith('bus')?0x477f83:0xaaa393);for(let i=0;i<out.color.length;i+=3)if(Math.abs(out.color[i]-body.r)+Math.abs(out.color[i+1]-body.g)+Math.abs(out.color[i+2]-body.b)<.01)out.color.set(tint[1],i)
  }
  stock.set(name,out);return out
 }
@@ -1143,10 +1219,39 @@ export function stamp(pen,name,x,y,z,yaw,[dx,dz]=[0,0],wide=1,lean=0){
  for(const i of m.index)pen.index[pen.items++]=at+i
  pen.count+=m.n
 }
+// 급히 떠난 흔적. 보도에 흩어진 종이와 벽에 기대 둔 상자다. 걸리지 않게 낮고, 항구와 옛 도심에 많다.
+function litter(pen,a,b){
+ for(let s=Math.ceil(a/3)*3;s<b;s+=3){
+  if(s>P0-12&&s<P1+12||s>gate-40||s<begin35+8)continue
+  const rate=s<bridge[0]-40?.5:s<cross[1]+10?.36:.16
+  for(const d of [1,-1]){
+   const r=noise(s,d+11);if(r>rate)continue
+   const edge=d>0?right35(s):left35(s),road=asphalt35(s,d*edge);if(edge-road<1.2)continue
+   const n=1+Math.floor(noise(s,d+12)*3)
+   for(let j=0;j<n;j++){
+    const p=at35(s+noise(s,j+d)*2.6,d*(road+.35+noise(s,j+d+20)*(edge-road-.7)));if(clearance35(p.x,p.z)<.25)continue
+    pen.at(p.x,height35(p.x,p.z),p.z,noise(s,j+30)*6.28)
+    const w=.105+.05*noise(s,j+3),l=.15+.06*noise(s,j+4),P=(x,z)=>pen.point(x,.018,z),c=[0xe6e1d2,0xd8d2bd,0xc9c4b0,0xe9dcae][Math.floor(noise(s,j+5)*4)]
+    pen.face([P(-w,-l),P(-w,l),P(w,l),P(w,-l)],c,'',1,null,null,up);pen.face([P(w,-l),P(w,l),P(-w,l),P(-w,-l)],c,'',1,null,null,up)
+   }
+   // 벽 쪽에 쌓아 둔 종이 상자.
+   if(r<rate*.3&&edge-road>1.8){
+    const p=at35(s+1.3,d*(edge-.42));if(clearance35(p.x,p.z)<.2)continue
+    pen.at(p.x,height35(p.x,p.z),p.z,p.yaw+(noise(s,d+40)-.5)*.7)
+    pen.box(0xa9895c,0,.17,0,.5,.34,.4);pen.box(0x8f7350,0,.345,0,.52,.012,.42);if(noise(s,d+41)>.45)pen.box(0xb39566,.06,.49,.02,.36,.28,.3);if(noise(s,d+42)>.6)pen.box(0x9c7f55,-.52,.13,.05,.38,.26,.34)
+   }
+  }
+ }
+}
 function fixture(pens,q){
  const {solid,sign}=pens,y=height35(q.x,q.z),lean=grade35(q.x,q.z,q.yaw)
- if(q.kind==='van')return stamp(solid,'van'+q.seed%3,q.x,y,q.z,q.yaw,[0,0],1,lean)
- if(q.kind==='bus')return stamp(solid,'bus',q.x,y,q.z,q.yaw,[0,0],1,lean)
+ if(q.kind==='van'||q.kind==='bus'){
+  // 차 밑은 어둡다. 바닥에 어두운 판을 깔아 차가 떠 보이지 않게 한다.
+  const [w,l]=q.kind==='bus'?[1.36,4.6]:[.93,2.34]
+  solid.at(q.x,y,q.z,q.yaw,lean);const P=(a,b)=>solid.point(a,.035,b),dark=[.035,.036,.04]
+  solid.face([P(-w,-l),P(-w,l),P(w,l),P(w,-l)],dark,'',1,null,null,up);solid.face([P(w,-l),P(w,l),P(-w,l),P(-w,-l)],dark,'',1,null,null,up)
+  return stamp(solid,q.kind==='bus'?'bus'+(['','1','2','3'][q.seed%4]):'van'+q.seed%3,q.x,y,q.z,q.yaw,[0,0],1,lean)
+ }
  if(q.kind==='barrier')return stamp(solid,'barricade',q.x,y,q.z,q.yaw,[0,0],q.w/2,lean)
  solid.at(q.x,y,q.z,q.yaw,lean)
  if(drawProp35(q,pens,board,plain))return
@@ -1211,17 +1316,18 @@ function* campus(pens,i){
  if(i<pieces35)yield* drawSchool35({pens,tree,bush,pane,board,plain,earth,slot:slotDirt(),stack:(sign,x,y,z,w,h)=>sign.panel(0xffffff,x,y,z,w,h,'',1,stackUV(gateStack))},i)
  else for(const h of neighbours.slice((i-pieces35)*12,(i-pieces35+1)*12)){house(pens,design(h));yield}
 }
-export const plan35Town={campus,get design(){return houses35.map(design)},edgeKind,bank35,rim}
+export const plan35Town={nameOf,words,litter,mural35,campus,get design(){return houses35.map(design)},edgeKind,bank35,rim}
 
 export function* buildTown35(scene,high=true){
  const road=mat('rock:55595a').clone();asphalt29(road)
  const leaves=new T.MeshStandardMaterial({map:leafMap(),vertexColors:true,side:T.DoubleSide,alphaTest:.42,roughness:1})
  // 잎 카드는 뒷면도 위에서 빛을 받은 것처럼 밝힌다.
  leaves.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;')}
- yield '거리의 간판을 준비하고 있습니다.'
+ for(const zone of Object.keys(names)){lineUp(zone);yield '거리의 간판을 준비하고 있습니다.'}
  const panes=glass35(),texts=signs35(drawSigns())
  yield '거리의 간판을 준비하고 있습니다.'
- const texts2=signs35(insideSigns35()),pens={solid:new Pen35(49152),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512)}
+ const texts2=signs35(insideSigns35()),pens={solid:new Pen35(49152),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512),word:new Pen35(256)}
+ const lettering=new T.MeshStandardMaterial({map:drawWords(),vertexColors:true,roughness:.74});lettering.emissiveMap=lettering.map;lettering.emissive.set(0x2c2820)
  const tiles=[]
  for(let k=0;k*TILE<main35.length-8;k++)tiles.push({k,a:k*TILE,b:(k+1)*TILE,p:null,seen:0})
  for(let i=0;i<pieces35+Math.ceil(neighbours.length/12);i++)tiles.push({k:'school'+i,school:i,a:from35,b:main35.length+90,p:null,seen:0})
@@ -1234,7 +1340,7 @@ export function* buildTown35(scene,high=true){
  const begin=tile=>{for(const p of Object.values(pens))p.clear();job={tile,step:tile.inside!==undefined?drawInside35(pens,tile.inside):tile.school===undefined?build(tile.k,pens,high):campus(pens,tile.school)}}
  function finish(){
   const {tile}=job,p=group(scene);job=null
-  for(const [key,m] of [['solid',paint],['road',road],['glass',panes],['leaf',leaves],['sign',tile.inside===undefined?texts:texts2]]){
+  for(const [key,m] of [['solid',paint],['road',road],['glass',panes],['leaf',leaves],['sign',tile.inside===undefined?texts:texts2],['word',lettering]]){
    if(!pens[key].items)continue
    const o=new T.Mesh(pens[key].geometry(),m)
    o.castShadow=key==='solid'||key==='leaf';o.receiveShadow=key!=='glass';o.matrixAutoUpdate=false;p.add(o)
@@ -1255,7 +1361,7 @@ export function* buildTown35(scene,high=true){
  }
  const complete=tile=>{if(tile.p)return;if(job?.tile!==tile)begin(tile);while(job)work(50)}
  const gone=tile=>{if(!tile.p)return;for(const o of tile.p.children)o.geometry.dispose();tile.p.removeFromParent();tile.p=null;stats.removed++}
- for(const name of ['van0','van1','van2','bus','barricade','ship']){model(name);yield '버려진 차량과 거북선을 준비하고 있습니다.'}
+ for(const name of ['van0','van1','van2','bus','bus1','bus2','bus3','barricade','ship']){model(name);yield '버려진 차량과 거북선을 준비하고 있습니다.'}
  // 터널 위 산은 멀리서도 하늘을 가리므로 가까워지면 뒤쪽이라도 남겨 둔다.
  const ridge=t=>t.b>P0-110&&t.a<P0+72
  const boxes=supplies35.map((p,i)=>{
