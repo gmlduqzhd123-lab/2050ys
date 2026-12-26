@@ -115,7 +115,7 @@ mousePrefs29(opts)
 initialCamera33(opts,!!get('prefs'))
 const mouse29=mouseGesture29(),choices=choices31(),stick=movementStick()
 initLayout(opts,keyLabels,!!(get('prefs')||get('intro16')||get('slot')||get('harbor23')))
-let active='A',speed=0,last=0,acc=0,backStack=[],danger={near:99,alert:0},prompt='',action=null,talk=0,captionTime=0,caption='',flash=0,hint=0,checkpointCountdown=0,footTime=0,nextMoan=0,wrong='',lastSave=0
+let active='A',speed=0,last=0,acc=0,backStack=[],danger={near:99,alert:0},prompt='',action=null,talk=0,captionTime=0,caption='',note35='',flash=0,hint=0,checkpointCountdown=0,footTime=0,nextMoan=0,wrong='',lastSave=0
 const archive={}
 function photoFor(k){
  if(!archive[k]){
@@ -1324,7 +1324,8 @@ function coastCommand(c){
   menuOpen('play');suspend()
   if(road&&!resume&&storage&&!privateTab)captionTime=0
   if(far&&!resume&&(a||get('best')?.road35?.n))say('이번에는 감염자와 사건의 자리가 달라졌습니다',3)
-  if(told35)say('난이도 '+names35[rank35(opts)]+' · 장갑은 6번 쏘면 충전합니다. 일시 정지에서 바꿀 수 있습니다.',7)
+  note35=told35?'난이도 '+names35[rank35(opts)]+' · 장갑은 6번 쏘면 충전합니다. 일시 정지에서 바꿀 수 있습니다.':''
+  if(note35)say(note35,7)
   else if(!road||resume)say(resume?'이전 위치에서 임무 재개':signal?'광장 무전 · 사진 속 시장에서 인양 장치를 찾아주세요':rain?'무전 2건 · 지도에서 시장 기록 장면 확인':night?'무전 수신 · 시장 아치 안에 인양 장치':touch?'스틱으로 이동 · 오른쪽 화면을 밀어 둘러보기':displayKeys(opts,'KeyS')+' 탑승 · '+move31(opts)+' 이동 · '+displayKeys(opts,'KeyM')+' 지도 · I 정비',3)
   return
  }
@@ -1621,6 +1622,8 @@ function tick(){
   if(!v&&d.seat<0)follow.advance(d,walking()&&(!['soft','travel'].includes(opts.controls30)||beforeX!==d.x||beforeZ!==d.z))
   speed=v?Math.abs(v.v):Math.min(5.1,Math.hypot(d.x-beforeX,d.z-beforeZ)*30)
   if(msg&&(captionTime<=0||caption!==msg))say(msg,d.road33?.map&&msg.includes('“')?4:1.8)
+  // 한 번만 하는 말이 다른 알림에 밀리면 그 알림이 끝난 뒤에 다시 띄운다.
+  if(note35){if(caption===note35){if(captionTime<=.1)note35=''}else if(captionTime<=0)say(note35,7)}
   if(d.air29?.age===22)audio.note(0,.16,.078,0,235)
   if(d.shot24&&d.clock-d.shot24.at>24)delete d.shot24
   if(d.reach24&&d.clock-d.reach24.start>18)delete d.reach24

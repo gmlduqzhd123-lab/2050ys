@@ -21,7 +21,7 @@ test('35 이어서 하는 길은 자리 번호를 새로 뽑지 않는다',()=>{
 })
 test('35 장갑이 달라졌다는 말은 실제 거리 길의 예전 기록에서만 본다',()=>{
  // 해상 보급과 짧은 경로의 기록에는 road33 이나 난이도가 없다.
- assert.match(game,/told35=far&&resume&&h\.road33\.level35===undefined/)
+ assert.match(game,/told35=far&&resume&&h\.road33\.level35===undefined/);assert(game.includes("if(note35){if(caption===note35)"),'다른 알림에 밀려도 다시 띄운다')
 })
 test('35 어려움은 더 멀리서 알아채고 더 아프다',()=>{
  const run=easy=>{const d=startRoad35(prepare25(nightShift24(newCoast(),8)),1,1234);Object.assign(d,at35(100,0));d.foes.forEach((e,i)=>{const q=at35(i?900+i*9:101.2,0);Object.assign(e,{x:q.x,z:q.z,down:0});for(const k of ['move35','crawl35','target','hide35'])delete e[k]});const h=d.run24.health;let hit=0;for(let i=0;i<240&&!hit;i++){coastTick(d,0,0,false,false,0,easy);if(d.held35)delete d.held35;hit=h-d.run24.health}return hit}

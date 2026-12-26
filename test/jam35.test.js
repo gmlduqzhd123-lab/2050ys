@@ -203,3 +203,15 @@ test('35 틈에서 고장 난 차에서는 갇히지 않는 쪽으로 내리고 
  }
  assert(n>60)
 })
+test('35 고장 난 차 곁에서도 걷는 안내는 뒤로 돌려보내지 않고 끝까지 이끈다',()=>{
+ const walk=(d,to,most=1500)=>{let t=0;for(;t<most&&where35(d.x,d.z).s<to;t++){d.foes.forEach(e=>{e.down=1});const g=plan35(d).path.find((p,i,l)=>i&&(i===l.length-1||gap(p,d)>.6));d.yaw=Math.atan2(g.x-d.x,d.z-g.z);coastTick(d,0,1,false,false,d.yaw)}return t<most}
+ // 버스를 막 지난 자리에 고장 난 오토바이가 서 있다.
+ const d=field('moto',bus.s+6.3,.9),v=d.cars[0];Object.assign(v,{hp:0,used35:true});d.seat=-1;Object.assign(d,at35(bus.s+3.5,.6));d.foes.forEach(e=>{e.down=1})
+ still(d,1);const ahead=plan35(d).path[1];assert(where35(ahead.x,ahead.z).s>bus.s+3.4,'앞을 가리킨다')
+ // 화물차 틈에서 고장 난 차 뒤에서는 로터리를 돌아간다.
+ for(const u of [-.4,.2,.8]){const c=field('mini',lorry.s-14,u),w=c.cars[0];let s=null;for(let t=lorry.s-14;t<lorry.s+2;t+=.1){const p=at35(t,u);if(!clear23(c,0,p.x,p.z,p.yaw))break;s=t}
+  Object.assign(w,at35(s,u),{hp:0,used35:true});Object.assign(c,{x:w.x,z:w.z});still(c,1);use23(c);assert.equal(c.seat,-1);assert(walk(c,lorry.s+30),'화물차 '+u+' '+where35(c.x,c.z).s.toFixed(1))}
+ // 연료가 떨어져 열린 차단기 앞에서 그 차로 돌아가라고 하지 않는다.
+ const e=field('mini',gate.s-20),m=e.cars[0];let p;for(let i=0;i<20;i++){p=at35(gate.s-1.8-i*.1,1.5);if(clear23(e,0,p.x,p.z,p.yaw))break}
+ Object.assign(m,{x:p.x,z:p.z,yaw:p.yaw,fuel:0,used35:true});Object.assign(e,{x:p.x,z:p.z});e.foes.forEach(q=>{q.down=1});still(e);assert(cleared35Jam(e,0));use23(e);for(let i=0;i<90;i++){still(e);assert.notEqual(jamHint35(e),'차로 돌아가 지나가세요')}
+})
