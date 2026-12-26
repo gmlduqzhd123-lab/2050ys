@@ -1,5 +1,5 @@
 import {course35} from './route35.js'
-import {sceneHint35} from './scenes35.js'
+import {sceneHint35,scenes35,scenesOf35} from './scenes35.js'
 import {gateHint35} from './ending35.js'
 // 학교에서 오는 짧은 무전. 왜 가는지, 가서 무엇을 하는지, 앞길에 무엇이 있는지 알려 준다.
 // 길 안내와 같은 한 줄을 빌려 쓰고 위험한 때에는 바로 비켜 준다. 1초는 30틱이다.
@@ -15,6 +15,9 @@ export const calls35=[
  {s:2785,to:2925,at:'한재로 내리막',text:'내리막 끝 로터리에 감염자가 모여 있어요. 바깥쪽으로 조용히 돌아가세요.'},
  {s:3300,to:3760,at:'여문1로',text:'저는 숨은 사람들을 지키러 나가요. 정문 앞 감염자를 조심하고, 방송을 꼭 부탁해요.'}
 ]
+// 내리막 끝 로터리의 무리는 새 게임마다 있기도 하고 없기도 하다. 없는 여정에서는 다른 말을 한다.
+const HERD=6,quiet35='내리막 끝 로터리에서 왼쪽 여서로로 나오세요. 이제 학교까지 1 km 남짓 남았어요.'
+export const call35=(a,i)=>i===HERD&&scenesOf35({road33:a}).herd?.s!==scenes35.herd.s?quiet35:calls35[i].text
 // 읽을 시간. 6초에서 8초 사이다.
 export const airtime35=text=>Math.round(66+text.length*3.4)
 const NEAR=9,CALM=45,AGAIN=60,REST=360,TRIES=4,gap=(e,d)=>Math.hypot(e.x-d.x,e.z-d.z)
@@ -40,7 +43,7 @@ const onair=new WeakMap()
 export function radio35(){
  const turns=Object.values(course35.turnAt)
  let last,clock=0,calm=0,now=-1,left=0,seen=0,opened=0,rest=0,press=0,hidden=false
- const open=()=>{left=airtime35(calls35[now].text);hidden=false;opened++;box.sound=opened>1?'again':'open'}
+ const open=()=>{left=airtime35(call35(last.road33,now));hidden=false;opened++;box.sound=opened>1?'again':'open'}
  const end=list=>{list.push(now);now=-1;rest=clock+REST}
  // 곧 지나칠 곳의 이야기부터 고른다. 지나친 것은 목록에만 넣는다.
  const pick=(s,got)=>{
@@ -61,7 +64,7 @@ export function radio35(){
   const step=Math.min(8,d.clock-clock);clock=d.clock;box.sound=''
   // 빈 총처럼 오래 이어지는 급한 안내는 8초까지만 앞세운다.
   press=tip?.now?press+step:0
-  const under=!!line||!!tip?.help||!!tip?.now&&press<240
+  const under=!!line||!!tip?.help||!!tip?.now&&press<240||!!tip?.jam
   if(step&&now>=0){
    const q=calls35[now]
    if(s>q.to+70)end(got)
@@ -69,7 +72,7 @@ export function radio35(){
     calm=0
     if(!hidden){hidden=true;box.sound='cut'}
     // 웬만큼 읽었거나 여러 번 끊겼으면 다시 띄우지 않는다. 지도에서 읽을 수 있다.
-    if(seen>airtime35(q.text)*.65||opened>=TRIES)end(got)
+    if(seen>airtime35(call35(d.road33,now))*.65||opened>=TRIES)end(got)
    }else if(hidden){calm=!under&&quiet(d,s,tip,aim,turns)?calm+step:0;if(calm>=AGAIN){
     // 끊긴 사이에 더 급한 이야기가 생겼으면 그것부터 알리고, 끊긴 것은 목록에 남긴다.
     const next=pick(s,got);if(now&&next>=0&&calls35[next].to<q.to){got.push(now);now=next;opened=seen=0}
@@ -84,7 +87,7 @@ export function radio35(){
    if(calm>=CALM&&clock>=rest){now=next;opened=seen=0;open()}
   }
   if(now>=0)onair.set(d.road33,now);else onair.delete(d.road33)
-  return now>=0&&!hidden&&!under?calls35[now].text:''
+  return now>=0&&!hidden&&!under?call35(d.road33,now):''
  }
  box.sound=''
  return box
@@ -99,7 +102,7 @@ export function crackle35(note,kind){
 export const heard35=a=>{const list=(a.radio35||[]).filter(i=>calls35[i]),n=onair.get(a);return n===undefined||list.includes(n)?list:[...list,n]}
 export function radioLog35(a){
  const list=heard35(a).reverse()
- return list.length?'<details class="calls35"><summary>학교 무전 '+list.length+'건 읽기</summary><ol>'+list.map(i=>'<li><b>'+calls35[i].at+'</b> '+calls35[i].text+'</li>').join('')+'</ol></details>':''
+ return list.length?'<details class="calls35"><summary>학교 무전 '+list.length+'건 읽기</summary><ol>'+list.map(i=>'<li><b>'+calls35[i].at+'</b> '+call35(a,i)+'</li>').join('')+'</ol></details>':''
 }
 // 나중에 늘어난 번호가 있어도 기록을 버리지 않는다.
 export const validRadio35=a=>a.radio35===undefined||a.map==='yeosu'&&Array.isArray(a.radio35)&&a.radio35.length<=64&&new Set(a.radio35).size===a.radio35.length&&a.radio35.every(i=>Number.isInteger(i)&&i>=0&&i<64)

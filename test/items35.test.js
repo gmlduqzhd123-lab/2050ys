@@ -98,9 +98,10 @@ test('35 보급함은 다섯 종류이고 이름대로 물건이 나온다',()=>
  const d=fresh(1);clear(d)
  for(const [i,q] of supplies35.entries()){
   Object.assign(d,{x:q.x+.9,z:q.z});if(!walkable(d,d.x,d.z))Object.assign(d,{x:q.x,z:q.z})
-  d.kit.reserve[2]=0;const ammo=0,repair=d.items.repair,text=collect33(d,i)
+  d.kit.reserve[2]=0;const ammo=0,repair=d.items.repair,relief=d.road33.relief35||0,text=collect33(d,i)
   assert(text.startsWith(crates35[box35(i)]),text);assert(d.kit.reserve[2]>ammo);assert(!/undefined|NaN/.test(text));assert(text.length<46,text)
-  if(kits35.includes(i)){assert.equal(d.items.repair,repair+1);assert.match(text,/수리 키트/)}
+  // 수리 키트는 네 개까지 담고, 그 뒤로는 구호품이 된다.
+  if(kits35.includes(i)){assert.equal(d.items.repair,Math.min(4,repair+1));if(repair<4)assert.match(text,/수리 키트/);else assert(d.road33.relief35>relief)}
   assert.equal(collect33(d,i),'')
  }
  assert(d.run24.med<=5&&d.run24.food<=5&&Object.values(d.field25.pack).every(n=>n<=9))
@@ -125,8 +126,8 @@ test('35 쓰러진 감염자가 떨어뜨린 물건은 걸어가면 줍는다',(
  for(let i=0;i<40;i++){d.clock++;const before=d.road33.drops35?.length||0;drop35(d,{x:d.x+20+i,z:d.z},i%8);if((d.road33.drops35?.length||0)>before)n++}
  assert(n>=6&&n<=14||d.road33.drops35.length===6);good(d)
  const q=d.road33.drops35[0]={x:d.x+.6,z:d.z,key:'water'};const had=d.field25.pack.water||0;assert.match(tick(d),/생수 주움/);assert.equal(d.field25.pack.water,had+1);assert(!d.road33.drops35.includes(q))
- // 더 넣을 수 없으면 그 자리에 남는다.
- d.field25.pack.water=9;d.road33.drops35=[{x:d.x,z:d.z,key:'water'}];tick(d,3);assert.equal(d.road33.drops35.length,1);assert.equal(give35(d,'water'),'')
+ // 더 넣을 수 없으면 구호품이 되고, 예전에 넉넉히 모은 것은 줄지 않는다.
+ d.field25.pack.water=9;d.road33.drops35=[{x:d.x,z:d.z,key:'water'}];assert.match(tick(d),/구호품 1/);assert.equal(d.road33.drops35.length,0);assert.equal(d.field25.pack.water,9);assert.equal(give35(d,'water'),'');assert.equal(d.road33.relief35,2);good(d)
 })
 
 test('35 화염병은 불길 안의 감염자를 쓰러뜨리고 가까이 서면 나도 다친다',()=>{

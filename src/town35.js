@@ -1121,7 +1121,7 @@ function model(name){
  }
  stock.set(name,out);return out
 }
-function stamp(pen,name,x,y,z,yaw,[dx,dz]=[0,0],wide=1,lean=0){
+export function stamp(pen,name,x,y,z,yaw,[dx,dz]=[0,0],wide=1,lean=0){
  const m=model(name),c=Math.cos(yaw),s=Math.sin(yaw),[kx,ky,kz]=Array.isArray(wide)?wide:[wide,1,1];if(pen.count+m.n>pen.size)pen.grow(m.n)
  const {position:P,normal:N}=pen,at=pen.count
  for(let i=0;i<m.n;i++){

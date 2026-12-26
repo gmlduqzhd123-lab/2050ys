@@ -1,9 +1,11 @@
 import {at35,where35,clearance35,blocks35} from './street35.js'
 import {arms24} from './arsenal24.js'
+import {pick35 as pick} from './level35.js'
 // 실제 거리 길에서만 쓰는 감염자의 공격. 어느 공격이든 먼저 예고하고, 저마다
-// 피하거나 끊는 방법이 있다. 1초는 30틱이고 [보통, 친절한 안내] 순서로 적는다.
-export const windup35={pounce:[20,28],grab:[18,25],crawl:[15,21],call:[42,54]}
-const harm35={pounce:[22,14],grab:[6,4],crawl:[10,6]},tugs35=[4,2]
+// 피하거나 끊는 방법이 있다. 1초는 30틱이고 [보통, 쉬움, 어려움] 순서로 적는다.
+// 어려움에서도 예고는 0.45초보다 짧아지지 않는다.
+export const windup35={pounce:[20,28,17],grab:[18,25,16],crawl:[15,21,14],call:[42,54,32]}
+const harm35={pounce:[22,14,26],grab:[6,4,7],crawl:[10,6,12]},tugs35=[4,2,5]
 export const leap35=10,hold35=76
 // 둔기가 맞는 틱. 누른 뒤 휘둘러 닿을 때까지 걸리는 시간이다.
 export const contact35={4:5,13:9,5:9,6:7,7:6,11:3,12:6}
@@ -13,7 +15,6 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const bearing=(p,q)=>Math.atan2(q.x-p.x,p.z-q.z)
 const clamp=(v,m)=>Math.max(-m,Math.min(m,v))
 const airborne=d=>!!(d.air29||d.jump25||d.high29)
-const pick=(list,easy)=>list[easy?1:0]
 // 다른 감염자와 겹치지 않는 자리. 이미 가까우면 더 멀어지는 걸음은 막지 않는다.
 export const room35=(d,e,x,z)=>!d.foes.some(q=>q!==e&&!q.down&&gap(q,{x,z})<Math.min(.73,gap(q,e)))
 export const wild35=d=>d.road33?.map==='yeosu'
@@ -105,12 +106,21 @@ export function swinging35(d,id){
  w.done=d.clock
  return true
 }
-// 장갑은 이 길에서 두세 번 맞혀야 감염자를 쓰러뜨린다.
+// 쉬움이 아니면 장갑은 두세 번 맞혀야 감염자를 쓰러뜨린다.
 export function palm35(d,e,index){
  e.life=(e.crawl35!==undefined?1:e.life??(index===2?4:3))-1.5*(open35(d,e)?2:1)
  e.hit=d.clock;e.zone='chest';e.stun=Math.max(e.stun||0,d.clock+11);e.push25=d.yaw
  if(e.life>0)return '명중 · 휘청거림'
  e.down=1;return '파동 장갑 · 감염자 처치'
+}
+// 충전이 빈 장갑. 바로 앞의 감염자를 모두 떠밀어 틈을 내지만 쓰러뜨리지는 못한다.
+export function nudge35(d,ok){
+ d.ready=d.clock+20;d.waveStop27=2
+ d.sound24={x:d.x,z:d.z,until:d.clock+15,radius:6}
+ for(const e of d.foes)if(!e.down&&!e.hide35&&gap(e,d)<2.2&&Math.abs(wrap(bearing(d,e)-d.yaw))<.8&&ok((e.x+d.x)/2,(e.z+d.z)/2)){
+  e.hit=d.clock;e.zone='chest';e.stun=Math.max(e.stun||0,d.clock+15);e.push25=bearing(d,e)
+ }
+ return '장갑 충전 중 · 밀어내기만 됩니다'
 }
 
 // 쓰러진 감염자 가운데 일부는 잠시 뒤 두 팔로 기어 온다. 머리를 맞았거나 센
@@ -120,7 +130,7 @@ export function crawl35(d,e,k,easy,ok){
  if(e.down===1){
   delete e.move35;delete e.flank35;delete e.hide35;delete e.spring35
   const roll=(d.clock*7+k*5+Math.round(Math.abs(e.x)*3))%10
-  if(foot&&e.crawl35===undefined&&k!==5&&e.zone!=='head'&&!arms24[d.kit?.slot]?.heavy&&!(e.burn35>d.clock-12)&&roll<(easy?2:4)){
+  if(foot&&e.crawl35===undefined&&k!==5&&e.zone!=='head'&&!arms24[d.kit?.slot]?.heavy&&!(e.burn35>d.clock-12)&&roll<pick([4,2,5],easy)){
    e.again35=true;e.next35=d.clock+54
   }
   return false
@@ -188,7 +198,7 @@ export function provoke35(d,e,k,range,sees,easy,ok){
  if(!straight)return false
  const path=n=>{for(let j=1;j<=n;j++)if(!ok(e.x+(d.x-e.x)*j/(n+1),e.z+(d.z-e.z)*j/(n+1)))return false;return true}
  if((k===1||k===7||e.spring35)&&!e.leg&&range>1.7&&range<4.5&&path(5)){
-  begin(d,e,'pounce',easy,e.spring35?pick([15,22],easy):undefined);return true
+  begin(d,e,'pounce',easy,e.spring35?pick([15,22,14],easy):undefined);return true
  }
  if((k===0||k===2||k===6)&&!e.arm&&range>.95&&range<1.85&&path(2)){begin(d,e,'grab',easy);return true}
  return false

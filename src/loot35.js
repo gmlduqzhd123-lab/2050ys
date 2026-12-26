@@ -1,5 +1,6 @@
 import {T,V,group,box,cyl,mesh,canvas,shadow,batch} from './art.js'
-import {height35} from './street35.js'
+import {height35,ground35,props35} from './street35.js'
+import {step35} from './needs35.js'
 import {zones35,trunks35,aim35} from './items35.js'
 import {marks35,stage35} from './stage35.js'
 // 실제 거리 길의 아이템 그리기. 불, 연기, 빛은 모두 두 장의 묶음에 네모를 채워
@@ -8,7 +9,7 @@ const {clamp,lerp,smoothstep}=T.MathUtils
 const noise=n=>{const a=Math.sin(n*127.1+31.7)*43758.5453;return a-Math.floor(a)}
 const ink=0x25302f
 // 종류마다 다른 상자. 멀리서도 색과 모양으로 알아본다.
-export function crate35(g,kind){
+export function crate35(g,kind,raw){
  const a=group(g)
  if(kind==='med'){
   box(a,0xe4e8e2,0,.36,0,.96,.62,.62,.05);box(a,0xb9c2be,0,.69,0,1,.09,.66,.03)
@@ -36,6 +37,8 @@ export function crate35(g,kind){
   for(const s of [-1,1]){box(a,'lit:f4f7ef',s*.38,.36,0,.09,.6,.69,.02);box(a,ink,s*.18,.62,.35,.1,.1,.03)}
   const r=mesh(a,new T.TorusGeometry(.17,.045,8,18),new T.MeshStandardMaterial({color:0xf3efe2,roughness:.7}),0,.75,0);r.rotation.x=Math.PI/2
  }
+ // 여럿을 한 묶음으로 그릴 때는 부르는 쪽이 묶는다.
+ if(raw)return a
  shadow(a,0,.03,0,2,1.4)
  batch(a);return a
 }
@@ -80,6 +83,14 @@ function sheets(scene,max,add){
   }
  }
 }
+// 학교에 전한 구호품. 구호소 배급 탁자에 놓인 작은 상자들 위에 얹는다.
+// 도착한 뒤 탁자 가까이 갔을 때 한 번만 만들고, 상자가 몇 개든 한 묶음으로 그린다. 무늬가 없는 두 종류만 쓴다.
+const table35=props35.find(q=>q.look==='table'),piles=[[-.85,0,'med'],[0,0,'rescue'],[.85,0,'med'],[-.42,1,'rescue'],[.42,1,'med'],[0,2,'rescue']]
+export function gifts35(scene,step){
+ const g=group(scene,table35.x,ground35(table35.x,table35.z)+1.07,table35.z)
+ for(const [x,floor,kind] of piles.slice(0,[0,1,3,5,6][step])){const a=group(g,x,floor*.4,.02);a.rotation.y=x*.13;a.scale.setScalar(.52);crate35(a,kind,true)}
+ g.rotation.y=-table35.yaw;batch(g);return g
+}
 const orange=new T.Color(0xff7a26),yellow=new T.Color(0xffd070),pink=new T.Color(0xff5648),white=new T.Color(0xffefe0),mint=new T.Color(0x86ffe0),amber=new T.Color(0xffa63a)
 function handful(g,key){
  const a=group(g)
@@ -111,7 +122,7 @@ export function loot35(scene){
  const bolt=mesh(scene,new T.CylinderGeometry(.008,.008,1,6),new T.MeshStandardMaterial({color:0xc59b44,roughness:.5,metalness:.3}));bolt.visible=false
  const bags=[badge(scene),badge(scene),badge(scene)],stage=stage35(scene,crate35)
  const right=new V(),up=new V(),p=new V(),q=new V(),from=new V(),fog=new T.Color(),tint=new T.Color(),flat=new T.Quaternion(),slope=new V(),y1=new V(0,1,0)
- let stuck=null,shotAt=null
+ let stuck=null,shotAt=null,gifts=null,given=0
  const puff=[]
  // 땅 위 높이까지 더한 자리.
  const spot=(x,y,z)=>p.set(x,height35(x,z)+y,z)
@@ -228,6 +239,9 @@ export function loot35(scene){
     }
    }
    if(own)stage.draw(d,s,glow,spot,right,up)
+   const step=own&&d.road33.arrived&&Math.abs(table35.x-cam.position.x)+Math.abs(table35.z-cam.position.z)<110?step35(d):0
+   if(step&&step!==given){gifts?.traverse(o=>o.geometry?.dispose());gifts?.removeFromParent();gifts=gifts35(scene,step);given=step}
+   if(gifts)gifts.visible=step>0
    // 석궁 화살과 작살은 날아가서 박힌 채 잠시 남는다.
    const shot=s.shot
    if(shot&&s.tip&&shotAt!==shot.at){

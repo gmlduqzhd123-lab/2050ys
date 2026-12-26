@@ -2,6 +2,7 @@ import {validField34} from './field34.js'
 import {interior34,shops34,fixtures34} from './services34.js'
 import {far35,wall35} from './street35.js'
 import {openBox35,validItems35} from './items35.js'
+import {validDeal35} from './deal35.js'
 import {course35,goal35,roadTick35,validRoad35,haven35,inside35} from './route35.js'
 function validLessons34(v){
  return v===undefined||!!v&&Number.isInteger(v.deaths)&&v.deaths>=0&&v.deaths<=99&&
@@ -98,7 +99,7 @@ export function startRoad33(d){
 }
 export function validRoad33(d){
  const a=d.road33,{last,supplies}=course33(d)
- return !!a&&(a.map===undefined?a.nest===undefined&&a.kills===undefined&&!far35(position(d).z):validRoad35(a))&&(d.seat>=0||a.map===undefined||inside35(d))&&validField34(d)&&validItems35(d)&&(a.visited===undefined||Array.isArray(a.visited)&&new Set(a.visited).size===a.visited.length&&a.visited.every(i=>Number.isInteger(i)&&!!shops34[i]))&&validLessons34(a.lessons)&&a.v===1&&Number.isInteger(a.stage)&&a.stage>=0&&a.stage<=last&&
+ return !!a&&(a.map===undefined?a.nest===undefined&&a.kills===undefined&&!far35(position(d).z):validRoad35(a))&&(d.seat>=0||a.map===undefined||inside35(d))&&validField34(d)&&validItems35(d)&&validDeal35(a)&&(a.visited===undefined||Array.isArray(a.visited)&&new Set(a.visited).size===a.visited.length&&a.visited.every(i=>Number.isInteger(i)&&!!shops34[i]))&&validLessons34(a.lessons)&&a.v===1&&Number.isInteger(a.stage)&&a.stage>=0&&a.stage<=last&&
   Array.isArray(a.found)&&a.found.length===new Set(a.found).size&&a.found.every(i=>Number.isInteger(i)&&i>=0&&i<supplies.length)&&
   typeof a.photo==='boolean'&&a.arrived===(a.stage===last)&&d.seat<3&&d.run24?.winch===-2&&!!d.field25&&!d.field25.roof&&!d.signal32&&!d.rain26&&!d.finish&&!d.hoist24
 }

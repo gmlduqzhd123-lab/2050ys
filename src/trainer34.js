@@ -10,7 +10,9 @@ import {reliefAction35} from './relief35.js'
 import {clearance35} from './street35.js'
 import {warn35,wild35,open35} from './assault35.js'
 import {sceneHint35} from './scenes35.js'
+import {jamHint35} from './jam35.js'
 import {ride35} from './rides35.js'
+import {charge35,rule35} from './level35.js'
 const legs=['중앙동 상가까지 직진하세요','서시장 표지에서 왼쪽으로 도세요','붉은 간판 아래로 직진하세요','시장 끝에서 오른쪽으로 도세요','여서동 큰길을 따라가세요','문화의 거리에서 왼쪽으로 가세요','오른쪽으로 돌아 횡단보도까지 가세요','횡단보도에서 학교 정문으로 가세요']
 const turns={1:'서시장 쪽으로 좌회전',2:'시장 끝에서 우회전',4:'문화의 거리로 좌회전',5:'여문1로로 우회전'}
 export function guidanceLevel34(o){return o.coach===false?'survival':o.guide34||'friendly'}
@@ -24,7 +26,7 @@ export function cue35(d,o,touch){
  if(!wild35(d)||d.seat>=0||haven33(d.x,d.z))return null
  let w=warn35(d),reach=9
  // 든 무기로 지금 때릴 수 있는 감염자에게만 공격하라고 한다.
- const g=arms24[d.kit?.slot||0],shot=!g.range||!!g.cap,dry=!!g.cap&&(!!d.kit.reload||!d.kit.clip[d.kit.slot]),lands=(e,r)=>!dry&&(shot?r*Math.abs(Math.sin(turn(e)))<.45:r<g.range+.15)
+ const g=arms24[d.kit?.slot||0],shot=!g.range||!!g.cap,dry=!!g.cap&&(!!d.kit.reload||!d.kit.clip[d.kit.slot])||!g.id&&charge35(d,rule35(o))===0,lands=(e,r)=>!dry&&(shot?r*Math.abs(Math.sin(turn(e)))<.45:r<g.range+.15)
  const ready=d.stamina25>=24&&!d.kit?.reload,turn=e=>Math.atan2(Math.sin(Math.atan2(e.x-d.x,d.z-e.z)-d.yaw),Math.cos(Math.atan2(e.x-d.x,d.z-e.z)-d.yaw))
  if(!w||w.type==='hide'||w.type==='ring')for(const e of d.foes){
   const r=Math.hypot(e.x-d.x,e.z-d.z),blow=e.swing26&&d.clock-e.swing26.at<e.swing26.delay
@@ -58,7 +60,7 @@ function pest35(d,v,o,touch){
 export function trainer34(){
  let last,clock,stage,seat,x,z,yaw,stuck=0,near=false
  // 위쪽 안내는 한 줄을 적어도 1.5초 보여 주고, 위험 표시는 깜박이지 않게 잠깐 붙들어 둔다.
- let shown='',since=0,cue=null,until=0,tell='',told=0,tired=0,again=0,urged=0
+ let shown='',since=0,cue=null,until=0,tell='',told=0,tired=0,again=0,urged=0,palmed=false
  const taught={},teach=(d,text,span=75)=>{tell=text;told=d.clock+span}
  const guide=(d,plan,o,touch,aim,action,caption)=>{
   if(!wild35(d))return read(d,plan,o,touch,aim,action,caption)
@@ -112,6 +114,10 @@ export function trainer34(){
   if(wild&&!vehicle&&!a.arrived&&mode!=='survival'&&d.moving24&&d.stamina25<40&&tired<2&&d.clock>=again&&told<=d.clock){
    tired++;again=d.clock+900;teach(d,touch?'스틱을 조금만 밀면 기력이 찹니다':'잠깐 멈추면 기력이 찹니다')
   }
+  // 장갑을 두 번 쓰면 충전을 한 번만 알려 준다. 쉬움에서는 재지 않으므로 나오지 않는다.
+  if(wild&&!vehicle&&!a.arrived&&mode!=='survival'&&!palmed&&!k.slot&&told<=d.clock&&charge35(d,rule35(o))<5){
+   palmed=true;teach(d,'파동 장갑은 6번 쏘면 비고 저절로 다시 찹니다',100)
+  }
   const pest=vehicle&&a.map&&mode!=='survival'?pest35(d,p,o,touch):''
   if(pest){guide.text=pest;return guide}
   if(mode==='survival'||!road)return guide
@@ -137,7 +143,7 @@ export function trainer34(){
   if(caption)return guide
   if(wild&&told>d.clock&&!haven&&!vehicle){guide.text=tell;guide.now=true;return guide}
   const store=interior34(p.x,p.z)
-  const scene=sceneHint35(d)||gateHint35(d)
+  const scene=sceneHint35(d)||gateHint35(d),jam=a.map&&jamHint35(d,touch,act)
   // 바로 해야 하는 일은 앞의 안내가 남아 있어도 곧장 바꾼다.
   guide.now=haven||turning&&level<2||!vehicle&&(arms24[k.slot].cap&&k.clip[k.slot]===0||d.run24.health<55&&!!d.run24.med&&!near||near&&!l.attacked&&urged<4)
   if(haven)guide.text=vehicle?(Math.abs(p.v)>.6?(touch?'제동을 눌러 멈추세요':'Space로 차를 멈추세요'):(touch?'하차를 누르세요':act+' · 차에서 내리세요')):'안전지대 · '+home+'까지 걸어가세요'
@@ -151,6 +157,7 @@ export function trainer34(){
    guide.trail=null
    guide.text=action==='visit34'?(touch?'수색을 눌러 ':act+' · ')+store.loot+' 확보':a.visited?.includes(store.id)?'수색 완료 · 입구로 돌아가세요':'가게 안쪽으로 더 들어가세요'
   }
+  else if(jam){guide.text=jam;guide.trail=null;guide.jam=true}
   else if(scene&&!turning&&!skip&&!behind)guide.text=scene
   else if(!vehicle&&action==='box')guide.text=touch?'보급함 열기를 누르세요':act+' · 보급품을 챙기세요'
   else if(!vehicle&&action==='trunk')guide.text=touch?'차 뒤지기를 누르고 잠시 서 있으세요':act+' · 차를 뒤지고 잠시 서 있으세요'

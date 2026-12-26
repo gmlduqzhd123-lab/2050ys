@@ -36,7 +36,7 @@ export function useRelief35(d,action,id){
   if(give.health)k.health=Math.min(100,k.health+give.health)
   for(const key of ['repair','battery'])if(give[key])d.items[key]=Math.min(100,d.items[key]+give[key])
   q.taken.push(id)
-  return f.name+' · '+f.loot+(q.taken.length===finds35.length?' · 구호품을 모두 찾았습니다':'')
+  return f.name+' · '+f.loot+(q.taken.length===finds35.length?' · 학교의 물건을 모두 찾았습니다':'')
  }
  if(q[id]||id==='cast'&&!(q.power&&q.sheet))return ''
  q[id]=true
@@ -97,7 +97,7 @@ export function goalInside35(d,plan=planInside35(d)){
  const a=d.road33,q=a.inside||empty35()
  if(!plan?.task){
   const all=(a.scenes35?.help?.done?1:0)+(a.cast35===undefined?0:3),met=Math.min(all,a.met35?.length||0)
-  return '구조 방송 완료 · '+(met<all?'생존자 인사 '+met+'/'+all:'학교 탐험')+' · 구호품 '+q.taken.length+'/'+finds35.length
+  return '구조 방송 완료 · '+(met<all?'생존자 인사 '+met+'/'+all:'학교 탐험')+' · 찾은 물건 '+q.taken.length+'/'+finds35.length
  }
  // 아직 들어가 보지 않았으면 현관부터, 마당에 나와 있으면 현관까지의 거리를 알린다.
  if(!a.inside)return '도착 · '+plan.arrow+' '+plan.title

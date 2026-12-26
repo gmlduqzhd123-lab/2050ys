@@ -100,7 +100,7 @@ test('35 차 뒤에 숨은 감염자는 소리로 먼저 알리고 가까이 가
  const c=field(),f=foe(c,3,6,0,{hide35:true,life:1});delete f.target;ready24(c,2);wave23(c,-.05);assert(f.down)
 })
 
-test('35 장갑은 이 길에서 두세 번 맞혀야 하고 친절한 안내에서는 한 번이다',()=>{
+test('35 장갑은 이 길에서 두세 번 맞혀야 하고 쉬움에서는 한 번이다',()=>{
  const count=(k,easy)=>{const d=field(),e=foe(d,k,2);let n=0;while(!e.down&&n<9){d.ready=0;e.stun=d.clock+40;wave23(d,0,0,easy);n++;d.clock+=20}return n}
  assert.equal(count(3,false),2);assert.equal(count(2,false),3);assert.equal(count(3,true),1);assert.equal(count(2,true),1)
 })

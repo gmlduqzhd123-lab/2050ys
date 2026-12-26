@@ -681,6 +681,8 @@ for(const [s,u,turn,...more] of [[C,-5.1,.05,1.9,.5,1,'barrier'],[C+.6,-9.1,-.06
 // 터널을 나온 뒤 오른쪽 비탈에서 무너져 내린 바위. 왼쪽 차로는 비어 있다.
 // 마지막 둘은 바위와 비탈 사이에 사람이 갇히는 틈을 메운다.
 export const slide35At=P1+109
+// 차가 막히는 네 자리의 길 거리. 물건은 jam35.js가 놓고, 새로 세우는 탈것은 여기를 비켜 간다.
+export const jams35At=[places35.turn-26,rotary35[0].s-10.6,slide35At+2.4,places35.bend+344.4]
 for(const [s,u,w,h,tall] of [[0,5.3,1.25,1.05,1.7],[2.6,3.9,.85,.75,1.05],[-2.7,4.3,.72,.8,.95],[3.9,5.7,.85,.9,1.2],[-4.6,5.8,.6,.6,.8],[1,3.77,.6,.55,.55],[1.95,5.9,.85,.8,1.35],[-2.5,5.86,.8,1.45,1.15]])on(slide35At+s,u,(s*7+u)%3,w,h,tall,'rock')
 // 갈림길이 다시 만난 뒤 넓은 길에 멈춰 선 구급차와 소방차.
 export const crash35=[on(merge35+22,-3.5,-.5,1.02,2.6,2.3,'ambulance'),on(merge35+31,-8.9,.62,1.24,3.9,2.9,'engine')]
@@ -691,6 +693,7 @@ export const huts35=[[P0-81,5.3,1],[P1+189,-5.35,-1]].map(([s,u,d])=>{
 })
 let relaxed=false
 export function relaxed35(fn){relaxed=true;try{return fn()}finally{relaxed=false}}
+export const easing35=()=>relaxed
 const bins=new Map(),bin=(x,z)=>Math.floor(x/12)*WIDE+Math.floor(z/12)
 for(const q of blocks35){
  const r=Math.hypot(q.w,q.h)+2.2

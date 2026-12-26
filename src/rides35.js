@@ -1,4 +1,6 @@
-import {where35,at35,clearance35,asphalt35,right35,begin35,places35,portal35,rotary35,trial35,campus35,supplies35,stops35} from './street35.js'
+import {where35,at35,clearance35,asphalt35,right35,begin35,places35,portal35,rotary35,trial35,campus35,supplies35,stops35,jams35At} from './street35.js'
+import {pick35} from './level35.js'
+import {seedOf35,remember35,shuffle35,roll35} from './deal35.js'
 // 실제 거리 길의 탈것 열한 가지. 앞쪽 다섯은 예전부터 있던 탈것이고 값도 같다.
 // 길이 단위는 m, 속도는 m/s, noise는 [서 있을 때, 속도 1마다]의 소리 반경이다.
 export const rides35={
@@ -36,22 +38,45 @@ const zones=[
 ]
 const hull=(p,q)=>(q.steps||[-1,0,1]).map(d=>({x:p.x+Math.sin(p.yaw)*(q.half-q.radius)*d,z:p.z-Math.cos(p.yaw)*(q.half-q.radius)*d}))
 const busy=[...supplies35.map(q=>q.s),...stops35.map(q=>q[1])]
+// 새로 정하는 자리는 길막이 앞뒤를 비운다. 예전 자리는 이미 비켜 있다.
+const jammed=s=>jams35At.some(b=>Math.abs(b-s)<20)
 const roomy=(p,q)=>hull(p,q).every(c=>clearance35(c.x,c.z)>q.radius+.12&&campus35(c.x,c.z)<-1)
 // 세워 둔 차 옆으로 버스도 지나갈 수 있어야 한다.
 const open=(p,q)=>[-1.4,-.7,0,.7,1.4].every(k=>{const d=q.half*k,u=q.radius+2.05;return clearance35(p.x+Math.sin(p.yaw)*d-Math.cos(p.yaw)*u,p.z-Math.cos(p.yaw)*d-Math.sin(p.yaw)*u)>1.9})
 const beside=(s,q)=>{const edge=asphalt35(s,1);return at35(s,Math.min(edge-q.radius-.32,right35(s)-q.radius-.42))}
-export const stands35=[]
 export const step35=148
-const used={}
-for(let goal=begin35+74;goal<gate-60;goal+=step35){
- const past=stands35.slice(-3).map(q=>q.kind),here=zones.find(q=>goal<q[0])
- const order=here[1].filter(k=>!past.includes(k)).sort((a,b)=>(used[a]||0)-(used[b]||0))
+// 새 게임의 번호(seed)가 있으면 구역 목록의 차례와 첫 자리를 바꾼다. 없으면 예전 자리다.
+function line35(seed){
+const list=[],used={}
+for(let goal=begin35+74+Math.floor(seed&&roll35(seed,40)*9)*4;goal<gate-60;goal+=step35){
+ const past=list.slice(-3).map(q=>q.kind),here=zones.find(q=>goal<q[0])
+ const order=(seed?shuffle35(seed,Math.round(200+goal/step35),here[1]):here[1]).filter(k=>!past.includes(k)).sort((a,b)=>(used[a]||0)-(used[b]||0))
  let found=null
  for(let s=goal;s<goal+88&&!found;s+=4){
-  if(s>P0-16&&s<P1+16||s>gate-52||busy.some(b=>Math.abs(b-s)<7))continue
+  if(s>P0-16&&s<P1+16||s>gate-52||busy.some(b=>Math.abs(b-s)<7)||seed&&jammed(s))continue
   for(const kind of order){const p=beside(s,rides35[kind]);if(roomy(p,rides35[kind])&&open(p,rides35[kind])){found={x:p.x,z:p.z,yaw:p.yaw,s,kind};break}}
  }
- if(found){stands35.push(found);used[found.kind]=(used[found.kind]||0)+1}
+ if(found){list.push(found);used[found.kind]=(used[found.kind]||0)+1}
+}
+return list
+}
+export const stands35=line35(0)
+const lines=remember35(line35)
+export const standsOf35=d=>seedOf35(d)?lines(seedOf35(d)):stands35
+// 새 게임에서 처음 세워 둘 세 대. 출발한 곳에서 120 m 안에 경차와 첫 자리의 탈것이 있고 둘은
+// 자리를 바꾸기도 한다. 잠긴 SUV는 터미널 앞 네 자리 가운데 하나에 있다.
+export function first35(d,nests){
+ const seed=seedOf35(d),q=standsOf35(d)[0],pick=(kind,list,at=s=>beside(s,rides35[kind]))=>{
+  const r=rides35[kind],p=list.filter(s=>busy.every(b=>Math.abs(b-s)>=7)&&!jammed(s)).map(at).filter(p=>roomy(p,r)&&open(p,r))
+  return {kind,p:p.find(p=>nests.every((e,i)=>i>13||gap(e,p)>r.half+1.2)),any:p[0]||at(list[0])}
+ }
+ const near=shuffle35(seed,41,[72,74,76,78,80,82,84,86,88,90,92]),far=[0,3,-3,6,-6,9,-9,12,-12,14,16].map(n=>q.s+n)
+ const pair=swap=>[pick('mini',swap?far:near),pick(q.kind,swap?near:far)],swap=roll35(seed,42)<.5
+ // 버스처럼 긴 차가 감염자와 겹치면 둘의 자리를 맞바꾼다.
+ let [a,b]=pair(swap);if(!a.p||!b.p)[a,b]=pair(!swap)
+ for(const [i,{kind,p,any}] of [a,pick('suv',shuffle35(seed,43,[64,34,100,130]).map(n=>quay[1]-n),s=>at35(s,-6.6)),b].entries()){
+  const v=d.cars[i],at=p||any;Object.assign(v,{x:at.x,z:at.z,yaw:at.yaw});if(kind===basic[i])delete v.model34;else v.model34=kind
+ }
 }
 
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
@@ -67,7 +92,7 @@ export function park35(d,clear){
   const v=d.cars[i],back=s-where35(v.x,v.z).s,far=gap(v,p),kept=v.cargo||d.run24?.winch===i
   if(i===d.seat||v.siren35>d.clock||(v.used35||kept?back<340||far<240:back<90||far<120))continue
   const others=[0,1,2].filter(j=>j!==i)
-  for(const q of stands35){
+  for(const q of standsOf35(d)){
    if(q.s<s+175||q.s>s+760)continue
    const kind=kept?kind35(v,i):q.kind
    if(others.some(j=>kind35(d.cars[j],j)===kind||gap(d.cars[j],q)<24)||d.foes.some(e=>gap(e,q)<3.6))continue
@@ -83,7 +108,7 @@ export function park35(d,clear){
 }
 
 // 처음 탈 때 한 번, 그 차에 실린 물건을 얻는다.
-export const aboard35={moto:['배달통',{can:1,water:1}],taxi:['글러브 박스',{pain:1,water:1}],police:['트렁크',{armor:1,ammo:2}],bus:['비상 상자',{med:2}]}
+export const aboard35={moto:['배달통',{can:1}],taxi:['글러브 박스',{pain:1}],police:['트렁크',{armor:1,ammo:1}],bus:['비상 상자',{med:1}]}
 
 // 경찰차 사이렌. 켜 두고 내리면 20초 동안 감염자가 차로 몰린다.
 export const siren35=600
@@ -127,12 +152,12 @@ export function loose35(d,ok,fast=false){
  else e.stun=e.open35=d.clock+40
 }
 // 한 번 맞을 때 차체가 깎이는 정도, 두 바퀴 탈것에 탄 사람이 다치는 정도.
-const bang35=[5,3],claw35=[11,6]
-export const shake35=[26,15]
+const bang35=[5,3,7],claw35=[11,6,15]
+export const shake35=[26,15,34]
 // 느리거나 멈춘 차는 감염자가 두드리고, 일부는 옆에 매달린다. 두 바퀴 탈것은
 // 탄 사람이 맞는다. 다친 틱에는 얼마나 다쳤는지 돌려준다.
 export function siege35(d,ok,easy=false){
- const i=d.seat,v=d.cars[i],q=ride35(v,i),speed=Math.abs(v.v),open=!!q.open,n=easy?1:0
+ const i=d.seat,v=d.cars[i],q=ride35(v,i),speed=Math.abs(v.v),open=!!q.open,n=pick35([0,1,2],easy)
  // 사이렌을 듣고 온 감염자도 바로 그 차에 닿으면 두드린다.
  const loud=v.siren35>d.clock
  let blow=null
@@ -147,7 +172,7 @@ export function siege35(d,ok,easy=false){
   const s=e.swing26,near=flank35(v,i,e)
   if(s){
    if(d.clock===s.at+s.delay&&near.r<.95)knock(e,bang35[n])
-   if(d.clock-s.at>=s.delay+(easy?46:26)){delete e.swing26;e.next35=d.clock+(easy?30:12)}
+   if(d.clock-s.at>=s.delay+[26,46,20][n]){delete e.swing26;e.next35=d.clock+[12,30,8][n]}
    continue
   }
   if(!e.target||e.target.listen&&!loud||d.clock-(e.notice??0)<10||e.next35>d.clock||near.r>.8)continue
@@ -157,7 +182,7 @@ export function siege35(d,ok,easy=false){
    delete e.swing26;continue
   }
   if(speed>4.5)continue
-  e.swing26={at:d.clock,angle:wrap(v.yaw-side*Math.PI/2),delay:easy?16:12}
+  e.swing26={at:d.clock,angle:wrap(v.yaw-side*Math.PI/2),delay:n===1?16:12}
  }
  const h=d.cling35
  if(!h)return blow
@@ -172,7 +197,7 @@ export function siege35(d,ok,easy=false){
  h.pace=speed
  const scrape=age>8&&speed>1.5&&(clearance35(p.x,p.z)<.12||d.cars.some((c,j)=>j<3&&j!==i&&flank35(c,j,p).r<.12))
  if(scrape||h.shake>=shake35[n]){loose35(d,ok,scrape||speed>4.5);return blow}
- if(age>14&&age%(easy?56:38)===0)knock(e,open?0:3)
+ if(age>14&&age%[38,56,30][n]===0)knock(e,open?0:3)
  return blow
 }
 // 내릴 때 문을 밀치며 가까운 감염자를 물러서게 한다.

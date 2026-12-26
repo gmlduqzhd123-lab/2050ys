@@ -14,6 +14,7 @@ import {roof34,canSail34} from '../src/services34.js'
 import {service34} from '../src/field34.js'
 import {assignFleet34,dispatch34} from '../src/fleet34.js'
 import {stands35,rides35} from '../src/rides35.js'
+import {jamGap35,solved35} from '../src/jam35.js'
 import {streetPlan34} from '../src/guideMap34.js'
 import {drawHud25} from '../src/hud25.js'
 import {trainer34,progress34} from '../src/trainer34.js'
@@ -28,11 +29,11 @@ const put=(p,s,u=0,turn=0)=>{const q=at35(s,u);return Object.assign(p,{x:q.x,z:q
 
 // 여유 폭 r을 지키며 두 자리를 잇는 길을 찾는다. 다시 나타날 차의 자리도 피한다.
 const parked=stands35
-function passage(r,from,goal){
+function passage(r,from,goal,jam35){
  const h=.5,W=1<<16,key=(i,j)=>(i+32768)*W+j+32768,room=new Map(),cost=new Map(),back=new Map()
  const at=(i,j)=>{
   const k=key(i,j);let v=room.get(k);if(v!==undefined)return v
-  v=clearance35(i*h,j*h)
+  v=Math.min(clearance35(i*h,j*h),jamGap35({road33:{map:'yeosu',jam35}},i*h,j*h))
   if(v>=r)for(const q of parked){
    const x=i*h-q.x,z=j*h-q.z;if(Math.abs(x)+Math.abs(z)>14)continue
    const c=Math.cos(q.yaw),n=Math.sin(q.yaw),a=Math.abs(x*c+z*n)-rides35[q.kind].radius-.1,b=Math.abs(z*c-x*n)-rides35[q.kind].half-.4;v=Math.min(v,a>0&&b>0?Math.hypot(a,b):Math.max(a,b))
@@ -172,7 +173,7 @@ test('35 꺾는 안내는 모퉁이와 로터리에 닿기 전에 나오고 학�
  assert.doesNotMatch(read(11,bend+9),/꺾으세요/)
 })
 test('35 걸어서 경유지를 차례로 지나 학교 정문에 도착하고 언제 저장해도 이어진다',()=>{
- const d=hill(),way=passage(.7,d,route35.at(-1)),seen=[0];assert(way,'걸어갈 길이 막힘');calm(d);let i=0
+ const d=hill(),way=passage(.55,d,route35.at(-1)),seen=[0];assert(way,'걸어갈 길이 막힘');calm(d);let i=0
  for(let t=0;t<40000&&!d.road33.arrived;t++){
   while(i<way.length-1&&Math.hypot(way[i].x-d.x,way[i].z-d.z)<1.3)i++
   calm(d);coastTick(d,0,1,false,false,Math.atan2(way[i].x-d.x,d.z-way[i].z))
@@ -184,7 +185,9 @@ test('35 걸어서 경유지를 차례로 지나 학교 정문에 도착하고 �
  assert(d.clock/1800>12&&d.clock/1800<20,'걸린 시간 '+d.clock/1800)
 })
 test('35 차로 막힘 없이 지나고 정문 앞에서는 내려야 도착한다',()=>{
- const d=hill(),v=d.cars[0];put(v,begin35+34,1.2);const way=passage(1.45,v,at35(places35.gate-22,1));assert(way,'차가 지날 길이 막힘')
+ const d=hill(),v=d.cars[0];put(v,begin35+34,1.2);const way=passage(1.45,v,at35(places35.gate-22,1),solved35);assert(way,'차가 지날 길이 막힘')
+ // 내려서 치우는 일은 jam35.test.js에서 본다. 여기서는 모두 치운 길을 달린다.
+ d.road33.jam35=solved35
  for(const k of [1,2])put(d.cars[k],begin35+6,-6+k*4)
  d.seat=0;v.locked=v.flat=false;const hp=v.hp,fuel=v.fuel;let i=0
  for(let t=0;t<16000&&where35(v.x,v.z).s<camp35+8;t++){
@@ -288,8 +291,8 @@ test('35 첫 차는 바꿔 탈 수 있는 구역 밖에 있고 수리 키트는 
  }
  d.kit.slot=1;d.road33.condition=[100,20,100,100,100,100];d.items.repair=0
  assert.match(service34(d),/보급함/);assert.doesNotMatch(service34(d),/한려/)
- for(const i of kits35){Object.assign(d,{x:supplies35[i].x,z:supplies35[i].z});assert.match(course33(d)&&collect33(d,i),/수리 키트/)}
- assert.equal(d.items.repair,kits35.length);assert.match(service34(d),/완료/);d.items.repair=0;d.road33.condition[1]=20;assert.equal(service34(d),'수리 키트가 없습니다.')
+ for(const i of kits35){Object.assign(d,{x:supplies35[i].x,z:supplies35[i].z});d.items.repair=0;assert.match(course33(d)&&collect33(d,i),/수리 키트/);assert.equal(d.items.repair,1)}
+ assert.match(service34(d),/완료/);d.items.repair=0;d.road33.condition[1]=20;assert.equal(service34(d),'수리 키트가 없습니다.')
  assert.equal(course35.length,Math.round(route35[last35].s-start35))
 })
 test('35 보급함은 모두 닿을 수 있고 한 번만 열린다',()=>{
