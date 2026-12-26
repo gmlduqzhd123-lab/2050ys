@@ -2667,12 +2667,20 @@ document.addEventListener('input',e=>{
   setMode30(opts,e.target.value)
   opts.picked33=true
   syncMode30(panel,opts);follow.reset()
- }else if(k==='quality')quality35(opts,e.target.value)
+ }else if(k==='quality'){
+  quality35(opts,e.target.value)
+  // 화살표 키로 고르면 지나온 화질이 차례로 들어온다. 목록에 오기 전에 쓰던 화질을 기억한다.
+  if(opts.quality==='eco'&&from35&&from35!=='eco')opts.before35=from35
+ }
  else opts[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value
  if(k==='quality')view?.setQuality?.(opts.quality)
  applyPrefs()
  save('prefs',opts);if(opts.mute)audio.stop()
 })
+let from35=''
+addEventListener('focusin',e=>{if(e.target.dataset?.setting==='quality')from35=opts.quality})
+// Enter 를 누르고 있어도 절전은 한 번만 바뀐다.
+addEventListener('keydown',e=>{if(e.repeat&&e.code.endsWith('Enter')&&e.target.dataset?.action==='eco35')e.preventDefault()},true)
 function remapped(c){return remap31(opts,keyLabels,c,!!school)}
 let tab25,press25
 // 숫자 키는 가진 무기의 차례를 고른다.

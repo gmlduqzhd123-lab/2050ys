@@ -48,8 +48,8 @@ export function gate35(){
 // 휴대폰은 처음부터 가볍게 그리므로 곧바로 화면 크기를 줄인다.
 export function governor35(shaded=false){
  const deepest=shaded?4:3,sharp=shaded?1:0
- let level=0,sum=0,count=0,skip=1,bad=0,good=0,wait=20,rest=0,start=0,climbed=0,tried=0,vain=0,stuck=0,probe=20
- const settle=n=>{level=n;sum=count=bad=good=stuck=0;skip=1}
+ let level=0,sum=0,count=0,skip=1,bad=0,good=0,wait=20,rest=0,start=0,climbed=0,tried=0,vain=0,stuck=0,probe=20,least=9
+ const settle=n=>{level=n;sum=count=bad=good=stuck=0;least=9;skip=1}
  return {
   get level(){return level},
   get step(){return Math.max(0,level-sharp)},
@@ -75,9 +75,11 @@ export function governor35(shaded=false){
     if(level<=sharp)start=load
     if(level<deepest){settle(Math.min(deepest,level+(load>1.6&&level<2?2:1)));return true}
     // 끝까지 낮춰도 빨라지지 않으면 화면 크기 탓이 아니다. 흐리게 두지 않고 되돌린다.
-    if(start&&load>start*.87){vain=start;settle(sharp);rest=90*3**Math.min(3,tried++);start=0;return true}
+    // 한 번의 끊김으로 잘못 알지 않도록 느렸던 때를 네 번 넘게 재고 그중 가장 나은 값으로 정한다.
+    least=Math.min(least,load);stuck++
+    if(start&&stuck>3&&least>start*.87){vain=start;settle(sharp);rest=90*3**Math.min(3,tried++);start=0;return true}
     // 처음 잰 값이 잠깐의 끊김이었을 수 있으니, 계속 느리면 점점 드물게 처음 크기부터 다시 재 본다.
-    if(++stuck>=probe){probe=Math.min(probe*3,540);start=0;settle(sharp);return true}
+    if(stuck>=probe){probe=Math.min(probe*3,540);start=0;settle(sharp);return true}
     return false
    }
    bad=0;good+=load<1.12?1:.5

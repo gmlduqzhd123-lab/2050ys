@@ -85,6 +85,19 @@ test('34.19 자주 지도를 여는 사람의 화면도 되돌아온다',()=>{
  for(let i=0;i<16;i++){play(gov,()=>10,14);gov.pause()}
  assert.equal(gov.level,0)
 })
+test('34.19 줄이면 빨라지는 휴대폰은 가끔 끊겨도 원래 크기로 되돌아가 머물지 않는다',()=>{
+ // 처음 크기 31·34·29장, 가장 작은 크기 40·44·38장. 느린 출렁임 5%에 약 28초마다 80ms 끊김.
+ for(const [slow,fast] of [[31,40],[34,44],[29,38]])for(let seed=1;seed<=12;seed++){
+  let n=seed*7919;const rnd=()=>(n=(n*1103515245+12345)%2147483648)/2147483648
+  const gov=governor35();let t=0,drift=0,full=0,next=20+rnd()*16
+  while(t<900){
+   drift+=(rnd()-.5)*.004-drift*.002;let ms=1000/(slow+(fast-slow)*gov.level/3)*(1+Math.max(-.05,Math.min(.05,drift*6)))
+   if(t>next){ms+=80;next=t+20+rnd()*16}
+   if(!gov.level)full+=ms/1000;t+=ms/1000;gov.tick(ms/1000,1/60)
+  }
+  assert(full<900*.3,slow+'→'+fast+' 씨앗 '+seed+' 원래 크기로 있던 시간 '+full.toFixed(0)+'초')
+ }
+})
 test('34.19 메뉴를 열고 닫는 사이의 끊김은 세지 않는다',()=>{
  const gov=governor35()
  for(let i=0;i<40;i++){for(let j=0;j<12;j++)assert(!gov.tick(.05,1/60));gov.pause()}
@@ -130,6 +143,7 @@ test('34.19 게임이 실제로 장수 제한, 자동 조절, 절전 단추, 미
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8'),view=readFileSync(new URL('../src/view.js',import.meta.url),'utf8'),panels=readFileSync(new URL('../src/panels.js',import.meta.url),'utf8')
  assert.match(game,/due35\(now,rate35\(opts\.quality,handheld35,ui\.mode==='home'\)\)/)
  assert.match(game,/button\('eco35','절전'/);assert.match(game,/eco35\(opts\);save\('prefs',opts\);view\.setQuality/)
+ assert.match(game,/if\(opts\.quality==='eco'&&from35&&from35!=='eco'\)opts\.before35=from35/);assert.match(game,/e\.repeat&&e\.code\.endsWith\('Enter'\)&&e\.target\.dataset\?\.action==='eco35'\)e\.preventDefault\(\)/)
  assert.match(game,/k==='quality'\)view\?\.setQuality/);assert.match(game,/window\.classroom20\|\|schoolLink/)
  // 타고 가다 저장한 길은 탈것이 있는 곳을 준비한다.
  assert.match(game,/ahead35\.spot=ahead35\.far\?position23\(ahead35\.far\)/);assert.match(game,/position23\(s\.harbor23\):null\)/)
