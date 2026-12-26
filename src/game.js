@@ -14,6 +14,7 @@ import {about35,wild35} from './assault35.js'
 import {before35,after35,slip35,feelSound35,buzz35,fallCard35} from './feel35.js'
 import {seated35} from './rides35.js'
 import {startRoad35,remain35} from './route35.js'
+import {warm35} from './lane35.js'
 import {calm35} from './relief35.js'
 import {radio35,crackle35,heard35} from './radio35.js'
 import {start32,title32,area32,reserve32,pumping32} from './signal32.js'
@@ -392,7 +393,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('34.22.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('34.22.1　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -1329,6 +1330,8 @@ function coastCommand(c){
   h.weather??=opts.weather==='rain'?'rain':'sun'
   Object.assign(s,{harbor23:h,bodyCam:false,pitch:0,yaw:h.yaw,started:true,weather:h.weather})
   h.cars.forEach(v=>{v.v=0;v.steer=0;v.tilt=0;v.hold=false})
+  // 안내선이 비켜 갈 곳을 걷는 도중에 풀면 화면이 잠깐 멈춘다. 제목 화면에서 못다 푼 것을 여기서 마저 푼다.
+  if(h.road33?.map==='yeosu')while(!warm35(50));
   stale35=false;store20.hold(slot26(h))
   menuOpen('play');suspend()
   if(road&&!resume&&storage&&!privateTab)captionTime=0
@@ -2310,7 +2313,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('34.22.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('34.22.1　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -3093,7 +3096,7 @@ $('stop23').onpointerdown=e=>{e.preventDefault();$('stop23').setPointerCapture(e
 const due35=gate35()
 // 제목 화면은 차림표부터 보여 주고, 뒤의 풍경과 실제 거리 길은 머무는 동안 한 조각씩 만든다.
 // 새 게임을 누른 뒤에 기다릴 일을 미리 해 두는 것이다. 단추를 누르는 동안에는 쉰다.
-const ahead35={at:0,touch:0,scene:false,road:false,far:null,spot:null}
+const ahead35={at:0,touch:0,scene:false,road:false,lane:false,far:null,spot:null}
 addEventListener('pointerdown',()=>ahead35.touch=performance.now(),true)
 function roadAhead35(){
  if(performance.now()-ahead35.touch<500)return
@@ -3121,6 +3124,8 @@ function ready35(now){
   ahead35.scene=true;ahead35.at=now
  }
  if(!ahead35.road&&now-ahead35.at>600)roadAhead35()
+ // 길을 다 올린 뒤에는 안내선이 비켜 갈 곳을 한 장에 조금씩 풀어 둔다.
+ else if(ahead35.road&&!ahead35.lane&&!window.classroom20&&!schoolLink&&performance.now()-ahead35.touch>500)ahead35.lane=warm35(4)
  return true
 }
 function loop(now){
@@ -3271,7 +3276,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='34.22.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='34.22.1'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

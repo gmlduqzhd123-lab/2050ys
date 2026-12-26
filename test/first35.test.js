@@ -6,7 +6,7 @@ import {nightShift24} from '../src/handover24.js'
 import {startRoad33} from '../src/route33.js'
 import {startRoad35,plan35,route35} from '../src/route35.js'
 import {at35,where35,begin35,clearance35,blocks35,places35,fork35} from '../src/street35.js'
-import {bends35,lane35,ahead35,stand35} from '../src/lane35.js'
+import {bends35,lane35,ahead35,stand35,warm35,skirt35} from '../src/lane35.js'
 import {jams35} from '../src/jam35.js'
 import {arms24} from '../src/arsenal24.js'
 import {gift35} from '../src/needs35.js'
@@ -237,4 +237,16 @@ test('34.22 게임 화면은 새 규칙을 불러 쓴다',()=>{
  assert.match(game,/stale35=false;store20\.hold\(slot26\(h\)\)\n {2}menuOpen\('play'\);suspend\(\)/);assert.match(game,/if\(stale35\)\{twoTabs35\(d\);return\}/)
  // 멈춤 메뉴에서 나가거나 새 버전으로 갱신할 때도 진행을 몰래 버리지 않고 묻는다.
  assert.match(game,/c==='home'\)\{suspend\(\);if\(store20\.stale\(slot26\(d\)\)\)\{twoTabs35\(d\);return\}/);assert.match(game,/kept==='stale'\)\{twoTabs35\(s\.harbor23\);return\}/)
+})
+
+test('34.22.1 비켜 갈 줄은 미리 조금씩 풀어 두고, 돌아가는 길은 목표 쪽부터 찾는다',()=>{
+ // 한 번에 조금씩만 쓰고 끝이 난다. 다 풀고 나면 더 할 일이 없다.
+ let n=0;while(!warm35(2)&&n<2000)n++;assert(n<2000);assert.equal(warm35(0),true);assert(bends35(false).length>30&&bends35(true).length>30)
+ const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8')
+ assert.match(game,/if\(h\.road33\?\.map==='yeosu'\)while\(!warm35\(50\)\);/);assert.match(game,/ahead35\.lane=warm35\(4\)/)
+ // 탁 트인 곳에서 10 m 앞의 목표까지: 둘레 1,600칸을 다 훑지 않고 수십 칸만 본다.
+ let seen=0;const p={x:0,z:0},way=skirt35(p,[{x:0,z:-9,s:1}],(x,z)=>{seen++;return Math.hypot(x-0,z+4.5)-1.2},.42,.42)
+ assert(way&&way.length>=2,'기둥을 돌아간다');assert(seen<700,seen)
+ for(let i=1;i<way.length;i++)assert(Math.hypot((way[i].x+way[i-1].x)/2,(way[i].z+way[i-1].z)/2+4.5)>1.2+.3)
+ assert.equal(skirt35(p,[{x:0,z:-9,s:1}],(x,z)=>Math.abs(z+4.5)-.5,.42,.42),null,'막힌 벽은 못 넘는다')
 })
