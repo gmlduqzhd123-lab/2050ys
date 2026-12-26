@@ -108,26 +108,39 @@ export function open35(a,b,room,need,first=need){
 }
 // 둘레 reach m 안에서 goals 가운데 한 점까지 돌아 나갈 길. room(x,z)는 막힌 것까지의 거리다.
 export function skirt35(p,goals,room,r,own,H=.5,reach=10){
- const FAR=reach/H,near=1.5/H
- const seen=new Map([['0/0',null]])
- for(let list=[[0,0]];list.length;){
-  const next=[]
-  for(const [i,j] of list){
-   const x=p.x+i*H,z=p.z+j*H,goal=goals.findLast(q=>Math.hypot(q.x-x,q.z-z)<H*1.5&&open35({x,z},q,room,.36))
-   if(goal){
-    const way=[{...goal}];for(let q=i+'/'+j;q;q=seen.get(q)){const [a,b]=q.split('/').map(Number);way.unshift({x:p.x+a*H,z:p.z+b*H,s:goal.s})}
-    // 곧게 갈 수 있는 점만 남긴다.
-    const out=[];for(let a=0;a<way.length-1;){let b=way.length-1;while(b>a+1&&!open35(way[a],way[b],room,r-.05,a?r-.05:own))b--;out.push(way[b]);a=b}
-    return out
-   }
-   for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
-    const u=i+a,v=j+b,q=u+'/'+v,first=Math.hypot(u,v)<near
-    if(Math.abs(u)>FAR||Math.abs(v)>FAR||seen.has(q)||room(p.x+u*H,p.z+v*H)<(first?own:r)||room(x+a*H/2,z+b*H/2)<(first?own:.36))continue
-    seen.set(q,i+'/'+j);next.push([u,v])
-   }
+ const FAR=Math.floor(reach/H),near=1.5/H,W=2*FAR+3,id=(i,j)=>(i+FAR+1)*W+j+FAR+1
+ const cell=new Map(),at=(i,j)=>{const k=id(i,j);let v=cell.get(k);if(v===undefined)cell.set(k,v=room(p.x+i*H,p.z+j*H));return v}
+ // 목표 쪽으로 난 칸부터 본다. 둘레를 모두 훑으면 휴대폰에서 화면이 잠깐 멈춘다.
+ const left=(i,j)=>{let m=1e9;for(const q of goals)m=Math.min(m,Math.hypot(q.x-p.x-i*H,q.z-p.z-j*H));return Math.max(0,m/H-1.5)}
+ const from=new Map([[id(0,0),-1]]),cost=new Map([[id(0,0),0]]),done=new Set(),heap=[[left(0,0),0,0,0]]
+ const push=n=>{let k=heap.push(n)-1;while(k){const up=k-1>>1;if(heap[up][0]<=n[0])break;heap[k]=heap[up];k=up}heap[k]=n}
+ const pop=()=>{const top=heap[0],n=heap.pop();if(heap.length){let k=0;for(;;){let c=2*k+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=n[0])break;heap[k]=heap[c];k=c}heap[k]=n}return top}
+ while(heap.length){
+  const [,g,i,j]=pop(),me=id(i,j)
+  if(done.has(me))continue
+  done.add(me)
+  const x=p.x+i*H,z=p.z+j*H,goal=goals.findLast(q=>Math.hypot(q.x-x,q.z-z)<H*1.5&&open35({x,z},q,room,.36))
+  if(goal){
+   const way=[{...goal}];for(let q=me;q>=0;q=from.get(q))way.unshift({x:p.x+(Math.floor(q/W)-FAR-1)*H,z:p.z+(q%W-FAR-1)*H,s:goal.s})
+   // 곧게 갈 수 있는 점만 남긴다.
+   const out=[];for(let a=0;a<way.length-1;){let b=way.length-1;while(b>a+1&&!open35(way[a],way[b],room,r-.05,a?r-.05:own))b--;out.push(way[b]);a=b}
+   return out
   }
-  list=next
+  for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   const u=i+a,v=j+b,k=id(u,v),first=Math.hypot(u,v)<near,step=g+(a&&b?1.414:1)
+   if(Math.abs(u)>FAR||Math.abs(v)>FAR||done.has(k)||cost.get(k)<=step||at(u,v)<(first?own:r)||room(x+a*H/2,z+b*H/2)<(first?own:.36))continue
+   cost.set(k,step);from.set(k,me);push([step+left(u,v),step,u,v])
+  }
  }
  return null
+}
+// 막힌 곳을 걷기 전에 미리 풀어 둔다. 한 번에 budget 밀리초쯤만 쓰고, 다 풀었으면 참을 준다.
+export function warm35(budget=4){
+ const t=performance.now()
+ for(const k of kinds){
+  if(k.lo>0||k.hi<0)scan(k,0,1)
+  while(k.hi<END){if(performance.now()-t>budget)return false;scan(k,0,k.hi+12)}
+ }
+ return true
 }
 export const bends35=drive=>{const k=kinds[drive?1:0];scan(k,60,END);return k.runs}
