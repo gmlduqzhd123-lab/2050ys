@@ -27,13 +27,13 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  }
 })()))
 self.addEventListener('message',e=>{
- if(e.data==='version')e.source?.postMessage({release:'34.21.0',cache:VERSION})
+ if(e.data==='version')e.source?.postMessage({release:'34.22.0',cache:VERSION})
 })
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(let key of await caches.keys())if(key.startsWith('ys2050-')&&key!==VERSION)await caches.delete(key)
  await self.clients.claim()
  const pages=await self.clients.matchAll({type:'window'})
- for(const page of pages)if(page.url.startsWith(base))page.postMessage({release:'34.21.0',cache:VERSION})
+ for(const page of pages)if(page.url.startsWith(base))page.postMessage({release:'34.22.0',cache:VERSION})
 })()))
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return

@@ -19,18 +19,18 @@ export function crate35(g,kind,raw){
  }else if(kind==='food'){
   box(a,'wood:a97a49',0,.3,0,1.02,.5,.68,.03)
   for(const y of [.14,.31,.48])for(const s of [-1,1])box(a,'wood:c79a62',0,y,s*.345,1.06,.11,.03)
-  for(const [x,z,c] of [[-.3,.1,0xb24a39],[-.12,-.13,0xd2a43c],[.08,.12,0xb24a39],[.27,-.08,0x5d8a55]]){cyl(a,c,x,.6,z,.075,.075,.17);cyl(a,'metal:c9cfcb',x,.69,z,.076,.076,.012)}
+  for(const [x,z,c] of [[-.3,.1,0xb24a39],[-.12,-.13,0xd2a43c],[.08,.12,0xb24a39],[.27,-.08,0x5d8a55]]){cyl(a,c,x,.6,z,.075,.075,.17);cyl(a,0xc9cfcb,x,.69,z,.076,.076,.012)}
   for(const [x,z] of [[-.38,-.16],[.4,.14]]){cyl(a,0x9ed4e8,x,.63,z,.05,.052,.24);cyl(a,0x3f7fb0,x,.77,z,.022,.022,.04)}
   box(a,'lit:ffd27a',0,.2,.367,.34,.08,.012)
  }else if(kind==='police'){
-  box(a,'metal:26364a',0,.33,0,1.16,.5,.6,.03);box(a,'metal:3b5069',0,.62,0,1.18,.11,.62,.03)
-  for(const s of [-1,1]){box(a,'metal:9fb0bd',s*.34,.55,.312,.09,.13,.03);box(a,'lit:5fa8ff',s*.45,.34,.303,.12,.2,.012)}
-  box(a,'lit:dbe9ff',0,.34,.303,.46,.07,.012);box(a,'metal:9fb0bd',0,.7,0,.3,.03,.06)
+  box(a,0x3a5578,0,.33,0,1.16,.5,.6,.03);box(a,0x55749b,0,.62,0,1.18,.11,.62,.03)
+  for(const s of [-1,1]){box(a,0x9fb0bd,s*.34,.55,.312,.09,.13,.03);box(a,'lit:5fa8ff',s*.45,.34,.303,.12,.2,.012)}
+  box(a,'lit:dbe9ff',0,.34,.303,.46,.07,.012);box(a,0x9fb0bd,0,.7,0,.3,.03,.06)
  }else if(kind==='tool'){
-  box(a,'metal:b5402c',0,.28,0,1,.46,.52,.03);box(a,'metal:d25a3d',0,.55,0,1.02,.12,.54,.03)
-  for(const y of [.18,.34])box(a,'metal:7c2a1e',0,y,.262,.9,.012,.012)
-  for(const y of [.26,.42])box(a,'metal:c9cfcb',0,y,.274,.26,.03,.03)
-  box(a,'metal:c9cfcb',0,.67,0,.5,.035,.035);for(const s of [-1,1])box(a,'metal:c9cfcb',s*.24,.635,0,.035,.08,.035)
+  box(a,0xb5402c,0,.28,0,1,.46,.52,.03);box(a,0xd25a3d,0,.55,0,1.02,.12,.54,.03)
+  for(const y of [.18,.34])box(a,0x7c2a1e,0,y,.262,.9,.012,.012)
+  for(const y of [.26,.42])box(a,0xc9cfcb,0,y,.274,.26,.03,.03)
+  box(a,0xc9cfcb,0,.67,0,.5,.035,.035);for(const s of [-1,1])box(a,0xc9cfcb,s*.24,.635,0,.035,.08,.035)
   box(a,'lit:ffb347',0,.5,.275,.5,.03,.012)
  }else{
   box(a,0xd8742c,0,.34,0,1.12,.56,.66,.08);box(a,0xf0954a,0,.66,0,1.14,.1,.68,.05)

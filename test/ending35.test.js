@@ -124,7 +124,7 @@ test('무전 답과 들어온다는 말, 인사는 한 번씩만 나온다',()=>
  for(const q of people35(d).map(q=>({...q}))){Object.assign(d,{x:q.x+1.2,z:q.z});for(let i=0;i<125;i++){d.clock++;const m=crewTick35(d);if(m)said.push(m)}}
  assert.equal(said.length,4);assert(said.every(m=>/^생존자 · “.+”$/.test(m)));assert.equal(new Set(said).size,4);assert(valid20('road35',copy(d)))
  assert.match(goalInside35(d,{task:null}),/학교 탐험/)
- const drive=readFileSync(new URL('../src/drive23.js',import.meta.url),'utf8');assert.match(drive,/const place=roadTick33\(d\);return d\.road33\.map&&crewTick35\(d\)\|\|place\|\|msg/)
+ const drive=readFileSync(new URL('../src/drive23.js',import.meta.url),'utf8');assert.match(drive,/const place=roadTick33\(d,easy\);return d\.road33\.map&&crewTick35\(d\)\|\|place\|\|msg/)
 })
 test('방송을 보내면 정문 앞에 남은 감염자는 길 아래로 흩어진다',()=>{
  const d=field(3960);Object.assign(d.road33,{arrived:true,stage:15,arrive35:d.clock,inside:{v:1,power:true,sheet:true,cast:true,seen:[],taken:[]}})

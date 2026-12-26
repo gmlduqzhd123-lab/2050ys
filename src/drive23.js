@@ -10,9 +10,9 @@ import {validRadio35} from './radio35.js'
 import {jamGap35,jamWall35,jamAct35,useJam35,jamTick35,jamExit35,settleJams35,validJams35,trapped35} from './jam35.js'
 import {refill35,inside35} from './route35.js'
 import {gateTick35,crewTick35,settleEnding35,validEnding35,cast35} from './ending35.js'
-import {rides35,ride35,kind35,park35,aboard35,sirens35,wail35,siege35,shove35,loose35,seated35,settleRides35,validRides35} from './rides35.js'
+import {rides35,ride35,kind35,park35,aboard35,sirens35,wail35,siege35,shove35,loose35,seated35,settleRides35,validRides35,nose35,unstick35,berth35} from './rides35.js'
 import {reliefAction35,useRelief35} from './relief35.js'
-import {pick35,spend35,levelTick35,validLevel35} from './level35.js'
+import {pick35,spend35,charge35,levelTick35,validLevel35} from './level35.js'
 import {clear35,wild35,palm35,nudge35,contact35,swing35,swinging35,tug35,crawl35,wake35,pack35,goal35,provoke35,call35,assault35,rest35,settleAssault35,validAssault35,room35,turns35,turned35} from './assault35.js'
 import {settleItems35,itemTick35,trunk35,search35,drop35,veiled35,beacon35,trunks35,crates35,box35} from './items35.js'
 import {take35} from './needs35.js'
@@ -22,7 +22,7 @@ import {floor25,counters27,inCounters27,shopAt25,rubble25,stores25} from './bloc
 import {pickup24,packBandages,collect24,validShift24,useSupplies24} from './handover24.js'
 import {launch29,advance29,velocity29,validAir29,climb29} from './leap29.js'
 import {duration28,within28,limit28} from './hoist28.js'
-import {arms24,strike24,charge24,validKit24} from './arsenal24.js'
+import {arms24,owned24,spent24,strike24,charge24,validKit24} from './arsenal24.js'
 import {pumping32,load32,plaza32,reach32,cancel32} from './signal32.js'
 import {canRecover27,cache27,byShutter26,shutter26,gate26,patrol26,validRain26} from './rain26.js'
 import {arcade24,alley26} from './shore24.js'
@@ -188,7 +188,7 @@ export function board23(d,i,selected=false){
  cancel32(d)
  load32(d,i)
  if(d.run24?.winch===-1)d.run24.winch=i
- d.seat=i;d.cab=false;d.look=0;d.cover25=false;delete d.exit25
+ d.seat=i;d.cab=false;d.look=0;d.cover25=false;delete d.exit25;unstick35(d)
  if(wild35(d))rest35(d)
  if(d.road33)d.road33.lockedFleet=true
  return variantName34(v,fleet[i][0])+' 탑승 · '+(wild35(d)?goods35(d,v)||ride35(v,i).note:'방향키로 이동')
@@ -297,6 +297,7 @@ export function drive23(d,throttle,turn,brake,wet=false){
  const yaw=v.yaw+v.steer*(q?q.turn:spec.turn)*steering*grip*clamp(v.v/(sea?3.4:2.5),-1,1)
  const x=v.x+(Math.sin(yaw)*v.v+drift26(v,i,wet))/30,z=v.z-Math.cos(yaw)*v.v/30
  const free=clear23(d,i,x,z,yaw),scrape=!free&&far35(v.z)&&graze35(d,i,x,z,yaw)
+ if(q)nose35(d,throttle,free||scrape,v.v)
  if(free){v.spin+=v.v/9;v.x=x;v.z=z;v.yaw=yaw}
  else if(!scrape){
   if(Math.abs(v.v)>7&&!sea)v.glass=true
@@ -313,19 +314,21 @@ export function drive23(d,throttle,turn,brake,wet=false){
  if(scrape&&scrape.hit)return '긁힘 · 내구도 '+v.hp+'%'
  return !can&&throttle?'운행 불가 · 가방에서 정비하거나 긴급 귀환하세요.':''
 }
-// 비스듬한 벽을 스치면 그 자리에 서지 않고, 부딪힌 만큼만 속도와 내구도를 잃는다.
+// 비스듬한 벽이나 세워 둔 차를 스치면 그 자리에 서지 않고, 부딪힌 만큼만 속도와 내구도를 잃는다.
 function graze35(d,i,x,z,yaw){
  const v=d.cars[i],speed=Math.abs(v.v),mx=Math.sin(yaw)*Math.sign(v.v),mz=-Math.cos(yaw)*Math.sign(v.v)
+ // 세워 둔 차 옆구리에 닿은 채 끼지 않도록 다른 차까지의 거리도 벽처럼 본다.
+ const others=[0,1,2].filter(k=>k!==i&&gap(v,d.cars[k])<9),near=(a,b)=>{let r=near35(d,a,b);for(const k of others)r=Math.min(r,berth35(d.cars[k],k,a,b));return r}
  let impact=0,turn=0
  for(let n=0;n<4&&!clear23(d,i,x,z,yaw);n++){
   let deep=0,best=null
   for(const p of hull23({x,z,yaw,model34:v.model34},i)){
-   const short=p.r-near35(d,p.x,p.z)
+   const short=p.r-near(p.x,p.z)
    if(short>deep){deep=short;best=p}
   }
   if(!best)return null
   const e=.05
-  let nx=near35(d,best.x+e,best.z)-near35(d,best.x-e,best.z),nz=near35(d,best.x,best.z+e)-near35(d,best.x,best.z-e)
+  let nx=near(best.x+e,best.z)-near(best.x-e,best.z),nz=near(best.x,best.z+e)-near(best.x,best.z-e)
   const size=Math.hypot(nx,nz)
   if(size<1e-6)return null
   nx/=size;nz/=size
@@ -510,7 +513,7 @@ function complete24(d,key,label){
  if(key==='구조'&&canRecover27(d))return '구조 완료 · 비상함 위치 수신 · 지도 확인'
  return label+' 완료 · '+(d.done.length===3?'하멜등대 선착장으로 귀환하세요.':mission23(d))
 }
-export function tow23(d){
+export function tow23(d,back=0){
  cancel32(d)
  const i=d.seat
  delete d.hoist24
@@ -519,7 +522,7 @@ export function tow23(d){
  if(wild35(d))rest35(d)
  delete d.air29;delete d.high29
  if(d.field25){d.field25.roof=d.field25.optic=false;delete d.jump25}
- if(d.road33){respawn33(d,walkable);clear35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z));return}
+ if(d.road33){respawn33(d,walkable,back);clear35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z));return}
  if(i<0){d.x=docks[nearestDock(d)];d.z=7;d.yaw=Math.PI;return}
  const v=d.cars[i]
  const starts=docks.map(x=>({x:x+(i>=3?4.1:0),z:i>=3?16:1})).sort((a,b)=>gap(a,v)-gap(b,v))
@@ -869,7 +872,8 @@ function fell35(d){
  if(a?.lessons)a.lessons.deaths=Math.min(99,a.lessons.deaths+1)
  if(a?.map)a.falls35=Math.min(999,(a.falls35||0)+1)
 }
-function wound35(d,blow){
+const BACK35=[45,45,90],woke35='긴급 구조 · 조금 뒤에서 다시 일어남'
+function wound35(d,blow,easy){
  const a=d.run24
  if(!blow||!a||a.hurt>d.clock)return ''
  const {e,harm}=blow,v=d.cars[d.seat],plate=d.field25.pack.armor
@@ -878,8 +882,8 @@ function wound35(d,blow){
  d.incoming25=Math.atan2(e.x-v.x,v.z-e.z)
  if(a.health)return (e.cling35?Math.abs(v.v)>2.5?'매달린 감염자 · 핸들을 꺾어 떨치세요':'매달린 감염자 · 출발하거나 내려서 떨치세요':'피격 · 속도를 내세요')+' · 체력 '+a.health
  fell35(d)
- loose35(d,(x,z)=>walkable(d,x,z));tow23(d);a.health=65
- return '긴급 구조 · 최근 경유지로 복귀'
+ loose35(d,(x,z)=>walkable(d,x,z));tow23(d,pick35(BACK35,easy));a.health=65
+ return woke35
 }
 export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
  charge24(d)
@@ -922,8 +926,8 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
       fell35(d)
       const safe=docks[d.rain26?.safe]
       if(safe!=null&&walkable(d,safe,7)){delete d.high29;delete d.air29;d.x=safe;d.z=7;d.moveX25=d.moveZ25=0}
-      else tow23(d)
-      a.health=65;msg=d.road33?'긴급 구조 · 최근 경유지로 복귀':'긴급 구조 · 장비를 지키고 부두로 복귀'
+      else tow23(d,wild35(d)?pick35(BACK35,easy):0)
+      a.health=65;msg=wild35(d)?woke35:d.road33?'긴급 구조 · 최근 경유지로 복귀':'긴급 구조 · 장비를 지키고 부두로 복귀'
      }
     }
    }else{tow23(d);msg='감염자를 피해 가까운 부두로 이동했습니다.'}
@@ -937,7 +941,7 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
   if(wild){
    const v=d.cars[d.seat],ok=(x,z)=>!haven33(x,z)&&walkable(d,x,z)
    if(haven33(v.x,v.z)){loose35(d,(x,z)=>walkable(d,x,z));for(const e of d.foes)delete e.swing26}
-   else msg=wound35(d,siege35(d,ok,easy))||msg
+   else msg=wound35(d,siege35(d,ok,easy),easy)||msg
    if(d.seat>=0)msg=spotTick35(d,true)||itemTick35(d,true)||msg
   }
  }
@@ -955,9 +959,9 @@ export function coastTick(d,x,up,brake,wet,basis=d.yaw,easy=false){
  if(d.road33){
   const p=position23(d)
   if(!haven33(p.x,p.z))traffic23(d,easy)
-  if(d.road33.map){msg=sceneTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;msg=jamTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z),up)||msg;if(d.jamGo35?.at===d.clock)settleLate35(d);msg=gateTick35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;if(d.seat>=0&&d.road33.rode35!==undefined&&!d.road33.arrived)d.road33.rode35+=Math.abs(d.cars[d.seat].v)/30;refill35(d,walkable);park35(d,clear23);if(d.clock%15===0)weather35(d)}
+  if(d.road33.map){msg=sceneTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;msg=jamTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z),up)||msg;if(d.jamGo35?.at===d.clock){unstick35(d);settleLate35(d)};msg=gateTick35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;if(d.seat>=0&&d.road33.rode35!==undefined&&!d.road33.arrived)d.road33.rode35+=Math.abs(d.cars[d.seat].v)/30;refill35(d,walkable);park35(d,clear23);if(d.clock%15===0)weather35(d)}
   // 방 이름과 같은 틱에 겹쳐도 무전과 인사는 한 번뿐이므로 먼저 보여 준다.
-  const place=roadTick33(d);return d.road33.map&&crewTick35(d)||place||msg
+  const place=roadTick33(d,easy);return d.road33.map&&crewTick35(d)||place||msg
  }
  patrol26(d,docks,walkable)
  traffic23(d)
@@ -1096,6 +1100,13 @@ function land35(d){
  const w=d.swing35
  w.note=strike24(d,w.pitch,(x,z,y)=>barrier27(d,x,z,y),w.help)
  d.ready-=contact35[w.id]
+}
+// 탄약이 다 떨어진 총으로 공격하면 빈 총 대신 장갑을, 장갑 충전도 비었으면 근접 무기를 꺼낸다.
+export function swap35(d,easy=false){
+ if(!wild35(d)||!spent24(d)||d.held35||d.seat!==-1||d.road33.evade||d.jump25||d.air29||d.field25?.optic||d.field25?.roof||d.ready>d.clock||haven33(d.x,d.z))return ''
+ const k=d.kit,gun=arms24[k.slot].name,slot=charge35(d,easy)===0?owned24(d).find(i=>i&&!arms24[i].cap)??0:0
+ k.slot=slot;k.reload=0
+ return gun+' 탄약 없음 · '+arms24[slot].name+' 사용'
 }
 export function wave23(d,pitch=0,help=0,easy=false){
  if(d.held35)return tug35(d)

@@ -5,7 +5,7 @@ import {surface35,signs35,packScenery} from './batching.js'
 import {glass35,asphalt29} from './harbor29.js'
 import {abandoned,barricade} from './town33.js'
 import {turtle} from './world.js'
-import {Pen35} from './pen35.js'
+import {Pen35,tint35} from './pen35.js'
 import {main35,side35,west35,portal35,sidePortal35,westPortal35,places35,rotary35,plazas35,gatePath35,ship35,stage35,begin35,finish35,fork35,merge35,split35,alleys35,houses35,left35,right35,asphalt35,gap35At,north35,south35,shore35,sea35,inStream35,stream35,cuts35,cut35,facade35,at35,where35,field35,ground35,height35,terrain35,tunnel35,vault35,tube35,kerb35,blocks35,poles35,supplies35,grade35,campus35,pitch35,halls35,huts35,slide35At,post35} from './street35.js'
 import {drawSchool35,pieces35,from35} from './school35.js'
 import {drawProp35,drawHut35,drawSlide35} from './props35.js'
@@ -254,8 +254,7 @@ function facade(pens,q,e){
   for(let j=0;j<bays;j++){
    const x=(j-(bays-1)/2)*w
    if(shut||noise(q.id,j+30)>.72){
-    pen.panel(0x7b817c,x,1.36,.05,w-.1,2.62,'metal',1.3)
-    for(let k=0;k<4;k++)pen.panel(0x5b615e,x,.34+k*.62,.056,w-.12,.04)
+    shutter(pen,q.id,j,x,.05,2.67,w-.1,.05)
    }else{
     pen.panel(0x3f4643,x,1.36,.035,w-.04,2.68)
     pane(glass,x,1.42,.055,w-.2,2.44,Math.floor(noise(q.id,j)*4))
@@ -264,7 +263,7 @@ function facade(pens,q,e){
   }
   // 뒤질 수 있는 가게는 가운데 셔터가 반쯤 들려 있고 안에서 불빛이 새어 나온다.
   if(openShop.has(q.id)){
-   pen.panel(0x7b817c,0,2.2,.07,1.7,.96,'metal',1.3);for(let k=0;k<2;k++)pen.panel(0x5b615e,0,1.98+k*.4,.076,1.7,.04)
+   shutter(pen,q.id,1,0,1.72,2.68,1.7,.07)
    pen.panel(0x14191a,0,.94,.072,1.7,1.6);pen.panel(0xffc46a,0,1.62,.08,1.5,.1,'lit');pen.panel(0x8a6a3a,0,.62,.078,1.3,.62);for(const x of [-.4,0,.42])pen.panel([0xb7a07a,0x6f8b4a,0xc0683a][(q.id+Math.round(x*3)+3)%3],x,.98,.08,.28,.24)
    pen.box(0x4c5654,-.89,1.3,.1,.08,2.62,.12);pen.box(0x4c5654,.89,1.3,.1,.08,2.62,.12);pen.box(0x8a6b47,.62,.24,.36,.46,.38,.36,'wood',.8)
   }
@@ -300,6 +299,16 @@ function facade(pens,q,e){
   if(noise(q.id+j,f*9)>.76){pen.box(0xb4b2a6,x+.2,y-1.12,.32,.86,.56,.36);pen.panel(0x59605d,x+.2,y-1.12,.505,.44,.44)}
  }
  if(front&&e.n>5)pen.tube(0x77807d,e.n/2-.12,(q.top-q.door)/2,.09,.05,.05,q.top-q.door,5,'',false)
+}
+// 내려진 셔터. 금속 무늬는 어두워서 구멍처럼 보이므로 바랜 색 위에 골과 때를 직접 그린다.
+const shutterTone=[0x6e7571,0x5f6d76,0x7f7766,0x54675f,0x6f6057].map(tint35)
+function shutter(pen,id,j,x,low,top,w,z){
+ const tone=shutterTone[Math.floor(noise(id,51)*shutterTone.length)],worn=.86+.2*noise(id,j+52),P=(a,b,d=0)=>pen.point(x+a*w/2,b,z+d),dark=k=>tone.map(v=>v*worn*k)
+ pen.face([P(-1,low),P(1,low),P(1,top),P(-1,top)],dark(1),'',3,[.58,.52,1,.94])
+ for(let y=low+.2;y<top-.05;y+=.31)pen.face([P(-1,y,.006),P(1,y,.006),P(1,y+.045,.006),P(-1,y+.045,.006)],dark(.52))
+ pen.face([P(-1,low,.012),P(1,low,.012),P(1,low+.09,.012),P(-1,low+.09,.012)],dark(.4))
+ // 녹물이 흘러내린 자국 한 줄.
+ if(noise(id,j+61)>.45){const a=(noise(id,j+62)-.5)*1.5,h=(top-low)*(.35+.4*noise(id,j+63)),b=.05+.08*noise(id,j+64);pen.face([P(a-b*.4,top-h,.009),P(a+b*.4,top-h,.009),P(a+b,top,.009),P(a-b,top,.009)],tint35(0x5a3d2c).map(v=>v*worn))}
 }
 const openShop=new Set(fronts35.map(q=>q.house))
 const flatRoof=new Map()
