@@ -6,7 +6,9 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(VERSION)
  try{
  // Bound connection concurrency. A partial cache never replaces the current release.
- for(let i=0;i<files.length;i+=6)await c.addAll(files.slice(i,i+6).map(path=>new Request(new URL(path,base),{cache:'reload'})))
+ // 'no-cache' asks the server whether each file changed. The page has just fetched these
+ // files, so an unchanged one comes from the browser's copy and is not downloaded twice.
+ for(let i=0;i<files.length;i+=6)await c.addAll(files.slice(i,i+6).map(path=>new Request(new URL(path,base),{cache:'no-cache'})))
  // Pages can finish propagating the worker before the JS or shell. Stay on the
  // previous release until the three files come from this same build.
  const expected=__EXPECTED__
@@ -27,13 +29,13 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  }
 })()))
 self.addEventListener('message',e=>{
- if(e.data==='version')e.source?.postMessage({release:'34.22.1',cache:VERSION})
+ if(e.data==='version')e.source?.postMessage({release:'34.23.0',cache:VERSION})
 })
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(let key of await caches.keys())if(key.startsWith('ys2050-')&&key!==VERSION)await caches.delete(key)
  await self.clients.claim()
  const pages=await self.clients.matchAll({type:'window'})
- for(const page of pages)if(page.url.startsWith(base))page.postMessage({release:'34.22.1',cache:VERSION})
+ for(const page of pages)if(page.url.startsWith(base))page.postMessage({release:'34.23.0',cache:VERSION})
 })()))
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return
