@@ -50,7 +50,7 @@ export function readMain(slot){
  return {current,points:list.slice(0,3).map(v=>read20(v)).filter(Boolean)}
 }
 const limits={assist32:[0,100],hud31:[85,135],vertical31:[.25,2],aim31:[.2,1],turnSpeed:[60,140],lookDelay:[.5,4],stick25:[80,135],alpha25:[50,100],rise25:[0,65],distance23:[.8,6],sub:[85,150],type20:[100,140],sens:[.35,2.1],inset:[0,40],buttons:[85,120],opacity:[25,100]}
-const choices={guide34:['friendly','normal','survival'],layout31:['standard','keyboard','legacy'],controls30:['fixed','soft','classic','travel'],weather:['auto','sun','mist','rain','storm'],time:['auto','sunset','night'],quality:['auto','high','balanced','low','eco']}
+const choices={guide34:['friendly','normal','survival'],layout31:['standard','keyboard','legacy'],controls30:['fixed','soft','classic','travel'],weather:['auto','sun','mist','rain','storm'],time:['auto','sunset','night'],quality:['auto','high','balanced','low','eco'],before35:['auto','high','balanced','low']}
 const flags='map34 haptic35 picked33 autoFollow combatHold turnBack followVehicle steadyView slow25 input29 mouseLook radioStop coach mute tap continuous voice invert toggle reduced lens stats read guidance hearing cinema assist left swap tight'.split(' ')
 export function validPrefs(v){
  if(!object(v))return false

@@ -1264,14 +1264,23 @@ export function* buildTown35(scene,high=true){
  const rooms=insideLight35(scene)
  let last=null
  const water=scene.userData.sea35={x:-150,y:sea35,z:-551,on:true}
- return {segments:[],layout32(){},stats,tiles,visit33(d,v,sky,stressed){
+ const stand=v=>campus35(v.x,v.z)>0?gate:where35(v.x,v.z).s,round=(t,s)=>t.b>s-70&&t.a<s+95
+ // 처음 설 자리 둘레를 조금씩 미리 만든다. 남은 것이 있으면 참을 준다.
+ const near=v=>{
+  const s=stand(v),tile=tiles.find(t=>!t.p&&round(t,s))
+  if(!tile)return false
+  if(job?.tile!==tile)begin(tile)
+  work(40)
+  return true
+ }
+ return {segments:[],layout32(){},stats,tiles,near,visit33(d,v,sky,stressed){
   // 운동장에서는 길 거리가 크게 튀므로 정문 앞 거리로 고정한다.
-  const s=campus35(v.x,v.z)>0?gate:where35(v.x,v.z).s,depth=tunnel35(v.x,v.z)
+  const s=stand(v),depth=tunnel35(v.x,v.z)
   water.on=s<turn+190
   // 입구의 밝은 막이 다 덮은 뒤에만 그 너머를 끈다.
   const seen=(a,b)=>!depth||!(b<=P0-6&&s-P0>66||a>=P1+6&&P1-s>66)
   const back=stressed?92:128,ahead=stressed?150:196
-  if(last===null||Math.abs(s-last)>40)for(const t of tiles)if(t.b>s-70&&t.a<s+95)complete(t)
+  if(last===null||Math.abs(s-last)>40)for(const t of tiles)if(round(t,s))complete(t)
   last=s
   rooms.look(d,v)
   let next=null,best=Infinity

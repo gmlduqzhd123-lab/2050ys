@@ -21,7 +21,9 @@ export function makeSurfaces(t,high){
  const g=atlas.image.getContext('2d'),x=i%4*side,y=Math.floor(i/4)*side
  if(!src){g.fillStyle='rgb(128,128,255)';g.fillRect(x,y,side,side);continue}
  let a=src.image
- g.drawImage(a,x-1,y-1,side+2,side+2)
+ // 위아래를 뒤집어 푼 그림은 다시 바로 세워 옮긴다.
+ if(src.flipY)g.drawImage(a,x-1,y-1,side+2,side+2)
+ else{g.setTransform(1,0,0,-1,0,2*y+side);g.drawImage(a,x-1,y-1,side+2,side+2);g.setTransform(1,0,0,1,0,0)}
  }}
  signs=sheet(2048)
  marks=new T.MeshStandardMaterial({map:signs,roughness:.74,emissiveMap:signs,emissive:0x756951})

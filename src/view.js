@@ -38,13 +38,14 @@ import {motionFrames,followLimit} from './motionFrame.js'
 import {homeOf,remaining} from './journey.js'
 import {textures,T,V,skySea,loadTextures,group,pi} from './art.js'
 import {actor} from './actors.js'
+import {governor35,plan35,ratio35} from './pace35.js'
 import {world} from './world.js'
 import {blocked,surface,approach,sites,targets,center,dist,clamp,delta,angle,sight} from './rules.js'
 export async function init(canvas,high,onLoad,quality='auto'){
  const omit=new Set(new URLSearchParams(window.location.search).getAll('omit'))
  lightCycle.reflections.value=+!omit.has('reflection')
  let shadowFrame=0,wasTitle=true,throttle=false
- const balanced=quality==='balanced',eco=quality==='eco'
+ let eco=quality==='eco'
  const renderer=new T.WebGLRenderer({canvas,antialias:high,powerPreference:eco?'low-power':'high-performance',preserveDrawingBuffer:false})
  renderer.shadowMap.enabled=high&&!omit.has('shadow');renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap
  // 셰이더 기록을 매번 되읽으면 그래픽 장치를 기다리게 되므로 점검할 때만 켠다.
@@ -90,18 +91,18 @@ export async function init(canvas,high,onLoad,quality='auto'){
  spot.penumbra=.65
  let spill=new T.PointLight(0xffb76d,0,10.8,1.55)
  scene.add(spill)
- let detail=balanced?.85:high?1:.86
- const minimum=high?.62:.57,maximum=detail
+ let plan=plan35(quality,high)
+ let pace=governor35(high&&!plan.plain)
  function resize(){
  let w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix()
- const pixelRatio=Math.min(devicePixelRatio,eco?1.17:1.65,(eco?1080:balanced?1536:high?1920:1280)/Math.max(w,h))*detail
+ const pixelRatio=ratio35(plan,pace.step,w,h,devicePixelRatio)
  // Avoid clearing and reallocating the canvas twice on a quality change.
  if(canvas.width!==Math.floor(w*pixelRatio)||canvas.height!==Math.floor(h*pixelRatio)||renderer.getPixelRatio()!==pixelRatio)
   renderer.setDrawingBufferSize(w,h,pixelRatio)
  }
  resize();window.addEventListener('resize',resize)
  let zoom23=2.5,aim23=0
- let dangerZoom=0,inspection=0,tick=0,step=0,low=0,fov=52,run=0,follow=1.66,widen=0,lastRoom,slow=0,fast=0
+ let dangerZoom=0,inspection=0,tick=0,step=0,low=0,fov=52,run=0,follow=1.66,widen=0,lastRoom
  let owner,anglePrev=0,twist=0,exertion=0,lastX,lastZ,accTravel=0,travel=0
  let lampGain,shoulder=1,shoulderGoal=1,clearTime=0
  let spring=0,prevSpeed=0,boom=0,floorY=null,titleTime=0,focus=0,poseTime=0
@@ -117,25 +118,21 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const join28=ui.mode==='act'&&ui.join28
  const wearable=!!(!join28&&s.bodyCam&&!s.room?.ride&&!s.hide&&!title&&!ending&&!studio&&!talk)
  let night=lightState(s,title?titleTime:tick,title,s.rehearsal&&!studio?'night':studio&&studio.time!=='auto'?studio.time:ui.time)
+ if(canvas.classList.contains('veil35'))canvas.classList.remove('veil35')
  if(!title&&!studio&&ui.mode==='play'&&dt>0){
- slow=dt>(high?.023:eco?.041:.034)?slow+dt:Math.max(0,slow-dt*.45)
- fast=dt<(high?.019:eco?.036:.023)?fast+dt:0
- if(slow>.52)throttle=true
- if(fast>3.8)throttle=false
- if(slow>1.18&&detail>minimum){detail=Math.max(minimum,detail-.12);slow=0;resize()}
- if(fast>9&&detail<maximum){detail=Math.min(maximum,detail+.09);fast=0;resize()}
- }
+  if(pace.tick(dt,eco?1/30:1/60)){throttle=pace.level>0;resize()}
+ }else pace.pause()
  if(s.harbor23){
  document.body.classList.remove("scope24")
   const index=s.harbor23.road33?s.harbor23.road33.map?2:1:0
   const bay=bays[index]??=bayScene(renderer,high,index)
-  bay(s,ui,dt,speed,cam.aspect,throttle||eco||balanced||!high,motion)
+  bay(s,ui,dt,speed,cam.aspect,throttle||plan.plain||!high,motion)
   // 실제 거리 길에서는 터널과 시장 지붕 아래로 들어가면 화면의 빗방울도 걷힌다.
   document.body.classList.toggle('raining',s.weather==='rain'&&!(index===2&&sheltered34(s.harbor23)))
   return
  }
  let freeze=!!studio||['pause','help','credits','settings','mapPause','ask'].includes(ui.mode)
- const stressed=throttle||detail<=minimum+.05||balanced||eco||quality==='low'
+ const stressed=throttle||plan.plain
  lightCycle.reflections.value=+(!eco&&!omit.has('reflection')&&(!throttle||title||!!studio))
  if(ui.reduced)lightCycle.sim.value=0
  else if(freeze)lightCycle.sim.value=poseTime
@@ -510,14 +507,22 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  return {left:(p.x+1)*50,top:(1-p.y)*50,inside:p.z<1&&p.z>0&&Math.abs(p.x)<.95&&Math.abs(p.y)<.9}
  }
- const prepareCoast=(road=false)=>{
+ // 설정에서 화질을 바꾸면 바로 적용한다. 그림자와 테두리 다듬기만 다음 실행부터 바뀐다.
+ const setQuality=q=>{
+  quality=q;eco=q==='eco';plan=plan35(q,high);pace=governor35(high&&!plan.plain)
+  throttle=false;resize()
+ }
+ // 제목 화면 뒤의 거리를 한 구역씩 만든다. 남은 것이 있으면 참을 준다.
+ const prepareTitle=s=>chunks.title({x:21,z:.43},s,high)
+ // at 은 처음 서 있을 자리다. 그 둘레의 거리도 미리 만든다.
+ const prepareCoast=(road=false,at=null)=>{
   const index=Number(road)
   if(warming){
    const step=warming.next()
    if(!step.done)return step.value
    warming=null
   }
-  if(bays[index])return
+  if(bays[index])return at&&bays[index].near?.(at)?'첫 거리를 준비하고 있습니다.':undefined
   const builder32=builders[index]??=buildBay32(renderer,high,road)
   const start=performance.now()
   let step
@@ -533,7 +538,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
   return step.value
  }
  const prepareWorld=(s,ask)=>chunks.fill(s,high,ask)
- return {motion,prepareCoast,prepareWorld,inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
+ return {motion,prepareCoast,prepareTitle,prepareWorld,setQuality,get pace(){return pace.level},inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
 }
 
 function limitView(s,from,to){
