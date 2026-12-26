@@ -33,20 +33,54 @@ export const rand=()=>((n=16807*n%2147483647)/2147483647),jitter=()=>rand()-.5
 export function sow(seed,make){const kept=n;n=1+Math.abs(Math.round(seed*48271+113122))%2147483645;rand();try{return make()}finally{n=kept}}
 export const textures={}
 const common=new Map(),geos=new Map()
+// 그림을 따로 풀어 두면 처음 그릴 때 화면이 굳지 않는다. 오래된 브라우저와 파일 하나로 된 판은 예전 방식으로 연다.
+const unpack={imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}
+// 위아래를 뒤집어 푸는 기능을 이름만 받고 무시하는 브라우저가 있어 두 점짜리 그림으로 직접 확인한다.
+async function flips(){
+ const draw=make=>{const c=document.createElement('canvas');c.width=1;c.height=2;const g=c.getContext('2d',{willReadFrequently:true});make(g);return [c,g]}
+ const [c]=draw(g=>{g.fillStyle='#f00';g.fillRect(0,0,1,1);g.fillStyle='#00f';g.fillRect(0,1,1,1)})
+ const b=await createImageBitmap(await new Promise(done=>c.toBlob(done)),unpack),[,g]=draw(g=>g.drawImage(b,0,0)),[red,,blue]=g.getImageData(0,0,1,1).data
+ b.close();return blue>200&&red<60
+}
+function pictures(){
+ const plain=new T.TextureLoader(),agent=navigator.userAgent
+ const safari=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(agent)&&+(agent.match(/Version\/(\d+)/)||[])[1]||0
+ // 아이폰과 아이패드의 브라우저는 이름이 달라도 모두 사파리와 같은 엔진을 쓴다.
+ const phone=/iP(hone|ad|od)/.test(agent)&&+(agent.match(/OS (\d+)_/)||[])[1]||0
+ const old=safari&&safari<17||phone&&phone<17||+(agent.match(/Firefox\/(\d+)/)||[])[1]<98
+ let direct=!window.files&&!old&&typeof createImageBitmap==='function'
+ const able=direct?flips().catch(()=>false):null
+ return async url=>{
+  if(direct&&await able)try{
+   const answer=await fetch(url)
+   if(!answer.ok)throw new Error(url)
+   const t=new T.Texture(await createImageBitmap(await answer.blob(),unpack))
+   // 풀 때 이미 위아래를 뒤집었다.
+   t.flipY=false;t.needsUpdate=true;return t
+  }catch{direct=false}
+  return plain.loadAsync(url)
+ }
+}
 export async function loadTextures(quality,progress,prime){
- let loader=new T.TextureLoader(),files=['sky','skyline','quay','dolsan','plaza','face','male','short','braid','bob','bun',...'rock stone wall brick rust wood cloth leather roof dirt metal trunk sand road'.split(' ').flatMap(x=>[x,x+'N'])]
+ let loader=pictures(),files=['sky','skyline','quay','dolsan','plaza','face','male','short','braid','bob','bun',...'rock stone wall brick rust wood cloth leather roof dirt metal trunk sand road'.split(' ').flatMap(x=>[x,x+'N'])]
  let count=0
+ const primed=new Set(prime?['face','braid','sky','plaza','cloth','clothN','road','roadN']:[])
  const cast=new GLTFLoader().loadAsync(window.files?.cast||'assets/cast.glb').then(d=>{
   d.scene.traverse(o=>{if(o.isMesh)patterns[o.name]=o.geometry})
  })
  await Promise.all([cast,...files.map(async name=>{
-  let t=await loader.loadAsync(window.files?.[name]||'assets/'+name+'.webp')
+  let t=await loader(window.files?.[name]||'assets/'+name+'.webp')
   if(!name.endsWith('N'))t.colorSpace=T.SRGBColorSpace
   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=quality?4:2;textures[name]=t
-  if(prime&&['face','braid','sky','plaza','cloth','clothN','road','roadN'].includes(name))prime(t)
+  if(prime&&primed.has(name))prime(t)
   progress(++count/files.length)
  })])
  makeSurfaces(textures,quality)
+ // 풀어 둔 그림은 그래픽 장치에 올린 뒤 바로 비운다. 장비 화면이 따로 쓰는 네 가지는 남긴다.
+ for(const name of files)if(!textures[name].flipY&&!/^(metal|leather|cloth|wood)N?$/.test(name)){
+  const t=textures[name],empty=()=>{t.onUpdate=null;t.image.close()}
+  if(primed.has(name))empty();else t.onUpdate=empty
+ }
 }
 export function mat(c){
  if(c?.isMaterial)return c

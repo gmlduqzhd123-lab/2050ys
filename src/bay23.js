@@ -300,7 +300,7 @@ export function* buildBay32(renderer,high,road=false){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.055,520)
  scene.userData.rescueBay=true
  const sky=skySea(scene,high)
- const {segments,layout32,visit33}=hill?yield* buildTown35(scene,high):road?yield* buildTown33(scene):yield* waterfront(scene)
+ const {segments,layout32,visit33,near}=hill?yield* buildTown35(scene,high):road?yield* buildTown33(scene):yield* waterfront(scene)
  yield hill?'이순신광장 주변을 준비하고 있습니다.':road?'이순신광장과 도심 경로를 준비하고 있습니다.':'시장 통로와 정박지를 준비하고 있습니다.'
  const trail=road?floorTrail34(scene):null
  const marketDetails=road?flat:arcadeDetail26(scene),gate=road?flat:rollingGate26(scene),updateMarkers=road?flat:markers(scene)
@@ -336,6 +336,7 @@ export function* buildBay32(renderer,high,road=false){
  fill.position.set(-3,5,2)
  scene.add(beamLight,beamLight.target,flareLight,cabinLight,fill)
  const hero=actor('hero',high),enemies=[]
+ yield '감염자의 동작을 준비하고 있습니다.'
  const fight35=hill?heroFight35(hero):null,loot=hill?loot35(scene):null
  const prepareEnemy=n=>{
   if(enemies[n])return enemies[n]
@@ -906,10 +907,12 @@ export function* buildBay32(renderer,high,road=false){
   clearPlayerView(enemies,hero.rig,cam.position,!riding&&hero.rig.visible)
   renderer.render(scene,cam)
  }
+ drawBay.near=near
  // Start program compilation before the first interactive frame.
  // Older WebGL drivers can still compile at the first real render.
  drawBay.warm=function*(){
   renderer.compileAsync?.(scene,cam).catch(()=>{})
+  yield '감염자의 모습을 준비하고 있습니다.'
   // Some drivers link only on first draw. Exercise the close and faded
   // actor passes under the load screen, without shading the full viewport.
   const scissor=renderer.getScissor(new T.Vector4()),enabled=renderer.getScissorTest()

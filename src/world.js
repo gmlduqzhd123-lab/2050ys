@@ -589,6 +589,16 @@ export function world(scene){
  g.visible=!s.room&&distance<(talk?11:high?47:22)+r;far.visible=!s.room&&!g.visible&&distance<(talk?45:high?143:99)+r
  }
  }
+ // 제목 화면에 바로 보이는 구역을 하나 만든다. 더 없으면 거짓을 준다.
+ furnish.title=(eye,s,high)=>{
+  const start=performance.now()
+  do{
+   const i=pending.findIndex(p=>reach(p,eye)<(high?47:22)||reach(p,s)<18)
+   if(i<0)return false
+   pending.splice(i,1)[0].build()
+  }while(performance.now()-start<24)
+  return true
+ }
  // 첫 장면을 준비하는 동안 둘레 구역을 하나씩 만든다. 남은 것이 있으면 참을 준다. ask 이면 묻기만 한다.
  furnish.fill=(s,high,ask=false)=>{
   // 건물 안에서 이어 해도 문밖 거리를 미리 만든다. 봉쇄 구역의 방만 이 거리로 나오지 않는다.
