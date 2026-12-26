@@ -2823,7 +2823,7 @@ viewEl.onpointermove=e=>{
   mx=delta.dx;my=delta.dy
  }else if(drag){
   if(e.pointerId!==drag.pointerId)return
-  if(pressAt&&Math.hypot(e.clientX-pressAt.clientX,e.clientY-pressAt.clientY)>6)pressAt=null
+  if(pressAt&&Math.hypot(e.clientX-pressAt.clientX,e.clientY-pressAt.clientY)>(standard31()&&!ui.photo?14:6))pressAt=null
   mx=e.clientX-drag.clientX;my=e.clientY-drag.clientY;drag=e
  }else{
   mx=cameraControls.hover(e)
@@ -2880,7 +2880,12 @@ joy.onpointerdown=e=>{
  e.preventDefault()
  joy.setPointerCapture(e.pointerId);stickInput(e)
 }
-joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))stickInput(e)}
+joy.onpointermove=e=>{
+ if(!joy.hasPointerCapture(e.pointerId))return
+ // 줍거나 탄 뒤에도 떼지 않은 엄지로 이어서 움직인다. 뒤지는 동안에는 움직이면 멈추므로 기다린다.
+ if(s.harbor23&&walking()&&!s.harbor23.search35)stick.begin(e.pointerId)
+ stickInput(e)
+}
 joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
  if(!stick.release(e.pointerId))return
  delete joy.dataset.gait;joy.firstElementChild.style.transform=''
@@ -2924,6 +2929,8 @@ joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
  })
  for(const type of ['pointerup','pointercancel','lostpointercapture'])wave.addEventListener(type,e=>{if(e.pointerId===hold?.id){hold=null;strikeHeld=aimed35=false}})
  wave.addEventListener('click',e=>{if(e.detail)e.stopPropagation()})
+ // 누르는 사이 단추가 옮겨져도 같은 손가락이 옆 단추까지 누르지 않게 한다.
+ wave.addEventListener('touchend',e=>e.preventDefault())
  // 조사와 장전은 뗄 때 움직인다. 엄지가 조금 미끄러져도 누른 것으로 본다.
  for(const [id,run] of [['use23','actNow'],['load25','reload24']]){
   const el=$(id);let from=null,done=-1e9

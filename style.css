@@ -1304,7 +1304,7 @@ body:has(#upgrade15:not([hidden])) #layer.home .entry21{padding-bottom:85px}
 .lowMotion #layer:has(.fall35){animation:none}
 /* 가로 화면은 위쪽 안내와 겹치지 않게 주인공 발치에 띄운다. */
 @media(max-height:430px){#left35{line-height:1.1;padding:0 1px 2px}}
-@media(max-height:500px) and (orientation:landscape){#hud.bay23 #deck23 #omen35{top:calc(50% + 72px);font-size:17px;padding:3px 11px}}
+@media(max-height:500px) and (orientation:landscape){#hud.bay23 #deck23 #omen35{top:min(calc(50% + 72px),calc(100% - var(--base25) - 86px));font-size:17px;padding:3px 11px}}
 @media(max-width:370px){#hud.bay23 #deck23 #quick35{gap:4px}#hud.bay23 #deck23 #quick35 button{min-width:58px;padding:4px;font-size:12px;gap:0 3px}#hud.bay23 #deck23 #quick35 #about35{min-width:44px;padding:4px 2px}}
 /* 세로 화면에서는 빠른 단추 위로 행동, 대상 전환, 처치 수를 차례로 쌓는다. */
 @media(max-width:735px) and (min-height:441px){

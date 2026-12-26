@@ -35,7 +35,7 @@ export function menu(load,mode='normal',front='',notice='',keys={keys:{}},touch=
  const first='이순신광장에서 출발해 여수한려초등학교까지 살아남으세요.'
  const far=farSave?.road33
  // 첫 단추는 실제 거리로 가는 길이다. 줄인 도심 경로는 기록과 함께 아래 단추에 남긴다.
- const journey=far?button('resume35',far.arrived?'도착 후 탐험':'한려초까지 이어하기',far.arrived?'여수한려초등학교':'학교까지 '+remain35(farSave),'play resume'):button('route35','<i></i>새 게임','여수한려초까지 약 4 km','play')
+ const journey=far?button('resume35',far.arrived?'도착 후 탐험':'한려초까지 이어하기',far.arrived?'여수한려초등학교':'학교 '+remain35(farSave),'play resume'):button('route35','<i></i>새 게임','여수한려초까지 약 4 km','play')
  const keysHint=touch?'왼쪽 스틱으로 이동 · 오른쪽을 밀어 둘러보기':hint31(keys)
  return '<div class="ys-top"><button type="button" data-ys-install><span class="ys-wide">앱 </span>설치</button><button type="button" data-qr aria-label="QR 코드로 접속">QR 코드</button></div><section class="entry21" aria-label="게임 시작"><div class="brand">YEOSU &nbsp; / &nbsp; 2050. 08. 12</div><h1><b>2050</b>뒤틀린 여수</h1><p class="story">'+first+'</p><p class="hint21">'+keysHint+'</p>'+
  notice+journey+front+(old?button('continue','<img src="'+picture(old.area[0])+'" alt=""> 이어하기',sites[old.area[0]][4]+' · '+duration(remaining(old)),'play resume'):'')+

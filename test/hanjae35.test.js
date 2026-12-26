@@ -335,7 +335,7 @@ test('35 길 안내는 화면 글과 지도, 되돌아가는 길을 함께 맞�
  const actions=html=>[...html.matchAll(/data-action="((?:route|resume)3\d)"/g)].map(m=>m[1])
  assert.deepEqual(actions(home(null,null)),['route35','route33']);assert.match(home(null,null),/새 게임<em>여수한려초까지 약 4 km/)
  assert.deepEqual(actions(home(city(),null)),['route35','route33']);assert.match(home(city(),null),/짧은 도심 경로<em>이어하기 \d\/8/)
- assert.deepEqual(actions(home(city(),d)),['resume35','route35','route33']);assert.match(home(city(),d),/한려초까지 이어하기<em>학교까지 \d\.\d km/)
+ assert.deepEqual(actions(home(city(),d)),['resume35','route35','route33']);assert.match(home(city(),d),/한려초까지 이어하기<em>학교 \d\.\d km/)
  const there=copy(d);there.road33.arrived=true;assert.match(home(null,there),/data-action="resume35">도착 후 탐험<em>여수한려초등학교/)
  assert.match(home({return34:{road33:{stage:3}}},null),/짧은 도심 경로<em>해상 보급 중/)
  // 기록을 덮어쓰는 단추가 있는 창은 무엇이 지워지는지 먼저 알린다.
