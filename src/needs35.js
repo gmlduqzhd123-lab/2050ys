@@ -1,5 +1,5 @@
 import {arms24,owned24} from './arsenal24.js'
-import {blocks35,stops35,at35} from './street35.js'
+import {blocks35,stops35,at35,jams35At} from './street35.js'
 import {names25} from './scavenge25.js'
 import {ride35} from './rides35.js'
 // 실제 거리 길에서 가방에 담는 양과 모자란 것을 정한다. 가방에 다 들어가지 않은
@@ -54,7 +54,7 @@ export function take35(d,goods,arm){
  const a=d.road33,had=a.relief35,got=arm?[arm()].filter(Boolean):[]
  for(const [key,n] of Object.entries(goods)){const text=store35(d,key,n);if(text)got.push(text)}
  const more=(a.relief35||0)-(had||0)
- if(more)got.push('구호품 '+more+(had===undefined?' · 학교에 전하세요':''))
+ if(more)got.push('구호품 '+more+(had===undefined?' · 바꿔 쓰거나 학교에 전하세요':''))
  return got
 }
 
@@ -69,7 +69,7 @@ const heals=d=>d.run24.med+d.run24.food+(d.field25.pack.aid||0)+(d.field25.pack.
 // 가진 총이 모두 거의 비었는지, 다쳤는데 쓸 약이 없는지. 쓰러진 감염자가 떨어뜨리는 것을 정한다.
 export const dry35=d=>guns(d).every(i=>shots(d,i)<=Math.max(1,Math.floor(arms24[i].cap*.6)))
 export const hurt35=d=>d.run24.health<50&&!heals(d)
-const cars=blocks35.filter(q=>['van','bus','ambulance','engine','patrol'].includes(q.kind)),stops=stops35.map(([,s])=>at35(s,1.6))
+const cars=blocks35.filter(q=>['van','bus','ambulance','engine','patrol'].includes(q.kind)),stops=[...stops35.map(([,s])=>at35(s,1.6)),...jams35At.slice(1).map(s=>at35(s,0)),at35(jams35At[2]+11.4,-3)]
 // 구호품 상자를 내려놓고 나눌 만한 곳. 멈춘 차 안이나 차 옆, 길의 경유지다.
 export function depot35(d){
  if(d.road33?.map!=='yeosu'||d.road33.arrived)return false

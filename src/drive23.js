@@ -7,7 +7,7 @@ import {spots35,spot35,spotLabel35,probe35,spotTick35,validSpots35} from './spot
 import {weather35,settleSky35} from './mood35.js'
 import {sceneAct35,useScene35,sceneTick35,settleScenes35,validScenes35} from './scenes35.js'
 import {validRadio35} from './radio35.js'
-import {jamGap35,jamWall35,jamAct35,useJam35,jamTick35,jamExit35,settleJams35,validJams35} from './jam35.js'
+import {jamGap35,jamWall35,jamAct35,useJam35,jamTick35,jamExit35,settleJams35,validJams35,trapped35} from './jam35.js'
 import {refill35,inside35} from './route35.js'
 import {gateTick35,crewTick35,settleEnding35,validEnding35,cast35} from './ending35.js'
 import {rides35,ride35,kind35,park35,aboard35,sirens35,wail35,siege35,shove35,loose35,seated35,settleRides35,validRides35} from './rides35.js'
@@ -216,10 +216,12 @@ function landing23(d){
  }else{
   const map=d.road33?.map,far=map&&rides35[v.model34]?.open?1.1:2.18
   // 감염자에 둘러싸였으면 문을 밀치고 그 사이로 내린다.
+  let tight
   for(const room of map?[1,.45]:[1])for(let j=0;j<16&&!q;j++){
    const a=v.yaw+Math.PI/2+j*Math.PI/8,x=v.x+far*Math.sin(a),z=v.z-far*Math.cos(a)
-   if(walkable(d,x,z)&&(!map||across35(v,{x,z}))&&!d.foes.some(p=>!p.down&&!p.cling35&&gap(p,{x,z})<room))q={x,z}
+   if(walkable(d,x,z)&&(!map||across35(v,{x,z}))&&!d.foes.some(p=>!p.down&&!p.cling35&&gap(p,{x,z})<room)){if(map&&trapped35(d,{x,z},(x,z)=>walkable(d,x,z)))tight??={x,z};else q={x,z}}
   }
+  q??=tight
  }
  if(!q)return '내릴 공간이 없습니다. 위치를 옮겨 보세요.'
  return q

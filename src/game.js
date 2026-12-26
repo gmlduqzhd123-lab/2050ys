@@ -1276,7 +1276,7 @@ function coastCommand(c){
   menuOpen('confirm33',pane('도심 경로 · 줄인 거리','짧은 도심 경로','<p>처음부터 다시 하면 도심 경로의 진행 기록'+(a.return34?'과 해상 보급 기록':'')+'이 지워집니다. 실제 거리 길과 다른 임무의 기록은 그대로 남습니다.</p>'+button('resume33',a.return34?'해상 보급 이어하기':kept.arrived?'도착 후 탐험':'이어하기',kept.stage+'/8','primary')+button('home','취소')+button('launch33','처음부터 다시')));return
  }
  if(c==='route35'&&a){
-  menuOpen('confirm33',pane('실제 거리 · 약 4 km','광장에서 새로 시작할까요?',chooser35(opts)+'<p>실제 거리 길의 진행 기록만 교체합니다. 지금 위치와 소지품은 지워집니다.</p><p>도착 횟수와 최고 기록, 도심 경로와 다른 임무는 그대로 남습니다.</p><div class="ends35">'+button('home','취소')+button('launch35','새로 시작')+'</div>'));return
+  menuOpen('confirm33',pane('실제 거리 · 약 4 km','광장에서 새로 시작할까요?','<p>실제 거리 길의 진행 기록만 교체합니다. 지금 위치와 소지품은 지워집니다.</p>'+chooser35(opts)+'<p>도착 횟수와 최고 기록, 도심 경로와 다른 임무는 그대로 남습니다.</p><div class="ends35">'+button('home','취소')+button('launch35','새로 시작')+'</div>'));return
  }
  if(c==='signal32'&&a){
   menuOpen('confirm23',pane(title32,'새로 출동할까요?','<p>세 지붕 임무 기록만 교체합니다. 다른 구조 기록은 유지됩니다.</p>'+button('coast23','취소')+button('launch32','새로 출동')));return
@@ -1293,6 +1293,7 @@ function coastCommand(c){
   const resume=c==='resume33'||c==='resume35'||c==='resume23'||c==='continue24'||c==='continue26'||c==='continue32'
   if(resume&&!a)return
   const sea=c==='boat23'||c==='launchBoat23'
+  let told35=false
   if(a&&(c==='start23'||c==='boat23')){
    menuOpen('confirm23',pane('해안 구조대','새로 출발할까요?','<p>기존 해안 구조대 기록만 교체합니다. 본편과 여수 봉쇄선 기록은 그대로 유지됩니다.</p>'+button('coast23','취소')+button(sea?'launchBoat23':'launchCar23','새 임무 시작')));return
   }
@@ -1307,6 +1308,8 @@ function coastCommand(c){
    // 새 여정마다 번호를 하나 뽑아 기록에 남긴다. 감염자와 사건, 물건의 자리가 이 번호로 정해진다.
    const seed=1+Math.floor(Math.random()*65535)
    if(!resume)far?startRoad35(h,seed%4,seed):startRoad33(h)
+   // 예전 버전에서 하던 길을 처음 이어 할 때 장갑이 달라진 것을 한 번 알린다. 짧은 경로와 해상 보급에는 충전이 없다.
+   told35=far&&resume&&h.road33.level35===undefined&&!h.road33.arrived&&rank35(opts)>0
    begin35Level(h,opts,guidanceLevel34(opts),!resume)
    if(!opts.picked33&&!opts.reduced&&opts.controls30==='fixed'){
     temporaryCamera33=true;setMode30(opts,'travel')
@@ -1321,7 +1324,8 @@ function coastCommand(c){
   menuOpen('play');suspend()
   if(road&&!resume&&storage&&!privateTab)captionTime=0
   if(far&&!resume&&(a||get('best')?.road35?.n))say('이번에는 감염자와 사건의 자리가 달라졌습니다',3)
-  if(!road||resume)say(resume?'이전 위치에서 임무 재개':signal?'광장 무전 · 사진 속 시장에서 인양 장치를 찾아주세요':rain?'무전 2건 · 지도에서 시장 기록 장면 확인':night?'무전 수신 · 시장 아치 안에 인양 장치':touch?'스틱으로 이동 · 오른쪽 화면을 밀어 둘러보기':displayKeys(opts,'KeyS')+' 탑승 · '+move31(opts)+' 이동 · '+displayKeys(opts,'KeyM')+' 지도 · I 정비',3)
+  if(told35)say('난이도 '+names35[rank35(opts)]+' · 장갑은 6번 쏘면 충전합니다. 일시 정지에서 바꿀 수 있습니다.',7)
+  else if(!road||resume)say(resume?'이전 위치에서 임무 재개':signal?'광장 무전 · 사진 속 시장에서 인양 장치를 찾아주세요':rain?'무전 2건 · 지도에서 시장 기록 장면 확인':night?'무전 수신 · 시장 아치 안에 인양 장치':touch?'스틱으로 이동 · 오른쪽 화면을 밀어 둘러보기':displayKeys(opts,'KeyS')+' 탑승 · '+move31(opts)+' 이동 · '+displayKeys(opts,'KeyM')+' 지도 · I 정비',3)
   return
  }
  if(!d)return

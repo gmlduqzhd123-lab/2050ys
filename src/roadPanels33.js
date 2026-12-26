@@ -27,10 +27,10 @@ const points=list=>list.map(q=>q.x.toFixed(0)+','+q.z.toFixed(0)).join(' ')
 const line35=(road,a,b)=>{const out=[];for(let s=a;s<b;s+=16)out.push(road.at(s,0));out.push(road.at(b,0));return points(out)}
 const places=[['이순신광장',105,-1120,'end'],['충무동로터리',-520,-1260,'end'],['서시장',-640,-1490,'start'],['한재로',-1150,-1520,'start'],['한재터널',-1950,-1770,'start'],['여서로',-2560,-1900,'end'],['여문문화의 거리',-2830,-2520,'start'],['한려초',-2950,-2700,'start']]
 // 여정의 결과. 이번에 새로 쓴 최고 기록에는 표시를 붙인다.
-const card35=(d,won=[])=>'<div class="score35">'+lines35(d).map(([k,name,value])=>'<div class="line'+(k==='way'||k==='gift'?' wide35':'')+'"><span>'+name+(won.includes(k)?' <i>새 기록</i>':k==='way'&&won.includes('foot')?' <i>걸어서 가장 빠른 도착</i>':'')+'</span><b>'+value+'</b></div>').join('')+'</div>'
+const card35=(d,won=[])=>'<div class="score35">'+lines35(d).map(([k,name,value])=>'<div class="line'+(k==='way'?' wide35':'')+'"><span>'+name+(won.includes(k)?' <i>새 기록</i>':k==='way'&&won.includes('foot')?' <i>걸어서 가장 빠른 도착</i>':'')+'</span><b>'+value+'</b></div>').join('')+'</div>'
 const gift35=d=>thanks35(d)&&'<p>'+thanks35(d)+'</p>'
 export function result35(d,won){
- return '<p>이순신광장에서 여수한려초등학교까지 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 왔습니다. '+style35(d)+(thanks35(d)&&' '+thanks35(d))+'</p>'+card35(d,won)+'<p>교문과 본관 현관이 열려 있어 운동장과 건물 안을 둘러볼 수 있습니다. 전기실의 비상 발전기를 켜고 2층에서 구조 방송을 보내세요. 건물 안 구조는 게임을 위해 지어낸 것입니다.</p>'
+ return '<p>이순신광장에서 여수한려초등학교까지 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 왔습니다. '+style35(d)+'</p>'+card35(d,won)+'<p>전기실의 비상 발전기를 켜고 2층에서 구조 방송을 보내세요. 교문과 본관 현관이 열려 있어 운동장과 건물 안을 둘러볼 수 있습니다. '+(thanks35(d)&&thanks35(d)+' ')+'건물 안 구조는 게임을 위해 지어낸 것입니다.</p>'
 }
 // 임무를 마쳤을 때의 정리. 지도와 일시 정지에서 다시 열 수 있다.
 export function relief35Panel(d,won){

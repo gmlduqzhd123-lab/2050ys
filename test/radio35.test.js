@@ -83,3 +83,9 @@ test('싸움에 끊긴 무전도 바로 지도 목록에서 읽을 수 있다',(
  const d=field(1700),{box,run}=listen(d);d.road33.radio35=[0,1,2,3];run(200);assert(run(1));assert.deepEqual(heard35(d.road33),[0,1,2,3,4]);assert.deepEqual(d.road33.radio35,[0,1,2,3])
  foe(d,0,5,{move35:{at:d.clock,kind:'pounce'}});const cut=box(Object.assign(d,{clock:d.clock+1}),1700,{cue:'x'},'',false);assert.equal(cut,'');assert(heard35(d.road33).includes(4));assert.match(radioLog35(d.road33),/5건/)
 })
+test('34.21 길막이 앞에서는 무전이 비키고 지난 뒤에 남은 만큼 이어진다',()=>{
+ const d=field(350),v=d.cars[0],go=s=>{const q=at35(s,1);Object.assign(v,{x:q.x,z:q.z,yaw:q.yaw});Object.assign(d,{x:q.x,z:q.z,yaw:q.yaw})}
+ d.road33.radio35=[0];Object.assign(v,{v:0,used35:true,locked:false,flat:false,hp:100,fuel:80});d.seat=0;go(350)
+ const a=listen(d);assert.match(a.run(60),/전기가 끊겨/);go(470);assert.equal(a.run(1),'');assert.equal(a.run(700),'');assert.deepEqual(d.road33.radio35,[0])
+ d.road33.jam35=1;go(512);assert.match(a.run(120),/전기가 끊겨/)
+})

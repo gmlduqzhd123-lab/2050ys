@@ -157,7 +157,7 @@ export function trainer34(){
    guide.trail=null
    guide.text=action==='visit34'?(touch?'수색을 눌러 ':act+' · ')+store.loot+' 확보':a.visited?.includes(store.id)?'수색 완료 · 입구로 돌아가세요':'가게 안쪽으로 더 들어가세요'
   }
-  else if(jam){guide.text=jam;guide.trail=null}
+  else if(jam){guide.text=jam;guide.trail=null;guide.jam=true}
   else if(scene&&!turning&&!skip&&!behind)guide.text=scene
   else if(!vehicle&&action==='box')guide.text=touch?'보급함 열기를 누르세요':act+' · 보급품을 챙기세요'
   else if(!vehicle&&action==='trunk')guide.text=touch?'차 뒤지기를 누르고 잠시 서 있으세요':act+' · 차를 뒤지고 잠시 서 있으세요'

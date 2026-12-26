@@ -4,7 +4,7 @@ import {newCoast,prepare25,coastTick,walkable,use23,action23,clear23,hull23,barr
 import {nightShift24} from '../src/handover24.js'
 import {startRoad35,plan35,route35,nests35,nestsOf35} from '../src/route35.js'
 import {at35,begin35,where35,clearance35,supplies35,stops35,places35} from '../src/street35.js'
-import {rides35,stands35,standsOf35,ride35,slim35} from '../src/rides35.js'
+import {rides35,stands35,standsOf35,ride35,slim35,flank35} from '../src/rides35.js'
 import {trunks35} from '../src/items35.js'
 import {spots35} from '../src/spots35.js'
 import {scenes35,table35} from '../src/scenes35.js'
@@ -173,4 +173,33 @@ test('35 낮은 차단기 위로는 겨눌 수 있고 화물차는 총알을 막
  d.road33.jam35=1;assert.equal(barrier27(d,gate.shut[0].x,gate.shut[0].z,1),false)
  // 안내 줄은 한 줄로 짧다.
  const m=field('mini',gate.s-20);for(const touch of [true,false]){const text=trainer34({mode:'play',harbor23:m,ui:{}},touch,{action:'E'})?.text;if(text)assert(text.length<40)}
+})
+
+test('35 틈에서 고장 난 차는 길막이를 밀어내고, 내린 사람은 걸어서 지나간다',()=>{
+ for(const [q,s,u] of [[gate,-1.8,1.5],[bus,-3.9,1.6]])for(const [name,hurt] of [['고장',v=>{v.hp=0}],['연료',v=>{v.fuel=0}]])for(const from of ['차 안','다시 연 기록']){
+  const d=field('mini',q.s-20),v=d.cars[0],k=q.id;let p;for(let i=0;i<20;i++){p=at35(q.s+s-i*.1,u);if(clear23(d,0,p.x,p.z,p.yaw))break}
+  Object.assign(v,{x:p.x,z:p.z,yaw:p.yaw,used35:true});Object.assign(d,{x:p.x,z:p.z});d.foes.forEach(e=>{e.down=1})
+  still(d,5);assert(!cleared35Jam(d,k),'멀쩡한 차는 그대로');hurt(v)
+  if(from==='차 안'){assert.match(still(d),/내려서 걸어가세요/,name);assert.match(jamHint35(d),/길이 열렸습니다/);use23(d)}else{use23(d);assert.equal(d.seat,-1);assert.match(still(d),/걸어서 지나가세요/,name)}
+  assert(cleared35Jam(d,k));assert(valid20('road35',copy(d)));if(name==='고장')assert.notEqual(jamHint35(d),'차로 돌아가 지나가세요')
+  const seen=new Set(),Q=[[0,0]];let out=false;while(Q.length&&!out){const [i,j]=Q.pop(),x=d.x+i*.15,z=d.z+j*.15;out=where35(x,z).s>q.s+8;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=(i+a)+'/'+(j+b);if(seen.has(n)||Math.hypot(i+a,j+b)>160||!walkable(d,d.x+(i+a)*.15,d.z+(j+b)*.15))continue;seen.add(n);Q.push([i+a,j+b])}}
+  assert(out,q.key+' '+name+' '+from)
+ }
+ // 옆 틈이 트인 채 멀찍이 고장 나면 길막이는 그대로다.
+ const d=field('mini',gate.s-12);d.cars[0].hp=0;still(d,5);assert(!cleared35Jam(d,0))
+})
+
+test('35 틈에서 고장 난 차에서는 갇히지 않는 쪽으로 내리고 안내도 그 차를 비켜 간다',()=>{
+ let n=0
+ for(const q of [gate,bus,queue])for(const kind of ['mini','bus','moto'])for(const u of [.3,1.2,1.5,1.8,2.4])for(const turn of [-.35,0]){
+  const d=field(kind,q.s-20),v=d.cars[0];d.foes.forEach(e=>{e.down=1});let s=null
+  for(let t=q.s-12;t<q.s+3;t+=.1){const p=at35(t,u);if(!clear23(d,0,p.x,p.z,p.yaw+turn))break;s=t}
+  if(s===null)continue
+  const p=at35(s,u);Object.assign(v,{x:p.x,z:p.z,yaw:p.yaw+turn,hp:0,used35:true});Object.assign(d,{x:p.x,z:p.z});still(d,2);use23(d);assert.equal(d.seat,-1);still(d,2)
+  const seen=new Set(),Q=[[0,0]];let out=false;while(Q.length&&!out){const [i,j]=Q.pop();out=where35(d.x+i*.25,d.z+j*.25).s>q.s+8;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(i+a)+'/'+(j+b);if(seen.has(k)||Math.hypot(i+a,j+b)>110||!walkable(d,d.x+(i+a)*.25,d.z+(j+b)*.25))continue;seen.add(k);Q.push([i+a,j+b])}}
+  assert(out,q.key+' '+kind+' '+u+' '+turn);n++
+  // 뒤에서 다시 걸어오면 안내 줄이 고장 난 차와 겹치지 않는다.
+  if(cleared35Jam(d,q.id)&&kind!=='moto'){Object.assign(d,at35(q.s-24,1.6));const path=plan35(d).path;for(let i=1;i<path.length;i++)for(let k=0;k<=1;k+=.05){const x=path[i-1].x+(path[i].x-path[i-1].x)*k,z=path[i-1].z+(path[i].z-path[i-1].z)*k;assert(flank35(v,0,{x,z}).r>.3,q.key+' '+kind+' '+u+' '+turn+' 안내 '+flank35(v,0,{x,z}).r.toFixed(2))}}
+ }
+ assert(n>60)
 })

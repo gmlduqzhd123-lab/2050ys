@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {begin35,at35,supplies35,stops35,blocks35,places35} from '../src/street35.js'
+import {begin35,at35,supplies35,stops35,blocks35,places35,jams35At} from '../src/street35.js'
 import {startRoad35} from '../src/route35.js'
 import {startRoad33,collect33} from '../src/route33.js'
 import {newCoast,prepare25,coastTick,walkable} from '../src/drive23.js'
@@ -48,7 +48,7 @@ test('35 가방에 다 담지 못한 물건은 빠짐없이 구호품으로 센�
   assert(store35(d,key,3).length>0,key);assert.equal(bag[key],max);assert.equal(d.road33.relief35,2);assert.equal(give35(d,key),'');assert.equal(d.road33.relief35,3);good(d)
  }
  const d=field();d.items.repair=4;d.items.fuel=4
- const got=take35(d,{repair:1,fuel:1,med:1});assert.deepEqual(got.slice(1),['구호품 2 · 학교에 전하세요']);assert.equal(take35(d,{repair:1}).at(-1),'구호품 1','쓰임은 처음 한 번만 알린다')
+ const got=take35(d,{repair:1,fuel:1,med:1});assert.deepEqual(got.slice(1),['구호품 2 · 바꿔 쓰거나 학교에 전하세요']);assert.equal(take35(d,{repair:1}).at(-1),'구호품 1','쓰임은 처음 한 번만 알린다')
  assert.equal(save35(d,relief35Max*2),relief35Max-3);assert.equal(d.road33.relief35,relief35Max);assert.deepEqual(take35(d,{repair:1}),[]);assert.equal(tell35([]),'');good(d)
 })
 test('35 예전 기록의 탄약 200발과 물건 스무 개는 줄지 않는다',()=>{
@@ -98,7 +98,7 @@ test('35 구호품은 차 안이나 차 옆, 경유지에서만 모자란 것으
  // 달리는 차 안에서는 안 되고 멈추면 된다. 도착한 뒤에는 바꿀 수 없다.
  const c=field();c.seat=0;c.cars[0].v=6;assert(!depot35(c));c.cars[0].v=0;assert(depot35(c));c.road33.arrived=true;c.road33.relief35=9;assert(!depot35(c));assert.equal(offer35(c),null);assert.equal(trade35(c),'')
  // 차 안에서 바꾼 기록도 이어진다.
- const g=field();g.road33.relief35=9;good(g);Object.assign(g,at35(stops35[2][1],1.6));assert(offer35(g).ok);const from=at35(begin35+300,1.6);assert(trade35(g));Object.assign(g,from);good(g)
+ const g=field();g.road33.relief35=9;good(g);Object.assign(g,at35(stops35[2][1],1.6));assert(offer35(g).ok);for(const s of jams35At.slice(1)){Object.assign(g,at35(s,1.2));assert(offer35(g).ok,'길을 막은 차 옆 '+s)}Object.assign(g,at35(stops35[2][1],1.6));const from=at35(begin35+300,1.6);assert(trade35(g));Object.assign(g,from);good(g)
  // 다섯 개가 되지 않으면 바꿀 수 없다.
  const e=field();e.seat=0;e.cars[0].v=0;e.road33.relief35=price35-1;assert(!offer35(e).ok);assert.equal(trade35(e),'')
 })
@@ -123,9 +123,9 @@ test('35 가방 화면은 구호품과 쓰임을 한 줄로 알리고 바꿀 수
 })
 test('35 학교에 전한 구호품은 결과에 한 줄로 나오고 수에 따라 말과 인사가 달라진다',()=>{
  const none=arrived(0);assert(!lines35(none).some(q=>q[0]==='gift'));assert.equal(thanks35(none),'');assert.doesNotMatch(result35(none),/구호품/)
- const seen=new Set();for(const [i,n] of steps35.entries()){const d=arrived(n);assert.equal(step35(d),i+1);assert.equal(step35(arrived(n-1)),i);assert(result35(d).includes(thanks35(d)));assert(result35(d).includes(n+'개'));seen.add(thanks35(d));good(d)}
+ const seen=new Set();for(const [i,n] of steps35.entries()){const d=arrived(n);assert.equal(step35(d),i+1);assert.equal(step35(arrived(n-1)),i);assert(result35(d).includes(thanks35(d)));assert(result35(d).includes(n+'개'));seen.add(thanks35(d));good(d);assert(result35(d).indexOf('구조 방송을 보내세요')<result35(d).indexOf(thanks35(d)),'할 일이 먼저')}
  assert.equal(seen.size,steps35.length);const early=field();early.road33.relief35=99;assert.equal(step35(early),0,'도착 전에는 아직 전하지 않았다')
- assert.deepEqual(lines35(arrived(23)).find(q=>q[0]==='gift'),['gift','학교에 전한 구호품','23개'])
+ assert.deepEqual(lines35(arrived(23)).find(q=>q[0]==='gift'),['gift','전한 구호품','23개'])
  // 생존자의 인사
  const greet=n=>{const d=arrived(n);d.road33.cast35=d.clock-30*600;d.clock+=30*600;d.road33.cast35=300;const q=crew35[0];let say='';for(let t=0;t<40&&!say;t++){const at=q.way.at(-1);Object.assign(d,{x:at.x+.7,z:at.z});say=crewTick35(d)||'';d.clock++}return say}
  const plain=greet(0),rich=greet(steps35[1]);assert.match(plain,/생존자 · “/);assert.match(rich,/생존자 · “/);assert.notEqual(plain,rich)

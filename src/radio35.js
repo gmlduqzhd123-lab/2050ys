@@ -64,7 +64,7 @@ export function radio35(){
   const step=Math.min(8,d.clock-clock);clock=d.clock;box.sound=''
   // 빈 총처럼 오래 이어지는 급한 안내는 8초까지만 앞세운다.
   press=tip?.now?press+step:0
-  const under=!!line||!!tip?.help||!!tip?.now&&press<240
+  const under=!!line||!!tip?.help||!!tip?.now&&press<240||!!tip?.jam
   if(step&&now>=0){
    const q=calls35[now]
    if(s>q.to+70)end(got)

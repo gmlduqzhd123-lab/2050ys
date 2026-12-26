@@ -93,6 +93,33 @@ export function useJam35(d,i){
 }
 function clearJam(d,k){d.road33.jam35=(d.road33.jam35||0)|1<<k;d.jamGo35={k,at:d.clock}}
 const done={gate:'차단기가 올라갔습니다 · 차로 돌아가세요',bus:'버스가 굴러 내려가 길이 열렸습니다',queue:'앞차를 밀어냈습니다 · 그대로 지나가세요'}
+// 움직일 수 없는 차가 길막이에 붙어 서면 걷는 틈까지 막힌다. 그때는 부딪힌 것이 저절로 치워진다.
+const dead=(v,i)=>!(v.hp>0)||!(v.fuel>0)&&ride35(v,i).fuel>0
+const wedged=(d,p)=>d.cars.some((v,i)=>{
+ if(i>2||Math.abs(v.v)>.42||gap(v,p)>14||!dead(v,i))return false
+ const q=ride35(v,i),n=q.half-q.radius
+ return [-1,-.5,0,.5,1].some(k=>gap35(p.box,v.x+Math.sin(v.yaw)*n*k,v.z-Math.cos(v.yaw)*n*k)<q.radius+1)
+})
+// 길막이 곁에서 움직일 수 없는 차에서 내릴 때, 벽과 차 사이에 갇히는 자리인지 본다.
+export function trapped35(d,p,walk){
+ const v=d.cars[d.seat]
+ if(!live(d)||!v||!dead(v,d.seat)||!jams35.some(q=>gap(v,q)<16))return false
+ const seen=new Set(['0/0']),list=[[0,0]]
+ while(list.length){
+  const [i,j]=list.pop()
+  if(i*i+j*j>130)return false
+  for(const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){const k=a+'/'+b;if(!seen.has(k)&&walk(p.x+a*.4,p.z+b*.4)){seen.add(k);list.push([a,b])}}
+ }
+ return true
+}
+const forced={gate:'부딪힌 차단기가 올라갔습니다',bus:'부딪힌 버스가 굴러 내려갔습니다',queue:'부딪힌 차가 밀려났습니다'}
+function giveWay(d){
+ const k=jams35.findIndex((q,k)=>q.shut.length&&!cleared35Jam(d,k)&&gap(position(d),q)<24&&wedged(d,q.shut[0]))
+ if(k<0)return ''
+ if(d.search35?.jam===k)delete d.search35
+ delete d.push35;clearJam(d,k)
+ return forced[jams35[k].key]+(d.seat<0?' · 걸어서 지나가세요':' · 내려서 걸어가세요')
+}
 function working(d,moved){
  const w=d.search35
  if(w?.jam===undefined)return ''
@@ -117,7 +144,7 @@ const words={gate:'앞에 차단기 · 세우고 내려서 열 수 있습니다'
 const narrow={gate:'앞에 차단기 · 오른쪽 틈으로 지나갈 수 있습니다',lorry:'쓰러진 화물차 · 짐 사이 틈으로 지나갈 수 있습니다',bus:'앞에 멈춘 버스 · 오른쪽 틈으로 지나갈 수 있습니다',queue:'앞에 멈춘 차들 · 가운데 틈으로 지나갈 수 있습니다'}
 export function jamTick35(d,moved,ok,up=0,most=nests35.length){
  if(!live(d))return ''
- let msg=working(d,moved)
+ let msg=giveWay(d)||working(d,moved)
  if(d.jamGo35&&d.clock-d.jamGo35.at>90)delete d.jamGo35
  if(d.seat<0){delete d.push35;return msg}
  const p=position(d),near=jams35.findIndex((q,k)=>!cleared35Jam(d,k)&&gap(p,q)<78)
@@ -147,7 +174,7 @@ export function jamHint35(d,touch=true,act='S'){
  const p=position(d)
  for(const [k,q] of jams35.entries()){
   // 화물차는 치울 수 없으므로 되돌아와도 다시 알려 준다.
-  if(cleared35Jam(d,k)&&q.key!=='lorry'){if(d.jamGo35?.k===k&&d.seat<0&&gap(p,q)<14)return '차로 돌아가 지나가세요';continue}
+  if(cleared35Jam(d,k)&&q.key!=='lorry'){if(gap(p,q)<14){if(d.seat>=0&&dead(p,d.seat))return '길이 열렸습니다 · 내려서 걸어가세요';if(d.jamGo35?.k===k&&d.seat<0&&waiting35(d,q))return '차로 돌아가 지나가세요'}continue}
   const far=gap(p,q)
   if(far>46)continue
   const {s}=where35(p.x,p.z)
@@ -174,10 +201,19 @@ export function jamExit35(d){
 // 안내 줄은 조각 사이의 트인 자리를 지난다. 보이는 가장 먼 점부터 이어 가고, 안 보이면 앞으로 물러난다.
 function through35(d,s,path){
  const p=path[0],drive=drives(d),r=drive?1.02:d.seat>=0?.54:.4
- const free=q=>{const n=Math.ceil(gap(p,q)/.35);for(let i=1;i<=n;i++){const x=p.x+(q.x-p.x)*i/n,z=p.z+(q.z-p.z)*i/n;if(Math.min(clearance35(x,z),jamGap35(d,x,z))<r)return false}return true}
+ // 틈에 고장 난 차가 서 있으면 걷는 길을 트인 쪽으로 돌린다.
+ const stuck=drive?[]:d.cars.flatMap((v,i)=>i<3&&i!==d.seat&&dead(v,i)?[[v,i]]:[])
+ const open=(x,z)=>Math.min(clearance35(x,z),jamGap35(d,x,z))>=r&&stuck.every(([v,i])=>flank35(v,i,{x,z}).r>=r)
+ const free=q=>{const n=Math.ceil(gap(p,q)/.35);for(let i=1;i<=n;i++)if(!open(p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n))return false;return true}
+ // 그 차와 길막이를 모두 비켜 곧게 지나가는 줄 가운데 지금 선 자리에서 가장 가까운 것.
+ const round=q=>{
+  const {u}=where35(p.x,p.z),row=u=>[-11,-6,0,3.5,7].map(k=>{const t=at35(q.s+k,u);return {x:t.x,z:t.z,s:q.s+k}})
+  const us=[-4.4,-3.6,-2.8,-2,-1.2,-.4,.4,1.2,2,2.8,3.6].filter(u=>{for(let k=-11;k<=7;k+=.35){const t=at35(q.s+k,u);if(!open(t.x,t.z))return false}return true})
+  return us.length?row(us.sort((a,b)=>Math.abs(a-u)-Math.abs(b-u))[0]):q.foot
+ }
  for(const [k,q] of jams35.entries()){
   if(s<q.s-60||s>q.s+14)continue
-  const list=!drive?q.foot:cleared35Jam(d,k)?q.lane:q.nose
+  const list=!drive?cleared35Jam(d,k)&&stuck.some(([v])=>gap(v,q)<9)?round(q):q.foot:cleared35Jam(d,k)?q.lane:q.nose
   if(!list||s>=list.at(-1).s)continue
   const at=path.slice(1).map(q=>where35(q.x,q.z).s),before=path.slice(1).filter((q,i)=>at[i]<list[0].s-2),after=path.slice(1).filter((q,i)=>at[i]>list.at(-1).s+2)
   if(!after.length)continue

@@ -200,6 +200,6 @@ export function lines35(d){
  if(a.rode35!==undefined){const foot=course35.length-a.rode35;out.push(['way','이동',a.rode35<50?'걸어서 '+km(course35.length):(foot<100?'':'걸어서 '+km(foot)+' · ')+'탈것 '+km(a.rode35)])}
  if(a.level35!==undefined)out.push(['level','난이도',levelName35(d)])
  out.push(['kills','처치',''+kills35(d)],['people','도운 사람',helped35Count(d)+'명'],['falls','쓰러진 횟수',falls35(d)?falls35(d)+'번':'없음'],['events','해결한 사건',done+' / '+all])
- if(a.relief35)out.push(['gift','학교에 전한 구호품',a.relief35+'개'])
+ if(a.relief35)out.push(['gift','전한 구호품',a.relief35+'개'])
  return out
 }
