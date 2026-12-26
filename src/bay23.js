@@ -336,6 +336,7 @@ export function* buildBay32(renderer,high,road=false){
  fill.position.set(-3,5,2)
  scene.add(beamLight,beamLight.target,flareLight,cabinLight,fill)
  const hero=actor('hero',high),enemies=[]
+ yield '감염자의 동작을 준비하고 있습니다.'
  const fight35=hill?heroFight35(hero):null,loot=hill?loot35(scene):null
  const prepareEnemy=n=>{
   if(enemies[n])return enemies[n]
@@ -911,6 +912,7 @@ export function* buildBay32(renderer,high,road=false){
  // Older WebGL drivers can still compile at the first real render.
  drawBay.warm=function*(){
   renderer.compileAsync?.(scene,cam).catch(()=>{})
+  yield '감염자의 모습을 준비하고 있습니다.'
   // Some drivers link only on first draw. Exercise the close and faded
   // actor passes under the load screen, without shading the full viewport.
   const scissor=renderer.getScissor(new T.Vector4()),enabled=renderer.getScissorTest()

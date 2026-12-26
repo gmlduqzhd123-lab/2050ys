@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {gate35,governor35,kinds35,picker35,plan35,rate35,ratio35} from '../src/pace35.js'
+import {readFileSync} from 'node:fs'
+import {quality35,eco35,gate35,governor35,kinds35,picker35,plan35,rate35,ratio35} from '../src/pace35.js'
 import {validPrefs} from '../src/storage20.js'
 import {options25} from '../src/hud25.js'
 
@@ -25,6 +26,7 @@ test('34.19 절전은 어느 화면에서나 초당 30장이고 고품질과 컴
  assert.equal(rate35('high',true,false),0);assert.equal(rate35('auto',false,false),0)
  // 제목 화면은 휴대폰에서 천천히 그린다.
  assert.equal(rate35('auto',true,true),30);assert.equal(rate35('high',true,true),30)
+ assert.equal(rate35('auto',false,true),0);assert.equal(rate35('high',false,true),0);assert.equal(rate35('eco',false,true),30)
  assert.equal(fps(drawn(120,0))>119,true)
 })
 test('34.19 느린 뒤 한 장이 밀려도 곧 제 속도로 돌아온다',()=>{
@@ -69,9 +71,23 @@ test('34.19 가끔 튀는 것에는 움직이지 않고, 오래 한가하면 한
  const edge=governor35(),log=play(edge,n=>n?16:23,600);assert(log.length<=8,JSON.stringify(log))
  assert(log.filter(([,n])=>n===0).length<=4)
 })
+test('34.19 처음 몇 초만 유난히 느렸던 기기도 흐린 채로 남지 않는다',()=>{
+ // 3초 동안 42ms, 그 뒤로는 화면 크기와 무관하게 33.4ms
+ const gov=governor35();play(gov,()=>42,3);play(gov,()=>33.4,60);assert.equal(gov.level,0)
+ // 정말 화면 크기 탓이면 되돌려 보는 일이 드물다.
+ const slow=governor35(),log=play(slow,n=>[60,47,36,28][n],600);assert(log.filter(([,n])=>n===0).length<=4,JSON.stringify(log));assert.equal(slow.level,3)
+})
+test('34.19 한 번 느려졌다가 초당 50장으로 돌아온 휴대폰도 다시 또렷해진다',()=>{
+ for(const ms of [18.7,20,20.7]){const gov=governor35();play(gov,()=>30,4);assert(gov.level>0);play(gov,()=>ms,170);assert.equal(gov.level,0,ms+'ms')}
+})
+test('34.19 자주 지도를 여는 사람의 화면도 되돌아온다',()=>{
+ const gov=governor35();play(gov,n=>[30,24,19,16][n],8);assert(gov.level>0)
+ for(let i=0;i<16;i++){play(gov,()=>10,14);gov.pause()}
+ assert.equal(gov.level,0)
+})
 test('34.19 메뉴를 열고 닫는 사이의 끊김은 세지 않는다',()=>{
  const gov=governor35()
- for(let i=0;i<40;i++){for(let j=0;j<12;j++)gov.tick(.05,1/60);gov.pause()}
+ for(let i=0;i<40;i++){for(let j=0;j<12;j++)assert(!gov.tick(.05,1/60));gov.pause()}
  assert.equal(gov.level,0)
 })
 test('34.19 절전에서는 30장을 기준으로 느린지 본다',()=>{
@@ -86,8 +102,10 @@ test('34.19 저사양은 휴대폰에서 화소 수를 30% 넘게 줄인다',()=
   for(let n=1;n<4;n++)assert(size('auto',false,w,h,dpr,n)<size('auto',false,w,h,dpr,n-1))
  }
  assert(size('low',false,1180,820,2)<size('auto',false,1180,820,2)*.8)
- // 화소가 성긴 컴퓨터 화면은 예전 저사양과 같다.
- assert.equal(ratio35(plan35('low',false),0,1920,1080,1).toFixed(3),(1280/1920*.86).toFixed(3))
+ // 컴퓨터의 저사양은 예전과 같다.
+ for(const [w,h,dpr] of [[1920,1080,1],[1536,864,1.25],[1440,900,2]])assert.equal(ratio35(plan35('low',true),0,w,h,dpr).toFixed(3),(Math.min(dpr,1.17,1280/w)*.86).toFixed(3))
+ // 절전으로 켠 컴퓨터도 자동으로 되돌리면 원래 크기가 된다.
+ assert.equal(ratio35(plan35('auto',true),0,1920,1080,1),1);assert(ratio35(plan35('eco',true),0,1920,1080,1)<.5)
  assert.equal(ratio35(plan35('auto',true),0,1920,1080,1),1)
 })
 test('34.19 화질과 절전은 일시 정지에서 바로 바꿀 수 있고 설정은 저장된다',()=>{
@@ -98,4 +116,22 @@ test('34.19 화질과 절전은 일시 정지에서 바로 바꿀 수 있고 설
  }
  assert(!picker35({quality:'auto'}).includes('다음 실행'))
  assert(validPrefs({quality:'eco',before35:'balanced'}));assert(!validPrefs({before35:'eco'}));assert(!validPrefs({quality:'max'}))
+})
+test('34.19 절전을 끄면 어디서 켰든 바로 전에 고른 화질로 돌아간다',()=>{
+ for(const quality of ['auto','high','balanced','low']){
+  const o={quality:'auto',before35:'high'}
+  quality35(o,quality);quality35(o,'eco');quality35(o,'eco');eco35(o);assert.equal(o.quality,quality)
+  eco35(o);assert.equal(o.quality,'eco');eco35(o);assert.equal(o.quality,quality)
+  assert(validPrefs({quality:o.quality,before35:o.before35}))
+ }
+ const old={quality:'eco'};eco35(old);assert.equal(old.quality,'auto')
+})
+test('34.19 게임이 실제로 장수 제한, 자동 조절, 절전 단추, 미리 만들기를 쓴다',()=>{
+ const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8'),view=readFileSync(new URL('../src/view.js',import.meta.url),'utf8'),panels=readFileSync(new URL('../src/panels.js',import.meta.url),'utf8')
+ assert.match(game,/due35\(now,rate35\(opts\.quality,handheld35,ui\.mode==='home'\)\)/)
+ assert.match(game,/button\('eco35','절전'/);assert.match(game,/eco35\(opts\);save\('prefs',opts\);view\.setQuality/)
+ assert.match(game,/k==='quality'\)view\?\.setQuality/);assert.match(game,/window\.classroom20\|\|schoolLink/)
+ // 타고 가다 저장한 길은 탈것이 있는 곳을 준비한다.
+ assert.match(game,/ahead35\.spot=ahead35\.far\?position23\(ahead35\.far\)/);assert.match(game,/position23\(s\.harbor23\):null\)/)
+ assert.match(view,/pace\.tick\(dt,eco\?1\/30:1\/60\)/);assert.match(view,/plan35\(quality,wide\)/);assert.match(panels,/picker35\(o\)/)
 })

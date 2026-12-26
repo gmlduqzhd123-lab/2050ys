@@ -41,7 +41,7 @@ import {actor} from './actors.js'
 import {governor35,plan35,ratio35} from './pace35.js'
 import {world} from './world.js'
 import {blocked,surface,approach,sites,targets,center,dist,clamp,delta,angle,sight} from './rules.js'
-export async function init(canvas,high,onLoad,quality='auto'){
+export async function init(canvas,high,onLoad,quality='auto',wide=high){
  const omit=new Set(new URLSearchParams(window.location.search).getAll('omit'))
  lightCycle.reflections.value=+!omit.has('reflection')
  let shadowFrame=0,wasTitle=true,throttle=false
@@ -91,7 +91,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  spot.penumbra=.65
  let spill=new T.PointLight(0xffb76d,0,10.8,1.55)
  scene.add(spill)
- let plan=plan35(quality,high)
+ let plan=plan35(quality,wide)
  let pace=governor35(high&&!plan.plain)
  function resize(){
  let w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix()
@@ -108,7 +108,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  let spring=0,prevSpeed=0,boom=0,floorY=null,titleTime=0,focus=0,poseTime=0
  const motion=motionFrames()
  const bays=[],builders=[]
- let warming=null
+ let warming=null,stale=false
  function draw(s,ui,dt,speed,fraction=1){
  motion.begin(s,fraction)
  speed=motion.pace(speed)
@@ -119,6 +119,7 @@ export async function init(canvas,high,onLoad,quality='auto'){
  const wearable=!!(!join28&&s.bodyCam&&!s.room?.ride&&!s.hide&&!title&&!ending&&!studio&&!talk)
  let night=lightState(s,title?titleTime:tick,title,s.rehearsal&&!studio?'night':studio&&studio.time!=='auto'?studio.time:ui.time)
  if(canvas.classList.contains('veil35'))canvas.classList.remove('veil35')
+ if(stale){stale=false;resize()}
  if(!title&&!studio&&ui.mode==='play'&&dt>0){
   if(pace.tick(dt,eco?1/30:1/60)){throttle=pace.level>0;resize()}
  }else pace.pause()
@@ -507,10 +508,11 @@ export async function init(canvas,high,onLoad,quality='auto'){
  }
  return {left:(p.x+1)*50,top:(1-p.y)*50,inside:p.z<1&&p.z>0&&Math.abs(p.x)<.95&&Math.abs(p.y)<.9}
  }
- // 설정에서 화질을 바꾸면 바로 적용한다. 그림자와 테두리 다듬기만 다음 실행부터 바뀐다.
+ // 설정에서 화질을 바꾸면 바로 적용한다. 그림자와 테두리 다듬기, 먼 곳의 세밀함은 다음 실행부터 바뀐다.
+ // 크기를 바꾸면 그림이 지워지므로 메뉴 뒤의 장면이 남도록 다음에 그릴 때 바꾼다.
  const setQuality=q=>{
-  quality=q;eco=q==='eco';plan=plan35(q,high);pace=governor35(high&&!plan.plain)
-  throttle=false;resize()
+  quality=q;eco=q==='eco';plan=plan35(q,wide);pace=governor35(high&&!plan.plain)
+  throttle=false;stale=true
  }
  // 제목 화면 뒤의 거리를 한 구역씩 만든다. 남은 것이 있으면 참을 준다.
  const prepareTitle=s=>chunks.title({x:21,z:.43},s,high)

@@ -1209,7 +1209,10 @@ export function* buildTown35(scene,high=true){
  const leaves=new T.MeshStandardMaterial({map:leafMap(),vertexColors:true,side:T.DoubleSide,alphaTest:.42,roughness:1})
  // 잎 카드는 뒷면도 위에서 빛을 받은 것처럼 밝힌다.
  leaves.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;')}
- const panes=glass35(),texts=signs35(drawSigns()),texts2=signs35(insideSigns35()),pens={solid:new Pen35(49152),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512)}
+ yield '거리의 간판을 준비하고 있습니다.'
+ const panes=glass35(),texts=signs35(drawSigns())
+ yield '거리의 간판을 준비하고 있습니다.'
+ const texts2=signs35(insideSigns35()),pens={solid:new Pen35(49152),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512)}
  const tiles=[]
  for(let k=0;k*TILE<main35.length-8;k++)tiles.push({k,a:k*TILE,b:(k+1)*TILE,p:null,seen:0})
  for(let i=0;i<pieces35+Math.ceil(neighbours.length/12);i++)tiles.push({k:'school'+i,school:i,a:from35,b:main35.length+90,p:null,seen:0})
@@ -1217,7 +1220,7 @@ export function* buildTown35(scene,high=true){
  inside35Parts.forEach((floor,i)=>tiles.push({k:'inside'+i,inside:i,floor,a:gate-40,b:main35.length+90,p:null,seen:0}))
  const paint=surface35(),stats={built:0,removed:0,worst:0}
  // 로터리 테두리는 달리는 동안 끊기지 않게 미리 구해 둔다.
- for(const q of rotary35){rim(q);yield '로터리와 샛길을 준비하고 있습니다.'}
+ for(const q of rotary35){yield '로터리와 샛길을 준비하고 있습니다.';rim(q)}
  let job=null
  const begin=tile=>{for(const p of Object.values(pens))p.clear();job={tile,step:tile.inside!==undefined?drawInside35(pens,tile.inside):tile.school===undefined?build(tile.k,pens,high):campus(pens,tile.school)}}
  function finish(){
@@ -1234,7 +1237,10 @@ export function* buildTown35(scene,high=true){
   const start=performance.now()
   do{
    if(!job)return
-   if(job.step.next().done)finish()
+   // 만들다 멈춘 구역을 다 된 것으로 두지 않는다.
+   let step
+   try{step=job.step.next()}catch(e){job=null;throw e}
+   if(step.done)finish()
   }while(performance.now()-start<ms)
   stats.worst=Math.max(stats.worst,performance.now()-start)
  }

@@ -28,7 +28,7 @@ import {mouseGesture29,mousePrefs29} from './mouse29.js'
 import {cameraDefaults,travelCamera,initialCamera33,setMode30} from './follow25.js'
 import {movementStick,strideSpeed,bindJump} from './stick317.js'
 import {fixedStep,frameDelta} from './motionFrame.js'
-import {gate35,rate35} from './pace35.js'
+import {quality35,eco35,gate35,rate35} from './pace35.js'
 import {cameraInput} from './camera23.js'
 import {displayUI,pauseDisplay,screenButton} from './display.js'
 import {annexName,goals20,today20,need20,weather20,improve20,meets20,best20,mod20,useSide20} from './survival20.js'
@@ -89,6 +89,8 @@ import * as audio from './sound.js'
 const params20=typeof location==='undefined'||typeof URL==='undefined'?{get:()=>null}:new URL(location.href).searchParams,schoolLink=globalThis.classroom20===true||params20.get('class')==='1',privateTab=schoolLink||params20.get('guest')==='1'
 const store20=makeStore(()=>localStorage,privateTab)
 const touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0
+// 터치 화면이 달린 노트북은 컴퓨터로 보고 그리는 장수를 묶지 않는다.
+const handheld35=touch&&(matchMedia('(pointer: coarse)').matches||/Android|iPhone|iPad/.test(navigator.userAgent))
 if(touch)document.body.classList.add('touch')
 const get=store20.get
 let storage=!privateTab,imported=null
@@ -388,7 +390,7 @@ function firstFrame27(){
   // A nominal idle period cannot cover waterfront construction on a cold GPU.
   // Yield one paint for the loader and never block the sortie selection buttons.
   if((job.key==='harbor'||job.key==='town'||job.key==='hill')&&!job.coastReady){
-   const stage=view.prepareCoast?.(job.key==='hill'?2:job.key==='town',job.key==='hill'?s.harbor23:null)
+   const stage=view.prepareCoast?.(job.key==='hill'?2:job.key==='town',job.key==='hill'?position23(s.harbor23):null)
    if(stage){text('loadstatus',stage);return}
    job.coastReady=true
    text('loadstatus','첫 장면의 조명을 준비하고 있습니다.')
@@ -1319,7 +1321,7 @@ function coastCommand(c){
  if(c==='pause'){
   suspend()
   menuOpen('pause',pane(d.road33?course33(d).name+'　/　'+d.road33.stage+'/'+course33(d).last:'여수 해안 구조대　/　'+d.done.length+'·3','일시 정지',
-   button('resume','계속하기','','primary')+zoomMenu()+button('map',d.return34?'해상 보급 · 도심 복귀':d.road33?'경로 지도':'해안 지도')+button('bag',d.seat<0?'배낭과 무기':'정비와 적재함')+button('controls25','조작과 화면 설정')+button('eco35','절전',opts.quality==='eco'?'켜짐 · 초당 30장':'꺼짐 · 누르면 발열과 배터리를 줄임')+
+   button('resume','계속하기','','primary')+zoomMenu()+button('map',d.return34?'해상 보급 · 도심 복귀':d.road33?'경로 지도':'해안 지도')+button('bag',d.seat<0?'배낭과 무기':'정비와 적재함')+button('controls25','조작과 화면 설정')+button('eco35','절전',opts.quality==='eco'?'켜짐 · 초당 30장':'꺼짐 · 발열 줄이기')+
    (d.seat<0?button('shoulder25','어깨 시점 전환 · Q')+button('cover25',d.cover25?'엄폐 해제 · C':'엄폐 · C'):'')+button('perspective','시점 전환')+button('light',d.lights?'조명 끄기':'조명 켜기')+button('change23','날씨 바꾸기',d.weather==='sun'?'맑음 → 비':'비 → 맑음')+
    button('steady24','수평선 고정',d.steady24?'켜짐':'꺼짐')+
    (d.road33?.map==='yeosu'?button('zone35','구역별 하늘',follows35(d)?'켜짐 · 고갯길은 비, 터널 뒤는 노을':'꺼짐 · 고른 날씨와 시간 유지'):'')+
@@ -1333,10 +1335,12 @@ function coastCommand(c){
  if(c==='cover25'&&d.seat<0){d.cover25=!!cover25(d)&&!d.cover25;menuOpen('play');say(d.cover25?'엄폐 · 소음 감소':cover25(d)?'엄폐 해제':'방호벽 가까이에서 엄폐하세요.',1.2);return}
  if(c==='controls25'){menuOpen('controlPanel25',options25(opts,button,pane));return}
  if(c==='eco35'){
-  // 끄면 켜기 전에 고른 화질로 돌아간다.
-  if(opts.quality==='eco')opts.quality=opts.before35||'auto'
-  else{opts.before35=opts.quality;opts.quality='eco'}
-  save('prefs',opts);view.setQuality?.(opts.quality);coastCommand('pause');return
+  const top=layer.querySelector('.pane')?.scrollTop||0
+  eco35(opts);save('prefs',opts);view.setQuality?.(opts.quality);coastCommand('pause')
+  // 메뉴를 다시 그려도 누른 단추가 그 자리에 보이게 한다.
+  const again=layer.querySelector('[data-action="eco35"]')
+  if(again){again.focus({preventScroll:true});again.closest('.pane').scrollTop=top}
+  return
  }
  if(c==='close'||c==='resume'){menuOpen('play');return}
  if(c==='map'||c==='bag'){
@@ -2663,7 +2667,8 @@ document.addEventListener('input',e=>{
   setMode30(opts,e.target.value)
   opts.picked33=true
   syncMode30(panel,opts);follow.reset()
- }else opts[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value
+ }else if(k==='quality')quality35(opts,e.target.value)
+ else opts[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value
  if(k==='quality')view?.setQuality?.(opts.quality)
  applyPrefs()
  save('prefs',opts);if(opts.mute)audio.stop()
@@ -2989,13 +2994,18 @@ function roadAhead35(){
  try{ahead35.road=!view.prepareCoast?.(2,ahead35.spot)}
  catch(e){ahead35.road=true;console.error(e)}
 }
+const other35=()=>{
+ const best=get('best')
+ return best?.wins>0||!!best?.runs||['road33','harbor23','handover24','rain26','signal32','slot','backup','outpost18','outpostBackup','start18','daily20'].some(k=>get(k))
+}
 // 제목 화면을 그려도 되면 참을 준다.
 function ready35(now){
  if(!ahead35.at){
   ahead35.at=now;ahead35.far=get('road35')
   // 다른 임무만 하던 사람의 기기에는 길을 미리 올리지 않는다.
-  if(window.classroom20||schoolLink||!ahead35.far&&['road33','harbor23','handover24','rain26','signal32','slot','outpost18'].some(k=>get(k)))ahead35.road=true
-  else ahead35.spot=ahead35.far||startRoad35(prepare25(newCoast()))
+  if(window.classroom20||schoolLink||!ahead35.far&&other35())ahead35.road=true
+  // 타고 있으면 몸이 아니라 탈것이 있는 곳이 처음 자리다.
+  else ahead35.spot=ahead35.far?position23(ahead35.far):startRoad35(prepare25(newCoast()))
  }
  if(view.prepared27?.has('hill'))ahead35.road=true
  // 하던 길이 있으면 바로 이어 할 때가 많으므로 길부터, 처음이면 풍경부터 만든다.
@@ -3016,7 +3026,7 @@ function loop(now){
   }
   requestAnimationFrame(loop);return
  }
- if(!restorePending&&!due35(now,rate35(opts.quality,touch,ui.mode==='home'))){requestAnimationFrame(loop);return}
+ if(!restorePending&&!due35(now,rate35(opts.quality,handheld35,ui.mode==='home'))){requestAnimationFrame(loop);return}
  const dt=last?frameDelta(now-last):1/60;last=now
  if(document.hidden||focusGuard.held){last=0;requestAnimationFrame(loop);return}
  if(ui.mode==='home'&&!loading&&!ready35(now)){viewEl.classList.add('veil35');requestAnimationFrame(loop);return}
@@ -3108,7 +3118,7 @@ async function boot(){
  ctx.putImageData(buf,0,0);$('grain').style.backgroundImage='url('+c.toDataURL()+')'
  let high=opts.quality==='high'||opts.quality==='balanced'||(opts.quality==='auto'&&!touch)
  document.fonts.load('36px harbor').catch(()=>{})
- view=await init(viewEl,high,x=>{const n=Math.round(x*93);$('track').firstElementChild.style.width=n+'%';$('track').setAttribute('aria-valuenow',n);if(x>.85)text('loadstatus','구항과 외곽 열두 장소를 연결하는 중')},opts.quality)
+ view=await init(viewEl,high,x=>{const n=Math.round(x*93);$('track').firstElementChild.style.width=n+'%';$('track').setAttribute('aria-valuenow',n);if(x>.85)text('loadstatus','구항과 외곽 열두 장소를 연결하는 중')},opts.quality,!touch)
  if(window.speechSynthesis)window.speechSynthesis.getVoices()
  loading=false;if(schoolLink)openSchool();else home()
  try{
