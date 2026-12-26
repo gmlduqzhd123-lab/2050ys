@@ -273,6 +273,53 @@ export function assault35(d,ok,easy=false){
 }
 
 // 바로 앞에서 덤비는 감염자. 뒤에서 보는 화면에서는 주인공 등에 가려진다.
+// 총은 가슴 높이로 겨누므로 발밑을 기는 감염자는 총구를 숙여야 맞는다. 곧게 쏘아
+// 맞을 감염자가 더 가까이 있으면 그대로 쏜다. 사이가 막혔는지는 쏘는 쪽에서 살핀다.
+export function stoop35(d,lane){
+ if(!wild35(d)||d.seat>=0)return null
+ let best=null
+ for(const e of d.foes){
+  if(e.down||e.crawl35===undefined)continue
+  const range=gap(e,d),yaw=bearing(d,e)
+  if(range>5||Math.abs(wrap(yaw-d.yaw))>Math.max(.2,.62-.1*range)||lane?.e&&(lane.e===e||lane.r<range+1.4||range>2.4))continue
+  if(!best||range<best.range)best={range,yaw,pitch:Math.atan2(.3-1.27-(d.high29?.h||0)+(d.cover25?.36:0),Math.max(.35,range))}
+ }
+ return best
+}
+// 뒤돌기. 화면 밖에서 덮치거나 붙잡으려는 감염자, 가장 가까운 감염자, 다른 위험 차례로
+// 찾아 그쪽으로 돌고, 아무도 없으면 뒤로 돈다.
+export function about35(d){
+ const w=wild35(d)&&warn35(d)
+ const off=w&&Math.abs(w.turn||0)>.7
+ if(off&&(w.type==='pounce'||w.type==='grab'))return w.turn
+ let best=off?w.turn:Math.PI,near=9
+ if(wild35(d))for(const e of d.foes){
+  const range=gap(e,d),turn=wrap(bearing(d,e)-d.yaw)
+  if(!e.down&&!e.hide35&&(e.target||e.move35)&&range<near&&Math.abs(turn)>.7){near=range;best=turn}
+ }
+ return best
+}
+// 쓰러진 뒤 다시 일어나는 자리 둘레 12m를 비운다. 가까이 있던 감염자는 길 앞뒤의 빈
+// 자리로 물러나고 쫓던 일을 잊는다.
+export function clear35(d,ok){
+ if(!wild35(d))return
+ // 쓰러지기 직전의 총소리를 듣고 다시 몰려오지 않게 한다. 유인기 소리는 남긴다.
+ if(d.sound24&&!d.sound24.lure)delete d.sound24
+ const s=where35(d.x,d.z).s
+ for(const e of d.foes){
+  if(e.down){delete e.again35;continue}
+  for(const k of ['target','move35','flank35','spring35','swing26'])delete e[k]
+  if(gap(e,d)>=12)continue
+  const side=where35(e.x,e.z).s<s?-1:1
+  search:for(const way of [side,-side])for(let r=12.5;r<24;r+=1.5)for(const u of [0,2,-2,4,-4]){
+   const p=at35(s+way*r,u)
+   if(gap(p,d)<12||!ok(p.x,p.z)||d.foes.some(q=>q!==e&&!q.down&&gap(q,p)<1.2))continue
+   e.x=p.x;e.z=p.z;e.face=wrap(p.yaw);delete e.hide35
+   break search
+  }
+ }
+}
+
 export const front35=(d,e,reach=2.8)=>{
  const range=gap(d,e)
  return !e.down&&(e.move35?range<4.6:!!e.target&&range<reach)&&Math.abs(wrap(bearing(d,e)-d.yaw))<.5

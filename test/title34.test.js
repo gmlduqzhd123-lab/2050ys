@@ -6,7 +6,7 @@ import {group20,groups20,manage20,parent20} from '../src/menus20.js'
 
 const actions=html=>[...html.matchAll(/data-action="([^"]+)"/g)].map(m=>m[1])
 test('제목 화면의 아래 단추는 다른 임무, 기록 · 설정, 교실 탐험 세 개다',()=>{
- for(const [road,far] of [[null,null],[{road33:{stage:4}},{road33:{stage:6}}]]){
+ for(const [road,far] of [[null,null],[{road33:{stage:4}},{road33:{stage:6},cars:[],seat:-1,x:0,z:0}]]){
   const nav=menu(null,'normal','','',undefined,false,road,far).match(/<nav[\s\S]*<\/nav>/)[0]
   assert.deepEqual(actions(nav),['group20:exp','group20:tools','school20'])
  }

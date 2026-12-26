@@ -26,6 +26,7 @@ const ret=button('back','돌아가기','ESC','ret')
 export const people={B:'해진',D:'은호',E:'소라'}
 const bio='기록원 해진 · 공연 기사 은호 · 안내원 소라'
 export const keyLabels={KeyE:'재장전',KeyA:'무기 공격',KeyS:'줍기 · 상호작용',KeyB:'시점 전환',KeyT:'동행 지시 · 던질 물건 바꾸기',KeyX:'잔상 처치 · 보조 물건 바꾸기',KeyR:'밀치기',KeyZ:'회피',KeyV:'빠른 사용',KeyN:'보조 소지품',KeyU:'뒤돌기',KeyQ:'사진',KeyM:'지도',KeyC:'자세',KeyL:'조명',KeyG:'유인음 · 던지기',KeyP:'정지',KeyF:'길 찾기'}
+import {remain35} from './route35.js'
 import {key31,move31,attack31,look31,hint31} from './input31.js'
 export const displayKeys=key31
 const picture=(k)=>window.files?.[k]||'assets/'+k+'.webp'
@@ -34,19 +35,19 @@ export function menu(load,mode='normal',front='',notice='',keys={keys:{}},touch=
  const first='이순신광장에서 출발해 여수한려초등학교까지 살아남으세요.'
  const far=farSave?.road33
  // 첫 단추는 실제 거리로 가는 길이다. 줄인 도심 경로는 기록과 함께 아래 단추에 남긴다.
- const journey=far?button('resume35',far.arrived?'도착 후 탐험':'한려초까지 이어하기',far.arrived?'여수한려초등학교':'경유지 '+far.stage+'/15','play resume'):button('route35','<i></i>새 게임','여수한려초까지 약 4 km','play')
+ const journey=far?button('resume35',far.arrived?'도착 후 탐험':'한려초까지 이어하기',far.arrived?'여수한려초등학교':'학교 '+remain35(farSave),'play resume'):button('route35','<i></i>새 게임','여수한려초까지 약 4 km','play')
  const keysHint=touch?'왼쪽 스틱으로 이동 · 오른쪽을 밀어 둘러보기':hint31(keys)
  return '<div class="ys-top"><button type="button" data-ys-install><span class="ys-wide">앱 </span>설치</button><button type="button" data-qr aria-label="QR 코드로 접속">QR 코드</button></div><section class="entry21" aria-label="게임 시작"><div class="brand">YEOSU &nbsp; / &nbsp; 2050. 08. 12</div><h1><b>2050</b>뒤틀린 여수</h1><p class="story">'+first+'</p><p class="hint21">'+keysHint+'</p>'+
  notice+journey+front+(old?button('continue','<img src="'+picture(old.area[0])+'" alt=""> 이어하기',sites[old.area[0]][4]+' · '+duration(remaining(old)),'play resume'):'')+
  (far?button('route35','광장에서 새로 시작','','restart33'):'')+
  button('route33','짧은 도심 경로',roadSave?.return34?'해상 보급 중':road?road.arrived?'도착함':'이어하기 '+road.stage+'/8':'줄인 거리','restart33 trial35')+
- '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20','교실 탐험')+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 34.17.0<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
+ '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20','교실 탐험')+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 34.18.0<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
 }
 export function levels(selected){
  return pane('하멜등대 탈출에 적용','난이도 선택',Object.entries(modes).map(([k,[n,time,d]])=>button('mode:'+k,(k===selected?'✓ ':'')+n,duration(time||Infinity))+'<p>'+d+'</p>').join('')+ret)
 }
 export function chapters(){
- return pane('챕터 선택','구항의 여섯 밤',button('operation18','여수 봉쇄선','구역별 임무 · 생존자 구조 · 장비 보관')+button('operation17','종포 구조 작전 · 90초','잔교 / 상가 / 전시관　·　갈고리와 예비 전원')+button('view15:D','종포 야경 답사','비 오는 밤 · 같은 자리에서 다시 보기')+button('view15:F','하멜등대 야경 답사','비 오는 밤 · 사진관 이용 가능')+button('wardenRun','방파제 파수꾼　·　90초','폭풍 속에서 중증 개체를 피하거나 정화하세요')+button('trial','종포 탈출　·　90초','필름 · 유인음 · 잠입 / 동행 2명')+button('walkMenu','일곱 개의 샛길　·　34.17.0','수산시장 하역장과 골목집을 자유롭게 탐험')+button('lastPrint','마지막 한 장　·　90초','종포 탈출 / 시작 필름 1장')+'<p>각 구역에서 곧장 시작합니다. 마지막 장은 두 사람과 함께 출발합니다. 챕터 연습은 본편 기록과 별도로 진행됩니다.</p><div class="gallery">'+ids.map((k,i)=>button('chapter:'+k,'<img src="'+picture(k)+'" alt=""><b>0'+(i+1)+'　'+sites[k][4]+'</b>')).join('')+'</div><p>바다 건너 아홉 장소는 ‘여수의 기억’에서 걷고 기록할 수 있습니다.</p>'+ret,'wide')
+ return pane('챕터 선택','구항의 여섯 밤',button('operation18','여수 봉쇄선','구역별 임무 · 생존자 구조 · 장비 보관')+button('operation17','종포 구조 작전 · 90초','잔교 / 상가 / 전시관　·　갈고리와 예비 전원')+button('view15:D','종포 야경 답사','비 오는 밤 · 같은 자리에서 다시 보기')+button('view15:F','하멜등대 야경 답사','비 오는 밤 · 사진관 이용 가능')+button('wardenRun','방파제 파수꾼　·　90초','폭풍 속에서 중증 개체를 피하거나 정화하세요')+button('trial','종포 탈출　·　90초','필름 · 유인음 · 잠입 / 동행 2명')+button('walkMenu','일곱 개의 샛길　·　34.18.0','수산시장 하역장과 골목집을 자유롭게 탐험')+button('lastPrint','마지막 한 장　·　90초','종포 탈출 / 시작 필름 1장')+'<p>각 구역에서 곧장 시작합니다. 마지막 장은 두 사람과 함께 출발합니다. 챕터 연습은 본편 기록과 별도로 진행됩니다.</p><div class="gallery">'+ids.map((k,i)=>button('chapter:'+k,'<img src="'+picture(k)+'" alt=""><b>0'+(i+1)+'　'+sites[k][4]+'</b>')).join('')+'</div><p>바다 건너 아홉 장소는 ‘여수의 기억’에서 걷고 기록할 수 있습니다.</p>'+ret,'wide')
 }
 export function results(r){
  return pane('생존 기록','항구를 떠난 사람들',trophies(r)+boardLog(r)+'<p>탈출 '+r.wins+'회　·　최다 구조 '+r.max+'명　·　기억 '+(r.album||[]).length+' / 15　·　탈출 시 누적 처치 '+(r.kills||0)+'</p>'+['normal','hard','last','saga'].map(m=>'<div class="line"><span>'+modes[m][0]+'　최단 탈출</span><b>'+(r.times?.[m]?duration(r.times[m]):'―')+'</b></div>').join('')+'<p>발견한 결말 '+(r.outcomes||[]).length+' / 6</p>'+endings.map(([name,,hint],i)=>'<div class="line"><span>'+(r.outcomes?.includes(i)?name:'미발견 '+(i+1))+'</span><span>'+hint+'</span></div>').join('')+'<p>구조 조합 '+(r.ends||[]).length+' / 4</p>'+['BDE','BD','BE','DE'].map((k,i)=>'<div class="line"><span>'+(['마지막 방송','이름 없는 표','멈춘 녹음기','빈 사진첩'][i])+'</span><span>'+(r.ends?.includes(k)?[...k].map(j=>people[j]).join(' · '):'미발견')+'</span></div>').join('')+ret)

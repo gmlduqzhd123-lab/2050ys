@@ -51,6 +51,14 @@ test('31.7 스틱을 유지하고 두 번째 손가락을 누르는 순간 점�
  button.disabled=false;click(0);assert.equal(starts,2)
 })
 
+test('34.18 줍거나 타서 스틱이 풀려도 떼지 않은 같은 손가락이 다시 잡는다',()=>{
+ const p=movementStick()
+ assert(p.begin(3));p.move(3,0,-1);p.tick();assert(p.z<-.5)
+ p.release();assert.equal(p.z,0)
+ // 화면은 손가락이 움직일 때마다 다시 잡는다. 이미 잡고 있으면 아무 일도 없다.
+ assert(p.begin(3));p.move(3,0,-1);p.tick();assert(p.z<-.5);assert(!p.begin(3));assert(!p.begin(4))
+})
+
 test('31.7 92px 스틱의 2px 경계 흔들림에 속도와 보행 표시가 유지됨',()=>{
  for(const first of [0,1]){
   const p=movementStick()

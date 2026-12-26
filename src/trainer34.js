@@ -7,7 +7,7 @@ import {interior34} from './services34.js'
 import {haven33,course33} from './route33.js'
 import {reliefAction35} from './relief35.js'
 import {clearance35} from './street35.js'
-import {warn35} from './assault35.js'
+import {warn35,wild35,open35} from './assault35.js'
 import {sceneHint35} from './scenes35.js'
 import {ride35} from './rides35.js'
 const legs=['중앙동 상가까지 직진하세요','서시장 표지에서 왼쪽으로 도세요','붉은 간판 아래로 직진하세요','시장 끝에서 오른쪽으로 도세요','여서동 큰길을 따라가세요','문화의 거리에서 왼쪽으로 가세요','오른쪽으로 돌아 횡단보도까지 가세요','횡단보도에서 학교 정문으로 가세요']
@@ -17,16 +17,34 @@ export function progress34(d){
  const a=d.road33
  return a.lessons??={moved:false,attacked:false,healed:false,looted:false,rides:false,deaths:0}
 }
-// 새 공격마다 어떻게 피하는지 한 줄로 알린다. 화면 밖이면 화살표를 붙인다.
-function omen35(d,o,touch,urgent){
- const w=warn35(d)
- if(!w)return ''
- const {type,turn=0}=w,side=Math.abs(turn)>2.3?'↓ ':turn>.62?'→ ':turn<-.62?'← ':''
- const dodge=touch?'':key31(o,'KeyZ')+' · ',hit=touch?'':attack31(o)+' · '
- const soon={held:hit+'붙잡힘, 공격을 연타해 뿌리치세요',pounce:side+dodge+'덮치기 준비, 옆으로 회피하세요',grab:side+'붙잡기 준비, 뒤로 물러나세요',crawl:side+(touch?'':key31(o,'Space')+' · ')+'발밑 감염자, 점프하거나 공격하세요'}
- const late={call:side+hit+'울음 준비, 지금 공격해 끊으세요',hide:side+'차 뒤에서 쿵 소리, 먼저 살펴보세요',ring:'감염자가 에워쌉니다. 벽을 등지세요'}
- return (urgent?soon:late)[type]||''
+// 주인공 옆에 띄우는 짧은 위험 표시. 눌러야 할 단추 이름을 그대로 쓰고, 화면 밖이면
+// 화살표를 붙인다. 회피할 기력이 없으면 그때 할 수 있는 행동을 알려 준다.
+export function cue35(d,o,touch){
+ if(!wild35(d)||d.seat>=0||haven33(d.x,d.z))return null
+ let w=warn35(d),reach=9
+ // 든 무기로 지금 때릴 수 있는 감염자에게만 공격하라고 한다.
+ const g=arms24[d.kit?.slot||0],shot=!g.range||!!g.cap,dry=!!g.cap&&(!!d.kit.reload||!d.kit.clip[d.kit.slot]),lands=(e,r)=>!dry&&(shot?r*Math.abs(Math.sin(turn(e)))<.45:r<g.range+.15)
+ const ready=d.stamina25>=24&&!d.kit?.reload,turn=e=>Math.atan2(Math.sin(Math.atan2(e.x-d.x,d.z-e.z)-d.yaw),Math.cos(Math.atan2(e.x-d.x,d.z-e.z)-d.yaw))
+ if(!w||w.type==='hide'||w.type==='ring')for(const e of d.foes){
+  const r=Math.hypot(e.x-d.x,e.z-d.z),blow=e.swing26&&d.clock-e.swing26.at<e.swing26.delay
+  if(e.down||r>=reach||!blow&&(w||!open35(d,e)||r>3.4||!lands(e,r)||Math.abs(turn(e))>1.2))continue
+  reach=blow?r-3:r;w={type:blow?'swing':'open',turn:turn(e)}
+ }
+ if(!w)return null
+ // 덮치는 쪽과 나란히 피하면 맞는다. 앞뒤에서 오면 옆으로, 옆에서 오면 뒤로 피한다.
+ const t=w.turn||0,way=Math.abs(Math.sin(t))>.75?'뒤로':'옆으로',away=Math.abs(t)>2?'앞으로 벗어나기':'물러나기'
+ const foot=!dry&&d.foes.some(e=>!e.down&&e.crawl35!==undefined&&Math.hypot(e.x-d.x,e.z-d.z)<(shot?3.4:g.range+.15))
+ const lying=w.type==='crawl'&&!d.foes.some(e=>!e.down&&e.move35?.type==='crawl')
+ const key=code=>touch?'':(code==='hit'?attack31(o):key31(o,code))+' '
+ const word={held:key('hit')+(touch?'공격 연타':'연타'),pounce:ready?key('KeyZ')+way+' 회피':way+' 피하기',grab:away,crawl:!lying&&d.stamina25>=10?key('Space')+'점프':foot?key('hit')+'발밑 공격':'발밑 조심',call:key('hit')+'공격',hide:'차 뒤 조심',ring:'벽을 등지세요',swing:ready?key('KeyZ')+'회피':away,open:key('hit')+'지금 공격'}[w.type]
+ // 움직일 쪽을 적은 말에는 화살표를 붙이지 않는다. 감염자 쪽으로 가라는 말로 읽힌다.
+ const side=w.type==='pounce'||w.type==='grab'||w.type==='swing'&&!ready?'':Math.abs(t)>2.3?'↓ ':t>.62?'→ ':t<-.62?'← ':''
+ const say=w.type==='pounce'?(way==='뒤로'?'옆에서 덮치면 ':'덮치기는 ')+way+(ready?' 회피하세요':' 움직여 피하세요'):w.type==='grab'&&Math.abs(t)>2?'뒤에서 붙잡으려 하면 앞으로 벗어나세요':lore35[w.type]
+ return {type:w.type,turn:w.turn,word:side+word,say}
 }
+// 처음 두 번은 어떻게 막는지 위쪽 안내에 문장으로도 알려 준다.
+const lore35={held:'붙잡히면 공격을 연타해 뿌리치세요',grab:'붙잡으려 하면 뒤로 물러나세요',crawl:'발밑 감염자는 공격하거나 점프해 넘으세요',call:'울음을 준비하면 공격해 끊으세요',hide:'쿵 소리가 나는 차 뒤에 감염자가 있습니다',ring:'에워싸면 벽을 등지고 한 명씩 상대하세요',swing:'팔을 들면 회피하거나 물러나세요',open:'비틀거리는 감염자를 공격하면 피해가 두 배입니다'}
+const marks35='↑↗→↘↓↙←↖',bare35=t=>t.replace(/^[↑↗→↘↓↙←↖] /,'')
 // 차를 탄 채 감염자가 붙었을 때의 안내.
 function pest35(d,v,o,touch){
  const dead=v.hp<=0||v.fuel<=0&&ride35(v,d.seat).fuel>0
@@ -38,7 +56,26 @@ function pest35(d,v,o,touch){
 }
 export function trainer34(){
  let last,clock,stage,seat,x,z,yaw,stuck=0,near=false
- return (d,plan,o,touch,aim,action,caption)=>{
+ // 위쪽 안내는 한 줄을 적어도 1.5초 보여 주고, 위험 표시는 깜박이지 않게 잠깐 붙들어 둔다.
+ let shown='',since=0,cue=null,until=0,tell='',told=0,tired=0,again=0,urged=0
+ const taught={},teach=(d,text,span=75)=>{tell=text;told=d.clock+span}
+ const guide=(d,plan,o,touch,aim,action,caption)=>{
+  if(!wild35(d))return read(d,plan,o,touch,aim,action,caption)
+  if(d!==last||d.clock<since){shown='';since=told=until=again=0;cue=null;if(d!==last&&d.clock<90&&!d.road33.arrived)teach(d,'목표 · 여수한려초등학교까지 약 4 km',90)}
+  // 차에 타거나 내리면 앞의 안내를 붙들지 않는다.
+  if(d.seat!==seat)shown=''
+  const g=read(d,plan,o,touch,aim,action,caption),hold=d.seat>=0?20:45
+  if(caption){shown='';return g}
+  // 돌라는 안내는 이미 돌아서 길이 앞에 있으면 바로 바꾼다.
+  if(shown&&g.text!==shown&&!g.now&&d.clock-since<hold&&!(marks35.indexOf(shown[0])>0&&plan?.arrow==='↑')){if(bare35(g.text)!==bare35(shown)){g.text=shown;return g}}
+  else if(bare35(g.text)!==bare35(shown))since=d.clock
+  shown=g.text
+  return g
+ }
+ // 쓰러졌다 일어나면 쓰러지기 전의 안내와 위험 표시를 잊는다.
+ guide.clear=()=>{last=null}
+ return guide
+ function read(d,plan,o,touch,aim,action,caption){
   const p=d.cars[d.seat]||d,a=d.road33,vehicle=d.seat>=0,k=d.kit,l=progress34(d)
   const course=course33(d),home='정문',haven=haven33(p.x,p.z)
   const reset=d!==last||stage!==a.stage||seat!==d.seat||clock>d.clock
@@ -48,7 +85,9 @@ export function trainer34(){
   }
   const elapsed=d.clock-clock
   if(reset||elapsed>=4){
+   const was=near
    near=d.foes.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<13&&sensed34(d,e))
+   if(near&&!was&&!l.attacked)urged++
    const motion=Math.hypot(p.x-x,p.z-z)>.42
    if(motion)l.moved=true
    const looking=Math.abs(p.yaw-yaw)>.22
@@ -57,14 +96,21 @@ export function trainer34(){
    else stuck+=elapsed
    clock=d.clock
   }
-  if(d.shot24)l.attacked=true
+  if(d.shot24||d.ready>d.clock)l.attacked=true
   if(a.found.length)l.looted=true
   if(vehicle)l.rides=true
   const mode=guidanceLevel34(o),friendly=mode==='friendly',road=plan?.path[1]
-  const guide={text:caption||'',trail:null,help:false,level:0}
-  // 붙잡혔을 때의 안내는 어느 안내 단계에서나 보인다.
-  const omen=mode!=='survival'||d.held35?omen35(d,o,touch,true):''
-  if(omen){guide.text=omen;return guide}
+  const guide={text:caption||'',trail:null,help:false,level:0,cue:null}
+  // 붙잡혔을 때의 표시는 어느 안내 단계에서나 보인다.
+  const wild=wild35(d),omen=wild&&(mode!=='survival'||d.held35)?cue35(d,o,touch):null
+  if(omen){
+   if(omen.type!==cue?.type&&friendly&&omen.say&&(taught[omen.type]=(taught[omen.type]||0)+1)<3)teach(d,omen.say)
+   cue=omen;until=d.clock+9
+  }else if(d.clock>=until||vehicle||mode==='survival')cue=null
+  guide.cue=cue
+  if(wild&&!vehicle&&!a.arrived&&mode!=='survival'&&d.moving24&&d.stamina25<40&&tired<2&&d.clock>=again&&told<=d.clock){
+   tired++;again=d.clock+900;teach(d,touch?'스틱을 조금만 밀면 기력이 찹니다':'잠깐 멈추면 기력이 찹니다')
+  }
   const pest=vehicle&&a.map&&mode!=='survival'?pest35(d,p,o,touch):''
   if(pest){guide.text=pest;return guide}
   if(mode==='survival'||!road)return guide
@@ -88,15 +134,18 @@ export function trainer34(){
   const skip=action&&action!=='photo33'&&action!=='none'&&action!=='exit'
   if(friendly&&!near&&!aim&&!skip&&!vehicle&&level>=3&&!haven&&!behind)guide.trail=road
   if(caption)return guide
+  if(wild&&told>d.clock&&!haven&&!vehicle){guide.text=tell;guide.now=true;return guide}
   const store=interior34(p.x,p.z)
-  const calmer=omen35(d,o,touch,false),scene=sceneHint35(d)
-  if(calmer)guide.text=calmer
-  else if(haven)guide.text=vehicle?(Math.abs(p.v)>.6?(touch?'제동을 눌러 멈추세요':'Space로 차를 멈추세요'):(touch?'하차를 누르세요':act+' · 차에서 내리세요')):'안전지대 · '+home+'까지 걸어가세요'
+  const scene=sceneHint35(d)
+  // 바로 해야 하는 일은 앞의 안내가 남아 있어도 곧장 바꾼다.
+  guide.now=haven||turning&&level<2||!vehicle&&(arms24[k.slot].cap&&k.clip[k.slot]===0||d.run24.health<55&&!!d.run24.med&&!near||near&&!l.attacked&&urged<4)
+  if(haven)guide.text=vehicle?(Math.abs(p.v)>.6?(touch?'제동을 눌러 멈추세요':'Space로 차를 멈추세요'):(touch?'하차를 누르세요':act+' · 차에서 내리세요')):'안전지대 · '+home+'까지 걸어가세요'
   else if(vehicle&&p.fuel<12)guide.text=pack+' · '+(a.map&&ride35(p,d.seat).power35?'예비 배터리로 바꾸세요':'연료를 보충하세요')
   else if(!vehicle&&arms24[k.slot].cap&&k.clip[k.slot]===0)guide.text=k.reload?'재장전 중':k.reserve[k.slot]?(touch?'장전 버튼을 누르세요':key31(o,'KeyE')+' · 재장전하세요'):pack+' · 다른 무기로 바꾸세요'
   else if(!vehicle&&d.run24.health<55&&d.run24.med&&!near)guide.text=touch?a.map?heals35.includes(quick35(d,1))?names25[quick35(d,1)]+' 단추를 눌러 회복하세요':names25[quick35(d,1)]+' 단추를 길게 눌러 회복 물건으로 바꾸세요':'치료를 눌러 회복하세요':key31(o,'KeyV')+' · 붕대로 회복하세요'
-  else if(!vehicle&&near&&!k.reload&&!d.road33.evade&&d.stamina25>=24&&d.foes.some(e=>!e.down&&e.swing26&&d.clock-e.swing26.at<e.swing26.delay))guide.text=touch?'공격 준비 · 회피하세요':key31(o,'KeyZ')+' · 회피하세요'
-  else if(!vehicle&&near)guide.text=!l.attacked?(touch?'감염자를 향해 공격을 누르세요':attack31(o)+' · 감염자를 향해 공격하세요'):'감염자 접근 · 거리를 확보하세요'
+  else if(!wild&&!vehicle&&near&&!k.reload&&!d.road33.evade&&d.stamina25>=24&&d.foes.some(e=>!e.down&&e.swing26&&d.clock-e.swing26.at<e.swing26.delay))guide.text=touch?'공격 준비 · 회피하세요':key31(o,'KeyZ')+' · 회피하세요'
+  // 싸우지 않고 지나가는 사람에게 공격하라는 말을 되풀이하지 않는다.
+  else if(!vehicle&&near&&(!wild||!l.attacked&&urged<4))guide.text=!l.attacked?(touch?'감염자를 향해 공격을 누르세요':attack31(o)+' · 감염자를 향해 공격하세요'):'감염자 접근 · 거리를 확보하세요'
   else if(store){
    guide.trail=null
    guide.text=action==='visit34'?(touch?'수색을 눌러 ':act+' · ')+store.loot+' 확보':a.visited?.includes(store.id)?'수색 완료 · 입구로 돌아가세요':'가게 안쪽으로 더 들어가세요'

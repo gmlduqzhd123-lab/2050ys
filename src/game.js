@@ -6,7 +6,9 @@ import {dodge34,service34} from './field34.js'
 import {trainer34,progress34,guidanceLevel34} from './trainer34.js'
 import {miniMap34} from './guideMap34.js'
 import {startRoad33,course33} from './route33.js'
-import {throw35,quick35,stock35,turn35,choose35,spare35,heals35} from './items35.js'
+import {throw35,quick35,stock35,turn35,choose35,spare35,heals35,throws35} from './items35.js'
+import {about35,wild35} from './assault35.js'
+import {before35,after35,slip35,feelSound35,buzz35,fallCard35} from './feel35.js'
 import {seated35} from './rides35.js'
 import {startRoad35} from './route35.js'
 import {calm35} from './relief35.js'
@@ -97,6 +99,8 @@ function save(k,v){
 let lockTime=0,points=[],chapterRun=false,sceneTime=0,mapSignature='',insight='',suggestion=null,holdLook=0,level=get('level','normal'),s=setup(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,binding='',walkLock=false
 if(!modes[level])level="normal"
 let opts=Object.assign({map34:true,assist32:touch?70:0,vertical31:1,aim31:.48,hud31:100,stick25:100,rise25:0,alpha25:90,slow25:false,...cameraDefaults,type20:100,radioStop:false,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record={wins:0,max:0,...get('best',{})}
+// 흔들림 줄이기를 켠 사람에게는 진동도 꺼 두고 시작한다. 설정에서 따로 켤 수 있다.
+opts.haptic35??=!opts.reduced
 mousePrefs29(opts)
 initialCamera33(opts,!!get('prefs'))
 const mouse29=mouseGesture29(),choices=choices31(),stick=movementStick()
@@ -137,7 +141,7 @@ function say(line,seconds=3.9,read=false){
  if(read)audio.voiceover(line)
 }
 let strikeHeld=false,queuedStrike=0,pressAt=null,vehicleLookTicks=0
-function clearKeys(){choices.reset();mouse29.cancel();follow.reset();cameraControls?.cancel();vehicleLookTicks=0;strikeHeld=false;ui.throw35=false;queuedStrike=0;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick.release();drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
+function clearKeys(){choices.reset();mouse29.cancel();follow.reset();cameraControls?.cancel();vehicleLookTicks=0;strikeHeld=false;ui.throw35=false;queuedStrike=0;queued35=0;spin35=0;aimed35=false;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick.release();drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
 function walking(){return ui.mode==='play'}
 function timed(){return ['play','act','map','inspect','choose','pass'].includes(ui.mode)&&!(opts.read&&ui.zoom)}
 const focusGuard=focusGuard30(
@@ -354,7 +358,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('34.17.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('34.18.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -1187,12 +1191,44 @@ function struck23(d,struck){
   if(surface==='metal')audio.note(811,.19,.086,.02,498,.32)
   if(surface==='stone')audio.note(0,.13,.085,.03,280)
  }else audio.note(168,.22,.13,0,48)
- if(!d.shot24||d.shot24.at!==d.clock){if(struck)say(struck,1.1)}
+ const wild=wild35(d),kill=/처치/.test(struck),touched=/처치|명중|부상/.test(struck)
+ if(wild&&kill){
+  if(d.clock-felled35>4||d.clock<felled35){felled35=d.clock;feelSound35(audio.note,{type:'kill'})}
+  buzz({type:'kill'})
+  if(!opts.reduced)$('coastKills31').animate?.([{scale:1.3},{scale:1}],{duration:280,easing:'ease-out'})
+ }
+ if(!(wild&&touched)&&d.shot24?.at!==d.clock){if(struck)say(struck,1.1)}
  else if(struck.includes('유인'))say(struck,1.5)
- else if(/처치|명중|부상/.test(struck)){d.marker25=d.clock+8;d.kill25=struck.includes('처치')}
+ else if(touched){d.marker25=d.clock+(wild&&kill?15:8);d.kill25=kill}
 }
-// 누르고 있다 뗀 손가락이 만드는 클릭으로 한 발 더 나가지 않게 한다.
-let wavePause35=0
+let felled35=0,queued35=0,spin35=0,aimed35=false,tapped35=-1e9
+const slipped35=new WeakMap()
+function buzz(e){
+ const beat=touch&&opts.haptic35!==false&&buzz35(e)
+ if(beat)navigator.vibrate?.(beat)
+}
+// 붉은 테두리는 색만 옅어지게 해서 휴대폰에서도 가볍다.
+const redden=strength=>$('sting35').animate?.([{opacity:strength},{opacity:0}],{duration:opts.reduced?300:460,easing:'ease-out'})
+// 방금 지난 한 틱에 맞거나 쓰러지거나 피했으면 알린다. 쓰러졌으면 참을 돌려준다.
+function feel35(d,was,msg){
+ const slip=was&&slip35(d,slipped35),e=after35(d,was,msg)
+ const side=q=>Math.sin(q-(d.cars[d.seat]||d).yaw)
+ if(slip&&!(e?.type==='hit'))feelSound35(audio.note,{type:'slip'},side(Math.atan2(slip.x-d.x,d.z-slip.z)))
+ if(!e)return false
+ if(!(e.type==='free'&&slip))feelSound35(audio.note,e,e.type==='hit'?side(d.incoming25||0):0)
+ buzz(e)
+ if(e.type==='hit'){redden(e.soft?.55:Math.min(1,.6+e.harm/50));return false}
+ if(e.type!=='fell')return false
+ s.pitch=0;s.yaw=d.yaw;speed=0;captionTime=0;guide34.clear();suspend()
+ menuOpen('rescue23',pane('긴급 구조','쓰러졌습니다',fallCard35(d,e,button)))
+ // 창을 열면 소리가 꺼지므로 쓰러지는 소리가 끝날 때까지만 남겨 둔다.
+ audio.volume(1);setTimeout(()=>{if(ui.mode==='rescue23')audio.stop()},2100)
+ // 공격을 연타하던 손가락이 카드를 바로 닫지 않게 잠깐 기다린다.
+ const keys=[...layer.querySelectorAll('button')]
+ keys.forEach(b=>b.disabled=true)
+ setTimeout(()=>keys.forEach(b=>b.disabled=false),650)
+ return true
+}
 function coastCommand(c){
  const far=['route35','resume35','launch35'].includes(c),road=far||['route33','resume33','launch33'].includes(c)
  // 새로 시작은 되묻는 창에서, 이어하기는 제목 화면과 되묻는 창 양쪽에서 받는다.
@@ -1356,7 +1392,7 @@ function coastCommand(c){
   menuOpen('play');suspend();return
  }
  let msg=''
- if(c==='assist34'&&ui.mode==='bayChart'&&d.road33?.lessons?.deaths>=2&&!d.road33.rescue34){
+ if(c==='assist34'&&['bayChart','rescue23'].includes(ui.mode)&&d.road33?.lessons?.deaths>=2&&!d.road33.rescue34){
   d.road33.rescue34=true;d.run24.health=100;d.field25.pack.armor=Math.min(20,(d.field25.pack.armor||0)+2)
   menuOpen('play');suspend();say('구조 지원 도착 · 체력 회복과 보호구 지급',2);return
  }
@@ -1367,9 +1403,14 @@ function coastCommand(c){
   const right=key('ArrowRight')-key('ArrowLeft')+stick.x
   const up=key('ArrowUp')-key('ArrowDown')-stick.z
   const note=dodge34(d,right,up,follow.basis??d.yaw)
-  if(note&&note!=='회피')say(note,1.2)
+  if(note==='회피')return
+  if(note&&wild35(d)&&d.stamina25<24&&!d.held35){
+   say(touch?'기력 부족 · 스틱을 조금만 밀면 찹니다':'기력 부족 · 잠깐 멈추면 찹니다',1.6)
+   if(!opts.reduced)$('vitals25').children[3].animate?.([{outline:'3px solid #ff9578'},{outline:'3px solid #ff957800'}],{duration:620})
+  }else if(note)say(note,1.2)
   return
  }
+ if(c==='about35'&&d.seat<0&&walking()){if(!d.held35&&!spin35)spin35=about35(d);return}
  if(c==='med34'&&d.road33&&walking())c='aid24:med'
  if(c.startsWith('aid24:')&&(ui.mode==='bayBag25'||walking()&&d.road33)){
   const hp=d.run24?.health
@@ -1381,9 +1422,13 @@ function coastCommand(c){
  if(c==='wave23'&&walking()&&v?.model34==='police'){msg=wave23(d);if(msg)say(msg,2.4);suspend();return}
  if(c==='wave23'&&walking()&&!v){
   // 붙잡혔을 때는 무기를 다시 쓸 수 있기 전에도 뿌리칠 수 있다.
-  if(performance.now()<wavePause35)return
   if(d.held35){const note=wave23(d);if(note)audio.note(0,.09,.09,0,620);return}
-  if(d.clock<(d.ready||0))return
+  if(d.clock<(d.ready||0)){
+   // 조금 일찍 누른 공격은 버리지 않고 준비되는 순간 나간다.
+   if(wild35(d)&&d.ready-d.clock<=8)queued35=d.clock+10
+   return
+  }
+  queued35=0
   view.motion.takeYaw(s)
   const struck=wave23(d,s.pitch,opts.assist32/100,guidanceLevel34(opts)==='friendly')
   if(d.swing35?.at===d.clock)audio.note(0,.17,.066,.03,d.swing35.id===13?560:880)
@@ -1442,7 +1487,8 @@ function coastCommand(c){
  if(msg)say(msg,2.3)
  suspend()
 }
-function cameraHeld(){return !!(key('ControlLeft')||key('ControlRight')||drag||mouse29.held()||cameraControls?.touching())}
+// 공격 단추를 누른 채 밀어 조준하는 동안에도 화면을 저절로 돌리지 않는다.
+function cameraHeld(){return !!(key('ControlLeft')||key('ControlRight')||drag||aimed35||mouse29.held()||cameraControls?.touching())}
 function tick(){
  if(!timed())return
  stick.tick()
@@ -1456,6 +1502,13 @@ function tick(){
    else if(opts.followVehicle&&!cameraHeld()&&!turn)d.look*=.94
   }
   else if(turn){follow.manual();d.yaw+=turn*.056}
+  // 뒤돌기는 0.2초에 걸쳐 돈다. 흔들림 줄이기를 켰으면 바로 돈다.
+  if(spin35){
+   const step=v?0:opts.reduced||Math.abs(spin35)<.53?spin35:Math.sign(spin35)*.53
+   if(opts.controls30==='travel')follow.manual()
+   else follow.reset()
+   d.yaw+=step;s.pitch*=.5;spin35=v?0:spin35-step
+  }
   ui.help32=opts.assist32/100
   const active24=d.hoist24
   const x=clamp(lateral,-1,1),up=clamp(fw,-1,1)
@@ -1468,11 +1521,14 @@ function tick(){
   const photo=!!d.signal32?.photo
   const loadingShell=d.kit?.slot===3&&d.kit.reload?d.kit.clip[3]:null
   const checkpoint=d.road33?.stage
+  const was=before35(d)
   const msg=coastTick(d,x,up,key('Space'),s.weather==='rain',v?d.yaw:follow.basis,guidanceLevel34(opts)==='friendly')
+  if(feel35(d,was,msg))return
   if(d.road33?.map&&s.weather!==d.weather)s.weather=d.weather
   if(d.swing35?.done===d.clock)struck23(d,d.swing35.note)
   // 기관단총은 누르고 있는 동안 이어서 쏜다.
   if(strikeHeld&&walking()&&d.seat<0&&arms24[d.kit?.slot]?.auto&&!d.kit.reload&&!d.held35&&d.clock>=(d.ready||0))coastCommand('wave23')
+  if(queued35&&d.clock>=(d.ready||0)){const late=d.clock>queued35;queued35=0;if(!late&&walking()&&d.seat<0&&!d.held35)coastCommand('wave23')}
   if(checkpoint!==d.road33?.stage){
    suspend()
    if(d.road33.arrived){
@@ -1682,6 +1738,11 @@ function drawQuick35(d){
  const box=$('quick35'),show=!!d.road33?.map&&d.seat<0&&!d.field25.optic
  if(box.hidden===show)box.hidden=!show
  if(!show){ui.throw35=false;return}
+ // 던질 물건이 하나도 없으면 단추를 감춘다.
+ const bare=!throws35.some(k=>stock35(d,k))
+ if($('throw35').hidden!==bare)$('throw35').hidden=bare
+ const about=!touch||!wild35(d)
+ if($('about35').hidden!==about)$('about35').hidden=about
  for(const [which,id,key,note] of [[0,'throw35','KeyG','던지기'],[1,'aid35','KeyN','사용']]){
   const item=quick35(d,which),n=stock35(d,item),el=$(id),press=touch?'':displayKeys(opts,key),sign=item+n+press+touch
   if(el.dataset.sign!==sign){
@@ -1705,19 +1766,25 @@ function hudUpdate(){
   $('leapBay29').hidden=!touch||d.seat>=0||!!(d.field25.roof||d.field25.optic)
   $('leapBay29').disabled=!!(d.air29||d.jump25||d.road33?.evade)
   $('evade34').hidden=!touch||!d.road33||d.seat>=0||!d.foes.some(e=>!e.down&&Math.hypot(e.x-d.x,e.z-d.z)<9)
-  $('evade34').disabled=!!(d.road33?.evade||d.air29||d.jump25||d.stamina25<24)
+  $('evade34').disabled=!!(d.road33?.evade||d.air29||d.jump25||d.stamina25<24&&!wild35(d))
+  $('evade34').classList.toggle('tired35',d.stamina25<24)
   $('heal34').hidden=!touch||!d.road33||!!d.road33.map||!d.run24.med||d.run24.health>=65
   drawQuick35(d)
   const line=captionTime>0?caption:''
   const tip=d.road33?guide34(d,plan34,opts,touch,ui.aim23,o.actionId,line):null
   ui.trail34=tip?.trail
+  const cue=tip?.cue,arc=!!cue&&Number.isFinite(cue.turn)
+  if($('omen35').hidden===!!cue)$('omen35').hidden=!cue
+  if($('arc35').hidden===arc)$('arc35').hidden=!arc
+  if(cue){text('omen35',cue.word);const kind=cue.type==='held'?'held':cue.type==='open'?'open':'';if($('omen35').dataset.kind!==kind)$('omen35').dataset.kind=$('arc35').dataset.kind=kind}
+  if(arc)$('arc35').style.transform='rotate('+cue.turn.toFixed(2)+'rad)'
   $('help34').hidden=!tip?.help
   $('radar34').classList.toggle('lost34',tip?.level>=2&&!!tip.text)
   text('line23',tip?tip.text:line)
   const siren=d.seat>=0&&d.cars[d.seat].model34==='police'
-  text('wave23',siren?d.cars[d.seat].siren35?'사이렌 끔':'사이렌':d.kit?.slot?'공격':'파동')
+  text('wave23',siren?d.cars[d.seat].siren35?'사이렌 끔':'사이렌':d.kit?.slot||wild35(d)?'공격':'파동')
   $('deck23').classList.toggle('aim24',d.seat===-1&&!!d.kit?.slot&&!calm35(d)&&!d.field25.roof&&!d.field25.optic)
-  $('stop23').hidden=d.seat<0;$('wave23').hidden=d.seat>=0&&!siren||!!(d.field25.roof||d.field25.optic)
+  $('stop23').hidden=d.seat<0;$('wave23').hidden=d.seat>=0&&!siren||!d.held35&&!!(d.field25.roof||d.field25.optic)
   return
  }
  let k=s.area,at=k.length===1?k:null,target=goal(s),go=waypoint()
@@ -2140,7 +2207,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('34.17.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('34.18.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2661,6 +2728,7 @@ addEventListener('keydown',e=>{
   }
   e.preventDefault()
   if(e.repeat)return
+  if(c==='KeyU'&&wild35(s.harbor23)){cmd('about35');return}
   if(c==='KeyU'&&s.harbor23.seat<0){follow.reset();s.harbor23.yaw+=Math.PI;s.pitch=0;return}
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','BracketLeft','BracketRight'].includes(c))held[c]=1
   else if(c==='Space'&&s.harbor23.seat<0)cmd('jump')
@@ -2739,6 +2807,8 @@ viewEl.onpointerdown=e=>{
  viewEl.setPointerCapture(e.pointerId)
  view.motion.takeYaw(s)
  if(e.pointerType==='mouse'){cameraControls.down(e);mouse29.start(e);return}
+ // 손가락으로 두드린 뒤 브라우저가 덧붙이는 마우스 입력이 한 번 더 쏘지 않게 한다.
+ e.preventDefault();tapped35=e.timeStamp
  if(cameraControls.down(e)){pressAt=null;drag=null;return}
  if(!drag){drag=e;pressAt=e.button===0?e:null}
 }
@@ -2753,7 +2823,7 @@ viewEl.onpointermove=e=>{
   mx=delta.dx;my=delta.dy
  }else if(drag){
   if(e.pointerId!==drag.pointerId)return
-  if(pressAt&&Math.hypot(e.clientX-pressAt.clientX,e.clientY-pressAt.clientY)>6)pressAt=null
+  if(pressAt&&Math.hypot(e.clientX-pressAt.clientX,e.clientY-pressAt.clientY)>(standard31()&&!ui.photo?14:6))pressAt=null
   mx=e.clientX-drag.clientX;my=e.clientY-drag.clientY;drag=e
  }else{
   mx=cameraControls.hover(e)
@@ -2785,6 +2855,7 @@ viewEl.addEventListener('mousemove',e=>{
 })
 viewEl.oncontextmenu=e=>e.preventDefault()
 viewEl.onlostpointercapture=viewEl.onpointercancel=viewEl.onpointerup=e=>{
+ if(e.pointerType!=='mouse')tapped35=e.timeStamp
  cameraControls.up(e)
  if(e.pointerType==='mouse'){
   if(e.type!=='pointerup')mouse29.cancel()
@@ -2809,7 +2880,12 @@ joy.onpointerdown=e=>{
  e.preventDefault()
  joy.setPointerCapture(e.pointerId);stickInput(e)
 }
-joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))stickInput(e)}
+joy.onpointermove=e=>{
+ if(!joy.hasPointerCapture(e.pointerId))return
+ // 줍거나 탄 뒤에도 떼지 않은 엄지로 이어서 움직인다. 뒤지는 동안에는 움직이면 멈추므로 기다린다.
+ if(s.harbor23&&walking()&&!s.harbor23.search35)stick.begin(e.pointerId)
+ stickInput(e)
+}
 joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
  if(!stick.release(e.pointerId))return
  delete joy.dataset.gait;joy.firstElementChild.style.transform=''
@@ -2836,14 +2912,46 @@ joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
  aid.onpointerup=()=>{clearTimeout(timer);if(since)cmd('aid35');since=0}
  aid.onpointercancel=aid.onpointerleave=()=>{clearTimeout(timer);since=0}
  aid.addEventListener('click',e=>{if(!e.detail)cmd('aid35')})
- const wave=$('wave23')
- wave.addEventListener('pointerdown',()=>{if(walking()&&arms24[s.harbor23?.kit?.slot]?.auto&&s.harbor23.seat<0){coastCommand('wave23');strikeHeld=true}})
- for(const type of ['pointerup','pointercancel','pointerleave'])wave.addEventListener(type,()=>{if(strikeHeld&&s.harbor23){strikeHeld=false;wavePause35=performance.now()+90}})
+ // 공격은 손가락이 닿는 순간 나간다. 누른 채 밀면 그만큼 시선이 돌고, 기관단총은 이어서 쏜다.
+ const wave=$('wave23');let hold=null
+ wave.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!walking()||!s.harbor23)return
+  e.preventDefault();wave.setPointerCapture?.(e.pointerId);hold={id:e.pointerId,x:e.clientX,y:e.clientY,slid:false}
+  view.motion.takeYaw(s);triggerPulse(true)
+ })
+ wave.addEventListener('pointermove',e=>{
+  if(e.pointerId!==hold?.id||!walking()||!s.harbor23)return
+  const x=e.clientX-hold.x,y=e.clientY-hold.y
+  // 누를 때 손끝이 조금 흔들리는 것은 무시한다.
+  if(!hold.slid&&Math.hypot(x,y)<12)return
+  if(hold.slid&&s.harbor23.seat<0)rotate31(x*.0064*opts.sens,y*.0064*opts.sens)
+  Object.assign(hold,{x:e.clientX,y:e.clientY,slid:true});aimed35=true
+ })
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])wave.addEventListener(type,e=>{if(e.pointerId===hold?.id){hold=null;strikeHeld=aimed35=false}})
+ wave.addEventListener('click',e=>{if(e.detail)e.stopPropagation()})
+ // 누르는 사이 단추가 옮겨져도 같은 손가락이 옆 단추까지 누르지 않게 한다.
+ wave.addEventListener('touchend',e=>e.preventDefault())
+ // 조사와 장전은 뗄 때 움직인다. 엄지가 조금 미끄러져도 누른 것으로 본다.
+ for(const [id,run] of [['use23','actNow'],['load25','reload24']]){
+  const el=$(id);let from=null,done=-1e9
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&walking()){from={id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture?.(e.pointerId)}})
+  el.addEventListener('pointerup',e=>{
+   if(e.pointerId!==from?.id)return
+   const slid=Math.hypot(e.clientX-from.x,e.clientY-from.y);from=null
+   if(slid<60&&walking()&&!el.hidden){done=e.timeStamp;cmd(run)}
+  })
+  el.addEventListener('pointercancel',()=>from=null)
+  // 단추가 사라지거나 카드가 열린 자리에 같은 손가락의 클릭이 한 번 더 들어가지 않게 한다.
+  el.addEventListener('touchend',e=>{if(e.timeStamp-done<700)e.preventDefault()})
+  el.addEventListener('click',e=>{if(e.detail&&e.timeStamp-done<700)e.stopPropagation()})
+ }
 }
 for(const id of ['leap29','leapOnly29','leapBay29'])bindJump($(id),()=>cmd('jump'))
+bindJump($('evade34'),()=>cmd('dodge34'))
+bindJump($('about35'),()=>cmd('about35'))
 viewEl.addEventListener('mousedown',e=>{
  if(e.button===1)e.preventDefault()
- if(!walking()||focusGuard.held)return
+ if(!walking()||focusGuard.held||e.timeStamp-tapped35<700)return
  if(standard31()&&!ui.photo){
   if(pointer31.free()){if(e.button===0)engage31();return}
   if(e.button===2)ui.aim23=true
@@ -2884,7 +2992,8 @@ function loop(now){
   acc+=dt*.16
   while(acc>=fixedStep){acc-=fixedStep
    view.motion.capture(s,0)
-   const msg=coastTick(h,0,0,false,h.weather==='rain',undefined,guidanceLevel34(opts)==='friendly');s.tick=h.clock
+   const was=before35(h),msg=coastTick(h,0,0,false,h.weather==='rain',undefined,guidanceLevel34(opts)==='friendly');s.tick=h.clock
+   if(feel35(h,was,msg)){view.motion.finish(s);break}
    if(h.swing35?.done===h.clock)struck23(h,h.swing35.note)
    if(h.road33?.map&&!opts.mute)hear25(h,audio.note,audio.danger)
    view.motion.finish(s)
@@ -3011,7 +3120,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='34.17.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='34.18.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{
