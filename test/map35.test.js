@@ -146,10 +146,10 @@ test('35 문 두드리는 소리는 가까이에서만 매복 소리로 들린�
  const s=door35At.s,loud=d=>{let n=0;run(d,1);for(let t=0;t<150;t++){coastTick(d,0,0,false,false,d.yaw);hear25(d,(hz,l,v)=>{if(hz===126)n++})}return n}
  const d=field(s-85);walk(d,s-85,s-46);assert.equal(loud(d),0)
 })
-test('35 가방이 가득 차서 하나도 못 넣으면 그 자리는 다시 열 수 있다',()=>{
+test('35 가방이 가득 차면 그 자리의 물건은 구호품이 되고 빈손으로 돌아서지 않는다',()=>{
  const i=spots35.findIndex(q=>q.kind==='nook'&&Object.keys(q.goods).join()==='med'),d=field(spots35[i].s);d.foes.forEach(e=>e.down=30);d.run24.med=5
- assert(reach(d,()=>spot35(d)===i)(spots35[i]));use23(d);assert(run(d,spotSpan35(d,spots35[i])+2).some(m=>m.includes('가득')));assert(!d.road33.spots35?.includes(i));assert.equal(spot35(d),i)
- d.run24.med=1;use23(d);run(d,spotSpan35(d,spots35[i])+2);assert(d.road33.spots35.includes(i));assert.equal(d.run24.med,2)
+ assert(reach(d,()=>spot35(d)===i)(spots35[i]));use23(d);const log=run(d,spotSpan35(d,spots35[i])+2);assert(log.some(m=>m.includes('구호품'))&&!log.some(m=>m.includes('가득')));assert(d.road33.spots35.includes(i));assert.notEqual(spot35(d),i)
+ assert.equal(d.run24.med,5);assert.equal(d.road33.relief35,spots35[i].goods.med);assert(valid20('road35',copy(d)))
 })
 test('35 예전 기록에서 고른 밤과 비는 그대로 두고 새 게임은 구역을 따른다',()=>{
  assert.equal(field().road33.sky35,true)

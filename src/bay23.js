@@ -47,7 +47,8 @@ import {loot35} from './loot35.js'
 import {quick35,stock35,trunks35} from './items35.js'
 import {spots35,resting35} from './spots35.js'
 import {shower35,veilOf35} from './shower35.js'
-import {scenes35} from './scenes35.js'
+import {scenes35,scenesOf35} from './scenes35.js'
+import {jams35,jamGap35} from './jam35.js'
 import {helped35} from './stage35.js'
 import {people35,crew35} from './ending35.js'
 const stone='stone:8d9190',iron='metal:33413f',glow='lit:ffca7d',wood='wood:886140',cyan='lit:63efd9'
@@ -649,7 +650,7 @@ export function* buildBay32(renderer,high,road=false){
     const {turn,pace}=gait24(stride,{x:v.x,z:v.z,yaw:facing},dt)
     // 차를 뒤지는 동안에는 손을 넣은 채 이리저리 움직인다.
     const search=hill&&!resting35(d)?d.search35:null,rummage=search?moment-search.at:0
-    const reach=d.reach24||(search?search.scene?scenes35[search.scene].at:search.spot?spots35[search.i]:trunks35[search.i]:null),progress=search?Math.min(.5,rummage/18)+.07*Math.sin(rummage*.8)*Math.min(1,rummage/9):reach?Math.max(0,moment-reach.start)/18:2
+    const reach=d.reach24||(search?search.scene?(scenesOf35(d)[search.scene]||scenes35[search.scene]).at:search.jam!==undefined?jams35[search.jam].at:search.spot?spots35[search.i]:trunks35[search.i]:null),progress=search?Math.min(.5,rummage/18)+.07*Math.sin(rummage*.8)*Math.min(1,rummage/9):reach?Math.max(0,moment-reach.start)/18:2
     const reach24=progress<1?{progress,target:new V(reach.x,.97+lift(reach.x,reach.z),reach.z+curve24(reach.x,reach.z))}:null
     hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,evade34:d.road33?.evade?Math.sin(Math.PI*T.MathUtils.clamp((moment-d.road33.evade.at)/10,0,1)):0,kick34:weapon.cap&&d.shot24?Math.max(0,1-Math.abs(moment-d.shot24.at-1.6)/4)**2:0,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:ui.follow?.side,reverse30:ui.follow?.reverse,hurt25:(d.run24?.health??100)<35,stair25:hill?0:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24,...(hill?{aimReady:false,ranged18:false,tool19:0,kick34:0}:null)})
     if(fight35){
@@ -734,7 +735,7 @@ export function* buildBay32(renderer,high,road=false){
    if(water)dist=T.MathUtils.lerp(dist,Math.max(6.6,dist-1.16),assist27)
    const clear=k=>{
     const x=v.x-dx*k,z=v.z-dz*k,offset=z-curve24(x,z)
-    if(road)return riding?open33(x,z,.16):clear29(x,z)
+    if(road)return riding?open33(x,z,.16)&&jamGap35(d,x,z)>.16:clear29(x,z)
     return (offset>=-11.32||alley26(x,offset,.11)||arcade24(x,offset,.11)||shopAt25(x,Math.min(-12.01,offset),.11))&&(riding||offset>=9||clear29(x,offset))
    }
    for(let k=.15;k<dist+.14;k+=.14){

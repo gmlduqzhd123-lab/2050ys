@@ -5,7 +5,8 @@ import {shopAt25,stores25} from './blocks25.js'
 import {arcade24} from './shore24.js'
 import {ride35} from './rides35.js'
 import {mood35,follows35} from './mood35.js'
-import {dark35,scenes35,live35,fall35,cleared35} from './scenes35.js'
+import {dark35,scenes35,scenesOf35,live35,fall35,cleared35} from './scenes35.js'
+import {jamSound35} from './jam35.js'
 const limit=n=>Math.max(0,Math.min(1,n))
 export function conditions25(d){
  if(follows35(d)){const m=mood35(d);return {...m,cut:dark35(d),soft:true}}
@@ -112,7 +113,7 @@ function zone35(d,play){
 function scene35Sound(d,note,v,yaw){
  const l=d.road33.scenes35,t=d.clock
  if(!l)return
- const at=k=>{const q=scenes35[k].at;return [Math.sin(Math.atan2(q.x-v.x,v.z-q.z)-yaw),Math.max(0,1-Math.hypot(q.x-v.x,q.z-v.z)/70)]}
+ const at=k=>{const q=(scenesOf35(d)[k]||scenes35[k]).at;return [Math.sin(Math.atan2(q.x-v.x,v.z-q.z)-yaw),Math.max(0,1-Math.hypot(q.x-v.x,q.z-v.z)/70)]}
  if(l.dark?.at===t){note(58,1.1,.15,0,33);note(0,.3,.08,.02,240)}
  if(l.dark?.end===t&&l.dark.done){note(0,.08,.12,0,1300);note(60,1.4,.09,.05,121)}
  if(live35(d,'dark')&&t%30===0){const [p,k]=at('dark');if(k>0)note(880,.07,.03*k+.003,0,870,p)}
@@ -186,7 +187,7 @@ export function hear25(d,note,danger){
  const side=e=>Math.sin(Math.atan2(e.x-v.x,v.z-e.z)-yaw)
  if(d.howl25===t)danger(side(d.foes[5]))
  if(d.seat<0&&d.road33?.map)omen35(d,note,side)
- if(d.road33?.map){things35(d,note,side,v);ride35Sound(d,note,side,v);if(d.road33.map==='yeosu'&&!d.road33.inside)scene35Sound(d,note,v,yaw);ending35Sound(d,note)}
+ if(d.road33?.map){things35(d,note,side,v);ride35Sound(d,note,side,v);if(d.road33.map==='yeosu'&&!d.road33.inside){scene35Sound(d,note,v,yaw);jamSound35(d,note,v,yaw)}ending35Sound(d,note)}
  if(t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof){
   const pan=t%20?.21:-.21
   const wild=d.road33?.map==='yeosu'?1.7:1

@@ -1,8 +1,9 @@
 import {at35,where35,place35,wing35,gatePath35,places35} from './street35.js'
-import {haven35,nests35,course35} from './route35.js'
-import {scenes35,pull35} from './scenes35.js'
+import {haven35,nestsOf35,course35} from './route35.js'
+import {scenesOf35,pull35} from './scenes35.js'
 import {spots35} from './spots35.js'
-import {give35} from './items35.js'
+import {take35,tell35,step35} from './needs35.js'
+import {levelName35,validArrivals35} from './level35.js'
 // 실제 거리 길의 끝. 정문 앞 마지막 무리, 방송을 듣고 오는 생존자, 여정의 결과와
 // 최고 기록을 정한다. 그리지 않고 셈만 하며 1초는 30틱이다.
 const gate=places35.gate,gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
@@ -23,9 +24,9 @@ export function gateTick35(d,ok){
   if(s<begins35[0]||s>begins35[2])return ''
   const free=d.foes.filter(e=>!e.cling35&&(e.down>=30?gap(e,p)>24:!e.down&&gap(e,p)>46)).length
   if(free<(s<begins35[1]?last35Slots.length:3))return ''
-  const all=pull35(d,p,last35Slots,ok,nests35.length,(q,n,kind25)=>({x:q.x,z:q.z,face:q.face,down:0,kind25,last35:q.knot}))
+  const all=pull35(d,p,last35Slots,ok,nestsOf35(d).length,(q,n,kind25)=>({x:q.x,z:q.z,face:q.face,down:0,kind25,last35:q.knot}))
   if(!all)return ''
-  a.last35={at:d.clock,all,fell:0};a.nest=nests35.length
+  a.last35={at:d.clock,all,fell:0};a.nest=nestsOf35(d).length
   // 자전거와 킥보드는 느려서 무리 사이를 지나면 크게 다친다.
   const slow=['cycle','kick'].includes(d.cars[d.seat]?.model34)
   return '정문 앞 무리 · '+(d.seat<0?'뒤에서 먼저 치거나 옆으로 돌아가세요':slow?'내려서 뒤에서 치거나 옆으로 돌아가세요':'사이로 빠르게 지나가세요')
@@ -45,7 +46,7 @@ export function gateTick35(d,ok){
  for(const e of d.foes)delete e.last35
  if(!won)return ''
  st.done=true
- return '정문 앞 무리를 모두 쓰러뜨렸습니다 · '+[give35(d,'aid',1),give35(d,'ammo',2)].filter(Boolean).join(' · ')
+ return '정문 앞 무리를 모두 쓰러뜨렸습니다 · '+tell35(take35(d,{aid:1,ammo:2}))
 }
 // 무리를 만난 동안 안내 자리에 남는 한 줄. 모두 쓰러뜨리지 않아도 된다는 것을 알린다.
 export function gateHint35(d){
@@ -58,14 +59,14 @@ const inside=(a,b)=>place35(wing35,a,b),lane=t=>{const p=gatePath35.road.at(t);r
 const yard=[lane(4),lane(9.6),inside(-27.3,50.8)],door=[inside(-20.02,3.4),inside(-20.02,-1.6)]
 // kind는 모습, from은 방송 뒤 나타나는 틱, pace는 걸음(m/s), look은 다 와서 바라보는 쪽(건물 기준).
 const crew=[
- {kind:'D',from:60,pace:1.9,look:-.9,way:[...yard,...door,inside(-17.8,-6.4),inside(-17.8,-8.65),inside(-11.9,-8.65),inside(-11.9,-6.3),inside(-10.6,-4.4)],say:'라디오를 듣고 왔어요. 정말 사람이 있었네요.'},
- {kind:'E',from:240,pace:1.7,look:Math.PI,way:[...yard,...door,inside(-16.2,-3.2)],say:'불 켜진 창을 보고 찾아왔어요. 이제 마음이 놓여요.'},
+ {kind:'D',from:60,pace:1.9,look:-.9,way:[...yard,...door,inside(-17.8,-6.4),inside(-17.8,-8.65),inside(-11.9,-8.65),inside(-11.9,-6.3),inside(-10.6,-4.4)],say:'라디오를 듣고 왔어요. 정말 사람이 있었네요.',gift:'라디오를 듣고 왔어요. 구호품까지 모아 오셨다면서요. 고마워요.'},
+ {kind:'E',from:240,pace:1.7,look:Math.PI,way:[...yard,...door,inside(-16.2,-3.2)],say:'불 켜진 창을 보고 찾아왔어요. 이제 마음이 놓여요.',gift:'구호소 탁자에 쌓인 상자를 봤어요. 이제 마음이 놓여요.'},
  {kind:'B',from:540,pace:1.9,look:Math.PI,way:[road(24,-2),road(14,-1),road(4,1),...yard,inside(-21,10),inside(-16.5,5.5)],say:'방송해 줘서 고마워요. 이제 돌아가면서 지키면 돼요.'}
 ]
 for(const q of crew){q.at=[0];for(let i=1;i<q.way.length;i++)q.at.push(q.at[i-1]+gap(q.way[i-1],q.way[i]));q.long=q.at.at(-1);q.end=q.way.at(-1);q.head=Math.atan2(q.end.x-q.way.at(-2).x,q.way.at(-2).z-q.end.z);q.until=q.from+Math.ceil(q.long/q.pace*30)}
 export const crew35=crew,gathered35=Math.max(...crew.map(q=>q.until))
 // 문구점에서 도운 사람은 정문에서 현관으로 가는 길가에 먼저 와 있다.
-const friend={...inside(-24.9,46.6),say:'아까 문구점에서 구해 줘서 고마워요. 현관은 저 앞이에요.'}
+const friend={...inside(-24.9,46.6),say:'아까 문구점에서 구해 줘서 고마워요. 현관은 저 앞이에요.',gift:'아까는 고마웠어요. 구호품은 구호소 사람들이 나누고 있어요.'}
 friend.yaw=Math.atan2(gatePath35.road.at(9.6).x-friend.x,friend.z-gatePath35.road.at(9.6).z)
 const point={x:0,z:0}
 function along(q,m){
@@ -111,7 +112,9 @@ export function crewTick35(d){
  if(age===75)return '무전 · “방송 들었어요. 지금 학교로 갈게요.”'
  if(age===gathered35)return '생존자 '+helped35Count(d)+'명이 학교에 모였습니다'
  if((a.met35?.length||0)<4&&!d.air29&&!(d.clock-told.get(d)<120)&&!(age>gathered35-120&&age<gathered35+54))for(const q of people35(d))if(q.far<3&&!a.met35?.includes(q.id)){
-  ;(a.met35??=[]).push(q.id);told.set(d,d.clock);return '생존자 · “'+(q.id<3?crew[q.id]:friend).say+'”'
+  ;(a.met35??=[]).push(q.id);told.set(d,d.clock)
+  const p=q.id<3?crew[q.id]:friend,words=step35(d)>1&&p.gift||p.say
+  return '생존자 · “'+(p===friend?words.replace('문구점',scenesOf35(d).help?.shop.where||'문구점'):words)+'”'
  }
  if(age===420)return '정문으로 생존자들이 들어옵니다 · 마중 나가 보세요'
  return ''
@@ -120,10 +123,10 @@ export function crewTick35(d){
 export function cast35(d,ok){
  const a=d.road33
  a.cast35=d.clock
- let n=nests35.length-1
+ const nests=nestsOf35(d);let n=nests.length-1
  for(const [i,e] of d.foes.entries())if(!e.down&&e.crawl35===undefined&&where35(e.x,e.z).s>gate-230){
-  while(n>0&&(nests35[n].s>gate-300||!ok(nests35[n].x,nests35[n].z)||d.foes.some(o=>o!==e&&gap(o,nests35[n])<1.2)))n--
-  const q=nests35[n];d.foes[i]={x:q.x,z:q.z,face:q.face,down:0,kind25:i};n--
+  while(n>0&&(nests[n].s>gate-300||!ok(nests[n].x,nests[n].z)||d.foes.some(o=>o!==e&&gap(o,nests[n])<1.2)))n--
+  const q=nests[n];d.foes[i]={x:q.x,z:q.z,face:q.face,down:0,kind25:i};n--
  }
 }
 // ── 기록 ──
@@ -153,7 +156,11 @@ export function book35(old,d,when){
  const a=d.road33,b={v:1,n:0,casts:0,...old},won=[]
  // 첫 여정의 방송은 견줄 예전 기록이 없으므로 '새 기록'이라고 하지 않는다.
  const put=(k,v,better)=>{if(!(v>0)||b[k]!==undefined&&!better(v,b[k]))return;if(b[k]!==undefined&&!(when==='cast'&&b.n<2))won.push(k);b[k]=Math.round(v)},less=(v,w)=>v<w,more=(v,w)=>v>w
- if(when==='gate'){b.n++;if(timed(a)){put('time',a.arrive35,less);if(a.rode35<50)put('foot',a.arrive35,less)}}
+ if(when==='gate'){
+  b.n++
+  if(a.level35!==undefined){b.level=[...(b.level||[0,0,0])];b.level[a.level35]++}
+  if(timed(a)){put('time',a.arrive35,less);if(a.rode35<50)put('foot',a.arrive35,less)}
+ }
  if(when==='cast')b.casts++
  put('kills',kills35(d),more);put('people',helped35Count(d),more)
  return {best:b,won}
@@ -167,16 +174,17 @@ export function former35(d){
  if(people)b.people=people
  return b
 }
-export const validBest35=b=>!!b&&typeof b==='object'&&!Array.isArray(b)&&b.v===1&&['n','casts'].every(k=>int(b[k],0,1e9))&&['time','foot','kills','people'].every(k=>b[k]===undefined||int(b[k],1,1e10))
+export const validBest35=b=>!!b&&typeof b==='object'&&!Array.isArray(b)&&b.v===1&&['n','casts'].every(k=>int(b[k],0,1e9))&&['time','foot','kills','people'].every(k=>b[k]===undefined||int(b[k],1,1e10))&&validArrivals35(b.level,b.n)
 const post=spots35.findIndex(q=>q.kind==='post')
 export function events35(d){
  const a=d.road33,l=a.scenes35||{}
  // 검문소는 지나가기만 해도 끝나므로 경찰 보급함을 열었을 때만 센다.
- const opened=a.spots35?.includes(post)
- return [Object.keys(scenes35).filter(k=>l[k]?.done&&(k!=='check'||opened)).length+(a.last35?.done?1:0),Object.keys(scenes35).length+1]
+ const opened=a.spots35?.includes(post),list=Object.keys(scenesOf35(d))
+ return [list.filter(k=>l[k]?.done&&(k!=='check'||opened)).length+(a.last35?.done?1:0),list.length+1]
 }
 export function style35(d){
  const a=d.road33,fell=falls35(d),n=kills35(d),ride=a.rode35,[done,all]=events35(d)
+ if(a.level35===2&&!fell)return '어려움에서 한 번도 쓰러지지 않고 '+(ride<50?'끝까지 걸어왔습니다.':'도착했습니다.')
  if(ride<50&&!fell)return '한 번도 쓰러지지 않고 끝까지 걸어왔습니다.'
  if(done>=all-1)return done===all?'길에서 만난 일을 모두 해결했습니다.':'길에서 만난 일을 거의 다 해결했습니다.'
  if(fell>=3)return '여러 번 쓰러졌지만 다시 일어나 도착했습니다.'
@@ -190,6 +198,8 @@ export function lines35(d){
  if(a.arrive35)out.push(['time','정문까지',minutes35(a.arrive35)])
  if(a.arrive35&&a.cast35>a.arrive35)out.push(['cast','방송까지',minutes35(a.cast35)])
  if(a.rode35!==undefined){const foot=course35.length-a.rode35;out.push(['way','이동',a.rode35<50?'걸어서 '+km(course35.length):(foot<100?'':'걸어서 '+km(foot)+' · ')+'탈것 '+km(a.rode35)])}
+ if(a.level35!==undefined)out.push(['level','난이도',levelName35(d)])
  out.push(['kills','처치',''+kills35(d)],['people','도운 사람',helped35Count(d)+'명'],['falls','쓰러진 횟수',falls35(d)?falls35(d)+'번':'없음'],['events','해결한 사건',done+' / '+all])
+ if(a.relief35)out.push(['gift','학교에 전한 구호품',a.relief35+'개'])
  return out
 }

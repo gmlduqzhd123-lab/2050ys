@@ -2,7 +2,9 @@ import {T,group,cyl,batch} from './art.js'
 import {height35} from './street35.js'
 import {spots35,spotOpen35} from './spots35.js'
 import {trunks35} from './items35.js'
-import {scenes35,drop35At,breaker35,door35At,shop35,live35,landed35,sceneAct35,fall35} from './scenes35.js'
+import {jamStage35} from './jamStage35.js'
+import {jams35,cleared35Jam,waiting35} from './jam35.js'
+import {scenes35,scenesOf35,drop35At,breaker35,live35,landed35,sceneAct35,fall35} from './scenes35.js'
 // 길에서 벌어지는 사건 가운데 움직이는 부분만 그린다. 규칙은 scenes35.js가 정한다.
 const {clamp,smoothstep}=T.MathUtils
 const top={nook:1.15,front:2.95,post:1.35,wreck:3.1,hut:3.35}
@@ -14,8 +16,10 @@ export function marks35(d){
  for(const [i,c] of trunks35.entries()){const far=Math.hypot(c.x-d.x,c.z-d.z);if(far<30&&!d.road33.cars35?.includes(i))add(c.x,c.z,(c.height||2)+.62,far)}
  for(const [i,q] of spots35.entries()){const far=Math.hypot(q.x-d.x,q.z-d.z);if(far<30&&spotOpen35(d,i)&&(q.kind!=='hut'||d.run24?.health<100))add(q.x+(q.nx||0)*.5,q.z+(q.nz||0)*.5,q.kind==='wreck'?q.height+.62:top[q.kind],far)}
  if(live35(d,'dark'))add(breaker35.x,breaker35.z,2.3,Math.hypot(breaker35.x-d.x,breaker35.z-d.z)*.5)
- if(live35(d,'radio')&&landed35(d))add(drop35At.x,drop35At.z,1.6,Math.hypot(drop35At.x-d.x,drop35At.z-d.z))
- if(sceneAct35(d)?.[2]==='help')add(door35At.x,door35At.z,2.4,1)
+ const {radio,help}=scenesOf35(d)
+ if(live35(d,'radio')&&landed35(d))add(radio.at.x,radio.at.z,1.6,Math.hypot(radio.at.x-d.x,radio.at.z-d.z))
+ if(sceneAct35(d)?.[2]==='help')add(help.at.x,help.at.z,2.4,1)
+ for(const [k,q] of jams35.entries())if(q.act&&!cleared35Jam(d,k)&&waiting35(d,q))add(q.at.x,q.at.z,1.9,Math.hypot(q.at.x-d.x,q.at.z-d.z)*.5)
  return found.sort((a,b)=>a.far-b.far)
 }
 export function stage35(scene,crate35){
@@ -23,11 +27,14 @@ export function stage35(scene,crate35){
  const cloth=new T.Mesh(new T.SphereGeometry(2.1,14,5,0,Math.PI*2,0,Math.PI*.46),new T.MeshStandardMaterial({color:0xd9752e,roughness:.9,side:T.DoubleSide}));cloth.position.y=2.5;sail.add(cloth)
  const cords=group(sail);for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.cos(a)*1.05,z=Math.sin(a)*1.05,c=cyl(cords,0xd8d2bf,x,1.72,z,.012,.012,2.4);c.rotation.set(Math.sin(a)*.62,0,-Math.cos(a)*.62)}batch(cords)
  drop.visible=false
+ const jams=jamStage35(scene)
  const red=new T.Color(0xff3b2c),green=new T.Color(0x6dffb0),amber=new T.Color(0xffb35a),orange=new T.Color(0xffa060)
  return {
   draw(d,{t,moment,cam,reduced},glow,spot,right,up){
+   jams.draw(d,{t,moment,cam,reduced},glow,spot,right,up)
    const l=d.road33?.scenes35;drop.visible=false
    if(!l)return
+   const {radio,help}=scenesOf35(d),drop35At=(radio||scenes35.radio).at,{at:door35At,shop:shop35}=help||scenes35.help
    const near=q=>Math.hypot(q.x-cam.position.x,q.z-cam.position.z)
    if(l.radio&&near(drop35At)<150&&!(l.radio.end!==undefined&&near(drop35At)>90)){
     const age=(moment-l.radio.at)/fall35,open=l.radio.end!==undefined,y=height35(drop35At.x,drop35At.z)
@@ -51,11 +58,11 @@ export function stage35(scene,crate35){
  }
 }
 // 도움을 받은 사람이 서 있을 자리. 없으면 null.
-const way={x:shop35.nx,z:shop35.nz}
 let gone35,seen35
 export function helped35(d,moment){
  const q=d.road33?.scenes35?.help
  if(!q)return null
+ const {at:door35At,shop}=scenesOf35(d).help||scenes35.help,way={x:shop.nx,z:shop.nz}
  // 도착한 뒤에는 학교에 모인 사람들과 함께 그린다. ending35.js
  if(q.done&&d.road33.arrived)return null
  const opening=d.search35?.scene==='help'?clamp((moment-d.search35.at)/scenes35.help.span,0,1):0

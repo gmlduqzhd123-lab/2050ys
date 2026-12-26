@@ -1,29 +1,31 @@
 import {nooks35,post35,crash35,huts35,where35} from './street35.js'
-import {give35,arm35,beside35,rummage35} from './items35.js'
+import {arm35,beside35,rummage35} from './items35.js'
+import {take35,tell35} from './needs35.js'
+import {seedOf35,lair35,order35} from './deal35.js'
 // 실제 거리 길에서 잠깐 들를 곳. 골목 끝의 꾸러미, 문이 열린 가게, 사고 난 구급차와
 // 소방차, 검문소 보급함, 전망 쉼터다. 모두 한 번만 쓸 수 있고 1초는 30틱이다.
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 // 가게 이름과 간판은 게임에서 지어낸 것이다. 문은 길 쪽 벽 한가운데에 있다.
 // 건물 번호, 이름, 벽 가운데 x, z, 길 쪽 방향, 얻는 것.
 export const fronts35=[
- [103,'등대 낚시',-177.55,-1000,-.054,.999,{lure:1,flash:1,water:1}],
- [267,'초롱 약국',-425.75,-1036.65,.999,.044,{med:2,aid:1,pain:1}],
- [334,'새길 전자',-401.8,-1168.1,-1,-.023,{cell:2,scope:1}],
- [527,'푸짐 국밥',-658.25,-1405.25,.133,-.991,{food:2,water:1,can:1}],
+ [103,'등대 낚시',-177.55,-1000,-.054,.999,{lure:1,flash:1}],
+ [267,'초롱 약국',-425.75,-1036.65,.999,.044,{med:2,aid:1}],
+ [334,'새길 전자',-401.8,-1168.1,-1,-.023,{cell:1,scope:1}],
+ [527,'푸짐 국밥',-658.25,-1405.25,.133,-.991,{food:1,can:1}],
  [752,'언덕 카센터',-1041.45,-1431.9,-.019,1,{repair:1,tools:1,fuel:1}],
- [800,'고개 슈퍼',-1131.55,-1445.9,-.389,.921,{can:2,water:2}],
- [884,'새벽 철물',-1383.4,-1550.45,-.1,.995,{fire:2,tools:1}],
- [1063,'늘봄 약국',-2745.2,-2285.55,.818,-.575,{med:2,aid:1}],
- [1097,'포근 소아과',-2835.35,-2421.6,.819,-.573,{med:1,aid:1,pain:2}],
- [1145,'동네 김밥',-2954.7,-2598.6,.842,-.54,{food:2,water:2}]
+ [800,'고개 슈퍼',-1131.55,-1445.9,-.389,.921,{can:1,water:1}],
+ [884,'새벽 철물',-1383.4,-1550.45,-.1,.995,{fire:1,tools:1}],
+ [1063,'늘봄 약국',-2745.2,-2285.55,.818,-.575,{med:1,aid:1}],
+ [1097,'포근 소아과',-2835.35,-2421.6,.819,-.573,{med:1,aid:1,pain:1}],
+ [1145,'동네 김밥',-2954.7,-2598.6,.842,-.54,{food:1,water:1}]
 ].map(([house,name,x,z,nx,nz,goods])=>({house,name,x,z,nx,nz,goods,kind:'front',s:where35(x+nx,z+nz).s,yaw:Math.atan2(nx,-nz)}))
-const small=[{ammo:1,water:1},{can:2},{ammo:2,flash:1},{med:1},{cell:1,water:1},{pain:1,can:1},{armor:1,ammo:1},{fire:1},{ammo:1,smoke:1},{aid:1,fire:1},{armor:1,smoke:1},{med:1,flash:1},{ammo:2,aid:1},{food:1,water:1}]
+const small=[{ammo:1,water:1},{can:1},{ammo:2},{med:1},{cell:1,water:1},{pain:1,can:1},{armor:1,ammo:1},{fire:1},{ammo:1,smoke:1},{aid:1},{armor:1},{med:1},{ammo:2},{food:1}]
 // 저장한 기록이 이 차례의 번호를 쓰므로 새 자리는 맨 뒤에 더한다.
 export const spots35=[
  ...nooks35.map((q,i)=>({kind:'nook',name:'골목 꾸러미',x:q.x,z:q.z,s:q.s,yaw:q.yaw,goods:small[i],lair:q.lair})),
  ...fronts35,
- {kind:'post',name:'검문소 보급함',x:post35.box.x,z:post35.box.z,s:post35.s,yaw:post35.box.yaw,goods:{armor:1,ammo:3,smoke:1}},
- ...crash35.map((q,i)=>({kind:'wreck',name:['구급차','소방차'][i],x:q.x,z:q.z,w:q.w,h:q.h,height:q.height,s:q.at,yaw:q.yaw,goods:[{aid:2,med:1},{tools:1,water:1}][i],arm:i?4:undefined})),
+ {kind:'post',name:'검문소 보급함',x:post35.box.x,z:post35.box.z,s:post35.s,yaw:post35.box.yaw,goods:{armor:1,ammo:2,smoke:1}},
+ ...crash35.map((q,i)=>({kind:'wreck',name:['구급차','소방차'][i],x:q.x,z:q.z,w:q.w,h:q.h,height:q.height,s:q.at,yaw:q.yaw,goods:[{aid:1,med:1},{tools:1}][i],arm:i?4:undefined})),
  ...huts35.map(q=>({kind:'hut',name:'전망 쉼터',x:q.x,z:q.z,s:q.s,yaw:q.yaw,side:q.side}))
 ]
 const span={nook:18,front:42,post:24,wreck:30,hut:75}
@@ -31,6 +33,8 @@ export const spotSpan35=(d,q)=>q.kind==='front'||q.kind==='wreck'?Math.round(spa
 const reach=q=>q.kind==='front'?1.75:q.kind==='hut'?1.5:1.35
 const label={nook:'꾸러미 열기',post:'검문소 보급함 열기',hut:'쉼터에서 쉬기'}
 export const spotLabel35=q=>label[q.kind]||q.name+' 뒤지기'
+// 새 게임마다 골목 꾸러미끼리 내용이 자리를 바꾼다. 가게와 차, 검문소의 물건은 그대로다.
+export const goods35=(d,i)=>{const n=seedOf35(d);return spots35[n&&i<nooks35.length?order35(n,30,i,nooks35.length):i].goods}
 export const spotOpen35=(d,i)=>!d.road33.spots35?.includes(i)
 // 다친 데가 없으면 쉬지 않는다.
 const wanted=(d,q)=>q.kind!=='hut'||(d.run24?.health??100)<100
@@ -67,18 +71,16 @@ export function spotTick35(d,moved){
   const a=d.run24,was=a.health;a.health=Math.min(100,was+30);if(d.stamina25!==undefined)d.stamina25=100
   return '숨을 돌렸습니다 · 체력 '+a.health
  }
- const got=q.arm===undefined?[]:[arm35(d,q.arm)]
- for(const [key,n] of Object.entries(q.goods)){const text=give35(d,key,n);if(text)got.push(text)}
- // 하나도 넣지 못했으면 나중에 다시 열 수 있게 둔다.
- if(!got.length)return q.name+' · 가방이 가득 찼습니다'
+ const got=take35(d,goods35(d,w.i),q.arm===undefined?null:()=>arm35(d,q.arm))
  used()
- return q.name+' · '+got.join(' · ')
+ // 가방에 다 들어가지 않은 것은 구호품이 된다.
+ return q.name+' · '+(tell35(got)||'빈손으로 나왔습니다')
 }
 // 수거함 뒤에 숨은 감염자. 큰길에서 골목 어귀에 이르기 전에 자리를 잡는다.
 export function trap35(d,p,s,walkable){
- const a=d.road33
+ const a=d.road33,seed=seedOf35(d)
  for(let i=0;i<nooks35.length;i++){
-  const q=spots35[i].lair
+  const q=lair35(seed,i,spots35[i].lair)
   if(!q||Math.abs(q.s-s)>70||a.traps35?.includes(i)||!spotOpen35(d,i))continue
   const far=gap(q,p)
   if(far<30||far>75||!walkable(d,q.x,q.z)||d.foes.some(e=>gap(e,q)<2))continue

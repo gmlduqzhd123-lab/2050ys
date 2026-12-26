@@ -3,12 +3,13 @@ import assert from 'node:assert/strict'
 import {Texture} from 'three'
 import {T,group,textures} from '../src/art.js'
 import {makeSurfaces} from '../src/batching.js'
-import {begin35,at35,height35} from '../src/street35.js'
+import {begin35,at35,height35,props35} from '../src/street35.js'
 import {startRoad35} from '../src/route35.js'
 import {newCoast,prepare25} from '../src/drive23.js'
 import {nightShift24} from '../src/handover24.js'
 import {heroFight35} from '../src/fight35.js'
 import {loot35} from '../src/loot35.js'
+import {steps35} from '../src/needs35.js'
 
 const paint=t=>{
  const old=globalThis.document,ctx=new Proxy({}, {get:(o,k)=>o[k]??(()=>({addColorStop(){},data:new Uint8ClampedArray(4)}))})
@@ -47,4 +48,16 @@ test('35 연막 네 개를 한꺼번에 피워도 가까운 연기가 빠지지 
  const at=r=>({key:'smoke',x:d.x+Math.sin(d.yaw)*r,z:d.z-Math.cos(d.yaw)*r,at:d.clock-60,until:d.clock+200})
  const count=n=>{d.areas35=[4,7,10,13].slice(0,n).map(at);loot.draw(d,{t:d.clock/30,moment:d.clock,cam,light,stressed:false,reduced:false,flying:false,cock:null,hand:null,aim:null,shot:null});return scene.children.filter(o=>o.isMesh&&o.renderOrder===4)[0].geometry.drawRange.count/6}
  const one=count(1);assert(one>=18);assert.equal(count(4),one*4)
+})
+test('35 학교에 전한 구호품은 배급 탁자에 한 묶음으로 쌓이고 도착하기 전에는 그리지 않는다',t=>{
+ paint(t)
+ const d=startRoad35(prepare25(nightShift24(newCoast(),8))),q=props35.find(q=>q.look==='table'),scene=new T.Scene();scene.fog=new T.FogExp2(0x999999,.01);Object.assign(d,{x:q.x+6,z:q.z,clock:300})
+ const loot=loot35(scene),cam=new T.PerspectiveCamera(60,1,.05,500),light=new T.PointLight();cam.position.set(d.x,height35(d.x,d.z)+1.9,d.z);cam.updateMatrixWorld(true)
+ const show=()=>{loot.draw(d,{t:d.clock/30,moment:d.clock,cam,light,stressed:false,reduced:false,flying:false,cock:null,hand:null,aim:null,shot:null});return scene.children.filter(o=>o.isGroup&&o.visible&&Math.hypot(o.position.x-q.x,o.position.z-q.z)<.01)}
+ d.road33.relief35=60;assert.equal(show().length,0);d.road33.arrived=true
+ let last=0;for(const n of steps35){
+  d.road33.relief35=n;const list=show();assert.equal(list.length,1);let faces=0,draws=0;list[0].traverse(o=>{if(o.isMesh){draws++;faces+=o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count}})
+  assert(faces>last&&draws<=4,n+' '+draws+' '+faces);last=faces;const box=new T.Box3().setFromObject(list[0]);assert(box.max.y-list[0].position.y<1.28,'천막 아래에 들어간다');assert(box.max.x-box.min.x<3.6)
+ }
+ delete d.road33.relief35;assert.equal(show().length,0)
 })

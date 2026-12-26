@@ -1,10 +1,12 @@
 import {main35,portal35,trial35,places35,rotary35,plazas35,gatePath35,begin35,finish35,fork35,merge35,sidePortal35,westPortal35,side35,west35,alleys35,left35,right35,field35,clearance35,where35,at35,campus35,boxes35,supplies35,stops35} from './street35.js'
-import {stands35} from './rides35.js'
+import {stands35,first35} from './rides35.js'
 import {goalInside35,planInside35,tour35} from './relief35.js'
 import {validInside35} from './rooms35.js'
 import {lairNear35} from './assault35.js'
 import {pack35New} from './items35.js'
 import {trap35} from './spots35.js'
+import {detour35,jamFree35} from './jam35.js'
+import {seedOf35,remember35,scatter35,queue35,hides35} from './deal35.js'
 const [P0,P1]=portal35,{quay,turn,bridge,cross,bend,gate}=places35
 export const start35=stops35[0][1]
 const spot=([name,s])=>{const p=s===gate?gatePath35.road.at(9.6):at35(s,1.6);return {name,x:p.x,z:p.z,s}}
@@ -43,14 +45,20 @@ for(let i=17;i+2<nests35.length;i+=10)for(const j of [1,2])for(const u of [2.4,-
  if(clearance35(p.x,p.z)<.8||[lead,nests35[i+1]].some((q,k)=>k<j&&Math.hypot(q.x-p.x,q.z-p.z)<1.5))continue
  nests35[i+j]={x:p.x,z:p.z,s,face:Math.atan2(Math.sin(p.yaw+Math.PI),Math.cos(p.yaw+Math.PI))};break
 }
-export function startRoad35(d,luck=0){
+// 이번 여정의 감염자 자리. 번호(seed35)가 없는 기록은 위의 자리 그대로다. 수는 언제나 같다.
+const dealt=remember35(seed=>scatter35(seed,nests35,camp35-8,(x,z)=>jamFree35(x,z,.8)))
+export const nestsOf35=d=>{const n=seedOf35(d);return n?dealt(n):nests35}
+export function startRoad35(d,luck=0,seed=0){
  const p=at35(start35,1.6)
  Object.assign(d,{x:p.x,z:p.z,yaw:p.yaw,night:false,weather:'sun',road33:{v:1,map:'yeosu',stage:0,photo:false,found:[],arrived:false,nest:8,kills:0,sky35:true,rode35:0,falls35:0}})
  d.field25.auto=false
  pack35New(d,luck)
  for(const [i,q] of [at35(begin35+40,2.1),at35(quay[1]-64,-6.6),stands35[0]].entries())Object.assign(d.cars[i],{x:q.x,z:q.z,yaw:q.yaw})
  Object.assign(d.cars[2],{model34:stands35[0].kind,locked:false,flat:false})
- for(let i=0;i<8;i++){const {x,z,face}=nests35[i];Object.assign(d.foes[i],{x,z,face})}
+ if(seed)d.road33.seed35=seed
+ const nests=nestsOf35(d),order=queue35(seed,0)
+ if(seed)first35(d,nests)
+ for(let i=0;i<8;i++){const {x,z,face}=nests[i];Object.assign(d.foes[order[i]],{x,z,face})}
  return d
 }
 export const validRoad35=a=>a.map==='yeosu'&&Number.isInteger(a.nest)&&a.nest>=8&&a.nest<=nests35.length&&Number.isInteger(a.kills)&&a.kills>=0&&a.kills<=nests35.length&&validInside35(a.inside)&&(a.inside===undefined||a.arrived===true)
@@ -71,23 +79,24 @@ export function renew35(d){
 }
 export function refill35(d,walkable){
  if(d.clock%12)return
- const a=d.road33,p=position(d),{s}=where35(p.x,p.z)
- for(const [k,e] of d.foes.entries()){
+ const a=d.road33,p=position(d),{s}=where35(p.x,p.z),seed=seedOf35(d),nests=nestsOf35(d)
+ for(const k of queue35(seed,a.nest)){
+  const e=d.foes[k]
   const far=distance(e,p)
   if(!(e.down>=30&&far>24||far>50&&where35(e.x,e.z).s<s-44)||e.door35&&!e.down)continue
   // 골목 수거함 뒤의 매복이 먼저다.
   const trap=k!==5&&trap35(d,p,s,walkable)
   if(trap){
-   ;(a.traps35??=[]).push(trap.i);if(e.down||e.crawl35!==undefined)a.kills=Math.min(nests35.length,a.kills+1)
+   ;(a.traps35??=[]).push(trap.i);if(e.down||e.crawl35!==undefined)a.kills=Math.min(nests.length,a.kills+1)
    d.foes[k]={x:trap.q.x,z:trap.q.z,face:trap.q.face,down:0,kind25:k,hide35:true};continue
   }
-  while(a.nest<nests35.length&&nests35[a.nest].s<s+47)a.nest++
-  const q=nests35[a.nest]
+  while(a.nest<nests.length&&nests[a.nest].s<s+47)a.nest++
+  const q=nests[a.nest]
   if(!q||q.s>s+150||a.last35===undefined&&s<gate-121&&q.s>gate-175)return
   if(!walkable(d,q.x,q.z)||d.foes.some(o=>o!==e&&Math.hypot(o.x-q.x,o.z-q.z)<1.2))return
   a.nest++
-  if(e.down||e.crawl35!==undefined)a.kills=Math.min(nests35.length,a.kills+1)
-  const lair=lairNear35(d,q.s,a.nest+k)
+  if(e.down||e.crawl35!==undefined)a.kills=Math.min(nests.length,a.kills+1)
+  const lair=lairNear35(d,q.s,hides35(seed,a.nest,k))
   d.foes[k]=lair&&k!==5&&lair.s>s+47&&lair.s<camp35-8&&walkable(d,lair.x,lair.z)?{x:lair.x,z:lair.z,face:lair.face,down:0,kind25:k,hide35:true}:{x:q.x,z:q.z,face:q.face,down:0,kind25:k}
  }
 }
@@ -169,7 +178,7 @@ export function plan35(d){
  const p=position(d),a=d.road33,goal=route35[a.stage+1]
  // 도착한 뒤 길가로 나갔으면 다시 길을 따라 정문까지 이어 준다.
  if(!goal)return {s:where35(p.x,p.z).s,...planInside35(d,onCampus35(p)?null:trip35(p,route35[last35],true).path)||{path:[p],title:'도착 · 탐험',remaining:0},done:true}
- const {s,path}=trip35(p,goal,a.stage===last35-1)
+ const trip=trip35(p,goal,a.stage===last35-1),{s}=trip,path=detour35(d,s,trip.path)
  let remaining=0
  for(let i=1;i<path.length;i++)remaining+=distance(path[i],path[i-1])
  const next=path[1],theta=Math.atan2(next.x-p.x,p.z-next.z)-p.yaw-(d.look||0)

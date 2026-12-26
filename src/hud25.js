@@ -9,7 +9,8 @@ import {names25} from './scavenge25.js'
 import {towns,nearestDock} from './drive23.js'
 import {ride35,seated35} from './rides35.js'
 import {picker35} from './pace35.js'
-export function drawHud25(d,o,$,text){
+import {charge35,full35,palmLabel35,chooser35} from './level35.js'
+export function drawHud25(d,o,$,text,easy=true){
  const foot=d.seat<0,k=d.kit,w=arms24[k?.slot||0],a=d.run24
  const hud=$('deck23'),v=$('vitals25'),hit=$('hurt25')
  hud.classList.toggle('pilot25',!foot)
@@ -49,33 +50,35 @@ export function drawHud25(d,o,$,text){
  $('weapon25').hidden=!foot||!!survey
  $('stick').hidden=!!survey
  $('load25').hidden=!!survey||!foot||!w.cap||!!k.reload||k.clip[k.slot]===w.cap||!k.reserve[k.slot]
+ const left=foot&&!w.id?charge35(d,easy):undefined,dots=left===undefined?'':'●'.repeat(left)+'○'.repeat(full35-left),wave=$('wave23')
+ if((wave.dataset?.charge35||'')!==dots)wave.dataset.charge35=dots
  if(foot){
-  const label=w.name+(w.cap?k.reload?' · 장전 중'+(w.id===9?' '+k.clip[k.slot]+' / '+k.reserve[k.slot]:''):'  '+k.clip[k.slot]+' / '+k.reserve[k.slot]:'')
+  const label=w.name+(left!==undefined?'  '+left+' / '+full35:w.cap?k.reload?' · 장전 중'+(w.id===9?' '+k.clip[k.slot]+' / '+k.reserve[k.slot]:''):'  '+k.clip[k.slot]+' / '+k.reserve[k.slot]:'')
   const worn=d.road33?.condition?.[k.slot]<=25
   text('weapon25',label)
-  const el=$('weapon25'),name=label+(worn?' · 정비 필요':'')+' · 무기 선택'
+  const el=$('weapon25'),name=(left===undefined?label:w.name+' '+palmLabel35(d,easy))+(worn?' · 정비 필요':'')+' · 무기 선택'
   el.classList.toggle('worn34',worn)
   if(el.getAttribute('aria-label')!==name)el.setAttribute('aria-label',name)
-  el.classList.toggle('empty25',!!w.cap&&!k.clip[k.slot])
+  el.classList.toggle('empty25',!!w.cap&&!k.clip[k.slot]||left===0)
  }
 }
-export function options25(o,b,pane){
+export function options25(o,b,pane,wild=false){
  const slider=(key,name,min,max)=>'<label>'+name+'<input type="range" min="'+min+'" max="'+max+'" data-setting="'+key+'" value="'+o[key]+'"></label>'
  const toggle=(key,name)=>'<label><input type="checkbox" data-setting="'+key+'" '+(o[key]?'checked':'')+'>'+name+'</label>'
- return pane('플레이 설정','조작과 화면', '<div class="controls25">'+
+ return pane('플레이 설정',wild?'난이도와 조작':'조작과 화면',(wild?chooser35(o,'난이도')+'<p class="note35Level">바꾸면 바로 적용됩니다. 도착 기록에는 이번 길에서 고른 것 가운데 가장 쉬운 난이도가 남습니다.</p>':'')+'<div class="controls25">'+
   slider('stick25','이동 스틱 크기',80,135)+slider('rise25','스틱 높이',0,65)+slider('alpha25','버튼 불투명도',50,100)+slider('buttons','터치 버튼 크기',85,120)+
-  '<label>길 안내<select data-setting="guide34">'+[['friendly','친절한 안내'],['normal','기본 안내'],['survival','생존 · 최소 안내']].map(([key,name])=>'<option value="'+key+'" '+(guidanceLevel34(o)===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+picker35(o)+toggle('map34','실시간 미니맵')+toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('haptic35','맞을 때 진동')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+cameraOptions(o)+
+  '<label>길 안내<select data-setting="guide34">'+[['friendly','친절한 안내'],['normal','기본 안내'],['survival','최소 안내']].map(([key,name])=>'<option value="'+key+'" '+(guidanceLevel34(o)===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+picker35(o)+toggle('map34','실시간 미니맵')+toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('haptic35','맞을 때 진동')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+cameraOptions(o)+
   b('resume','게임으로 돌아가기','','primary')+b('pause','일시 정지 메뉴'))
 }
 
-export function wheel25(d,b,slow){
+export function wheel25(d,b,slow,easy=true){
  const k=d.kit,slot=k?.slot||0,own=owned24(d),wide=!!d.road33?.map
  // 실제 거리 길에서는 무기가 늘어나므로 바둑판으로 놓고 빠른 단추에 넣을 물건도 함께 고른다.
  const chips=(all,which)=>all.filter(k=>stock35(d,k)).map(k=>b('pick35:'+k,names25[k]+' '+stock35(d,k),'',quick35(d,which)===k?'chosen25':'')).join('')
  const bag=wide?chips(throws35,0)+chips(remedies35,1):''
  return '<div class="ring25'+(wide?' grid25':'')+'" role="group" aria-label="무기 선택">'+own.map((i,n)=>{
   const w=arms24[i]
-  const count=w.cap?(k?k.clip[i]+' / '+k.reserve[i]:'기본 탄약'):i?'근접':'밀어내기'
+  const count=w.cap?(k?k.clip[i]+' / '+k.reserve[i]:'기본 탄약'):i?'근접':wide?palmLabel35(d,easy,'무제한'):'밀어내기'
   return b('kit24:'+i,(n<9?n+1+' ':'')+w.name,i===slot?'장착 · '+count:count,i===slot?'chosen25':'')
  }).join('')+(bag?'<p>빠른 단추에 넣을 물건</p>'+bag:'')+b('resume','닫기',slow?'느린 진행':'일시 정지')+'</div>'
 }
