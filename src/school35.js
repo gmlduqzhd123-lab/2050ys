@@ -241,8 +241,11 @@ function curtain(pen,x,y0,y1,w,cols=4){
 }
 function* mainHall(kit){
  const {pens:{solid:pen,glass,sign},pane,board,plain}=kit,ring=halls35.main.ring,door=gatePath35.road.at(gate35),face=edges(ring).filter(e=>e.n>10).reduce((m,e)=>Math.hypot(e.x-door.x,e.z-door.z)<Math.hypot(m.x-door.x,m.z-door.z)?e:m)
+ // 전기가 들어오면 밖에서도 교실 창에 불빛이 보인다. 불빛은 따로 모아 두었다가 발전기를 켠 뒤에만 그린다.
+ const lit=kit.pens.lit
  for(const [i,e] of edges(ring).entries()){
   for(const o of [pen,glass,sign])o.at(e.x,B,e.z,e.yaw)
+  lit?.at(e.x,B,e.z,e.yaw)
   const {n}=e,P=(a,b,c=0)=>pen.point(a,b,c),long=n>88,end=e.x===face.x&&e.z===face.z,skin=(x0,x1,y0,y1,color,name,scale=3.2)=>pen.face([P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)],color,name,scale,y0<0?[.7,.7,1,1]:null,[[x0/scale,y0/scale],[x1/scale,y0/scale],[x1/scale,y1/scale],[x0/scale,y1/scale]])
   // 긴 벽은 나눠 칠해 빛이 고르게 닿게 한다. 본관 동쪽 외벽은 빨갛게 칠했다.
   const D=door35,cuts=Math.max(1,Math.round(n/11.2)),painted=x=>long&&x>11||n>9.4&&n<10.6&&inFrame(wing35,e.x,e.z)[0]>40
@@ -272,6 +275,7 @@ function* mainHall(kit){
     if(tower(j))continue
     if(pale(j))pen.panel(cream,x,y+1.6,.02,w-.4,FLOOR-.2)
     casement(pen,glass,pane,x,y+1.82,w-1,1.84,Math.floor(noise(i+f*3,j*5)*3.6)%4)
+    if(lit&&noise(i*3+f,j+50)>(f<2?.25:.6))lit.panel(noise(i+f,j+60)>.5?[1,.86,.55]:[1,.93,.74],x,y+1.82,.058,w-1,1.84)
     pen.box(cream,x,y+.84,.1,w-.8,.08,.22)
     if(front){pen.box(0xdcdad0,x,y+2.92,.42,w-.36,.1,.84,'',3,true);for(const h of [1.05,1.3,1.55])pen.box(0x39444a,x,y+h,.2,w-1,.03,.03);for(const d of [-1,1])pen.box(0x39444a,x+d*(w-1)/2,y+1.24,.15,.03,.7,.14)}
     else pen.box(cream,x,y+2.82,.12,w-.8,.08,.26)
