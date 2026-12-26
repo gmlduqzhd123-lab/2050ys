@@ -135,6 +135,12 @@ export function flank35(v,i,p){
  return {r:Math.hypot(side,along-a)-q.radius,side,along:a}
 }
 const grip=(v,q,h)=>({x:v.x+Math.cos(v.yaw)*h.side*(q.radius+.24)+Math.sin(v.yaw)*h.along,z:v.z+Math.sin(v.yaw)*h.side*(q.radius+.24)-Math.cos(v.yaw)*h.along})
+// 탈것과 부딪히는 몸통까지의 거리.
+export function berth35(v,i,x,z){
+ const q=ride35(v,i);let r=1e9
+ for(const p of hull(v,q))r=Math.min(r,Math.hypot(p.x-x,p.z-z)-q.radius)
+ return r
+}
 // 매달린 감염자를 떨어뜨린다. 빠르게 달리다 떨어지면 다시 일어나지 못한다.
 export function loose35(d,ok,fast=false){
  const h=d.cling35
@@ -220,4 +226,24 @@ export function validRides35(d){
  return land.every((v,i)=>(v.model34===undefined||Object.hasOwn(rides35,v.model34))&&v.cargo<=Math.max(ride35(v,i).load,v.model34?0:5)&&
   (v.used35===undefined||v.used35===true)&&(v.siren35===undefined||v.model34==='police'&&num(v.siren35,0,d.clock+siren35))&&
   (v.treated34===undefined||v.treated34===true&&(v.model34==='medic'||!!aboard35[v.model34])))
+}
+
+// ── 막힌 차 ──
+// 무엇엔가 코를 박은 채 가속을 누르고 있던 시간. 저장하지 않고, 다시 움직이면 잊는다.
+const noses=new WeakMap()
+export function nose35(d,throttle,ok,speed){
+ const n=noses.get(d)
+ if(!ok&&throttle){
+  const q=n?.seat===d.seat?n:{seat:d.seat,front:0,rear:0}
+  if(throttle>0)q.front++;else q.rear++
+  if(q!==n)noses.set(d,q)
+ }else if(n&&ok&&Math.abs(speed)>1.2)noses.delete(d)
+}
+// 새로 타거나 길막이가 비켜나면 막혔던 것을 잊는다.
+export const unstick35=d=>{noses.delete(d)}
+// 1이면 앞이, 2이면 앞뒤가 모두 막혔다.
+export function nosed35(d){
+ const n=noses.get(d),v=d.cars[d.seat]
+ if(!n||n.seat!==d.seat||v.hp<=0||v.fuel<=0&&ride35(v,d.seat).fuel!==0||n.front<40)return 0
+ return n.rear<40?1:2
 }

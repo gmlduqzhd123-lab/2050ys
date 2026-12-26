@@ -1,11 +1,13 @@
 import {main35,portal35,trial35,places35,rotary35,plazas35,gatePath35,begin35,finish35,fork35,merge35,sidePortal35,westPortal35,side35,west35,alleys35,left35,right35,field35,clearance35,where35,at35,campus35,boxes35,supplies35,stops35} from './street35.js'
-import {stands35,first35} from './rides35.js'
+import {stands35,first35,slim35,berth35,ride35} from './rides35.js'
 import {goalInside35,planInside35,tour35} from './relief35.js'
 import {validInside35} from './rooms35.js'
 import {lairNear35} from './assault35.js'
 import {pack35New} from './items35.js'
 import {trap35} from './spots35.js'
-import {detour35,jamFree35} from './jam35.js'
+import {detour35,jamFree35,jamGap35} from './jam35.js'
+import {lane35,ahead35,stand35,skirt35,open35} from './lane35.js'
+import {gift35} from './needs35.js'
 import {seedOf35,remember35,scatter35,queue35,hides35} from './deal35.js'
 const [P0,P1]=portal35,{quay,turn,bridge,cross,bend,gate}=places35
 export const start35=stops35[0][1]
@@ -100,7 +102,17 @@ export function refill35(d,walkable){
   d.foes[k]=lair&&k!==5&&lair.s>s+47&&lair.s<camp35-8&&walkable(d,lair.x,lair.z)?{x:lair.x,z:lair.z,face:lair.face,down:0,kind25:k,hide35:true}:{x:q.x,z:q.z,face:q.face,down:0,kind25:k}
  }
 }
-export function roadTick35(d){
+// 쓰러진 곳에서 back 미터 뒤의 길 위. 마지막으로 지난 경유지보다 뒤로는 가지 않는다.
+export function behind35(d,ok,back){
+ const a=d.road33,p=position(d)
+ if(a.map!=='yeosu'||a.arrived)return null
+ for(let s=where35(p.x,p.z).s-back;s>route35[a.stage].s+6;s-=1.5){
+  const q=stand35(s)
+  if([[0,0],[.6,0],[-.6,0],[0,.6],[0,-.6]].every(([x,z])=>ok(q.x+x,q.z+z))&&!d.foes.some(e=>!e.down&&distance(e,q)<2))return q
+ }
+ return null
+}
+export function roadTick35(d,easy){
  const a=d.road33
  if(a.arrived)return tour35(d)
  const p=position(d),{s,u}=where35(p.x,p.z)
@@ -111,7 +123,8 @@ export function roadTick35(d){
  if(field35(p.x,p.z)<0||u<-left35(s)-30)return ''
  for(let i=last35-1;i>a.stage;i--)if(s>=route35[i].s-1.5){
   a.stage=i
-  return route35[i].name+' 통과 · 학교까지 '+remain35(d)
+  const gift=a.map==='yeosu'?gift35(d,easy):''
+  return route35[i].name+' 통과 · '+(gift||'학교까지 '+remain35(d))
  }
  return ''
 }
@@ -154,7 +167,53 @@ function straight(p,q){
  return true
 }
 // 길을 따라 경유지까지 가는 점들.
-function trip35(p,goal,gateway){
+// 가까이 세워 둔 탈것이 앞을 가리면 그 둘레로 돌아가게 한다.
+const skirts=new WeakMap()
+function aside35(d,p,path){
+ // 네 바퀴 차는 제 너비보다 넉넉히, 더 멀리서부터 비켜 간다.
+ const wide=d.seat>=0&&!slim35(d.cars[d.seat]),sight=wide?22:14,most=wide?20:13,reach=wide?15:10
+ const cars=d.cars.slice(0,3).map((v,i)=>[v,i]).filter(([v,i])=>i!==d.seat&&Math.abs(v.x-p.x)<sight&&Math.abs(v.z-p.z)<sight)
+ if(!cars.length||path.length<2)return path
+ const body=wide?ride35(d.cars[d.seat],d.seat).radius+.2:.42,off=(x,z)=>{let r=9;for(const [v,i] of cars)r=Math.min(r,berth35(v,i,x,z));return r}
+ // 안내선을 앞까지 짚어 가며 처음 막히는 곳과, 그 너머에 다시 트이는 점들을 찾는다.
+ const goals=[];let hit=false,far=0
+ for(let i=1;i<path.length&&far<most;i++){
+  const a=path[i-1],b=path[i],n=Math.max(1,Math.ceil(distance(a,b)/.5))
+  for(let k=1;k<=n&&far<most;k++){const x=a.x+(b.x-a.x)*k/n,z=a.z+(b.z-a.z)*k/n,open=off(x,z)>=body-.04;far+=distance(a,b)/n;if(!open){hit=true;goals.length=0}else if(hit)goals.push({x,z,i})}
+ }
+ const room=(x,z)=>Math.min(clearance35(x,z),jamGap35(d,x,z),off(x,z)),own=Math.min(body,room(p.x,p.z)-.05)
+ // 안내선의 끝인 경유지를 탈것이 덮고 있으면 그 앞쪽 길로 돌아 나가게 한다.
+ if(hit&&!goals.length&&far<most){
+  const {s}=where35(path.at(-1).x,path.at(-1).z)
+  if(s<route35[last35].s-12)for(let t=s+.5;t<s+9;t+=.5){const q=at35(t,1.6);if(room(q.x,q.z)>=body)goals.push({x:q.x,z:q.z,i:path.length})}
+ }
+ const key=d.seat+'/'+d.road33.stage+cars.map(([v,i])=>'/'+i+','+Math.round(v.x*4)+','+Math.round(v.z*4)).join('')
+ const join=way=>{const e=way.at(-1),g=goals.find(q=>distance(q,e)<.8);return g?[path[0],...way,...path.slice(g.i)]:null}
+ // 한 번 찾은 길은 끝까지 지킨다. 벗어났을 때만 다시 찾는다.
+ const memo=skirts.get(d)
+ if(memo?.key===key){
+  // 이미 지나온 꺾임으로는 되돌리지 않는다. 다음 꺾임까지 몸이 지날 수만 있으면 그대로 간다.
+  let k=memo.way.findLastIndex(q=>open35(p,q,room,memo.r,Math.min(own,memo.r)));const last=memo.way[memo.k]
+  if(last&&k<memo.k&&open35(p,last,room,.2))k=memo.k
+  while(k>=0&&k<memo.way.length-1&&distance(p,memo.way[k])<.75&&open35(p,memo.way[k+1],room,.2))k++
+  if(k>=0)memo.k=k
+  const kept=k<0?null:join(memo.way.slice(k))
+  if(kept){memo.at=d.clock;return kept}
+  // 안내선이 버려진 차의 반대쪽으로 옮겨 가도, 따라가던 길이 앞에 남아 있으면 바꾸지 않는다.
+  if(k>=0&&d.clock-memo.at<30){
+   const e=memo.way.at(-1),s=where35(e.x,e.z).s,i=path.findIndex((q,i)=>i&&where35(q.x,q.z).s>s+.5)
+   if(i>0&&where35(p.x,p.z).s<s-.5){memo.at=d.clock;return [path[0],...memo.way.slice(k),...path.slice(i)]}
+  }
+  if(memo.miss===Math.round(p.x*2)+','+Math.round(p.z*2))return path
+ }
+ // 트인 점이 찾을 수 있는 거리 안에 들어오기 전에는 헛되이 찾지 않는다.
+ if(!goals.some(q=>Math.max(Math.abs(q.x-p.x),Math.abs(q.z-p.z))<reach-.2))return path
+ // 넉넉한 길이 없으면 몸이 겨우 지나는 틈까지 촘촘히 본다.
+ let r=body,way=skirt35(p,goals,room,r,own,wide?.75:.5,reach);if(!way&&!wide)way=skirt35(p,goals,room,r=.37,Math.min(r,own),.25)
+ way=(way||[]).map(q=>({x:q.x,z:q.z}));skirts.set(d,{key,way,k:0,at:d.clock,r:r-.05,miss:Math.round(p.x*2)+','+Math.round(p.z*2)})
+ return way.length&&join(way)||path
+}
+function trip35(p,goal,gateway,drive=false){
  const {s,u}=where35(p.x,p.z),path=[p]
  // 오토바이로 교문을 지난 뒤에는 길로 되돌리지 않고 교문을 바로 가리킨다.
  const inside=onCampus35(p)
@@ -165,7 +224,12 @@ function trip35(p,goal,gateway){
   if(!straight(p,q)){const back=main35.at(fork35-3,-2.5);path.push({x:back.x,z:back.z});from=fork35-3}
  }
  const way=goal.s>=from?1:-1
- for(let t=from+way*13;way*(goal.s-t)>6;t+=way*13){const q=main35.at(t,t>fork35&&t<merge35?.8:1.6);path.push({x:q.x,z:q.z})}
+ if(path.length===1){
+  // 버려진 차와 방호벽에 가리지 않은 가장 먼 점부터 잇는다.
+  const list=ahead35(p,from,goal.s,drive),end=list?.at(-1).s
+  if(list&&(!gateway||way*(goal.s-end)>.8)){for(const q of list)path.push({x:q.x,z:q.z});from=end}
+ }
+ for(const q of lane35(from,goal.s,drive))path.push({x:q.x,z:q.z})
  if(gateway&&!inside){
   // 교문이 바로 보이는 곳까지 왔으면 길 쪽으로 돌려보내지 않는다.
   const q=gatePath35.road.at(6.2)
@@ -177,8 +241,8 @@ function trip35(p,goal,gateway){
 export function plan35(d){
  const p=position(d),a=d.road33,goal=route35[a.stage+1]
  // 도착한 뒤 길가로 나갔으면 다시 길을 따라 정문까지 이어 준다.
- if(!goal)return {s:where35(p.x,p.z).s,...planInside35(d,onCampus35(p)?null:trip35(p,route35[last35],true).path)||{path:[p],title:'도착 · 탐험',remaining:0},done:true}
- const trip=trip35(p,goal,a.stage===last35-1),{s}=trip,path=detour35(d,s,trip.path)
+ if(!goal)return {s:where35(p.x,p.z).s,...planInside35(d,onCampus35(p)?null:aside35(d,p,trip35(p,route35[last35],true).path))||{path:[p],title:'도착 · 탐험',remaining:0},done:true}
+ const trip=trip35(p,goal,a.stage===last35-1,d.seat>=0&&d.seat<3&&!slim35(d.cars[d.seat])),{s}=trip,path=aside35(d,p,detour35(d,s,trip.path))
  let remaining=0
  for(let i=1;i<path.length;i++)remaining+=distance(path[i],path[i-1])
  const next=path[1],theta=Math.atan2(next.x-p.x,p.z-next.z)-p.yaw-(d.look||0)

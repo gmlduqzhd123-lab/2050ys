@@ -237,7 +237,7 @@ export function detour35(d,s,path){
  if(!drives(d)&&!shut||gap(p,R)>78||s>L+12||past)return through35(d,s,path)
  const from=inside?angle(p):enter,all=turnTo(from,leave,side)
  // 이미 막힌 쪽 안에 들어와 있으면 돌아 나온다.
- const out=[p];if(!inside){const w=at35(L-16,3.2);if(where35(p.x,p.z).s<L-18)out.push({x:w.x,z:w.z})}
+ const out=[p];if(!inside){const w=at35(L-16,3.2);if(where35(p.x,p.z).s<L-18)out.push(...path.slice(1).filter(q=>where35(q.x,q.z).s<L-19),{x:w.x,z:w.z})}
  for(let t=inside?.5:.12;t<Math.abs(all);t+=.42)out.push(ring(from+side*t,R.ring+1))
  return [...out,...path.slice(1).filter(q=>where35(q.x,q.z).s>R.s+R.ring+7)]
 }

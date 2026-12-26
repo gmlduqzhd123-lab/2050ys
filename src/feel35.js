@@ -9,11 +9,11 @@ export function before35(d){
  if(!wild35(d)||!d.run24)return null
  // 뛰어오른 뒤에는 예고가 끝나 있으므로 덮치기는 따로 살핀다.
  const {x,z}=spot(d),leap=d.foes.some(e=>!e.down&&e.move35?.type==='pounce'&&!e.move35.hit&&d.clock-e.move35.at>=e.move35.wind)
- return {x,z,health:d.run24.health,held:!!d.held35,seat:d.seat,armor:d.field25?.pack.armor||0,deaths:d.road33.lessons?.deaths||0,by:d.seat>=0?'ride':leap?'pounce':warn35(d)?.type}
+ return {x,z,health:d.run24.health,held:!!d.held35,seat:d.seat,armor:d.field25?.pack.armor||0,deaths:d.road33.falls35||0,by:d.seat>=0?'ride':leap?'pounce':warn35(d)?.type}
 }
 export function after35(d,was,msg=''){
  if(!was||!wild35(d)||!d.run24)return null
- if((d.road33.lessons?.deaths||0)>was.deaths||/^긴급 구조/.test(msg))return {type:'fell',by:was.held?'held':was.by,back:Math.max(0,Math.round(where35(was.x,was.z).s-where35(d.x,d.z).s))}
+ if((d.road33.falls35||0)>was.deaths||/^긴급 구조/.test(msg))return {type:'fell',by:was.held?'held':was.by,back:Math.max(0,Math.round(where35(was.x,was.z).s-where35(d.x,d.z).s))}
  const harm=was.health-d.run24.health
  if(harm>0)return {type:'hit',harm,soft:was.held||harm<9,guard:(d.field25?.pack.armor||0)<was.armor}
  if(!was.held&&d.held35)return {type:'held'}
@@ -47,8 +47,8 @@ export function feelSound35(note,e,pan=0){
 export const buzz35=e=>e.type==='hit'?[e.soft?24:Math.min(80,30+e.harm*2)]:e.type==='fell'?[90,60,150]:e.type==='held'?[35,35,35]:e.type==='kill'?[18]:null
 const tips={pounce:'덮치기는 뛰어오르기 직전에 옆으로 회피하면 빗나갑니다.',grab:'붙잡으려 하면 뒤로 물러나고, 붙잡히면 공격을 연타하세요.',held:'붙잡히면 공격을 연타해 빨리 뿌리치세요.',crawl:'발밑 감염자는 공격하거나 점프해 넘으세요.',call:'울음을 준비하는 감염자를 먼저 공격하면 동료가 몰려오지 않습니다.',ring:'에워싸이면 벽을 등지고 한 명씩 상대하세요.',ride:'감염자가 붙으면 속도를 내거나 핸들을 꺾어 떨치세요.'}
 export function fallCard35(d,e,b){
- const a=d.road33,q=course33(d).route[a.stage],back=Math.round(e.back/10)*10
- return '<p class="fall35"><b>'+q.name+'</b>에서 다시 일어났습니다.'+(back>=20?' 쓰러진 곳에서 '+back+' m 뒤입니다.':'')+'</p>'+
+ const a=d.road33,q=course33(d).route[a.stage],back=Math.round(e.back/5)*5,home=a.arrived||Math.hypot(d.x-q.x,d.z-q.z)<10
+ return '<p class="fall35">'+(home?'<b>'+q.name+'</b>에서 다시 일어났습니다.'+(back>=20?' 쓰러진 곳에서 '+back+' m 뒤입니다.':''):'<b>쓰러진 곳에서 약 '+back+' m 뒤</b>에서 다시 일어났습니다.')+'</p>'+
   '<p>무기와 물건은 그대로 있고 체력은 '+d.run24.health+'입니다. 둘레의 감염자는 물러났습니다.</p>'+
   '<p>'+(tips[e.by]||(d.run24.med?'체력이 줄면 붕대로 먼저 회복하세요.':'체력이 줄면 거리를 벌리고 보급함과 세워진 차를 찾으세요.'))+'</p>'+
   b('resume','계속하기',a.arrived?'도착 후 탐험':'학교까지 '+remain35(d),'primary')+

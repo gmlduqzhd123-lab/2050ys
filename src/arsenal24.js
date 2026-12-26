@@ -37,6 +37,8 @@ export function reload24(d){
  if(!k.reserve[k.slot])return '예비 탄약 없음 · 보급함을 찾으세요'
  k.reload=w.load;return w.name+' 재장전'
 }
+// 탄창도 예비 탄약도 없는 총을 들고 있다.
+export const spent24=d=>{const k=d.kit,w=arms24[k?.slot];return !!w?.cap&&!k.reload&&!k.clip[k.slot]&&!k.reserve[k.slot]}
 export function charge24(d){
  const k=d.kit
  if(!k?.reload)return

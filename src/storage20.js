@@ -155,7 +155,7 @@ export function readArchive(raw){
  return doc.data
 }
 export function makeStore(getStorage,privateTab=false){
- const cache=new Map(),bad=new Set()
+ const cache=new Map(),bad=new Set(),seen=new Map()
  let failed=false,rollbackFailed=false
  function raw(k){
   if(cache.has(k))return cache.get(k)
@@ -170,15 +170,27 @@ export function makeStore(getStorage,privateTab=false){
    return val
   }catch{bad.add(k);return d}
  }
+ // 여정을 시작하거나 이어 할 때 그 기록을 이 탭의 것으로 잡아 둔다. 그 뒤에 다른 탭이 바꾼 기록은 덮어쓰지 않는다.
+ const disk=k=>{try{return getStorage().getItem(prefix+k)}catch{return null}}
+ const hold=k=>{if(!privateTab)seen.set(k,disk(k))}
+ function stale(k){
+  if(privateTab||!seen.has(k))return false
+  const now=disk(k),changed=now!==null&&now!==seen.get(k)
+  // 저장 공간이 모자라 이 창에만 남았던 사본이 다른 창의 새 기록을 가리지 않게 한다.
+  if(changed)cache.delete(k)
+  return changed
+ }
  function write(k,v){
   if(!keys20.includes(k))return false
   if(['rain26','handover24','harbor23','signal32','road33','road35'].includes(k)){
    v=coastRecord(k,v)
    if(!valid20(k,v))return false
   }
+  if(stale(k))return 'stale'
   const data=JSON.stringify(v)
   if(!privateTab)try{
    getStorage().setItem(prefix+k,data)
+   if(seen.has(k))seen.set(k,data)
    cache.delete(k);bad.delete(k);return true
   }catch{failed=true}
   cache.set(k,data);bad.delete(k);return privateTab
@@ -205,14 +217,14 @@ export function makeStore(getStorage,privateTab=false){
     else disk.setItem(key,next)
     undo.push(()=>old===null?disk.removeItem(key):disk.setItem(key,old))
    }
-   cache.clear();bad.clear();return true
+   cache.clear();bad.clear();seen.clear();return true
   }catch{
    failed=true
    for(const restore of undo.reverse())try{restore()}catch{rollbackFailed=true}
    return false
   }
  }
- return {get,write,bad,get rollbackFailed(){return rollbackFailed},exportFile,replace,get failed(){return failed}}
+ return {get,write,hold,stale,bad,get rollbackFailed(){return rollbackFailed},exportFile,replace,get failed(){return failed}}
 }
 export function download20(name,text,type='application/json'){
  const a=document.createElement('a')

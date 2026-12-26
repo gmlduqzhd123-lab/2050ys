@@ -2,6 +2,7 @@ import {arms24,owned24} from './arsenal24.js'
 import {blocks35,stops35,at35,jams35At} from './street35.js'
 import {names25} from './scavenge25.js'
 import {ride35} from './rides35.js'
+import {pick35} from './level35.js'
 // 실제 거리 길에서 가방에 담는 양과 모자란 것을 정한다. 가방에 다 들어가지 않은
 // 물건은 버리지 않고 학교에 전할 구호품으로 센다. 셈은 모두 저장된 상태만 본다.
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
@@ -70,6 +71,14 @@ const heals=d=>d.run24.med+d.run24.food+(d.field25.pack.aid||0)+(d.field25.pack.
 export const dry35=d=>guns(d).every(i=>shots(d,i)<=Math.max(1,Math.floor(arms24[i].cap*.6)))
 export const hurt35=d=>d.run24.health<50&&!heals(d)
 const cars=blocks35.filter(q=>['van','bus','ambulance','engine','patrol'].includes(q.kind)),stops=[...stops35.map(([,s])=>at35(s,1.6)),...jams35At.slice(1).map(s=>at35(s,0)),at35(jams35At[2]+11.4,-3)]
+// 탄약이나 약이 다 떨어진 채 경유지를 지나면 구호소가 남겨 둔 것을 조금 챙긴다. 경유지마다 한 번뿐이다.
+export function gift35(d,easy){
+ const got=[]
+ if(guns(d).reduce((n,i)=>n+shots(d,i),0)<=3)got.push(load35(d,pick35([1,1,.5],easy)).text)
+ if(!heals(d)&&d.run24.health<pick35([60,90,50],easy))got.push(store35(d,'med'))
+ const list=got.filter(Boolean)
+ return list.length?'구호소 보급: '+list.join(' · '):''
+}
 // 구호품 상자를 내려놓고 나눌 만한 곳. 멈춘 차 안이나 차 옆, 길의 경유지다.
 export function depot35(d){
  if(d.road33?.map!=='yeosu'||d.road33.arrived)return false

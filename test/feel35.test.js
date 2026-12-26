@@ -67,8 +67,8 @@ test('34.18 맞고 붙잡히고 쓰러진 틱을 놓치지 않는다',()=>{
  // 쓰러지면 몇 m 뒤로 갔는지 함께 알린다. 기록에 남은 횟수가 끝까지 찼어도 알아챈다.
  for(const deaths of [0,99]){
   seen.length=0;const f=field(route35[2].s+120);f.road33.stage=2;progress34(f).deaths=deaths;f.run24.health=10;foe(f,3,.7);step(f,40)
-  const e=seen.find(e=>e.type==='fell');assert(e);assert(e.back>100&&e.back<130,e.back);assert.equal(f.run24.health,65);assert(valid20('road35',copy(f)))
-  const card=fallCard35(f,e,button);assert(card.includes(route35[2].name));assert.match(card,/1[12]0 m 뒤/);assert.match(card,/학교까지 \d\.\d km/);assert.equal(/assist34/.test(card),deaths>0);assert.doesNotMatch(card,/undefined|NaN/)
+  const e=seen.find(e=>e.type==='fell');assert(e);assert(e.back>=43&&e.back<60,e.back);assert.equal(f.run24.health,65);assert(valid20('road35',copy(f)))
+  const card=fallCard35(f,e,button);assert.match(card,/쓰러진 곳에서 약 (45|50) m 뒤/);assert.match(card,/학교까지 \d\.\d km/);assert.equal(/assist34/.test(card),deaths>0);assert.doesNotMatch(card,/undefined|NaN/)
  }
  assert.equal(before35(startRoad33(prepare25(nightShift24(newCoast(),8)))),null,'다른 길에서는 쓰지 않는다')
 })
@@ -113,7 +113,9 @@ test('34.18 위험 표시를 따르면 맞지 않고, 할 수 없는 일을 시�
  const b=field(),g=foe(b,0,-1.6);until(b,()=>g.move35?.type==='grab',90);assert.equal(cue35(b,o,true).word,'앞으로 벗어나기')
  const f=field(),h=foe(f,0,1.6);until(f,()=>h.move35?.type==='grab',90);assert.equal(cue35(f,o,true).word,'물러나기')
  // 빈 총, 닿지 않는 무기, 뛸 수 없는 기력
- const c=field(),low=foe(c,3,2,0,{crawl35:c.clock});c.kit.slot=2;c.kit.clip[2]=0;c.kit.reserve[2]=0;assert.equal(cue35(c,o,true).word,'발밑 조심')
+ const c=field(),low=foe(c,3,2,0,{crawl35:c.clock});c.kit.slot=2;c.kit.clip[2]=0;c.kit.reserve[2]=9;assert.equal(cue35(c,o,true).word,'발밑 조심')
+ // 탄약이 다 떨어졌으면 공격할 때 장갑으로 바뀌므로 공격하라고 한다.
+ c.kit.reserve[2]=0;assert.equal(cue35(c,o,true).word,'발밑 공격')
  c.kit.clip[2]=5;assert.equal(cue35(c,o,true).word,'발밑 공격');low.move35={type:'crawl',at:c.clock,wind:14};c.stamina25=3;assert.doesNotMatch(cue35(c,o,true).word,/점프/);c.stamina25=60;assert.match(cue35(c,o,true).word,/점프/)
  // 안전지대에 들어서면 싸움 표시가 바로 꺼진다.
  const s=field(),end=route35.at(-1);Object.assign(s,{x:end.x,z:end.z});assert(haven33(s.x,s.z));foe(s,3,2,0,{crawl35:s.clock});assert.equal(cue35(s,o,true),null)

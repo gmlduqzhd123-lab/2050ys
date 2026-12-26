@@ -3,7 +3,7 @@ import {interior34,shops34,fixtures34} from './services34.js'
 import {far35,wall35} from './street35.js'
 import {openBox35,validItems35} from './items35.js'
 import {validDeal35} from './deal35.js'
-import {course35,goal35,roadTick35,validRoad35,haven35,inside35} from './route35.js'
+import {course35,goal35,roadTick35,behind35,validRoad35,haven35,inside35} from './route35.js'
 function validLessons34(v){
  return v===undefined||!!v&&Number.isInteger(v.deaths)&&v.deaths>=0&&v.deaths<=99&&
  ['moved','attacked','healed','looted','rides'].every(name=>typeof v[name]==='boolean')
@@ -112,8 +112,8 @@ export function goal33(d){
  const arrow='↑↗→↘↓↙←↖'[(Math.round(angle*4/Math.PI)%8+8)%8]
  return arrow+' '+next.name+' · '+Math.max(1,Math.round(distance(p,next)))+' m'
 }
-export function roadTick33(d){
- if(d.road33.map)return roadTick35(d)
+export function roadTick33(d,easy){
+ if(d.road33.map)return roadTick35(d,easy)
  const p=position(d),a=d.road33
  if(a.arrived)return ''
  const gate=route33[last33]
@@ -134,8 +134,9 @@ export function roadTick33(d){
  }
  return ''
 }
-export function respawn33(d,walkable){
- const {route,last}=course33(d)
+// back이 있으면 경유지까지 가지 않고 그만큼만 뒤로 물러난 길 위에서 일어난다.
+export function respawn33(d,walkable,back=0){
+ const {route,last}=course33(d),near=back?behind35(d,(x,z)=>walkable(d,x,z),back):null
  // 실제 거리 경로에서 도착한 뒤에는 교문으로 돌아온다.
  const home=d.road33.map&&d.road33.arrived,q=route[home?last:Math.min(last-1,d.road33.stage)],next=home?course33(d).supplies.at(-1):route[Math.min(last,d.road33.stage+1)]
  delete d.road33.evade
@@ -143,6 +144,7 @@ export function respawn33(d,walkable){
  d.seat=-1;d.cab=false;d.look=0;d.moveX25=d.moveZ25=0
  d.yaw=Math.atan2(next.x-q.x,q.z-next.z)
  delete d.entry24;delete d.exit25
+ if(near){d.x=near.x;d.z=near.z;d.yaw=near.yaw;d.run24.hurt=d.clock+60;return}
  for(let r=0;r<=9;r+=.8)for(let j=0;j<16;j++){
   const x=q.x+r*Math.cos(j*Math.PI/8),z=q.z+r*Math.sin(j*Math.PI/8)
   if(walkable(d,x,z)&&!d.foes.some(e=>!e.down&&Math.hypot(x-e.x,z-e.z)<2)){

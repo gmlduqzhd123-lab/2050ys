@@ -13,14 +13,14 @@ import {trade35} from './needs35.js'
 import {about35,wild35} from './assault35.js'
 import {before35,after35,slip35,feelSound35,buzz35,fallCard35} from './feel35.js'
 import {seated35} from './rides35.js'
-import {startRoad35} from './route35.js'
+import {startRoad35,remain35} from './route35.js'
 import {calm35} from './relief35.js'
 import {radio35,crackle35,heard35} from './radio35.js'
 import {start32,title32,area32,reserve32,pumping32} from './signal32.js'
 import {begin26,rainTitle,slot26,engine26,results26} from './rain26.js'
 import {nightShift24,debrief24} from './handover24.js'
 import {arms24,ready24,reload24,owned24} from './arsenal24.js'
-import {prepare25,cover25,barrier27,jumpCoast29,supplies24,wave23,newCoast,coastTick,action23,use23,tow23,item23,position23,docks,nearestDock,towns,fleet} from './drive23.js'
+import {prepare25,cover25,barrier27,jumpCoast29,supplies24,wave23,swap35,newCoast,coastTick,action23,use23,tow23,item23,position23,docks,nearestDock,towns,fleet} from './drive23.js'
 import {deck23,sailingMenu,engineUI} from './bridge23.js'
 import {syncMode30,cameraValue,resetCameraOptions} from './cameraOptions25.js'
 import {advance29,launch29,velocity29} from './leap29.js'
@@ -98,10 +98,13 @@ const handheld35=touch&&(matchMedia('(pointer: coarse)').matches||/Android|iPhon
 if(touch)document.body.classList.add('touch')
 const get=store20.get
 let storage=!privateTab,imported=null
-let temporaryCamera33=false
+let temporaryCamera33=false,stale35=false
 function save(k,v){
  if(k==='prefs'&&temporaryCamera33&&!v.picked33){v={...v};setMode30(v,'fixed')}
- if(!store20.write(k,v)&&storage){storage=false;say('저장 공간이 부족합니다. 이번 탭에서만 유지됩니다.',6)}
+ const kept=store20.write(k,v)
+ // 다른 창에서 더 나아간 기록은 남겨 두고, 걷고 있는 창에서 어느 쪽을 이을지 묻는다.
+ if(kept==='stale')stale35=true
+ else if(!kept&&storage){storage=false;say('저장 공간이 부족합니다. 이번 탭에서만 유지됩니다.',6)}
 }
 let lockTime=0,points=[],chapterRun=false,sceneTime=0,mapSignature='',insight='',suggestion=null,holdLook=0,level=get('level','normal'),s=setup(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,binding='',walkLock=false
 if(!modes[level])level="normal"
@@ -203,8 +206,11 @@ function periodic33(){
  else if(window.setTimeout)window.setTimeout(flush,0)
  else flush()
 }
+// 생존 기록을 고치기 전에, 다른 창이 그사이 남긴 탈출과 도착과 앨범을 먼저 읽는다.
+function latest35(){Object.assign(record,get('best',{}))}
 // 도착과 구조 방송을 생존 기록에 남긴다. 공용 기기에서는 이 탭에만 남는다.
 function record35(d,when){
+ latest35()
  const {best,won}=book35(record.road35,d,when)
  record.road35=best;save('best',record);return won
 }
@@ -362,6 +368,7 @@ function home(){
  groupId='';chapterRun=false;points=[];safe=null;audio.stop();backStack=[];active='A';s=fresh();ui.photo=false;action=null;const main=previous(),field=outpost20()
  const notice=privateTab?'공용 기기 · 기록을 남기지 않습니다':store20.failed?'저장 공간 확인 필요 · 내보내기로 보관하세요':store20.bad.size?'손상된 기록을 건너뛰었습니다. 가능한 백업을 표시합니다.':''
  // 예전 버전에서 도착해 둔 기록은 도착 횟수만 옮긴다. 시간은 지어내지 않는다.
+ latest35()
  const far=get('road35'),past=!record.road35&&former35(far)
  if(past){record.road35=past;if(!store20.bad.has('best'))save('best',record)}
  const resume=field?button('resume18','봉쇄선 이어하기',sectors[field.room.field].name+' · '+field.expedition18.record.length+'/6','play resume'):''
@@ -385,7 +392,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('34.21.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('34.22.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -568,6 +575,7 @@ function end(result){
  if(s.finish)return
  s.finish=result;action=null;speed=0;clearKeys()
  if(result==='escape'){
+ latest35()
  s.won=ribbons(s);if(s.won.length){record.awards=[...new Set([...(record.awards||[]),...s.won])];save('best',record)}
  if(s.trial||s.exitPath){logbook(record,s);save('best',record)}
  if(!chapterRun){
@@ -1321,6 +1329,7 @@ function coastCommand(c){
   h.weather??=opts.weather==='rain'?'rain':'sun'
   Object.assign(s,{harbor23:h,bodyCam:false,pitch:0,yaw:h.yaw,started:true,weather:h.weather})
   h.cars.forEach(v=>{v.v=0;v.steer=0;v.tilt=0;v.hold=false})
+  stale35=false;store20.hold(slot26(h))
   menuOpen('play');suspend()
   if(road&&!resume&&storage&&!privateTab)captionTime=0
   if(far&&!resume&&(a||get('best')?.road35?.n))say('이번에는 감염자와 사건의 자리가 달라졌습니다',3)
@@ -1358,7 +1367,9 @@ function coastCommand(c){
   opts.guide34='friendly';opts.coach=true;opts.map34=true;save('prefs',opts)
   menuOpen('play');suspend();say('친절한 안내를 다시 시작합니다.',1.6);return
  }
- if(c==='home'){suspend();home();return}
+ if(c==='home'){suspend();if(store20.stale(slot26(d))){twoTabs35(d);return}home();return}
+ if(c==='other35'&&ui.mode==='rescue23'){stale35=false;home();return}
+ if(c==='mine35'&&ui.mode==='rescue23'){stale35=false;store20.hold(slot26(d));menuOpen('play');suspend();return}
  if(c==='pause'){
   suspend()
   menuOpen('pause',pane(d.road33?course33(d).name+'　/　'+d.road33.stage+'/'+course33(d).last:'여수 해안 구조대　/　'+d.done.length+'·3','일시 정지',
@@ -1497,9 +1508,10 @@ function coastCommand(c){
   }
   queued35=0
   view.motion.takeYaw(s)
-  const struck=wave23(d,s.pitch,opts.assist32/100,easy35())
+  const swap=swap35(d,easy35()),struck=wave23(d,s.pitch,opts.assist32/100,easy35())
   if(d.swing35?.at===d.clock)audio.note(0,.17,.066,.03,d.swing35.id===13?560:880)
   else struck23(d,struck)
+  if(swap){suspend();say(swap,2.6)}
   return
  }
  if(c.startsWith('kit24:')||c==='reload24'){
@@ -1555,6 +1567,14 @@ function coastCommand(c){
  if(msg)say(msg,2.3)
  suspend()
 }
+// 같은 여정을 창 두 개로 이어 했을 때. 어느 기록을 남길지는 하는 사람이 고른다.
+function twoTabs35(d){
+ const other=d.road33?.map==='yeosu'?get('road35'):null,left=q=>q.road33.arrived?'학교 도착':('학교까지 '+remain35(q)).replaceAll(' ','&nbsp;')
+ stale35=false
+ menuOpen('rescue23',pane('저장 기록','다른 창에서 이어 한 기록이 있습니다','<p>나중에 저장된 다른 창의 기록을 그대로 두고, 이 창의 진행은 저장하지 않았습니다.</p>'+
+  (other?'<p>다른 창 <b>'+left(other)+'</b> · 이 창 <b>'+left(d)+'</b></p>':'')+
+  button('other35','다른 창의 기록 잇기','제목 화면에서 이어하기','primary')+button('mine35','이 창에서 계속하기','다른 창의 기록을 이 창의 것으로 바꿉니다')))
+}
 // 공격 단추를 누른 채 밀어 조준하는 동안에도 화면을 저절로 돌리지 않는다.
 function cameraHeld(){return !!(key('ControlLeft')||key('ControlRight')||drag||aimed35||mouse29.held()||cameraControls?.touching())}
 function tick(){
@@ -1564,6 +1584,7 @@ function tick(){
  const lateral=horizontal+stick.x,fw=forward-stick.z
  if(s.harbor23){
   const d=s.harbor23,v=d.cars[d.seat],turn=key('BracketRight')-key('BracketLeft')
+  if(stale35){twoTabs35(d);return}
   if(v){
    d.look=clamp(d.look+turn*.052,-2.74,2.74)
    if(vehicleLookTicks>0)vehicleLookTicks--
@@ -1843,6 +1864,7 @@ function hudUpdate(){
   $('heal34').hidden=!touch||!d.road33||!!d.road33.map||!d.run24.med||d.run24.health>=65
   drawQuick35(d)
   const line=captionTime>0?caption:''
+  guide34.hear(call35.air)
   const tip=d.road33?guide34(d,plan34,opts,touch,ui.aim23,o.actionId,line):null
   ui.trail34=tip?.trail
   const cue=tip?.cue,arc=!!cue&&Number.isFinite(cue.turn)
@@ -2094,6 +2116,7 @@ function updateField(purpose,hasAction,heard){
  $('mark').hidden=$('mark').hidden||warning||ui.zoom||ui.aim23||!!s.pulse||!!(s.loadout&&!combat.hidden&&$('weaponControls').classList.contains('ready'))
 }
 function collect(k){
+ latest35()
  record.album??=[]
  if(!record.album.includes(k)){record.album.push(k);save('best',record);audio.note(820,.9,.05)}
 }
@@ -2287,7 +2310,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('34.21.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('34.22.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2764,8 +2787,13 @@ function openWeapons25(){
  }
 }
 $('weapon25').onpointerdown=e=>{
- if(e.pointerType==='touch'){clearTimeout(press25);press25=setTimeout(openWeapons25,280)}
+ if(e.pointerType==='touch'){clearTimeout(press25);press25=setTimeout(()=>{openWeapons25();if(ui.mode==='wheel25')lift35=e.pointerId},280)}
 }
+// 길게 눌러 연 선택창에서 처음 떼는 손가락은 그 아래 단추를 누르지 않는다.
+let lift35=null,lifted35=-1e9
+for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>{if(e.pointerId===lift35){lift35=null;lifted35=e.timeStamp}},true)
+addEventListener('pointerdown',()=>lifted35=-1e9,true)
+addEventListener('click',e=>{if(e.timeStamp-lifted35<400){lifted35=-1e9;e.preventDefault();e.stopImmediatePropagation()}},true)
 for(const type of ['pointerup','pointercancel'])addEventListener(type,()=>clearTimeout(press25))
 addEventListener('blur',()=>{clearTimeout(press25);clearTimeout(tab25)})
 addEventListener('keyup',e=>{if(e.code==='Tab')clearTimeout(tab25)})
@@ -2875,6 +2903,7 @@ addEventListener('blur',focusGuard.blur)
 addEventListener('focus',()=>{if(!document.hidden)focusGuard.focus()})
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){focusGuard.hidden();audio.stop()}
+ else if(s.harbor23&&store20.stale(slot26(s.harbor23)))stale35=true
  last=prevFrame=0
 })
 addEventListener('pagehide',()=>{
@@ -3223,7 +3252,9 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   note.onclick=()=>{
    try{
     if(s.harbor23&&!privateTab){
-     if(!store20.write(slot26(s.harbor23),s.harbor23)){note.textContent='저장 실패 · 여유 공간 확보 후 재시도';return}
+     const kept=store20.write(slot26(s.harbor23),s.harbor23)
+     if(kept==='stale'){twoTabs35(s.harbor23);return}
+     if(!kept){note.textContent='저장 실패 · 여유 공간 확보 후 재시도';return}
     }else if(!privateTab&&!s.daily20&&!s.room?.side20&&!s.finish&&ui.mode==='pause'){
      // Preserve this tab independently of the campaign and of other tabs.
      const current=snap()
@@ -3240,7 +3271,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='34.21.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='34.22.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

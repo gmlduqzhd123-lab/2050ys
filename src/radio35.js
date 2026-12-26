@@ -86,10 +86,11 @@ export function radio35(){
    calm=next>=0&&clock>=rest-CALM&&!under&&quiet(d,s,tip,aim,turns)?calm+step:0
    if(calm>=CALM&&clock>=rest){now=next;opened=seen=0;open()}
   }
+  box.air=now>=0&&!hidden
   if(now>=0)onair.set(d.road33,now);else onair.delete(d.road33)
   return now>=0&&!hidden&&!under?call35(d.road33,now):''
  }
- box.sound=''
+ box.sound='';box.air=false
  return box
 }
 // 무전기를 켜고 끄는 짧은 소리. 음높이가 있는 소리는 350Hz 위가 깎이므로 낮게 잡는다.
