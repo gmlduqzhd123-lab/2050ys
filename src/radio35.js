@@ -35,11 +35,24 @@ function quiet(d,s,tip,aim,turns){
  for(const q of turns)if(s>q[0]-(foot?35:90)&&s<q[1])return false
  return !sceneHint35(d)&&!gateHint35(d)
 }
+// 지금 띄웠거나 끊겨서 기다리는 무전. 저장하지 않고 지도의 목록에만 함께 보인다.
+const onair=new WeakMap()
 export function radio35(){
  const turns=Object.values(course35.turnAt)
  let last,clock=0,calm=0,now=-1,left=0,seen=0,opened=0,rest=0,press=0,hidden=false
  const open=()=>{left=airtime35(calls35[now].text);hidden=false;opened++;box.sound=opened>1?'again':'open'}
  const end=list=>{list.push(now);now=-1;rest=clock+REST}
+ // 곧 지나칠 곳의 이야기부터 고른다. 지나친 것은 목록에만 넣는다.
+ const pick=(s,got)=>{
+  let next=-1
+  for(let i=0;i<calls35.length;i++){
+   const q=calls35[i]
+   if(q.s>s||i===now||got.includes(i))continue
+   if(q.to<s)got.push(i)
+   else if(next<0||next&&q.to<calls35[next].to)next=i
+  }
+  return next
+ }
  // 화면에 띄울 무전 한 줄을 돌려준다. sound에는 이번에 낼 소리의 이름이 남는다.
  const box=(d,s,tip,line='',aim=false)=>{
   // 들은 무전과 지나친 무전은 번호만 기록에 남는다. 무전이 없던 때의 기록은 빈 목록에서 시작한다.
@@ -57,21 +70,20 @@ export function radio35(){
     if(!hidden){hidden=true;box.sound='cut'}
     // 웬만큼 읽었거나 여러 번 끊겼으면 다시 띄우지 않는다. 지도에서 읽을 수 있다.
     if(seen>airtime35(q.text)*.65||opened>=TRIES)end(got)
-   }else if(hidden){calm=!under&&quiet(d,s,tip,aim,turns)?calm+step:0;if(calm>=AGAIN)open()}
+   }else if(hidden){calm=!under&&quiet(d,s,tip,aim,turns)?calm+step:0;if(calm>=AGAIN){
+    // 끊긴 사이에 더 급한 이야기가 생겼으면 그것부터 알리고, 끊긴 것은 목록에 남긴다.
+    const next=pick(s,got);if(now&&next>=0&&calls35[next].to<q.to){got.push(now);now=next;opened=seen=0}
+    open()
+   }}
    else if(!under){seen+=step;if((left-=step)<=0){end(got);box.sound='close'}}
   }else if(step){
    // 첫 인사가 먼저고, 그다음은 곧 지나칠 곳의 이야기부터 알린다.
-   let next=-1
-   for(let i=0;i<calls35.length;i++){
-    const q=calls35[i]
-    if(q.s>s||got.includes(i))continue
-    if(q.to<s)got.push(i)
-    else if(next<0||next&&q.to<calls35[next].to)next=i
-   }
+   const next=pick(s,got)
    // 알릴 것이 있을 때만 주위를 살핀다.
    calm=next>=0&&clock>=rest-CALM&&!under&&quiet(d,s,tip,aim,turns)?calm+step:0
    if(calm>=CALM&&clock>=rest){now=next;opened=seen=0;open()}
   }
+  if(now>=0)onair.set(d.road33,now);else onair.delete(d.road33)
   return now>=0&&!hidden&&!under?calls35[now].text:''
  }
  box.sound=''
@@ -84,7 +96,7 @@ export function crackle35(note,kind){
  note(0,.07,.13*k,0,3200,.15);note(0,.42,.055*k,.05,2300,.15);note(294,.09,.12*k,.16,294,.15);note(349,.12,.12*k,.28,349,.15)
 }
 // 지도 화면에 접어 두는 목록. 새로 들은 것이 위에 온다.
-export const heard35=a=>(a.radio35||[]).filter(i=>calls35[i])
+export const heard35=a=>{const list=(a.radio35||[]).filter(i=>calls35[i]),n=onair.get(a);return n===undefined||list.includes(n)?list:[...list,n]}
 export function radioLog35(a){
  const list=heard35(a).reverse()
  return list.length?'<details class="calls35"><summary>학교 무전 '+list.length+'건 읽기</summary><ol>'+list.map(i=>'<li><b>'+calls35[i].at+'</b> '+calls35[i].text+'</li>').join('')+'</ol></details>':''

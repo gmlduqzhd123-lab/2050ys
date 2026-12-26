@@ -1,6 +1,7 @@
 import {at35,where35,place35,wing35,gatePath35,places35} from './street35.js'
 import {haven35,nests35,course35} from './route35.js'
 import {scenes35,pull35} from './scenes35.js'
+import {spots35} from './spots35.js'
 import {give35} from './items35.js'
 // 실제 거리 길의 끝. 정문 앞 마지막 무리, 방송을 듣고 오는 생존자, 여정의 결과와
 // 최고 기록을 정한다. 그리지 않고 셈만 하며 1초는 30틱이다.
@@ -101,14 +102,16 @@ export function people35(d,moment=d.clock){
  return list
 }
 export const helped35Count=d=>(d.road33.scenes35?.help?.done?1:0)+(d.road33.cast35!==undefined?crew.length:0)
+// 한 사람의 인사가 다 보인 뒤에 다음 사람이 말한다. 화면의 글도 저장하지 않으므로 기록에는 남기지 않는다.
+const told=new WeakMap()
 export function crewTick35(d){
  const a=d.road33
  if(!a.arrived)return ''
  const age=a.cast35===undefined?-1:d.clock-a.cast35
  if(age===75)return '무전 · “방송 들었어요. 지금 학교로 갈게요.”'
  if(age===gathered35)return '생존자 '+helped35Count(d)+'명이 학교에 모였습니다'
- if((a.met35?.length||0)<4&&!d.air29)for(const q of people35(d))if(q.far<3&&!a.met35?.includes(q.id)){
-  ;(a.met35??=[]).push(q.id);return '생존자 · “'+(q.id<3?crew[q.id]:friend).say+'”'
+ if((a.met35?.length||0)<4&&!d.air29&&!(d.clock-told.get(d)<120)&&!(age>gathered35-120&&age<gathered35+54))for(const q of people35(d))if(q.far<3&&!a.met35?.includes(q.id)){
+  ;(a.met35??=[]).push(q.id);told.set(d,d.clock);return '생존자 · “'+(q.id<3?crew[q.id]:friend).say+'”'
  }
  if(age===420)return '정문으로 생존자들이 들어옵니다 · 마중 나가 보세요'
  return ''
@@ -148,28 +151,39 @@ const km=m=>(Math.max(0,m)/1000).toFixed(1)+' km'
 const timed=a=>a.arrive35>0&&(a.rode35!==undefined||a.arrive35>=9000)
 export function book35(old,d,when){
  const a=d.road33,b={v:1,n:0,casts:0,...old},won=[]
- const put=(k,v,better)=>{if(!(v>0)||b[k]!==undefined&&!better(v,b[k]))return;if(b[k]!==undefined)won.push(k);b[k]=Math.round(v)},less=(v,w)=>v<w,more=(v,w)=>v>w
+ // 첫 여정의 방송은 견줄 예전 기록이 없으므로 '새 기록'이라고 하지 않는다.
+ const put=(k,v,better)=>{if(!(v>0)||b[k]!==undefined&&!better(v,b[k]))return;if(b[k]!==undefined&&!(when==='cast'&&b.n<2))won.push(k);b[k]=Math.round(v)},less=(v,w)=>v<w,more=(v,w)=>v>w
  if(when==='gate'){b.n++;if(timed(a)){put('time',a.arrive35,less);if(a.rode35<50)put('foot',a.arrive35,less)}}
  if(when==='cast')b.casts++
  put('kills',kills35(d),more);put('people',helped35Count(d),more)
  return {best:b,won}
 }
-// 예전에 이미 도착한 기록. 시간은 알 수 없으므로 지어내지 않는다.
-export const former35=d=>{const a=d?.road33;return a?.map==='yeosu'&&a.arrived&&a.arrive35===undefined?{v:1,n:1,casts:a.inside?.cast?1:0}:null}
+// 예전에 이미 도착한 기록. 처치와 도운 사람은 옮기고, 시간은 알 수 없으므로 지어내지 않는다.
+export function former35(d){
+ const a=d?.road33
+ if(a?.map!=='yeosu'||!a.arrived||a.arrive35!==undefined)return null
+ const cast=!!a.inside?.cast,b={v:1,n:1,casts:cast?1:0},kills=kills35(d),people=(a.scenes35?.help?.done?1:0)+(cast?crew.length:0)
+ if(kills>0)b.kills=kills
+ if(people)b.people=people
+ return b
+}
 export const validBest35=b=>!!b&&typeof b==='object'&&!Array.isArray(b)&&b.v===1&&['n','casts'].every(k=>int(b[k],0,1e9))&&['time','foot','kills','people'].every(k=>b[k]===undefined||int(b[k],1,1e10))
+const post=spots35.findIndex(q=>q.kind==='post')
 export function events35(d){
  const a=d.road33,l=a.scenes35||{}
- return [Object.keys(scenes35).filter(k=>l[k]?.done).length+(a.last35?.done?1:0),Object.keys(scenes35).length+1]
+ // 검문소는 지나가기만 해도 끝나므로 경찰 보급함을 열었을 때만 센다.
+ const opened=a.spots35?.includes(post)
+ return [Object.keys(scenes35).filter(k=>l[k]?.done&&(k!=='check'||opened)).length+(a.last35?.done?1:0),Object.keys(scenes35).length+1]
 }
 export function style35(d){
- const a=d.road33,fell=falls35(d),n=kills35(d),ride=a.rode35
+ const a=d.road33,fell=falls35(d),n=kills35(d),ride=a.rode35,[done,all]=events35(d)
  if(ride<50&&!fell)return '한 번도 쓰러지지 않고 끝까지 걸어왔습니다.'
- if(events35(d)[0]>=6)return '길에서 만난 일을 거의 다 해결했습니다.'
+ if(done>=all-1)return done===all?'길에서 만난 일을 모두 해결했습니다.':'길에서 만난 일을 거의 다 해결했습니다.'
  if(fell>=3)return '여러 번 쓰러졌지만 다시 일어나 도착했습니다.'
  if(ride>2600)return '거의 탈것을 타고 왔습니다.'
  if(n<=5)return '되도록 싸우지 않고 지나왔습니다.'
  if(ride<50)return '끝까지 걸어서 왔습니다.'
- return '무사히 정문까지 왔습니다.'
+ return fell?'쓰러져도 다시 일어나 정문까지 왔습니다.':'무사히 정문까지 왔습니다.'
 }
 export function lines35(d){
  const a=d.road33,out=[],[done,all]=events35(d)

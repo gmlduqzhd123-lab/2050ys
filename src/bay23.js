@@ -695,7 +695,7 @@ export function* buildBay32(renderer,high,road=false){
    p.rig.position.set(x,.012+floor25(x,z),z);p.rig.rotation.set(0,-q.yaw,0)
    if(q.far>19&&frames%3!==q.id%3&&p.rig.userData.posed35)continue
    p.rig.userData.posed35=true
-   p.pose(t+q.id*3,q.pace?t*5.4:0,q.pace*.6,0,q.pace?0:.09*Math.sin(t*.8+q.id),q.wave&&!q.pace?.9:0,0,{waiting:!q.pace})
+   p.pose(t+q.id*3,q.pace?t*q.pace*4.25:0,q.pace*.6,0,q.pace?0:.09*Math.sin(t*.8+q.id),q.wave&&!q.pace?.9:0,0,{waiting:!q.pace})
   }
   for(const [n,e] of d.foes.entries()){
    const range=gap(loc,e)

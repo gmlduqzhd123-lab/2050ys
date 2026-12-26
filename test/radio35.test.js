@@ -79,3 +79,7 @@ test('34.20 무전 소리는 짧고 작으며 화면에 말하는 곳이 보인�
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8'),game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8')
  assert.match(css,/#line23\.call35::before\{content:'학교 무전'/);assert.match(game,/classList\.toggle\('call35'/);assert.match(game,/map==='yeosu'&&walking\(\)\?call35\(/)
 })
+test('싸움에 끊긴 무전도 바로 지도 목록에서 읽을 수 있다',()=>{
+ const d=field(1700),{box,run}=listen(d);d.road33.radio35=[0,1,2,3];run(200);assert(run(1));assert.deepEqual(heard35(d.road33),[0,1,2,3,4]);assert.deepEqual(d.road33.radio35,[0,1,2,3])
+ foe(d,0,5,{move35:{at:d.clock,kind:'pounce'}});const cut=box(Object.assign(d,{clock:d.clock+1}),1700,{cue:'x'},'',false);assert.equal(cut,'');assert(heard35(d.road33).includes(4));assert.match(radioLog35(d.road33),/5건/)
+})

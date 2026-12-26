@@ -215,7 +215,7 @@ export function skySea(scene,high){
  raw=mix(raw,evening,uDusk);
  // 노을. 지평선은 주황, 그 위는 분홍으로 물든다. 다른 길에서는 uWarm이 0이다.
  raw=mix(raw,raw*vec3(.9,.66,.72)+(vec3(.62,.23,.07)*exp(-abs(p.y)*4.6)+vec3(.2,.07,.15)*exp(-abs(p.y-.28)*3.4))*(.45+.55*exp(-d*.9))*(1.-.45*uDusk),uWarm);
- raw+=vec3(1.,.47,.124)*(.86*exp(-4.*d)+3.*exp(-17.*d)+6.*(1.-smoothstep(.021,.024,d)))*(1.-uDusk);
+ raw+=vec3(1.,.47,.124)*(.86*exp(-4.*d)+3.*exp(-17.*d)+6.*(1.-smoothstep(.021,.024,d)))*(1.-uDusk)*(1.-smoothstep(.2,.7,uVeil));
  raw=mix(raw,vec3(dot(raw,vec3(.31,.53,.16)))*vec3(.61,.72,.82),uWet*.52);
  vec3 base=mix(vec3(.44,.404,.377),vec3(.037,.036,.065),uDusk);
  // 먹구름. 해와 흰 구름을 모두 덮고 지평선은 안개와 같은 색이 된다. 다른 길에서는 uVeil이 0이다.

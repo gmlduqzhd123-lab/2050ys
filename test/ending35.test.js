@@ -8,6 +8,8 @@ import {startRoad35,plan35,route35,nests35,haven35} from '../src/route35.js'
 import {at35,where35,places35,clearance35,wing35,place35} from '../src/street35.js'
 import {walkable} from '../src/drive23.js'
 import {trainer34} from '../src/trainer34.js'
+import {spots35} from '../src/spots35.js'
+import {scenes35} from '../src/scenes35.js'
 import {goalInside35} from '../src/relief35.js'
 import {result35,result33,relief35Panel,roadPanel33} from '../src/roadPanels33.js'
 import {menu,results,button} from '../src/panels.js'
@@ -119,7 +121,7 @@ test('무전 답과 들어온다는 말, 인사는 한 번씩만 나온다',()=>
  const d=cast(true),said=[],at=(m)=>{d.clock=d.road33.cast35+m;return crewTick35(d)};Object.assign(d,place35(wing35,24,-4))
  assert.match(at(75),/무전 · “방송 들었어요/);assert.match(at(420),/마중 나가 보세요/);assert.equal(at(76),'')
  d.clock=d.road33.cast35+gathered35+90
- for(const q of people35(d).map(q=>({...q}))){Object.assign(d,{x:q.x+1.2,z:q.z});for(let i=0;i<5;i++){d.clock++;const m=crewTick35(d);if(m)said.push(m)}}
+ for(const q of people35(d).map(q=>({...q}))){Object.assign(d,{x:q.x+1.2,z:q.z});for(let i=0;i<125;i++){d.clock++;const m=crewTick35(d);if(m)said.push(m)}}
  assert.equal(said.length,4);assert(said.every(m=>/^생존자 · “.+”$/.test(m)));assert.equal(new Set(said).size,4);assert(valid20('road35',copy(d)))
  assert.match(goalInside35(d,{task:null}),/학교 탐험/)
  const drive=readFileSync(new URL('../src/drive23.js',import.meta.url),'utf8');assert.match(drive,/const place=roadTick33\(d\);return d\.road33\.map&&crewTick35\(d\)\|\|place\|\|msg/)
@@ -131,7 +133,7 @@ test('방송을 보내면 정문 앞에 남은 감염자는 길 아래로 흩어
 })
 test('예전 저장은 그대로 열리고 없는 시간을 지어내지 않는다',()=>{
  const d=cast(true);for(const k of ['last35','arrive35','cast35','rode35','falls35','met35'])delete d.road33[k]
- assert(valid20('road35',copy(d)));assert.deepEqual(former35(d),{v:1,n:1,casts:1});assert.equal(lines35(d).some(q=>q[0]==='time'),false)
+ assert(valid20('road35',copy(d)));assert.deepEqual(former35(d),{v:1,n:1,casts:1,people:4});d.road33.kills=41;const moved=former35(d);assert.equal(moved.kills,41);assert(validBest35(moved));assert.equal(book35(moved,{...d,road33:{...d.road33,kills:3}},'gate').best.kills,41);d.road33.kills=0;assert.equal(lines35(d).some(q=>q[0]==='time'),false)
  const h=prepare25(copy(d));assert.equal(people35(h).length,4);assert(people35(h).every(q=>q.pace===0));assert.equal(h.road33.arrive35,undefined)
  const walkOnly=field(3000);assert.equal(former35(walkOnly),null);const e=field(3920);delete e.road33.last35;e.foes[0].last35=2;settleEnding35(e);assert.equal(e.foes[0].last35,undefined)
 })
@@ -173,4 +175,24 @@ test('제목과 생존 기록에 최고 기록이 보이고 기록이 없으면 
  const half=cast(true);half.road33.inside={...half.road33.inside,cast:false};delete half.road33.cast35;assert.equal(order(menu(...args,half,best))[0],'resume35')
  const page=results({wins:0,max:0,road35:best}).replace(/<[^>]+>/g,' ');assert.match(page,/여수한려초까지 가는 길/);assert.match(page,/15분 48초/);assert.match(page,/항구 탈출/)
  assert.equal(/여수한려초까지 가는 길/.test(results({wins:0,max:0})),false)
+})
+test('사람들이 한꺼번에 곁에 있어도 인사는 하나씩, 앞사람 말이 끝난 뒤에 나온다',()=>{
+ const d=cast(true);d.clock+=gathered35+200;const q={...people35(d).find(q=>q.id===0)};Object.assign(d,{x:q.x+1,z:q.z})
+ assert.match(crewTick35(d),/라디오를 듣고/);const p={...people35(d).find(q=>q.id===1)};Object.assign(d,{x:p.x+1,z:p.z})
+ d.clock+=30;assert.equal(crewTick35(d),'');assert.deepEqual(d.road33.met35,[0],'못 한 인사는 기록에 남기지 않는다')
+ d.clock+=95;assert.match(crewTick35(d),/불 켜진 창/)
+})
+test('첫 여정의 방송에는 새 기록을 붙이지 않고 두 번째부터 붙인다',()=>{
+ const d=cast(true);d.road33.kills=17;d.road33.cast35=undefined;delete d.road33.cast35;const a=book35(undefined,d,'gate').best;assert.equal(a.people,1)
+ d.road33.cast35=d.clock;d.road33.kills=20;const b=book35(a,d,'cast');assert.deepEqual(b.won,[]);assert.equal(b.best.people,4);assert.equal(b.best.kills,20)
+ const c=book35({...b.best,people:3},{...d,road33:{...d.road33,kills:25}},'gate');assert.deepEqual(c.won,['kills','people'])
+})
+test('한 줄 평과 사건 수는 아래 숫자와 어긋나지 않는다',()=>{
+ const d=cast(true);d.road33.rode35=800;d.road33.kills=17;d.road33.falls35=1;assert.match(style35(d),/쓰러져도 다시 일어나/);d.road33.falls35=0;assert.match(style35(d),/^무사히/)
+ // 검문소는 지나치기만 해도 끝나지만 경찰 보급함을 열어야 해결로 센다.
+ const post=spots35.findIndex(q=>q.kind==='post');assert(post>=0);const e=cast(false);e.road33.scenes35={check:{at:1,end:9,done:true}};assert.equal(events35(e)[0],0);e.road33.spots35=[post];assert.equal(events35(e)[0],1)
+ e.road33.scenes35=Object.fromEntries(Object.keys(scenes35).map(k=>[k,{at:1,done:true}]));e.road33.last35={at:1,all:6,fell:6,end:2,done:true};e.road33.falls35=1;assert.match(style35(e),/모두 해결/);delete e.road33.last35;assert.match(style35(e),/거의 다 해결/)
+})
+test('걸어서 가장 빠른 도착은 거리의 새 기록처럼 보이지 않는다',()=>{
+ const d=cast(true);d.road33.rode35=0;const text=result35(d,['foot']).replace(/<[^>]+>/g,' ');assert.match(text,/이동\s+걸어서 가장 빠른 도착/);assert.equal(/새 기록/.test(text),false)
 })

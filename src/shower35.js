@@ -1,10 +1,18 @@
 import {T} from './art.js'
-import {at35,clearance35,height35,huts35,indoors35,portal35,tunnel35} from './street35.js'
+import {at35,clearance35,height35,huts35,indoors35,place35,portal35,tunnel35,wing35} from './street35.js'
+import {entry35} from './rooms35.js'
 // 실제 거리 길에만 쓰는 비. 빗줄기는 그래픽 장치가 옮기므로 화면마다 셈해서 올리는 자료가 없다.
 // 바닥에 튀는 물방울만 몇 개씩 자리를 바꾼다. 저장이나 규칙에는 아무것도 남기지 않는다.
 const [W,H,L]=[22,13,22],wind=[.9,-11.5,-2.9],LIFE=.34,NEAR=80,EAVE=2.2
 // 터널 두 입구. 안쪽을 보는 방향을 함께 둔다.
 const mouths=portal35.map((s,i)=>{const p=at35(s,0),f=i?-1:1;return new T.Vector4(p.x,p.z,Math.sin(p.yaw)*f,-Math.cos(p.yaw)*f)})
+// 열린 현관. 마당에서 들여다볼 때 문 안쪽에는 내리지 않는다. 건물 뒤에서는 쓰지 않는다.
+const porch=(p=>new T.Vector4(p.x,p.z,Math.sin(wing35.yaw),-Math.cos(wing35.yaw)))(place35(wing35,entry35.a,0))
+export const edge35=(x,z)=>{
+ const r=mouths.map(q=>Math.hypot(x-q.x,z-q.y)),i=r[0]<r[1]?0:1
+ if(tunnel35(x,z)>0||r[i]<NEAR)return mouths[i]
+ return Math.hypot(x-porch.x,z-porch.y)<NEAR&&(x-porch.x)*porch.z+(z-porch.y)*porch.w<=.4?porch:null
+}
 const wrap=(v,n)=>v-Math.floor(v/n)*n
 let seed=0
 const chance=()=>{seed=(seed*16807+11)%2147483647;return seed/2147483647}
@@ -76,9 +84,9 @@ export function shower35(scene,high){
  // cam 카메라, v 서 있는 자리, dx·dz 보는 방향, rain 비의 세기, near 이보다 가까운 줄기는 지운다, rows 화면 세로 화소.
  draw(cam,v,dx,dz,t,rain,dusk,near,still,rows){
   const dt=prev===null?0:Math.min(.1,Math.max(0,t-prev)),p=cam.position;prev=t
-  // 가까운 터널 입구 하나만 셰이더에 알려 준다. 멀면 0으로 두어 가리지 않는다.
-  const deep=tunnel35(v.x,v.z),r0=Math.hypot(v.x-mouths[0].x,v.z-mouths[0].y),r1=Math.hypot(v.x-mouths[1].x,v.z-mouths[1].y)
-  if(deep>0||Math.min(r0,r1)<NEAR)mouth.value.copy(mouths[r0<r1?0:1]);else mouth.value.set(0,0,0,0)
+  // 가까운 터널 입구나 학교 현관 하나만 셰이더에 알려 준다. 멀면 0으로 두어 가리지 않는다.
+  const deep=tunnel35(v.x,v.z),edge=edge35(v.x,v.z)
+  if(edge)mouth.value.copy(edge);else mouth.value.set(0,0,0,0)
   roof.value.set(0,0,0)
   for(let i=0;i<huts35.length;i++)if(Math.abs(huts35[i].x-p.x)+Math.abs(huts35[i].z-p.z)<34)roof.value.set(huts35[i].x,huts35[i].z,EAVE)
   // 본관 안에서는 비가 보이지 않는다. 터널은 입구를 경계로 줄기마다 가린다.

@@ -1,13 +1,13 @@
 import {relativeSound} from './listening.js'
 let loops=[],layers=null
 const sent=new Map()
-let delay,send,heartbeat=0,stepsAt=0,rainAt=0,ctx,master,sea,wind,noise,opts,voice
+let delay,send,heartbeat=0,stepsAt=0,rainAt=0,ctx,master,shore,sea,wind,noise,opts,voice
 export function sound(settings){
  opts=settings
  if(!window.AudioContext)return
  if(!ctx){
  ctx=new AudioContext()
- master=ctx.createGain();master.connect(ctx.destination);delay=ctx.createDelay();delay.delayTime.value=.117;send=ctx.createGain();send.gain.value=.08;delay.connect(send);send.connect(master);send.connect(delay)
+ master=ctx.createGain();master.connect(ctx.destination);delay=ctx.createDelay();delay.delayTime.value=.117;send=ctx.createGain();send.gain.value=.08;delay.connect(send);send.connect(master);send.connect(delay);shore=ctx.createGain();shore.connect(master)
  noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
  const a=noise.getChannelData(0)
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
@@ -15,7 +15,7 @@ export function sound(settings){
  let source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
  filter.type='lowpass';filter.frequency.value=n
  if(n===260)sea=filter;else wind=filter
- source.buffer=noise;source.loop=true;source.playbackRate.value=n/480;source.connect(filter).connect(gain).connect(master)
+ source.buffer=noise;source.loop=true;source.playbackRate.value=n/480;source.connect(filter).connect(gain).connect(shore)
  gain.gain.value=n===260?.25:.054;source.start()
  let mod=ctx.createOscillator(),mix=ctx.createGain();mix.gain.value=n===260?.133:.03;mod.frequency.value=n===260?.16:.31;mod.connect(mix).connect(gain.gain);mod.start()
  loops.push({filter,gain,mix,hz:n,loud:gain.gain.value,sway:mix.gain.value})
@@ -64,13 +64,13 @@ export function air35(q){
  glide(send.gain,q.send,.3);glide(delay.delayTime,q.delay,.3)
  glide(layers.rain.gain,q.rain,.7);glide(layers.roof.gain,q.roof,.7)
  glide(layers.tense.gain,q.tense,.35);glide(layers.edge.frequency,q.edge,.35)
- glide(layers.bus.gain,q.duck,q.duck<1?.03:.35)
+ for(const g of [layers.bus,shore])glide(g.gain,q.duck,q.duck<1?.03:.35)
 }
 // 다른 게임을 시작하면 처음 만들었을 때의 바람과 바다로 되돌린다.
 function rest35(){
  if(!layers)return
  const t=ctx.currentTime
- sent.clear()
+ sent.clear();shore.gain.setTargetAtTime(1,t,.05)
  for(const l of loops){l.filter.frequency.setTargetAtTime(l.hz,t,.05);l.gain.gain.setTargetAtTime(l.loud,t,.05);l.mix.gain.setTargetAtTime(l.sway,t,.05)}
  send.gain.setTargetAtTime(.08,t,.05);delay.delayTime.setTargetAtTime(.117,t,.05)
  for(const k of ['rain','roof','tense'])layers[k].gain.setTargetAtTime(0,t,.05)

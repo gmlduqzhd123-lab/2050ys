@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import {PerspectiveCamera,Scene,Vector3} from 'three'
 globalThis.document??={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??(()=>({addColorStop(){}})),set:(o,k,v)=>(o[k]=v,true)})})}
 const {skySea,rand,sow}=await import('../src/art.js')
-const {shower35,veilOf35}=await import('../src/shower35.js')
+const {shower35,veilOf35,edge35}=await import('../src/shower35.js')
 const {mood35At}=await import('../src/mood35.js')
 const {lightState,lightCycle}=await import('../src/evening.js')
 const {at35,height35,portal35,places35,begin35,tunnel35,huts35,indoors35,wing35,place35}=await import('../src/street35.js')
+const {entry35}=await import('../src/rooms35.js')
 const [P0,P1]=portal35
 const stand=(s,back=3)=>{const v=at35(s,0),cam=new PerspectiveCamera(68,509/1101,.055,520),dx=Math.sin(v.yaw),dz=-Math.cos(v.yaw);cam.position.set(v.x-dx*back,height35(v.x,v.z)+1.9,v.z-dz*back);return {v,cam,dx,dz}}
 const run=(w,q,rain,{from=10,n=90,dusk=.3,near=1.2,still=false,rows=1101,step=1/60,move}={})=>{let on;for(let i=0;i<n;i++){move?.(q,i);on=w.draw(q.cam,q.v,q.dx,q.dz,from+i*step,rain,dusk,near,still,rows)}return on}
@@ -71,4 +72,8 @@ test('34.20 첫 빗방울은 서서히 짙어지고 쉼터 지붕 아래와 학�
  // 손으로 비를 고르고 학교 안에서 이어 하면 첫 화면부터 비가 없다.
  const p=place35(wing35,-20,-3);assert(indoors35(p.x,p.z));const z=shower35(new Scene(),false),cam=new PerspectiveCamera(68,.5,.055,520);cam.position.set(p.x,height35(p.x,p.z)+1.9,p.z)
  for(let i=0;i<4;i++)assert.equal(z.draw(cam,p,0,-1,5+i/60,.8,.3,1.2,false,1101),false);assert.equal(z.line.visible,false)
+})
+test('34.20 학교 현관 앞에서는 문 안쪽에 비가 내리지 않고 건물 뒤에서는 가리지 않는다',()=>{
+ const at=b=>{const p=place35(wing35,entry35.a,b);return edge35(p.x,p.z)},side=(e,b)=>{const p=place35(wing35,entry35.a,b);return (p.x-e.x)*e.z+(p.z-e.y)*e.w}
+ const e=at(4);assert(e,'현관 앞');assert(side(e,-3)>.4,'문 안쪽은 지운다');assert(side(e,2)<0,'마당은 남긴다');assert.equal(at(-24),null);const far=at35(1700,0);assert.equal(edge35(far.x,far.z),null)
 })
