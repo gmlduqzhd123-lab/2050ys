@@ -2,14 +2,14 @@ import {validFleet34,variantName34} from './fleet34.js'
 import {evadeStep34} from './field34.js'
 import {interior34,harvest34,buoy34} from './services34.js'
 import {goal33,open33,wall33,roadTick33,validRoad33,respawn33,haven33,collect33,course33,photo33,blocks33} from './route33.js'
-import {far35,slide35,clearance35,grade35,blocks35,indoors35,lens35,relaxed35} from './street35.js'
+import {far35,slide35,clearance35,grade35,blocks35,indoors35,lens35,relaxed35,height35,wall35} from './street35.js'
 import {spots35,spot35,spotLabel35,probe35,spotTick35,validSpots35} from './spots35.js'
 import {weather35,settleSky35} from './mood35.js'
 import {sceneAct35,useScene35,sceneTick35,settleScenes35,validScenes35} from './scenes35.js'
 import {validRadio35} from './radio35.js'
 import {jamGap35,jamWall35,jamAct35,useJam35,jamTick35,jamExit35,settleJams35,validJams35,trapped35} from './jam35.js'
 import {refill35,inside35} from './route35.js'
-import {gateTick35,crewTick35,settleEnding35,validEnding35,cast35,away35} from './ending35.js'
+import {gateTick35,crewTick35,settleEnding35,validEnding35,cast35,away35,parkedFoes35} from './ending35.js'
 import {rides35,ride35,kind35,park35,aboard35,sirens35,wail35,siege35,shove35,loose35,seated35,settleRides35,validRides35,nose35,unstick35,berth35} from './rides35.js'
 import {reliefAction35,useRelief35} from './relief35.js'
 import {pick35,spend35,charge35,levelTick35,validLevel35} from './level35.js'
@@ -830,6 +830,15 @@ export function cameraClear29(d,x,z){
  if(!p||Math.hypot(x-p.tx,z-p.tz)>=2.24)return false
  return p.id===3||(d.road33?open33(x,z,.13):onLand(x,z,.13))
 }
+// 실제 도로에서는 렌즈의 반경을 보행자의 어깨 너비와 구분한다.
+// 낮은 물체는 시선보다 아래에 있을 때만 허용하고 차체와 외벽은 계속 막는다.
+export function lensSpace35(d,x,z,beam){
+ if(!d.road33?.map||!far35(z)||indoors35(x,z)||d.high29)return false
+ const r=.16,y=Math.min(1.01,beam-height35(x,z))
+ if(!(y>0)||wall35(x,z,r,y)||jamGap35(d,x,z)<r)return false
+ for(let i=0;i<3;i++)if(touchesHull27(x,z,d.cars[i],i,r))return false
+ return true
+}
 function mounted29(d,x,z){
  const p=d.high29
  if(!p)return false
@@ -964,8 +973,8 @@ function tick35(d,x,up,brake,wet,basis,easy){
  }
  if(d.road33){
   const p=position23(d)
-  if(!haven33(p.x,p.z))traffic23(d,easy)
-  if(d.road33.map){if(!quiet)msg=sceneTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;msg=jamTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z),up)||msg;if(d.jamGo35?.at===d.clock){unstick35(d);settleLate35(d)};if(!quiet)msg=gateTick35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;if(d.seat>=0&&d.road33.rode35!==undefined&&!d.road33.arrived)d.road33.rode35+=Math.abs(d.cars[d.seat].v)/30;refill35(d,walkable);park35(d,clear23);if(d.clock%15===0)weather35(d)}
+  if(!quiet&&!haven33(p.x,p.z))traffic23(d,easy)
+  if(d.road33.map){if(!quiet)msg=sceneTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;msg=jamTick35(d,moved,(x,z)=>!haven33(x,z)&&walkable(d,x,z),up)||msg;if(d.jamGo35?.at===d.clock){unstick35(d);settleLate35(d)};if(!quiet)msg=gateTick35(d,(x,z)=>!haven33(x,z)&&walkable(d,x,z))||msg;if(d.seat>=0&&d.road33.rode35!==undefined&&!d.road33.arrived)d.road33.rode35+=Math.abs(d.cars[d.seat].v)/30;if(!quiet)refill35(d,walkable);park35(d,clear23);if(d.clock%15===0)weather35(d)}
   // 방 이름과 같은 틱에 겹쳐도 무전과 인사는 한 번뿐이므로 먼저 보여 준다.
   const place=roadTick33(d,easy);return d.road33.map&&crewTick35(d)||place||msg
  }
@@ -997,7 +1006,8 @@ export function validCoast(d){
  if(!d||d.ready!=null&&!num(d.ready,0,1e10)||d.weather!=null&&!['sun','rain'].includes(d.weather)||d.night!=null&&typeof d.night!=='boolean'||d.v!==1||!Number.isInteger(d.seat)||!num(d.seat,-1,5)||!num(d.x)||!num(d.z)||!num(d.yaw)||!num(d.look)||!num(d.clock,0,1e10)||!num(d.flare,0,360))return false
  if(!['lights','cab'].every(k=>typeof d[k]==='boolean')||d.finish!==undefined&&typeof d.finish!=='boolean')return false
  if(!list(d.done,seaWork.map(j=>j[0]))||!list(d.found,[0,1,2,3,4])||!Object.keys(cargoNames).every(k=>Number.isSafeInteger(d.items?.[k])&&num(d.items[k],0,100)))return false
- if(!Array.isArray(d.foes)||d.foes.length!==8||!d.foes.every(e=>e&&num(e.down,0,30)&&(d.road33?.map?inside35(e):num(e.x,d.road33?-160:-152,212)&&num(e.z,d.road33?-317:-28,d.road33?16:20))))return false
+ if(!Array.isArray(d.foes)||d.foes.length!==8)return false
+ if(!parkedFoes35(d)&&!d.foes.every(e=>e&&num(e.down,0,30)&&(d.road33?.map?inside35(e):num(e.x,d.road33?-160:-152,212)&&num(e.z,d.road33?-317:-28,d.road33?16:20))))return false
  if(!validRain26(d))return false
  if(!Array.isArray(d.cars)||d.cars.length!==fleet.length||!d.cars.every(p=>p&&num(p.x)&&num(p.z)&&num(p.yaw)&&num(p.v,-10,22)&&num(p.spin,-1e10,1e10)&&num(p.tilt,-2,2)&&num(p.steer,-1,1)&&num(p.hp,0,100)&&num(p.fuel,0,100)&&Number.isInteger(p.cargo)&&num(p.cargo,0,5)&&(p.glass==null||typeof p.glass==='boolean')&&(p.hold==null||typeof p.hold==='boolean')&&['locked','flat','brake'].every(k=>typeof p[k]==='boolean')))return false
  if(!validField25(d))return false

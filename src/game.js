@@ -1,4 +1,4 @@
-import {book35,former35} from './ending35.js'
+import {book35,former35,away35} from './ending35.js'
 import {cardData35,drawCard35} from './card35.js'
 import {install28} from './route28.js'
 import {roadPanel33,result33,result35,relief35Panel,air35Panel,airLines35} from './roadPanels33.js'
@@ -34,7 +34,8 @@ import {mouseGesture29,mousePrefs29} from './mouse29.js'
 import {cameraDefaults,travelCamera,initialCamera33,setMode30} from './follow25.js'
 import {movementStick,strideSpeed,bindJump} from './stick317.js'
 import {fixedStep,frameDelta} from './motionFrame.js'
-import {quality35,eco35,gate35,rate35} from './pace35.js'
+import {frameBudget35,frameText35} from './frameBudget35.js'
+import {quality35,eco35,gate35,rate35,tip35} from './pace35.js'
 import {cameraInput} from './camera23.js'
 import {displayUI,pauseDisplay,screenButton} from './display.js'
 import {annexName,goals20,today20,need20,weather20,improve20,meets20,best20,mod20,useSide20} from './survival20.js'
@@ -133,7 +134,7 @@ function photoFor(k){
 const layer=$('layer'),hud=$('hud'),photo=$('photo'),viewEl=$('world'),snap=()=>JSON.parse(JSON.stringify({...s,air29:undefined})),gtime=()=>s.tick/30
 const key=c=>held[c]||0
 const timers=fieldTimers()
-let display,cameraControls,pointer31
+let display,cameraControls,pointer31,padRect35
 const standard31=()=>opts.layout31==='standard'&&!school
 const canPoint31=()=>standard31()&&!touch&&!ui.photo&&!focusGuard.held
 function engage31(){
@@ -141,6 +142,7 @@ function engage31(){
 }
 const guide34=trainer34(),call35=radio35()
 const drawMap34=miniMap34($,text)
+const coastHud35=hudClock35()
 const follow=travelCamera(opts)
 ui.follow=follow
 ui.choices31=choices
@@ -152,11 +154,12 @@ function drawTools(){
 }
 function text(k,v){if($(k).textContent!==v)$(k).textContent=v}
 function say(line,seconds=3.9,read=false){
+ coastHud35.invalidate()
  caption=line;captionTime=seconds
  if(read)audio.voiceover(line)
 }
 let strikeHeld=false,queuedStrike=0,pressAt=null,vehicleLookTicks=0
-function clearKeys(){choices.reset();mouse29.cancel();follow.reset();cameraControls?.cancel();vehicleLookTicks=0;strikeHeld=false;ui.throw35=false;queuedStrike=0;queued35=0;spin35=0;aimed35=false;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick.release();drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
+function clearKeys(){choices.reset();mouse29.cancel();follow.reset();cameraControls?.cancel();vehicleLookTicks=0;strikeHeld=false;ui.throw35=false;queuedStrike=0;queued35=0;spin35=0;aimed35=false;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick.release();padRect35=null;drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
 function walking(){return ui.mode==='play'}
 function timed(){return ['play','act','map','inspect','choose','pass'].includes(ui.mode)&&!(opts.read&&ui.zoom)}
 const focusGuard=focusGuard30(
@@ -164,7 +167,7 @@ const focusGuard=focusGuard30(
  pause,
  held=>{
   if(held)clearKeys()
-  last=prevFrame=perfSince=0
+  last=0;monitor35.pause()
   audio.volume(held?0:1)
  }
 )
@@ -267,7 +270,7 @@ function photoSet(show){
  photo.querySelector('header').after(frame)
  audio.note(0,.24,.13,0,2700)
 }
-let perfSince=0,frameTimes=[],prevFrame=0
+const monitor35=frameBudget35()
 function mountGear(){
  const canvas=$('model14')
  if(!canvas)return
@@ -336,13 +339,14 @@ function openAlbum(){
  restoreMenu('album')
 }
 function menuOpen(mode,html){
+ coastHud35.invalidate()
  if(ui.mode!==mode){
   focusGuard.clear()
   rememberMenu()
   view?.motion?.reset()
   if(mode==='play'){acc=0;last=0}
  }
- if(mode!=='play'){prevFrame=perfSince=0;frameTimes.length=0;ui.throw35=false;strikeHeld=false}
+ if(mode!=='play'){monitor35.pause();ui.throw35=false;strikeHeld=false}
  if(mode!=='studio'){ui.studio?.dispose?.();ui.studio=null}
  ui.mode=mode
  hud.classList.toggle('bay23',!!s.harbor23)
@@ -405,7 +409,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('34.25.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('35.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -852,6 +856,7 @@ function menuCommand20(key,id){
 }
 
 function cmd(c){
+ coastHud35.invalidate()
  if(loading)return
  if(c==='againGuide31'&&ui.mode==='help'){
   learned31={};save('tutorial20',learned31);opts.coach=true;opts.guide34='friendly';save('prefs',opts);save('intro16',false)
@@ -1211,7 +1216,7 @@ import {radio25,hear25,echo25,engine35} from './tide25.js'
 import {score35} from './score35.js'
 import {consume25,names25} from './scavenge25.js'
 import {stores25} from './blocks25.js'
-import {drawHud25,options25,wheel25} from './hud25.js'
+import {drawHud25,options25,wheel25,hudClock35,hidden35} from './hud25.js'
 // 쏘거나 휘두른 결과의 소리와 명중 표시. 둔기는 닿는 틱에 부른다.
 function struck23(d,struck){
  if(d.shot24?.at===d.clock){
@@ -1340,6 +1345,7 @@ function coastCommand(c){
    const seed=1+Math.floor(Math.random()*65535)
    if(!resume)far?startRoad35(h,seed%4,seed):startRoad33(h)
    if(stroll&&far&&!resume)h.road33.stroll35=true
+   if(far)away35(h)
    // 예전 버전에서 하던 길을 처음 이어 할 때 장갑이 달라진 것을 한 번 알린다. 짧은 경로와 해상 보급에는 충전이 없다.
    told35=far&&resume&&h.road33.level35===undefined&&!h.road33.arrived&&rank35(opts)>0
    begin35Level(h,opts,guidanceLevel34(opts),!resume)
@@ -1402,7 +1408,7 @@ function coastCommand(c){
   const head=d.road33?course33(d).name+'　/　'+d.road33.stage+'/'+course33(d).last:'여수 해안 구조대　/　'+d.done.length+'·3'
   // 자주 쓰는 아홉 가지만 한 화면에 담는다. 시점, 날씨, 시간은 '화면과 날씨'에 모았다.
   menuOpen('pause',pane(head,'일시 정지',
-   button('resume','계속하기','','primary')+(d.road33?.map&&d.road33.arrived?button('result35','여정 결과 보기'):'')+button('map',d.return34?'해상 보급 · 도심 복귀':d.road33?'경로 지도':'해안 지도',d.road33?.map==='yeosu'&&heard35(d.road33).length?'학교 무전 '+heard35(d.road33).length+'건 읽기':'')+button('bag',d.seat<0?'배낭과 무기':'정비와 적재함')+(wild35(d)?button('controls25','난이도와 조작 설정','난이도 '+names35[rank35(opts)]):button('controls25','조작과 화면 설정'))+
+   button('resume','계속하기','','primary')+(d.road33?.map&&d.road33.arrived?button('result35','여정 결과 보기'):'')+button('map',d.return34?'해상 보급 · 도심 복귀':d.road33?'경로 지도':'해안 지도',d.road33?.map==='yeosu'&&heard35(d.road33).length?'학교 무전 '+heard35(d.road33).length+'건 읽기':'')+button('bag',d.seat<0?'배낭과 무기':'정비와 적재함')+(wild35(d)?button('controls25','난이도 · 조작 · 성능','난이도 '+names35[rank35(opts)]):button('controls25','조작과 성능 설정'))+
    button('view35','화면과 날씨','시점 · 조명 · 날씨 · 시간')+button('eco35','절전',opts.quality==='eco'?'켜짐 · 초당 30장':'꺼짐 · 발열 줄이기')+
    (wild35(d)?button('help35','플레이 방법'):'')+button('tow23','긴급 귀환')+button('home','저장 후 제목 화면'),'menu35'));return
  }
@@ -1423,10 +1429,14 @@ function coastCommand(c){
  if(c==='wheel25'&&walking()&&d.seat<0&&!d.field25.roof&&!d.field25.optic){menuOpen('wheel25',wheel25(d,button,opts.slow25,easy35()));return}
  if(c==='shoulder25'){d.left25=!d.left25;menuOpen('play');return}
  if(c==='cover25'&&d.seat<0){d.cover25=!!cover25(d)&&!d.cover25;menuOpen('play');say(d.cover25?'엄폐 · 소음 감소':cover25(d)?'엄폐 해제':'방호벽 가까이에서 엄폐하세요.',1.2);return}
- if(c==='controls25'){menuOpen('controlPanel25',options25(opts,button,pane,wild35(d),touch));return}
+ if(c==='controls25'){
+  const data=monitor35.read()
+  menuOpen('controlPanel25',options25(opts,button,pane,wild35(d),touch,data?frameText35(data,viewEl.width,viewEl.height):''))
+  return
+ }
  if(c==='eco35'){
   const top=layer.querySelector('.pane')?.scrollTop||0
-  eco35(opts);save('prefs',opts);view.setQuality?.(opts.quality);coastCommand('pause')
+  eco35(opts);save('prefs',opts);view.setQuality?.(opts.quality);monitor35.reset();coastCommand('pause')
   // 메뉴를 다시 그려도 누른 단추가 그 자리에 보이게 한다.
   const again=layer.querySelector('[data-action="eco35"]')
   if(again){again.focus({preventScroll:true});again.closest('.pane').scrollTop=top}
@@ -1889,6 +1899,7 @@ function drawQuick35(d){
 }
 function hudUpdate(){
  if(school){$('next31').hidden=$('target31').hidden=$('loadout31').hidden=true;return}
+ if(s.harbor23&&!coastHud35.due(s.harbor23,ui,captionTime>0))return
  teach31()
  if(s.harbor23){
   const d=s.harbor23,o=engineUI(d,touch,opts,choices)
@@ -1897,12 +1908,14 @@ function hudUpdate(){
   hud.classList.toggle('mini34',!$('radar34').hidden)
   hud.classList.toggle('town34',!!d.road33)
   showChoice31()
-  $('leapBay29').hidden=!touch||d.seat>=0||!!(d.field25.roof||d.field25.optic)
-  $('leapBay29').disabled=!!(d.air29||d.jump25||d.road33?.evade)
-  $('evade34').hidden=!touch||!d.road33||d.seat>=0||!d.foes.some(e=>!e.down&&Math.hypot(e.x-d.x,e.z-d.z)<9)
-  $('evade34').disabled=!!(d.road33?.evade||d.air29||d.jump25||d.stamina25<24&&!wild35(d))
+  hidden35($('leapBay29'),!touch||d.seat>=0||!!(d.field25.roof||d.field25.optic))
+  const midair=!!(d.air29||d.jump25||d.road33?.evade)
+  if($('leapBay29').disabled!==midair)$('leapBay29').disabled=midair
+  hidden35($('evade34'),!touch||!d.road33||d.seat>=0||!d.foes.some(e=>!e.down&&Math.hypot(e.x-d.x,e.z-d.z)<9))
+  const noEvade=midair||d.stamina25<24&&!wild35(d)
+  if($('evade34').disabled!==noEvade)$('evade34').disabled=noEvade
   $('evade34').classList.toggle('tired35',d.stamina25<24)
-  $('heal34').hidden=!touch||!d.road33||!!d.road33.map||!d.run24.med||d.run24.health>=65
+  hidden35($('heal34'),!touch||!d.road33||!!d.road33.map||!d.run24.med||d.run24.health>=65)
   drawQuick35(d)
   const line=captionTime>0?caption:''
   guide34.hear(call35.air)
@@ -1913,7 +1926,7 @@ function hudUpdate(){
   if($('arc35').hidden===arc)$('arc35').hidden=!arc
   if(cue){text('omen35',cue.word);const kind=cue.type==='held'?'held':cue.type==='open'?'open':'';if($('omen35').dataset.kind!==kind)$('omen35').dataset.kind=$('arc35').dataset.kind=kind}
   if(arc)$('arc35').style.transform='rotate('+cue.turn.toFixed(2)+'rad)'
-  $('help34').hidden=!tip?.help
+  hidden35($('help34'),!tip?.help)
   $('radar34').classList.toggle('lost34',tip?.level>=2&&!!tip.text)
   // 학교에서 온 무전은 급한 안내와 알림이 없을 때만 같은 자리에 띄운다.
   const call=d.road33?.map==='yeosu'&&walking()?call35(d,plan34?.s||0,tip,line,ui.aim23):'',kind=call35.sound
@@ -1928,7 +1941,8 @@ function hudUpdate(){
   text('wave23',siren?d.cars[d.seat].siren35?'사이렌 끔':'사이렌':d.kit?.slot||wild35(d)?'공격':'파동')
   $('deck23').classList.toggle('aim24',d.seat===-1&&!!d.kit?.slot&&!calm35(d)&&!d.field25.roof&&!d.field25.optic)
   document.body.classList.toggle('quiet35',calm35(d))
-  $('stop23').hidden=d.seat<0;$('wave23').hidden=d.seat>=0&&!siren||calm35(d)&&!siren||!d.held35&&!!(d.field25.roof||d.field25.optic)
+  hidden35($('stop23'),d.seat<0)
+  hidden35($('wave23'),d.seat>=0&&!siren||calm35(d)&&!siren||!d.held35&&!!(d.field25.roof||d.field25.optic))
   return
  }
  let k=s.area,at=k.length===1?k:null,target=goal(s),go=waypoint()
@@ -2352,7 +2366,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('34.25.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('35.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2712,6 +2726,7 @@ function syncInput31(){
  if(camera)syncMode30(camera,opts)
 }
 function applyPrefs(){
+ padRect35=null
  let root=document.body
  for(let [k,v] of Object.entries({font20:(opts.type20||100)/100,subs:opts.sub/100,veil:opts.opacity/100,size:opts.buttons/100,margin:opts.inset+'px'}))root.style.setProperty('--'+k,v)
  root.style.setProperty('--hud31',opts.hud31/100)
@@ -2803,6 +2818,8 @@ document.addEventListener('input',e=>{
   syncMode30(panel,opts);follow.reset()
  }else if(k==='quality'){
   quality35(opts,e.target.value)
+  monitor35.reset()
+  if($('qualityTip35'))text('qualityTip35',tip35(opts.quality)+' 일부 세부 묘사는 다음 실행부터 바뀝니다.')
   // 화살표 키로 고르면 지나온 화질이 차례로 들어온다. 목록에 오기 전에 쓰던 화질을 기억한다.
   if(opts.quality==='eco'&&from35&&from35!=='eco')opts.before35=from35
  }
@@ -3050,17 +3067,21 @@ viewEl.onlostpointercapture=viewEl.onpointercancel=viewEl.onpointerup=e=>{
 }
 const joy=$('stick')
 function stickInput(e){
- const r=joy.getBoundingClientRect(),radius=r.width*.41
+ // 같은 손가락으로 이동하는 동안에는 매번 레이아웃을 강제하지 않는다.
+ // 화면 회전·전체 화면·설정 변경 시에는 이전 좌표를 버린다.
+ const r=padRect35??=joy.getBoundingClientRect(),radius=r.width*.41
  if(!radius)return
  const aim=stick.move(e.pointerId,(e.clientX-r.x-r.width/2)/radius,(e.clientY-r.y-r.height/2)/radius)
  if(!aim)return
- joy.dataset.gait=s.crouch?'낮은 자세':s.tired?'숨 고르기':stick.running?'달리기':'걷기'
- joy.firstElementChild.style.transform='translate('+aim.x*radius+'px,'+aim.z*radius+'px)'
+ const gait=s.crouch?'낮은 자세':s.tired?'숨 고르기':stick.running?'달리기':'걷기'
+ if(joy.dataset.gait!==gait)joy.dataset.gait=gait
+ const style=joy.firstElementChild.style,offset='translate('+aim.x*radius+'px, '+aim.z*radius+'px)'
+ if(style.transform!==offset)style.transform=offset
 }
 joy.onpointerdown=e=>{
  if(!walking()||!stick.begin(e.pointerId))return
  e.preventDefault()
- joy.setPointerCapture(e.pointerId);stickInput(e)
+ padRect35=null;joy.setPointerCapture(e.pointerId);stickInput(e)
 }
 joy.onpointermove=e=>{
  if(!joy.hasPointerCapture(e.pointerId))return
@@ -3070,6 +3091,7 @@ joy.onpointermove=e=>{
 }
 joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
  if(!stick.release(e.pointerId))return
+ padRect35=null
  delete joy.dataset.gait;joy.firstElementChild.style.transform=''
 }
 // 던지기는 누르고 있는 동안 떨어질 자리를 보여 주고, 떼면 던진다. 누른 채 밀면 겨눈다.
@@ -3199,7 +3221,12 @@ function loop(now){
  }
  if(!restorePending&&!due35(now,rate35(opts.quality,handheld35,ui.mode==='home'))){requestAnimationFrame(loop);return}
  const dt=last?frameDelta(now-last):1/60;last=now
- if(document.hidden||focusGuard.held){last=0;requestAnimationFrame(loop);return}
+ if(document.hidden||focusGuard.held){last=0;monitor35.pause();requestAnimationFrame(loop);return}
+ const measure35=walking()&&!restorePending
+ const start35=measure35?performance.now():0
+ if(measure35)monitor35.start(now,s.harbor23||s,rate35(opts.quality,handheld35,false))
+ ui.pressure35=measure35?monitor35.level:0
+ ui.cpu35=measure35&&monitor35.cpu
  if(ui.mode==='home'&&!loading&&!ready35(now)){viewEl.classList.add('veil35');requestAnimationFrame(loop);return}
  if(ui.mode==='wheel25'&&opts.slow25&&s.harbor23){
   const h=s.harbor23
@@ -3233,36 +3260,15 @@ function loop(now){
  ui.join28=ui.mode==='act'&&action?.type==='quiet'?{k:active,u:Math.min(1,(action.elapsed+acc/fixedStep)/action.need)}:null
  ui.talkTime=4.9-talk;ui.alert=!!danger.alert;ui.reduced=opts.reduced;ui.steadyView=opts.steadyView||opts.reduced;ui.fixed30=opts.controls30==='fixed'||opts.controls30==='travel';ui.followVehicle=opts.followVehicle;ui.hold25=!!(key('ControlLeft')||key('ControlRight'));ui.time=s.harbor23?(s.harbor23.night?'night':'day'):school?'day':s.expedition18?['day','dusk','night'][s.expedition18.shift]:s.nightRun?'night':opts.time;ui.lens=opts.lens
  document.body.classList.toggle('lowMotion',opts.reduced)
+ const before35=measure35?performance.now():0
  view.draw(s,ui,dt,speed,walking()?acc/fixedStep:1)
  if(restorePending){recoverFooting(s);restorePending=false}
- const meter=$('stats')
- meter.hidden=!opts.stats||!walking()
- if(!meter.hidden){
-  if(!perfSince)perfSince=now
-  if(prevFrame&&now>prevFrame){
-   const elapsed=now-prevFrame
-   frameTimes.push(elapsed)
-   if(elapsed>45){
-    ui.stalls??=[]
-    ui.stalls.push({ms:Math.round(elapsed),at:s.tick,place:s.room?.unit||s.room?.field||s.area})
-    if(ui.stalls.length>40)ui.stalls.shift()
-   }
-  }
-  if(frameTimes.length>300)frameTimes.shift()
-  prevFrame=now
-  if(now-perfSince>=1000){
-   const sorted=frameTimes.slice().sort((a,b)=>b-a)
-   const slow=sorted.slice(0,Math.ceil(.01*sorted.length))
-   const rate=a=>Math.round(1000*a.length/a.reduce((sum,v)=>sum+v,0))||0
-   meter.textContent=rate(sorted)+' FPS · 1% '+(sorted.length<100?'…':rate(slow))+' · '+viewEl.width+' × '+viewEl.height
-   if(ui.stalls?.length){
-    const spike=ui.stalls.at(-1)
-    meter.textContent+=' · '+spike.place+' '+spike.ms+'ms'
-   }
-   perfSince=now
-  }
- }else{perfSince=prevFrame=0;frameTimes.length=0}
+ const after35=measure35?performance.now():0
  hudUpdate()
+ if(measure35&&walking())monitor35.end(start35,before35,after35,performance.now())
+ const meter=$('stats'),show=!!opts.stats&&walking()
+ if(meter.hidden===show)meter.hidden=!show
+ if(show&&monitor35.due(now))meter.textContent=frameText35(monitor35.read(),viewEl.width,viewEl.height)
  }
  requestAnimationFrame(loop)
 }
@@ -3336,7 +3342,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='34.25.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='35.6.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

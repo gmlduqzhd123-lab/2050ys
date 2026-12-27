@@ -1,4 +1,6 @@
 import {T,V,group,box,cyl,beam,ball,label,mesh,batch,shadow,mat} from './art.js'
+import {packScenery} from './batching.js'
+import {fuse} from './fuse.js'
 import {auto23,paint35,wheel23,glass23} from './motors23.js'
 import {pilotHands,dashboard24} from './cockpit24.js'
 import {bike34} from './rides34.js'
@@ -167,12 +169,61 @@ const makers={
  taxi:s=>auto23(s,0,false,{...looks.taxi,half:rides35.taxi.half,top:rides35.taxi.top,addon:looks.taxi.top,roof:1.58,front:-.62,back:.98,rear:.44}),
  police:s=>auto23(s,0,false,{...looks.police,half:rides35.police.half,top:rides35.police.top,addon:looks.police.top,roof:1.58,front:-.62,back:.98,rear:.44})
 }
+// 가까이 세워진 새 차에는 원본 재질과 그림자까지 같은 부품만 합친다.
+// 유리처럼 앞뒤 순서가 중요한 표면은 따로 남겨 둔다. 주행하거나 탑승하면 원래 관절을 쓴다.
+export function parkedParts35(flat){
+ const parked=new T.Group(),bins=new Map()
+ for(const mesh of flat.children){
+  const m=mesh.material
+  const key=m.transparent?mesh:m.id+'/'+mesh.castShadow+'/'+mesh.receiveShadow+'/'+mesh.renderOrder
+  const parts=bins.get(key)
+  if(parts)parts.push(mesh)
+  else bins.set(key,[mesh])
+ }
+ for(const parts of bins.values()){
+  const o=parts[0],single=parts.length===1
+  const g=single?o.geometry:fuse(parts.map(p=>({geo:p.geometry,matrix:p.matrix})))
+  const mesh=new T.Mesh(g,o.material)
+  mesh.matrixAutoUpdate=false
+  if(single)mesh.matrix.copy(o.matrix)
+  mesh.castShadow=o.castShadow;mesh.receiveShadow=o.receiveShadow;mesh.renderOrder=o.renderOrder
+  parked.add(mesh)
+ }
+ return parked
+}
+// 원경에서는 외장을 한 번 더 묶되, 번호판과 유리 재질은 유지한다.
+function still35(scene,root,update){
+ const still=group(scene)
+ update({x:0,z:0,yaw:0,spin:0,v:0,steer:0,tilt:0,hp:100,cargo:0,fuel:100,brake:false},0,false,false,true)
+ root.updateWorldMatrix(true,true)
+ root.traverseVisible(o=>{
+  if(!o.isMesh)return
+  const mesh=new T.Mesh(o.geometry,o.material)
+  mesh.matrixAutoUpdate=false;mesh.matrix.copy(o.matrixWorld)
+  mesh.castShadow=o.castShadow;mesh.receiveShadow=o.receiveShadow;mesh.renderOrder=o.renderOrder
+  if(o.material.map?.isCanvasTexture)mesh.userData.keep=true
+  still.add(mesh)
+ })
+ const parked=parkedParts35(still)
+ scene.add(parked)
+ packScenery(still)
+ for(const o of still.children)o.matrixAutoUpdate=false
+ parked.visible=still.visible=root.visible=false
+ return {still,parked}
+}
+const idle35=v=>!v.v&&!v.brake&&!v.siren35&&!v.cargo&&!v.loaded24&&!v.glass&&!v.damage25&&v.hp===100
+export const pristine35=(v,rain)=>!rain&&!v.spin&&!v.steer&&!v.tilt&&v.fuel===100&&idle35(v)
+export function quietCar35(v,range2,wasFar,stressed){
+ const edge=(stressed?14:20)+(wasFar?-2:2)
+ return range2>edge*edge&&idle35(v)
+}
 // 길 위에는 같은 탈것이 두 대 서지 않으므로 종류마다 하나씩만 만들어 둔다.
 export function* garage35(scene){
  const all={},kinds=Object.keys(makers)
  for(const [i,kind] of kinds.entries()){
   yield `차량을 준비하고 있습니다.  ${i+1} / ${kinds.length}`
-  const root=group(scene);root.visible=false;all[kind]={root,update:makers[kind](root)}
+  const root=group(scene),update=makers[kind](root)
+  all[kind]={root,update,...still35(scene,root,update)}
  }
  return all
 }

@@ -1,0 +1,5 @@
+# Keep HTML and source templates byte-consistent with the static build on Windows.
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+src/cache-worker.txt text eol=lf

@@ -67,6 +67,16 @@ export const muzzleHeight28=(d,pitch,r=.48)=>1.27+(d.high29?.h||0)+(d.road33?0:f
 export function ray27(d,pitch,yaw,limit,obstacle,help=0,melee=false,skip=null){
  const sx=Math.sin(yaw),cz=Math.cos(yaw),slope=Math.tan(pitch)
  const eye=1.27+(d.high29?.h||0)+(d.road33?0:floor25(d.x,d.z))-(d.cover25?.36:0)
+ // 탄도에서 최대 판정 반경(.88 m)보다 먼 대상은 처음 한 번만 제외한다.
+ // 남은 대상의 순서와 .09 m 간격, 장애물 우선, 신체 부위 판정은 그대로 둔다.
+ let near=Infinity,far=-Infinity
+ const lane=[]
+ for(const q of d.foes){
+  if(q.down||skip?.has(q))continue
+  const dx=q.x-d.x,dz=q.z-d.z,r=dx*sx-dz*cz
+  if(Math.abs(dx*cz+dz*sx)>.89||r<-.89||r>limit+.89)continue
+  lane.push(q);near=Math.min(near,r-.89);far=Math.max(far,r+.89)
+ }
  for(let r=.18;r<limit;r+=.09){
   const x=d.x+r*sx,z=d.z-r*cz,y=eye+slope*r
   const surface=obstacle?.(x,z,y)
@@ -74,8 +84,7 @@ export function ray27(d,pitch,yaw,limit,obstacle,help=0,melee=false,skip=null){
   if(surface||y<floor)return {r,x,z,y:Math.max(floor+.02,y),material:typeof surface==='string'?surface:surface?'metal':'stone'}
   const rad=.63+Math.min(.25,r*.02)
   let e=null,nearest=rad*rad,rel=0,zone
-  for(const q of d.foes){
-   if(q.down||skip?.has(q))continue
+  if(r>=near&&r<=far)for(const q of lane){
    const dx=q.x-x,dz=q.z-z,dist=dx*dx+dz*dz
    if(dist>=nearest)continue
    const h=y-(d.road33?0:floor25(q.x,q.z))

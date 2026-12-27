@@ -369,8 +369,9 @@ export function bindActor(root,jaw){
  remove.forEach(o=>o.removeFromParent())
  let skin=new T.SkinnedMesh(mergeGeometries(gs),textile)
  // 그리는 순서를 정할 때 모든 점을 뼈에 맞춰 보지 않도록 몸 크기를 미리 알려 준다.
- skin.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),1.3)
- root.add(skin);skin.bind(new T.Skeleton(bones));skin.castShadow=true;skin.receiveShadow=true;skin.frustumCulled=false
+ // 손을 뻗거나 넘어져도 남는 여유를 둔다. 화면과 그림자 영역 밖의 뼈대는 그리지 않는다.
+ skin.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4)
+ root.add(skin);skin.bind(new T.Skeleton(bones));skin.castShadow=true;skin.receiveShadow=true
  return skin
 }
 export function farModel(chunk){

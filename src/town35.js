@@ -865,6 +865,7 @@ function* build(k,pens,high){
  // 차도. 두 방향이 나란한 곳은 한 장으로 잇는다.
  for(const zone of corners)if(zone[0]>=a&&zone[0]<b)yield* corner(pens,zone)
  for(const [s,e] of pieces(a,b)){
+  yield
   // 경계에서 값이 갑자기 바뀌므로 끝점은 조각 안쪽에서 잰다.
   const width=(v,d)=>{const n=asphalt35(Math.min(e-.002,Math.max(s+.002,v)),d),o=asphalt35(v,d);return Math.abs(n-o)>.05?n:o}
   if((s+e)/2>zone35[0]&&(s+e)/2<zone35[1])strip(solid,main,s,e,v=>-width(v,-1),v=>width(v,1),0,[.33,.105,.088],'wall',3)
@@ -932,6 +933,7 @@ function* build(k,pens,high){
  yield* markings(solid,a,b)
  // 가장자리 시설. 반 미터마다 살펴 같은 것끼리 이어 세운다.
  for(const [s,e] of pieces(a,b)){
+  yield
   const mid=(s+e)/2
   if(mid>P0-.5&&mid<P1+.5||s>finish35)continue
   for(const d of [1,-1]){
@@ -979,6 +981,7 @@ function* build(k,pens,high){
  }
  // 전봇대와 가로등, 가로수, 전선.
  for(const p of poleAt.get(k)||[]){
+  yield
   const y=height35(p.x,p.z)
   if(p.kind==='tree'){tree(solid,leaf,p.x,y-.05,p.z,5+1.6*noise(p.i),p.i+4000,0);solid.at(p.x,y,p.z,p.yaw);solid.box(0x57504a,0,.02,0,1.1,.05,1.1);continue}
   if(p.kind==='lamp'){lamp(solid,p,y);continue}
@@ -1012,6 +1015,7 @@ function* build(k,pens,high){
   const p=at35(s,u),y=height35(p.x,p.z);for(const o of [solid,sign])o.at(p.x,y,p.z,p.yaw+(u<0?Math.PI:0));solid.tube(steel,0,1.3,0,.04,.04,2.6,6);solid.box(0x4c5654,0,2.3,.03,2.1,.52,.04);board(sign,plain.check,0,2.3,.056,2,.44)
  }
  for(const {s,u,keys} of postAt.get(k)||[]){
+  yield
   const p=at35(s,u),y=height35(p.x,p.z),d=Math.sign(u)||1,w=3.5,x=-d*w*.52,h=6.1
   for(const o of [solid,sign])o.at(p.x,y,p.z,p.yaw)
   solid.tube(steel,0,h/2,0,.11,.09,h,8);solid.box(steel,x*.6,h-.2,0,w*.8,.1,.1);solid.box(0x4c5654,x,h-.55-(keys.length-1)*.33,.02,w+.12,.68*keys.length+.12,.06)
@@ -1318,6 +1322,7 @@ function* campus(pens,i){
 }
 export const plan35Town={nameOf,words,litter,mural35,campus,get design(){return houses35.map(design)},edgeKind,bank35,rim}
 
+import {distant35} from './lightBudget35.js'
 export function* buildTown35(scene,high=true){
  const road=mat('rock:55595a').clone();asphalt29(road)
  const leaves=new T.MeshStandardMaterial({map:leafMap(),vertexColors:true,side:T.DoubleSide,alphaTest:.42,roughness:1})
@@ -1326,7 +1331,7 @@ export function* buildTown35(scene,high=true){
  for(const zone of Object.keys(names)){lineUp(zone);yield '거리의 간판을 준비하고 있습니다.'}
  const panes=glass35(),texts=signs35(drawSigns())
  yield '거리의 간판을 준비하고 있습니다.'
- const texts2=signs35(insideSigns35()),pens={solid:new Pen35(49152),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512),word:new Pen35(256),lit:new Pen35(256)}
+ const texts2=signs35(insideSigns35()),pens={solid:new Pen35(49152,true),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512),word:new Pen35(256),lit:new Pen35(256)}
  const glow=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.62,depthWrite:false,toneMapped:false})
  const lettering=new T.MeshStandardMaterial({map:drawWords(),vertexColors:true,roughness:.74});lettering.emissiveMap=lettering.map;lettering.emissive.set(0x2c2820)
  const tiles=[]
@@ -1338,16 +1343,24 @@ export function* buildTown35(scene,high=true){
  // 로터리 테두리는 달리는 동안 끊기지 않게 미리 구해 둔다.
  for(const q of rotary35){yield '로터리와 샛길을 준비하고 있습니다.';rim(q)}
  let job=null
- const begin=tile=>{for(const p of Object.values(pens))p.clear();job={tile,step:tile.inside!==undefined?drawInside35(pens,tile.inside):tile.school===undefined?build(tile.k,pens,high):campus(pens,tile.school)}}
- function finish(){
-  const {tile}=job,p=group(scene);job=null
+ const begin=tile=>{for(const p of Object.values(pens))p.clear();job={tile,step:pack(tile)}}
+ function* pack(tile){
+  if(tile.inside!==undefined)yield* drawInside35(pens,tile.inside)
+  else if(tile.school===undefined)yield* build(tile.k,pens,high)
+  else yield* campus(pens,tile.school)
+  yield
+  // 그리기 직전에 모든 재질의 경계와 버퍼를 한 번에 계산하지 않는다.
+  const p=new T.Group()
   for(const [key,m] of [['solid',paint],['road',road],['glass',panes],['leaf',leaves],['sign',tile.inside===undefined?texts:texts2],['word',lettering],['lit',glow]]){
    if(!pens[key].items)continue
    const o=new T.Mesh(pens[key].geometry(),m)
+   if(o.geometry.attributes.position.count>5000)yield
+   o.geometry.computeBoundingSphere()
+   yield
    o.castShadow=key==='solid'||key==='leaf';o.receiveShadow=key!=='glass'&&key!=='lit';o.matrixAutoUpdate=false;p.add(o)
    if(key==='lit'){o.userData.lit35=true;o.visible=false;o.renderOrder=2}
   }
-  p.matrixAutoUpdate=false;tile.p=p;stats.built++
+  p.matrixAutoUpdate=false;p.visible=false;tile.p=p;tile.far=false;scene.add(p);stats.built++
  }
  // 한 프레임에 정해진 시간만큼만 만든다.
  function work(ms){
@@ -1357,7 +1370,7 @@ export function* buildTown35(scene,high=true){
    // 만들다 멈춘 구역을 다 된 것으로 두지 않는다.
    let step
    try{step=job.step.next()}catch(e){job=null;throw e}
-   if(step.done)finish()
+   if(step.done)job=null
   }while(performance.now()-start<ms)
   stats.worst=Math.max(stats.worst,performance.now()-start)
  }
@@ -1396,13 +1409,15 @@ export function* buildTown35(scene,high=true){
   work(40)
   return true
  }
- return {segments:[],layout32(){},stats,tiles,near,visit33(d,v,sky,stressed){
+ return {segments:[],layout32(){},stats,tiles,near,visit33(d,v,sky,stressed,ultra=false){
   // 운동장에서는 길 거리가 크게 튀므로 정문 앞 거리로 고정한다.
   const s=stand(v),depth=tunnel35(v.x,v.z)
   water.on=s<turn+190
   // 입구의 밝은 막이 다 덮은 뒤에만 그 너머를 끈다.
   const seen=(a,b)=>!depth||!(b<=P0-6&&s-P0>66||a>=P1+6&&P1-s>66)
-  const back=stressed?92:128,ahead=stressed?150:196
+  const reach=ultra?115:stressed?150:196
+  // 빠르게 달릴 때 도로가 보이기 전에 다음 구간의 버퍼를 나눠 만든다.
+  const preload=reach+Math.min(48,Math.abs(v.v||0)*2.5)
   if(last===null||Math.abs(s-last)>40)for(const t of tiles)if(round(t,s))complete(t)
   last=s
   rooms.look(d,v)
@@ -1411,14 +1426,26 @@ export function* buildTown35(scene,high=true){
   let next=null,best=Infinity
   // 학교는 구역이 커서 조금 더 일찍부터 만든다.
   for(const t of tiles){
-   const far=s<t.a?t.a-s:s>t.b?s-t.b:0,want=t.a<s+Math.max(ahead,back)+(typeof t.k==='number'?0:80)&&t.b>s-Math.max(ahead,back)||s<P0&&s>P0-430&&ridge(t)
-   if(!want&&far>250)gone(t)
-   else if(want&&!t.p&&far<best){best=far;next=t}
-   if(t.p)t.p.visible=want&&seen(t.a,t.b)&&(t.inside===undefined||rooms.shown(t.floor,t.inside))
+   const far=s<t.a?t.a-s:s>t.b?s-t.b:0,extra=typeof t.k==='number'?0:80
+   const want=t.a<s+reach+extra&&t.b>s-reach||s<P0&&s>P0-430&&ridge(t)
+   const prepare=want||t.a<s+preload+extra&&t.b>s-preload
+   if(!prepare&&far>250+extra)gone(t)
+   else if(prepare&&!t.p&&far<best){best=far;next=t}
+   if(t.p){
+    t.p.visible=want&&seen(t.a,t.b)&&(t.inside===undefined||rooms.shown(t.floor,t.inside))
+    const distant=typeof t.k==='number'&&distant35(far,t.far,stressed)
+    if(t.far!==distant){
+     t.far=distant
+     for(const o of t.p.children){
+      const g=o.geometry,limit=g.userData.far35
+      if(limit!==undefined)g.setDrawRange(0,distant?limit:g.index.count)
+     }
+    }
+   }
   }
   rooms.veil(tiles.some(t=>t.inside===0&&t.p?.visible))
   if(next&&!job)begin(next)
-  if(job)work(best<60?6:stressed?1.6:2.6)
+  if(job)work(best<60?4:stressed?1.05:2)
   for(let i=0;i<boxes.length;i++)boxes[i].visible=!d.road33.found.includes(i)&&Math.abs(supplies35[i].s-s)<120
   road.roughness=.79-.53*sky.rain
   for(const o of doors){

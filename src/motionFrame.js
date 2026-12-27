@@ -5,7 +5,8 @@ export const fixedStep=1/30
 // Do not replay a long stall as a burst of movement or attacks.
 export const frameDelta=ms=>Number.isFinite(ms)?Math.min(fixedStep*3,Math.max(0,ms)*.001):0
 const mix=(a,b,t)=>a+(b-a)*t
-const angle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
+const shortest=n=>Math.abs(n)>Math.PI?Math.atan2(Math.sin(n),Math.cos(n)):n
+const angle=(a,b,t)=>a+shortest(b-a)*t
 const vehicleKeys=['spin','v','tilt','steer']
 
 // Snapshot only transforms. The simulation, hit tests and saved data always
@@ -34,7 +35,7 @@ export function motionFrames(){
  // Only interpolate the rotation applied by a simulation tick. Pointer
  // deltas received later go directly to the camera.
  function finish(s){
-  turn.yaw=(s.harbor23||s).yaw-input.yaw
+  turn.yaw=shortest((s.harbor23||s).yaw-input.yaw)
   turn.pitch=s.pitch-input.pitch
   turn.look=(s.harbor23?.look||0)-input.look
  }
@@ -50,7 +51,8 @@ export function motionFrames(){
   const o=a.out
   o.x=mix(a.x,p.x,weight);o.z=mix(a.z,p.z,weight)
   o.y=a.y==null||p.y==null?p.y:mix(a.y,p.y,weight)
-  o.yaw=p.yaw==null||Math.abs(p.yaw-a.yaw)>.12?p.yaw:mix(a.yaw,p.yaw,weight)
+  const yaw=p.yaw==null||a.yaw==null?null:shortest(p.yaw-a.yaw)
+  o.yaw=yaw==null||Math.abs(yaw)>.37?p.yaw:p.yaw-yaw*(1-weight)
   o.face=p.face==null||a.face==null?p.face:angle(a.face,p.face,weight)
   o.phase=mix(a.phase||0,p.phase||0,weight)
   o.local=mix(a.local||0,p.local||0,weight)

@@ -82,7 +82,7 @@ export function shower35(scene,high){
  let prev=null,cover=1,first=2
  return {line,drop,mouths,mouth,roof,
  // cam 카메라, v 서 있는 자리, dx·dz 보는 방향, rain 비의 세기, near 이보다 가까운 줄기는 지운다, rows 화면 세로 화소.
- draw(cam,v,dx,dz,t,rain,dusk,near,still,rows){
+ draw(cam,v,dx,dz,t,rain,dusk,near,still,rows,pressure=0){
   const dt=prev===null?0:Math.min(.1,Math.max(0,t-prev)),p=cam.position;prev=t
   // 가까운 터널 입구나 학교 현관 하나만 셰이더에 알려 준다. 멀면 0으로 두어 가리지 않는다.
   const deep=tunnel35(v.x,v.z),edge=edge35(v.x,v.z)
@@ -107,12 +107,13 @@ export function shower35(scene,high){
   u.uShift.value.set(wrap(fall.x-p.x-ax,W),wrap(fall.y-p.y-ay,H),wrap(fall.z-p.z-az,L))
   u.uStreak.value.set(wind[0]-pace.x*.6,wind[1],wind[2]-pace.z*.6).multiplyScalar(-.085).clampLength(0,1.35)
   u.uNear.value=near;u.uPixel.value=2*Math.tan(cam.fov*Math.PI/360)/rows
-  g.instanceCount=Math.max(1,Math.round(n*(.2+.8*rain)*(still?.5:1)))
+  const density=pressure>=2?.48:pressure?.72:1
+  g.instanceCount=Math.max(1,Math.round(n*(.2+.8*rain)*(still?.5:1)*density))
   u.uAlpha.value=.5*power*(1-.5*dusk);tone.value.setRGB(.835-.3*dusk,.886-.3*dusk,.91-.27*dusk)
   // 물방울. 카메라 앞 부채꼴 안에서 자리를 고르고 다 튀면 다른 자리로 옮긴다.
   now.value=wrap(now.value+dt,1e3)
   const half=Math.min(1.05,Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect)+.06),b=spots.array,yaw=Math.atan2(dx,-dz)
-  k.instanceCount=Math.max(1,Math.round(m*(.3+.7*rain)*(still?.5:1)))
+  k.instanceCount=Math.max(1,Math.round(m*(.3+.7*rain)*(still?.5:1)*density))
   let moved=false
   for(let i=0;i<k.instanceCount;i++){
    const j=i*4,age=now.value-b[j+3];if(age>=0&&age<LIFE||age<0&&age>-LIFE)continue

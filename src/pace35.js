@@ -1,6 +1,19 @@
 // 화면을 얼마나 크게, 초당 몇 장 그릴지 정한다. 그리는 코드와 떨어져 있어 시험에서 그대로 돌려 볼 수 있다.
-export const kinds35=['auto','high','balanced','low','eco']
-const names={auto:'자동 조절',high:'고품질',balanced:'균형',low:'저사양',eco:'절전'}
+export const kinds35=['auto','high','balanced','performance','mobile','low','eco','ultra']
+const names={auto:'자동 조절',high:'고품질',balanced:'균형',performance:'성능 우선',mobile:'모바일 안정',low:'저사양',eco:'절전',ultra:'초저사양'}
+const tips={
+ auto:'부하에 따라 그림자와 먼 거리의 묘사를 먼저 조절합니다.',
+ high:'가까운 인물과 거리의 세부 묘사를 우선합니다.',
+ balanced:'그림자와 먼 거리의 묘사를 줄여 화면을 가볍게 합니다.',
+ performance:'60 FPS를 목표로 이동과 조작 반응을 우선합니다.',
+ mobile:'최대 30 FPS로 일정하게 표시하고 터치 화면의 선명도를 유지합니다.',
+ low:'해상도를 낮추고 먼 곳의 효과를 줄입니다.',
+ eco:'최대 30 FPS로 표시하고 해상도를 낮춰 발열을 줄입니다.',
+ ultra:'최대 30 FPS로 표시하며 그림자와 원경을 가장 많이 줄입니다.'
+}
+export const tip35=q=>tips[q]||tips.auto
+export const stable35=q=>q==='eco'||q==='mobile'||q==='ultra'
+export const lite35=q=>q==='low'||q==='performance'||stable35(q)
 export const picker35=o=>'<label>화질<select data-setting="quality">'+kinds35.map(k=>'<option value="'+k+'" '+(o.quality===k?'selected':'')+'>'+names[k]+'</option>').join('')+'</select></label>'
 
 // 절전을 고르면 그 전에 쓰던 화질을 적어 두고, 단추로 끄면 그리로 돌아간다.
@@ -12,6 +25,9 @@ export const eco35=o=>quality35(o,o.quality==='eco'?o.before35||'auto':'eco')
 
 // wide 는 손가락으로 쓰는 기기가 아닌 컴퓨터를 뜻한다.
 export function plan35(quality,wide){
+ if(quality==='performance')return {ratio:1.42,long:wide?1536:1152,steps:[.94,.83,.73,.64],plain:true}
+ if(quality==='mobile')return {ratio:1.52,long:1280,steps:[.92,.81,.72,.63],plain:true}
+ if(quality==='ultra')return {ratio:1,long:920,steps:[.85,.75,.68,.61],plain:true}
  const small=quality==='low'||quality==='eco'
  if(small)return {ratio:1.17,long:quality==='eco'?1080:1280,steps:[.86,.78,.7,.62],plain:true,dense:!wide}
  if(quality==='balanced')return {ratio:1.65,long:1536,steps:[.85,.76,.68,.62],plain:true}
@@ -25,20 +41,27 @@ export function ratio35(plan,step,w,h,dpr){
 
 // 초당 장수. 0 이면 화면이 받는 대로 그린다.
 export function rate35(quality,touch,title){
- if(quality==='eco')return 30
+ if(stable35(quality))return 30
+ if(quality==='performance')return title&&touch?30:60
  if(!touch)return 0
  return title?30:quality==='high'?0:60
 }
 // 화면이 부르는 간격을 재어, 다음번보다 지금이 제때에 가까울 때만 그린다.
 // 60~80Hz 화면에서는 한 장도 거르지 않고, 90Hz 처럼 나누어떨어지지 않는 화면에서도 평균이 맞는다.
 export function gate35(){
- let due=0,prev=0
+ let due=0,prev,lastRate,period=0
  return (now,rate)=>{
   const call=now-prev;prev=now
-  if(!rate){due=0;return true}
+  if(!rate||rate!==lastRate||!(call>0)||call>100){
+   lastRate=rate;period=0;due=rate?now+1000/rate:0;return true
+  }
   const gap=1000/rate,early=due-now
-  if(early>Math.min(call,gap)*.4&&early<=gap)return false
-  due=now+gap-Math.min(Math.max(0,-early),gap*.5)
+  period=period?period+(Math.min(call,period*1.6)-period)*.16:call
+  // 60~75Hz에서는 한 장을 건너뛸 때 생기는 불균등한 간격을 피한다.
+  if(rate===60&&period>=12.5){due=now+gap;return true}
+  // 90·100·144Hz에서는 일찍 그린 시간도 다음 마감에 합산해 누적 오차를 없앤다.
+  if(early>Math.min(period,gap)*.5+.001&&early<=gap)return false
+  due=now+gap+Math.max(-gap*.5,Math.min(early,gap*.5))
   return true
  }
 }

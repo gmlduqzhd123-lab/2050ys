@@ -37,14 +37,14 @@ import {motionFrames,followLimit} from './motionFrame.js'
 import {homeOf,remaining} from './journey.js'
 import {textures,T,V,skySea,loadTextures,group,pi} from './art.js'
 import {actor} from './actors.js'
-import {governor35,plan35,ratio35} from './pace35.js'
+import {governor35,plan35,ratio35,lite35,stable35} from './pace35.js'
 import {world} from './world.js'
 import {blocked,surface,approach,sites,targets,center,dist,clamp,delta,angle,sight} from './rules.js'
 export async function init(canvas,high,onLoad,quality='auto',wide=high){
  const omit=new Set(new URLSearchParams(window.location.search).getAll('omit'))
  lightCycle.reflections.value=+!omit.has('reflection')
  let shadowFrame=0,wasTitle=true,throttle=false
- let eco=quality==='eco'
+ let eco=stable35(quality)
  const renderer=new T.WebGLRenderer({canvas,antialias:high,powerPreference:eco?'low-power':'high-performance',preserveDrawingBuffer:false})
  renderer.shadowMap.enabled=high&&!omit.has('shadow');renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap
  // 셰이더 기록을 매번 되읽으면 그래픽 장치를 기다리게 되므로 점검할 때만 켠다.
@@ -91,10 +91,10 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  let spill=new T.PointLight(0xffb76d,0,10.8,1.55)
  scene.add(spill)
  let plan=plan35(quality,wide)
- let pace=governor35(high&&!plan.plain)
+ let pace=governor35(high&&!plan.plain),resolutionStep=0
  function resize(){
  let w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix()
- const pixelRatio=ratio35(plan,pace.step,w,h,devicePixelRatio)
+ const pixelRatio=ratio35(plan,resolutionStep,w,h,devicePixelRatio)
  // Avoid clearing and reallocating the canvas twice on a quality change.
  if(canvas.width!==Math.floor(w*pixelRatio)||canvas.height!==Math.floor(h*pixelRatio)||renderer.getPixelRatio()!==pixelRatio)
   renderer.setDrawingBufferSize(w,h,pixelRatio)
@@ -120,12 +120,20 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  if(canvas.classList.contains('veil35'))canvas.classList.remove('veil35')
  if(stale){stale=false;resize()}
  if(!title&&!studio&&ui.mode==='play'&&dt>0){
-  if(pace.tick(dt,eco?1/30:1/60)){throttle=pace.level>0;resize()}
+  if(pace.tick(dt,eco?1/30:1/60)){
+   // 스크립트에서 이미 한 장의 시간을 썼다면 반복적인 해상도 감소로 얻는 것이 적다.
+   const step=ui.cpu35?Math.min(1,pace.step):pace.step
+   if(step!==resolutionStep){resolutionStep=step;resize()}
+  }
+  throttle=pace.level>0||ui.pressure35>0
  }else pace.pause()
  if(s.harbor23){
  document.body.classList.remove("scope24")
   const index=s.harbor23.road33?s.harbor23.road33.map?2:1:0
   const bay=bays[index]??=bayScene(renderer,high,index)
+  ui.ultra35=quality==='ultra'
+  ui.light35=lite35(quality)?3:Math.max(plan.plain||throttle?1:0,ui.pressure35||0)
+  lightCycle.reflections.value=+(!ui.ultra35&&!omit.has('reflection'))
   bay(s,ui,dt,speed,cam.aspect,throttle||plan.plain||!high,motion)
   // 실제 거리 길의 비는 장면 안에 그린다. 화면에 붙은 물방울 무늬는 다른 임무에서만 쓴다.
   document.body.classList.toggle('raining',s.weather==='rain'&&index!==2)
@@ -510,8 +518,8 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  // 설정에서 화질을 바꾸면 바로 적용한다. 그림자와 테두리 다듬기, 먼 곳의 세밀함은 다음 실행부터 바뀐다.
  // 크기를 바꾸면 그림이 지워지므로 메뉴 뒤의 장면이 남도록 다음에 그릴 때 바꾼다.
  const setQuality=q=>{
-  quality=q;eco=q==='eco';plan=plan35(q,wide);pace=governor35(high&&!plan.plain)
-  throttle=false;stale=true
+  quality=q;eco=stable35(q);plan=plan35(q,wide);pace=governor35(high&&!plan.plain)
+  throttle=false;resolutionStep=0;stale=true
  }
  // 제목 화면 뒤의 거리를 한 구역씩 만든다. 남은 것이 있으면 참을 준다.
  const prepareTitle=s=>chunks.title({x:21,z:.43},s,high)

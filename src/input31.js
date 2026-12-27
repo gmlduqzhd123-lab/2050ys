@@ -22,7 +22,9 @@ export function initLayout(o,labels,existing){
   o.layout31='legacy'
   o.keys={KeyA:'KeyA',KeyS:'KeyS',...o.keys}
  }
- o.keys=mergeBindings(labels,o.keys||defaults(o.layout31),Object.keys(reserved(o.layout31)))
+ // 화질만 저장되어 키 목록이 비어 있어도 선택한 조작 방식의 기본 키를 쓴다.
+ const keys=o.keys&&Object.keys(o.keys).length?o.keys:defaults(o.layout31)
+ o.keys=mergeBindings(labels,keys,Object.keys(reserved(o.layout31)))
 }
 export function remap31(o,labels,code,school=false){
  if(school)return code

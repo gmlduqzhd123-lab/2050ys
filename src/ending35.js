@@ -158,6 +158,11 @@ const timed=a=>a.arrive35>0&&(a.rode35!==undefined||a.arrive35>=9000)
 // ── 감염자 없이 걷는 길 ──
 // 무서워하는 어린이와 수업을 위한 방식이다. 감염자는 길 밖 먼 곳에 세워 두고 사건도 벌어지지 않는다.
 const AWAY=9000
+// 실제 거리 산책에서만 쓰는 여덟 자리다. 일부만 지도 밖인 기록이나 임의 좌표는 받지 않는다.
+export function parkedFoes35(d){
+ return d.road33?.map==='yeosu'&&stroll35(d)&&d.foes.length===8&&d.foes.every((e,i)=>
+  e?.x===AWAY+i*4&&e.z===AWAY&&e.face===0&&e.down===0&&e.kind25===i&&(e.pace===undefined||e.pace===0))
+}
 export function away35(d){
  if(!stroll35(d))return false
  for(const [i,e] of d.foes.entries())if(e.down||e.x!==AWAY+i*4||e.z!==AWAY)d.foes[i]={x:AWAY+i*4,z:AWAY,face:0,down:0,kind25:e.kind25??i}

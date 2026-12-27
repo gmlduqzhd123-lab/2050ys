@@ -8,8 +8,25 @@ import {throws35,remedies35,stock35,quick35} from './items35.js'
 import {names25} from './scavenge25.js'
 import {towns,nearestDock} from './drive23.js'
 import {ride35,seated35} from './rides35.js'
-import {picker35} from './pace35.js'
+import {picker35,tip35} from './pace35.js'
 import {charge35,full35,palmLabel35,chooser35} from './level35.js'
+// 조준점과 3D 장면은 매 장면 갱신한다. 같은 게임 틱의 HUD 문구와 지도 계산은 한 번만 한다.
+export function hudClock35(){
+ let last,tick,mode,seat,slot,shot,aim,tip,ready
+ return {
+  invalidate(){last=null},
+  due(d,ui,caption){
+   if(last===d&&tick===d.clock&&mode===ui.mode&&seat===d.seat&&slot===d.kit?.slot&&
+    shot===d.shot24&&aim===ui.aim23&&tip===caption&&ready===ui.throw35)return false
+   last=d;tick=d.clock;mode=ui.mode;seat=d.seat;slot=d.kit?.slot
+   shot=d.shot24;aim=ui.aim23;tip=caption;ready=ui.throw35
+   return true
+  }
+ }
+}
+export function hidden35(el,hidden){
+ if(el.hidden!==hidden)el.hidden=hidden
+}
 export function drawHud25(d,o,$,text,easy=true){
  const foot=d.seat<0,k=d.kit,w=arms24[k?.slot||0],a=d.run24
  const hud=$('deck23'),v=$('vitals25'),hit=$('hurt25')
@@ -17,11 +34,11 @@ export function drawHud25(d,o,$,text,easy=true){
  text('area',d.road33?course33(d).route[d.road33.stage].name:foot?area32(d,nearestDock(d),towns):o.where)
  text('target23',o.goal)
  const total=d.foes.reduce((n,e)=>n+(e.down||e.crawl35!==undefined?1:0),d.road33?.kills||0)
- $('coastKills31').hidden=!foot||!!(d.field25.roof||d.field25.optic)||(!total&&!a)
+ hidden35($('coastKills31'),!foot||!!(d.field25.roof||d.field25.optic)||(!total&&!a))
  if(!$('coastKills31').hidden)text('coastKills31','처치  '+total)
  text('use23',o.action)
- $('use23').hidden=!o.action
- $('meters23').hidden=foot
+ hidden35($('use23'),!o.action)
+ hidden35($('meters23'),foot)
  // 두 바퀴 탈것에서는 탄 사람이 다치므로 속도 옆에 체력을 함께 보여 준다.
  const bare=!!a&&seated35(d)&&(!!ride35(d.cars[d.seat],d.seat).open||a.health<70||a.hurt+60>d.clock)
  if(!foot){
@@ -30,7 +47,7 @@ export function drawHud25(d,o,$,text,easy=true){
   text('meters23',(car.v<-.1?'후진 ':'')+speed+' km/h'+(bare?'  체력 '+Math.ceil(a.health):'')+(q?.fuel!==0&&(car.fuel<30||speed<1)?(q?.power35?'  배터리 ':'  연료 ')+Math.ceil(car.fuel)+'%':'')+(car.hp<55||speed<1&&!q?.open?'  내구 '+car.hp+'%':''))
   $('meters23').classList.toggle('warn25',bare&&a.health<30)
  }
- v.hidden=!a||!foot
+ hidden35(v,!a||!foot)
  if(!v.hidden){
   const life=v.children[1],energy=v.children[3]
   text('coastHP31',String(Math.ceil(a.health)))
@@ -41,15 +58,15 @@ export function drawHud25(d,o,$,text,easy=true){
   v.classList.toggle('warn25',a.health<30)
   v.classList.toggle('low31',a.health>=30&&a.health<70)
  }
- hit.hidden=!foot&&!bare||!(a?.hurt>d.clock)
+ hidden35(hit,!foot&&!bare||!(a?.hurt>d.clock))
  if(!hit.hidden)hit.style.transform='rotate('+((d.incoming25||0)-(d.cars[d.seat]||d).yaw)+'rad)'
  const mark=$('confirm25')
- mark.hidden=!(d.marker25>d.clock)&&!(d.shot24?.at>d.clock-4)
+ hidden35(mark,!(d.marker25>d.clock)&&!(d.shot24?.at>d.clock-4))
  if(!mark.hidden)mark.className=d.marker25>d.clock?d.kill25?'down25':'hit25':'fire25'
  const survey=d.field25.roof||d.field25.optic
- $('weapon25').hidden=!foot||!!survey
- $('stick').hidden=!!survey
- $('load25').hidden=!!survey||!foot||!w.cap||!!k.reload||k.clip[k.slot]===w.cap||!k.reserve[k.slot]
+ hidden35($('weapon25'),!foot||!!survey)
+ hidden35($('stick'),!!survey)
+ hidden35($('load25'),!!survey||!foot||!w.cap||!!k.reload||k.clip[k.slot]===w.cap||!k.reserve[k.slot])
  const left=foot&&!w.id?charge35(d,easy):undefined,dots=left===undefined?'':'●'.repeat(left)+'○'.repeat(full35-left),wave=$('wave23')
  if((wave.dataset?.charge35||'')!==dots)wave.dataset.charge35=dots
  if(foot){
@@ -62,13 +79,17 @@ export function drawHud25(d,o,$,text,easy=true){
   el.classList.toggle('empty25',!!w.cap&&!k.clip[k.slot]||left===0)
  }
 }
-export function options25(o,b,pane,wild=false,touch=false){
+export function options25(o,b,pane,wild=false,touch=false,reading=''){
+ const performance='<section class="performance35" aria-label="화면 성능">'+picker35(o)+
+  '<label class="meter35"><input type="checkbox" data-setting="stats" '+(o.stats?'checked':'')+'>성능 수치 표시</label>'+
+  '<p id="qualityTip35" role="status">'+tip35(o.quality)+'</p>'+
+  (reading?'<small>직전 플레이　'+reading+'</small>':'')+'</section>'
  const slider=(key,name,min,max)=>'<label>'+name+'<input type="range" min="'+min+'" max="'+max+'" data-setting="'+key+'" value="'+o[key]+'"></label>'
  const toggle=(key,name)=>'<label class="tick35"><input type="checkbox" data-setting="'+key+'" '+(o[key]?'checked':'')+'><span>'+name+'</span></label>'
  // 긴 설정을 끝까지 내리지 않아도 위에서 닫을 수 있다.
- return pane('플레이 설정',wild?'난이도와 조작':'조작과 화면','<button type="button" class="close35" data-action="resume" aria-label="설정 닫고 게임으로 돌아가기">닫기 ✕</button>'+(wild?chooser35(o,'난이도')+'<p class="note35Level">바꾸면 바로 적용됩니다. 도착 기록에는 이번 길에서 고른 것 가운데 가장 쉬운 난이도가 남습니다.</p>':'')+'<div class="controls25">'+
+ return pane(wild?'난이도 · 조작 · 성능':'조작 · 화면 성능','플레이 설정','<button type="button" class="close35" data-action="resume" aria-label="설정 닫고 게임으로 돌아가기">닫기 ✕</button>'+performance+(wild?chooser35(o,'난이도')+'<p class="note35Level">바꾸면 바로 적용됩니다. 도착 기록에는 이번 길에서 고른 것 가운데 가장 쉬운 난이도가 남습니다.</p>':'')+'<div class="controls25">'+
   slider('stick25','이동 스틱 크기',80,135)+slider('rise25','스틱 높이',0,65)+slider('alpha25','버튼 불투명도',50,100)+slider('buttons','터치 버튼 크기',85,120)+
-  '<label>길 안내<select data-setting="guide34">'+[['friendly','친절한 안내'],['normal','기본 안내'],['survival','최소 안내']].map(([key,name])=>'<option value="'+key+'" '+(guidanceLevel34(o)===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+picker35(o)+toggle('map34','실시간 미니맵')+toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('haptic35','맞을 때 진동')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+cameraOptions(o)+
+  '<label>길 안내<select data-setting="guide34">'+[['friendly','친절한 안내'],['normal','기본 안내'],['survival','최소 안내']].map(([key,name])=>'<option value="'+key+'" '+(guidanceLevel34(o)===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+toggle('map34','실시간 미니맵')+toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('haptic35','맞을 때 진동')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+cameraOptions(o)+
   b('resume','게임으로 돌아가기','','primary')+b('pause','일시 정지 메뉴'),touch?'set35 phone35':'set35')
 }
 

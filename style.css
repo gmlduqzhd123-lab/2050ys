@@ -1420,3 +1420,18 @@ body.quiet35 #coastKills31,body.quiet35 #arms34,body.quiet35 #throw35{display:no
 .pane button.card35{margin-top:8px}
 .card35Image{display:block;width:100%;max-width:360px;height:auto;margin:12px auto 0;border-radius:10px}
 .pane button.stroll35 small,.entry21 button.stroll35 small{opacity:.8}
+/* 플레이 설정의 첫 줄. 게임 화면에는 사용자가 켠 경우에만 수치를 겹쳐 보인다. */
+.pane .performance35{display:grid;grid-template-columns:minmax(170px,1fr) auto;align-items:center;gap:4px 20px;border-block:1px solid #8bc2b04d;padding:10px 0;margin:4px 0 14px;color:#eef7ed}
+.pane .performance35 label{border:0;min-height:44px;padding:0;cursor:pointer}
+.pane .performance35 label.meter35{justify-content:start;font-size:15px}
+.pane .performance35 .meter35 input{flex:none;margin:0;width:21px;height:21px;accent-color:var(--sea21)}
+.pane .performance35 select{min-width:116px;max-width:72%}
+.pane .performance35 :is(p,small){grid-column:1/-1;margin:0;color:#d0e6df;font-size:14px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.pane .performance35 small{color:var(--sea21);font-variant-numeric:tabular-nums}
+.pane .performance35 :is(input,select):focus-visible{outline:2px solid var(--warm21);outline-offset:3px}
+#hud.bay23 #stats{top:auto;bottom:calc(6px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);letter-spacing:0;white-space:normal;text-align:center;line-height:1.3;font-size:clamp(11px,1.4vw,13px);z-index:4}
+@media(max-width:500px){
+ .pane .performance35{grid-template-columns:minmax(0,1fr);gap:2px}
+ .pane .performance35 select{width:62%}
+ #hud.bay23 #stats{padding:3px 7px;max-width:92vw}
+}

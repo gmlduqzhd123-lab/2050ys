@@ -54,19 +54,50 @@ export function dashboard24(frame,front,roof){
   return mirror
  }
 }
+// 별도 렌더 타깃에서는 색 변환이 달라져 처음 탈 때 장면 전체의 셰이더를 다시 만든다.
+// 주 화면과 같은 버퍼의 작은 영역을 먼저 그려 거울에 복사한다. 바로 이어지는
+// 본 장면이 화면을 지우고 다시 채우므로 사용자에게 작은 화면이 따로 보이지 않는다.
 export function reverseView24(renderer,scene){
- const rt=new T.WebGLRenderTarget(256,72),cam=new T.PerspectiveCamera(34,256/72,.14,115)
- rt.texture.repeat.x=-1;rt.texture.offset.x=1
- let last=-1
- return (mirror,v,t,back)=>{
-  if(!mirror||t-last>=0&&t-last<.09)return
-  last=t
+ const cam=new T.PerspectiveCamera(34,256/72,.14,115)
+ const viewport=new T.Vector4(),clip=new T.Vector4()
+ let last=-1,prior,texture
+ return (mirror,v,t,back,stressed=false)=>{
+  if(!mirror||mirror===prior&&t>=last&&t-last<(stressed?.15:.09))return
+  if(renderer.getRenderTarget())return
+  const canvas=renderer.domElement
+  const unit=Math.floor(Math.min(8,canvas.width/32,canvas.height/9))
+  if(!unit)return
+  const w=unit*32,h=unit*9,scale=renderer.getPixelRatio()
+  if(!texture||texture.image.width!==w){
+   texture?.dispose()
+   texture=new T.FramebufferTexture(w,h)
+   // 기본 버퍼와 같은 RGBA8로 복사한 뒤 아래 거울 재질에서 화면색을 풀어 준다.
+   texture.minFilter=texture.magFilter=T.LinearFilter
+   texture.repeat.x=-1;texture.offset.x=1
+  }
+  last=t;prior=mirror
   cam.position.set(v.x-back*Math.sin(v.yaw),1.38+(v.y35||0),v.z+back*Math.cos(v.yaw))
   cam.rotation.set(-.053-(v.lean35||0),Math.PI-v.yaw,0,'YXZ')
-  const prior=renderer.getRenderTarget()
-  mirror.visible=false
-  try{renderer.setRenderTarget(rt);renderer.render(scene,cam)}
-  finally{renderer.setRenderTarget(prior);mirror.visible=true}
-  if(!mirror.material.map){mirror.material.color.setHex(0xe7f2ff);mirror.material.map=rt.texture;mirror.material.needsUpdate=true}
+  const enabled=renderer.getScissorTest(),visible=mirror.visible,dirty=renderer.shadowMap.needsUpdate
+  renderer.getViewport(viewport);renderer.getScissor(clip)
+  try{
+   mirror.visible=false;renderer.shadowMap.needsUpdate=false
+   renderer.setViewport(0,0,w/scale,h/scale)
+   renderer.setScissor(0,0,w/scale,h/scale);renderer.setScissorTest(true)
+   renderer.render(scene,cam)
+   renderer.copyFramebufferToTexture(texture)
+  }finally{
+   renderer.setViewport(viewport);renderer.setScissor(clip);renderer.setScissorTest(enabled)
+   renderer.shadowMap.needsUpdate=dirty;mirror.visible=visible
+  }
+  if(mirror.material.map!==texture){
+   const m=mirror.material
+   m.color.setHex(0xe7f2ff);m.map=texture;m.toneMapped=false;m.fog=false
+   m.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
+     'diffuseColor *= sRGBTransferEOTF(texture2D(map, vMapUv));')
+   }
+   m.needsUpdate=true
+  }
  }
 }

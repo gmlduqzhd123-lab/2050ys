@@ -137,13 +137,14 @@ function baseMap(road){
 }
 export function miniMap34($,text){
  const c=$('map34').getContext('2d'),bases=[]
- let last,clock,prevSeat,plan,stage
+ let last,clock,prevSeat,plan,stage,visible
  return (d,o)=>{
   const road=!!d.road33,p=position23(d),i=d.seat,level=d.road33?.stage
   const button=$('radar34')
   const show=o.map34!==false&&!d.field25?.optic&&!d.field25?.roof
   if(button.hidden===show)button.hidden=!show
-  if(last===d&&d.clock>=clock&&d.clock-clock<3&&i===prevSeat&&level===stage)return plan
+  if(last===d&&visible===show&&d.clock>=clock&&d.clock-clock<3&&i===prevSeat&&level===stage)return plan
+  visible=show
   last=d;clock=d.clock;prevSeat=i;stage=level
   plan=road?streetPlan34(d):null
   if(!show||!c)return plan
