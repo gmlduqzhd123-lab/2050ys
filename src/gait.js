@@ -7,6 +7,18 @@ const saturate=x=>Math.min(1,Math.max(0,x))
 export function reverseStride(forward,previous){
  return forward<(previous?-.20:-.35)
 }
+// 발이 바뀌는 순간 두 다리의 지면 보정이 골반으로 한꺼번에 전해지지 않게 한다.
+// 뼈대에만 적용한다. 계단이나 착지에서는 첫 표본으로 다시 시작한다.
+export function settleHips36(blend,goal,dt,moving){
+ if(!moving||!(dt>0&&dt<=.1)||!(Math.abs(goal-blend.hip36)<.13)){
+  blend.hip36=blend.buffer36=goal
+  return goal
+ }
+ const a=1-Math.exp(-34*dt)
+ blend.buffer36+=(goal-blend.buffer36)*a
+ blend.hip36+=(blend.buffer36-blend.hip36)*a
+ return blend.hip36=Math.max(goal-.042,Math.min(goal+.027,blend.hip36))
+}
 export function strideLength(running,crouching){
  return (1.48+running*.94)*(1-.34*crouching)
 }

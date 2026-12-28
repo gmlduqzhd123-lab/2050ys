@@ -3,7 +3,7 @@ import {segmentLimit} from './clearance.js'
 import {clearAcross} from './fieldSense.js'
 import {MathUtils as M,Vector3,Quaternion} from 'three'
 import {surface,sight,clamp} from './rules.js'
-import {solveLeg,supportArm,support} from './gait.js'
+import {solveLeg,supportArm,support,settleHips36} from './gait.js'
 
 const step=M.smoothstep,mix=M.lerp
 const up=new Vector3(0,1,0),ankleLocal=new Vector3()
@@ -140,7 +140,8 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
   bag.position.x=.017*lag
  }
  if(!state.world||state.air26||state.slide||state.shove||state.waiting){
-  for(let leg of parts){leg.lock=null;leg.stance=null;leg.replant=0}
+  blend.hip36=undefined
+  for(let leg of parts){leg.lock=null;leg.stance=null;leg.replant=0;leg.flex36=undefined}
   return
  }
  for(const leg of parts){
@@ -217,6 +218,10 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
  }
  blend.riser19=Math.max(Math.min(.27,lower),M.damp(blend.riser19||0,0,16,dt))
  waist.position.y-=blend.riser19
+ if(p.hero&&state.field19){
+  const smooth=settleHips36(blend,waist.position.y,dt,m>.18&&!state.reach24&&!state.air29)
+  waist.position.y=mix(waist.position.y,smooth,step(m,.18,.76))
+ }
  // Correct both legs after the stair probe has settled the pelvis.
  for(const leg of parts){
   if(!leg.stance&&!leg.lock)continue
@@ -240,6 +245,15 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
   const tilt=toe&&heel&&Math.abs(toe.y-heel.y)<.115?clamp(Math.atan2(toe.y-heel.y,.253),-.34,.34):0
   leg.tilt=M.damp(leg.tilt||0,tilt,20,dt)
   ankle.rotation.x+=leg.tilt*w
+ }
+ // 지지발 교대 때 무릎이 한 프레임만 펴지는 현상을 완화한다. 허벅지와 발목에
+ // 반씩 나눠 발바닥의 각도와 엉덩이에서 발까지의 방향은 유지한다.
+ if(p.hero&&state.field19)for(const leg of parts){
+  const {knee,hip,ankle}=leg,angle=knee.rotation.x
+  const amount=m>.28&&dt>0&&dt<.1&&!leg.lock&&!state.reach24&&!state.evade34
+    ?clamp(((leg.flex36??angle)-angle)*Math.exp(-40*dt),-.19,.19):0
+  leg.flex36=knee.rotation.x=angle+amount
+  hip.rotation.x-=amount*.5;ankle.rotation.x-=amount*.5
  }
  // Keep each boot on its side of the pelvis after blending swing and contact.
  // Project just the two leg segments, without a scene-wide matrix update.

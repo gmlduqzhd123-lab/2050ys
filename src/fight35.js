@@ -139,7 +139,7 @@ export function heroFight35(hero){
    if(k&&swing.age<swing.c)list[lead+2]=.07*Math.sin(Math.PI*clamp(swing.age/swing.c,0,1))
    shift(p,0,-dip*still,-forward*still,list)
   }
-  if(gun||k||push||hurt||s.held||cast){
+  if(gun||guard>.01||k||push||hurt||s.held||cast){
    body.rotation.y+=yaw;body.rotation.x-=lean;body.rotation.z+=bank
    head.rotation.y-=(yaw-aside)*.86;head.rotation.x+=lean*.72+.3*hurt*Math.cos(pain?.turn||0)+(gun?s.pitch*.42*raise:0);head.rotation.z-=bank*.5
    waist.rotation.y+=yaw*.24*still

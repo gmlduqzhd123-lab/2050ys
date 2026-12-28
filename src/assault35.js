@@ -74,7 +74,7 @@ export function validAssault35(d){
  const num=(n,l,h)=>Number.isFinite(n)&&n>=l&&n<=h,max=1e10,h=d.held35,w=d.swing35
  if(['snare35','ring35'].some(k=>d[k]!==undefined&&!num(d[k],0,max)))return false
  if(h!==undefined&&!(h&&d.seat===-1&&Number.isInteger(h.by)&&num(h.by,0,7)&&num(h.at,0,d.clock)&&num(h.tug,0,9)&&num(h.need,1,9)&&num(h.last,0,max)&&(h.guard===undefined||typeof h.guard==='boolean')))return false
- if(w!==undefined&&!(w&&d.seat===-1&&contact35[w.id]&&num(w.at,0,d.clock)&&Number.isInteger(w.v)&&num(w.v,0,3)&&num(w.pitch,-2,2)&&num(w.help,0,2)&&(w.done===undefined||num(w.done,w.at,d.clock))&&(w.note===undefined||typeof w.note==='string')))return false
+ if(w!==undefined&&!(w&&d.seat===-1&&contact35[w.id]&&num(w.at,0,d.clock)&&Number.isInteger(w.v)&&num(w.v,0,3)&&num(w.pitch,-2,2)&&(w.yaw36===undefined||num(w.yaw36,-Math.PI,Math.PI))&&num(w.help,0,2)&&(w.done===undefined||num(w.done,w.at,d.clock))&&(w.note===undefined||typeof w.note==='string')))return false
  return d.foes.every(({move35:m,...e})=>
   ['next35','open35','crawl35','knock35'].every(k=>e[k]===undefined||num(e[k],0,max))&&
   (e.flank35===undefined||num(e.flank35,-4,4))&&(e.way35===undefined||num(e.way35,-max,max))&&
@@ -91,9 +91,11 @@ export function tug35(d){
 }
 // 쇠파이프와 도끼는 휘두른 끝이 닿는 틱에 맞는다. 이어서 휘두르면 바깥, 안쪽,
 // 위에서 아래로 차례가 바뀌고, 발밑의 감염자에게는 낮게 내려친다.
-export function swing35(d,id,pitch,help,delay){
- const last=d.swing35,low=d.foes.some(e=>!e.down&&e.crawl35!==undefined&&gap(e,d)<2.4&&Math.cos(wrap(bearing(d,e)-d.yaw))>.5)
+export function swing35(d,id,pitch,help,delay,aimYaw){
+ const last=d.swing35,low=d.foes.some(e=>!e.down&&e.crawl35!==undefined&&gap(e,d)<2.4&&Math.cos(wrap(bearing(d,e)-(aimYaw??d.yaw)))>.5)
  d.swing35={at:d.clock,id,pitch,help,v:low?3:last&&last.v<3&&d.clock-last.at<delay+22?(last.v+1)%3:0}
+ // 휘두르기를 시작한 방향만 기억한다. 피해는 실제로 닿는 순간에 다시 검사한다.
+ if(aimYaw!=null)d.swing35.yaw36=aimYaw
  d.ready=d.clock+delay
 }
 // 닿을 틱이면 참. 맞거나 붙잡히거나 몸을 피하면 휘두르던 동작이 끊긴다.
@@ -107,17 +109,17 @@ export function swinging35(d,id){
  return true
 }
 // 쉬움이 아니면 장갑은 두세 번 맞혀야 감염자를 쓰러뜨린다.
-export function palm35(d,e,index){
+export function palm35(d,e,index,yaw=d.yaw){
  e.life=(e.crawl35!==undefined?1:e.life??(index===2?4:3))-1.5*(open35(d,e)?2:1)
- e.hit=d.clock;e.zone='chest';e.stun=Math.max(e.stun||0,d.clock+11);e.push25=d.yaw
+ e.hit=d.clock;e.zone='chest';e.stun=Math.max(e.stun||0,d.clock+11);e.push25=yaw
  if(e.life>0)return '명중 · 휘청거림'
  e.down=1;return '파동 장갑 · 감염자 처치'
 }
 // 충전이 빈 장갑. 바로 앞의 감염자를 모두 떠밀어 틈을 내지만 쓰러뜨리지는 못한다.
-export function nudge35(d,ok){
+export function nudge35(d,ok,yaw=d.yaw){
  d.ready=d.clock+20;d.waveStop27=2
  d.sound24={x:d.x,z:d.z,until:d.clock+15,radius:6}
- for(const e of d.foes)if(!e.down&&!e.hide35&&gap(e,d)<2.2&&Math.abs(wrap(bearing(d,e)-d.yaw))<.8&&ok((e.x+d.x)/2,(e.z+d.z)/2)){
+ for(const e of d.foes)if(!e.down&&!e.hide35&&gap(e,d)<2.2&&Math.abs(wrap(bearing(d,e)-yaw))<.8&&ok((e.x+d.x)/2,(e.z+d.z)/2)){
   e.hit=d.clock;e.zone='chest';e.stun=Math.max(e.stun||0,d.clock+15);e.push25=bearing(d,e)
  }
  return '장갑 충전 중 · 밀어내기만 됩니다'

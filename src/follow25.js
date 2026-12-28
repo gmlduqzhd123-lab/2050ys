@@ -7,6 +7,8 @@ export const cameraDefaults={
  autoFollow:true,turnSpeed:100,lookDelay:1.5,combatHold:true,turnBack:true,
  followVehicle:true,steadyView:true,mouseLook:false,sens:1
 }
+// 후진 시 시점 유지를 끄면 이전 추적 방식을 그대로 쓸 수 있다.
+export const retreatScale36=(camera,x,z)=>camera.retreat?.7/Math.max(1,Math.hypot(x,z)):1
 export const walkingDefaults30={...cameraDefaults,controls30:'fixed',autoFollow:false,turnBack:false}
 export function setMode30(o,mode){
  o.controls30=mode==='classic'||mode==='soft'||mode==='travel'?mode:'fixed'
@@ -43,7 +45,7 @@ export function travelCamera(opts){
  function reset(){
   owner=null;axis=null;age=delay=blend=frames=0;camera.basis=null
   manualInput=airborne=false;turnSign=1
-  locked=strafe=false;camera.active=camera.backing=camera.looking=camera.reverse=false;camera.side=0
+  locked=strafe=camera.retreat=false;camera.active=camera.backing=camera.looking=camera.reverse=false;camera.side=0
  }
  function manual(){
   manualInput=true
@@ -87,11 +89,29 @@ export function travelCamera(opts){
   if(owner!==s||place!==origin||seat!==d?.seat){
    reset();owner=s;origin=place;seat=d?.seat
   }
+  // 조준이나 전투 잠금이 풀려도 뒤로 누른 동안에는 회전 곡선을 다시 시작하지 않는다.
+  // 옆으로 돌던 도중에도 최초 후진 방향은 현재 화면에 상대적이다.
+  if(opts.backstep36&&!eye.air29&&!eye.jump25){
+   const n=Math.hypot(x,z)
+   const retreat=n>.11&&z< -n*(stick?(camera.retreat?.10:.23):.001)
+   if(retreat){
+    axis=null;age=blend=frames=0;locked=true;airborne=false
+    camera.retreat=camera.backing=camera.reverse=true
+    camera.active=false;camera.looking=!!(manualInput||freeze||delay)
+    camera.basis=reference=eye.yaw
+    camera.side=-x/n
+    camera.heading=eye.yaw+Math.atan2(x,z)
+    if(delay>0)delay--
+    manualInput=strafe=false
+    return camera.heading
+   }
+   camera.retreat=false
+  }
   if(opts.controls30==='travel'){
    if(eye.air29||eye.jump25){
     if(!airborne){
      airborne=true;locked=true;frames=blend=0
-     if(axis==null){
+     if(axis==null&&!camera.retreat){
       camera.basis=eye.yaw
       camera.heading=eye.yaw+Math.atan2(x,z)
       camera.active=Math.hypot(x,z)>.11&&!lock

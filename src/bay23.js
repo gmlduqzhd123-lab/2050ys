@@ -415,7 +415,7 @@ export function* buildBay32(renderer,high,road=false){
  const stride={}
  const muzzle35=new V(),reticle30=new V(),deck30=document.getElementById('deck23')
  const target31=document.getElementById('target31'),marker31=new V()
- let lastAimX,lastAimY,lastPoints,projected
+ let lastMarker36,lastAimX,lastAimY,lastPoints,projected,aimTurn36=0,aimLift36=0
  const points35=shot=>{
   if(lastPoints!==shot.points){
    lastPoints=shot.points
@@ -453,7 +453,7 @@ export function* buildBay32(renderer,high,road=false){
    layout32(!!d.signal32)
    if(lastBay!==d)wash35=-1
    headView=undefined;glare35=1
-   lastBay=d;lastSeat=i;wallView=false;convergence=visualRange(d,s.pitch,ui.help32);stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
+   lastMarker36=undefined;aimTurn36=aimLift36=0;lastBay=d;lastSeat=i;wallView=false;convergence=visualRange(d,s.pitch,ui.help32);stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
    zoom=ui.distance23??2.5;offset25=d.left25?-1:1;focus25=0;aside35=0
   }
   marketDetails(v.x,v.z,d,t,stressed||!high,ui.reduced,pumping32(d));gate(d,dt)
@@ -599,14 +599,27 @@ export function* buildBay32(renderer,high,road=false){
   const age=17-(d.ready-d.clock)
   // 구호소 안에서는 무기를 내려 둔다.
   const weapon=arms24[hill&&calm35(d)?0:d.kit?.slot||0]
+  // 화면의 인물과 같은 보간 표본으로 표식을 그린다. 조준 방향은 시점에 쓰지 않는다.
+  const sight=!riding&&!ui.aim23&&!ui.throw35&&ui.sight36?.slot===(d.kit?.slot||0)?ui.sight36:null
+  const target=sight?.e&&!sight.e.down&&!sight.e.hide35?motion.pose(sight.e):null
+  const wind=d.swing35?.done===undefined&&weapon.id===d.swing35?.id?d.swing35:null
+  const rayYaw=wind?.yaw36??(target?Math.atan2(target.x-loc.x,loc.z-target.z):loc.yaw)
+  const rayPitch=wind?.pitch??(target?sight.pitch:pitch)
+  const targetYaw=rayYaw===loc.yaw?v.yaw:position24({x:loc.x,z:loc.z,yaw:rayYaw}).yaw
+  const response=ui.aim23||wind||d.shot24?.at===d.clock?1:1-Math.exp(-24*dt)
+  aimTurn36+=delta(delta(targetYaw,v.yaw),aimTurn36)*response
+  aimLift36+=((rayPitch-pitch)-aimLift36)*response
+  const poseYaw=v.yaw+aimTurn36,posePitch=pitch+aimLift36
+  const blocked36=!!weapon.cap&&!riding&&!!barrier27(d,d.x+Math.sin(rayYaw)*.48,d.z-Math.cos(rayYaw)*.48,muzzleHeight28(d,rayPitch))
   // 현관에서 무기를 내리고 들 때 시점이 튀지 않게 천천히 옮긴다.
   hold35=hill&&armLength!==null?T.MathUtils.damp(hold35,weapon.id?1:0,7,dt):weapon.id?1:0
   const limit=d.waveStop27??10
   const reach=Math.min(Math.max(.03,limit-.045),.23+age*.704)
   wave.visible=!weapon.id&&!riding&&age>=0&&age<13&&age<(limit-.23)/.704+2
   if(wave.visible){
-   wave.position.copy(pos).addScaledVector(forward,reach)
-   wave.rotation.y=-v.yaw;wave.scale.setScalar(.42+age*.109)
+   const a=d.waveYaw36==null?v.yaw:position24({x:loc.x,z:loc.z,yaw:d.waveYaw36}).yaw
+   wave.position.copy(pos);wave.position.x+=Math.sin(a)*reach;wave.position.z-=Math.cos(a)*reach
+   wave.rotation.y=-a;wave.scale.setScalar(.42+age*.109)
    wave.material.opacity=(.9-age*.061)*(ui.reduced?.52:1)
   }
   for(const g of segments)g.visible=Math.abs(v.x-g.position.x)<(stressed?86:147)
@@ -681,12 +694,12 @@ export function* buildBay32(renderer,high,road=false){
     // 쏘거나 휘두를 때는 윗몸이 겨누는 쪽을 보고, 붙잡히면 상대를 마주 본다.
     const swing=hill&&d.swing35&&moment-d.swing35.at<contact35[d.swing35.id]*3.6?d.swing35:null,foe=hill?enemies[d.held35?.by]:null
     const fresh=d.shot24&&d.shot24.id===weapon.id?Math.max(0,moment-d.shot24.at):99
-    const engaged=hill&&!calm35(d)&&(ui.aim23||swing||fresh<34)
+    const engaged=hill&&!calm35(d)&&(target||ui.aim23||swing||fresh<34)
     const turned=foe?Math.atan2(foe.rig.position.x-v.x,v.z-foe.rig.position.z):engaged&&navigating&&Math.abs(delta(ui.follow.heading,v.yaw))>1.25?v.yaw:null
-    const heading=turned??(navigating?position24({x:loc.x,z:loc.z,yaw:ui.follow.heading}).yaw:v.yaw)
+    const heading=turned??(!hill&&target?poseYaw:navigating?position24({x:loc.x,z:loc.z,yaw:ui.follow.heading}).yaw:v.yaw)
     facing=motionLead(facing,heading,dt)
     hero.rig.rotation.y=-facing
-    const gaze=delta(facing,navigating&&!ui.follow.looking?heading:v.yaw)
+    const gaze=delta(facing,navigating&&!ui.follow.looking&&!target?heading:poseYaw)
     const {turn,pace}=gait24(stride,{x:v.x,z:v.z,yaw:facing},dt)
     // 차를 뒤지는 동안에는 손을 넣은 채 이리저리 움직인다.
     const search=hill&&!resting35(d)?d.search35:null,rummage=search?moment-search.at:0
@@ -696,14 +709,14 @@ export function* buildBay32(renderer,high,road=false){
     if(fight35){
      const near=weapon.id&&d.foes.some(e=>!e.down&&!e.hide35&&e.target&&gap(loc,e)<9),left=(d.run24?.hurt||0)-moment
      const age=17-((d.ready||0)-moment)
-     tip35=fight35({id:search?0:weapon.id,toss:d.toss35?moment-d.toss35.at:null,cock:throwing,cap:weapon.cap||0,pitch,aim:!!(ui.aim23||near),shot:weapon.cap?fresh:99,time:moment,pace,phase:stride.stride,reduced:ui.reduced,wet:d.weather==='rain',
-      wear:d.road33?.condition?.[d.kit.slot]??100,twist:T.MathUtils.clamp(delta(facing,v.yaw),-1.25,1.25),
+     tip35=fight35({id:search?0:weapon.id,toss:d.toss35?moment-d.toss35.at:null,cock:throwing,cap:weapon.cap||0,pitch:posePitch,aim:!!(target||ui.aim23||near),shot:weapon.cap?fresh:99,time:moment,pace,phase:stride.stride,reduced:ui.reduced,wet:d.weather==='rain',
+      wear:d.road33?.condition?.[d.kit.slot]??100,twist:T.MathUtils.clamp(delta(poseYaw,facing),-1.25,1.25),
       swing:swing?{v:swing.v,age:Math.max(0,moment-swing.at),c:contact35[swing.id],hit:/명중|처치|부상/.test(swing.note||'')}:null,
       palm:!weapon.id&&!swing&&age>=0&&age<15?age:null,
       pain:left>0?{age:Math.max(0,(d.held35?17:39)-left),turn:delta(facing,d.incoming25||0)}:null,
       load:d.kit?.reload?{left:d.kit.reload+Math.max(0,d.clock-moment),span:weapon.load,cap:weapon.cap}:null,
       held:!!d.held35,foe,air:!!air||jump>.01,
-      blocked:!!weapon.cap&&!!barrier27(d,loc.x+Math.sin(loc.yaw)*.48,loc.z-Math.cos(loc.yaw)*.48,muzzleHeight28(d,pitch))},dt)
+      blocked:blocked36},dt)
     }
    }
   }
@@ -815,14 +828,15 @@ export function* buildBay32(renderer,high,road=false){
    }
    if(hill&&!riding){
     // 바로 앞에서 덤비거나 붙잡은 감염자가 등에 가려 안 보이지 않게 옆으로 비켜 선다.
-    const near=d.held35?2.3:throwing?1.25:d.foes.some(e=>front35(d,e,aside35>.3?3.5:2.8))?.8:0
+    const stable=ui.steadyView||ui.follow?.retreat
+    const near=d.held35?2.3:throwing?1.25:!stable&&d.foes.some(e=>front35(d,e,aside35>.3?3.5:2.8))?.8:0
     aside35=T.MathUtils.damp(aside35,near*(aspect<1?.8:1)*(ui.steadyView?.6:1),near?6.5:3.2,dt)
     if(aside35>.01&&!wallView&&hero.rig.visible){
      const side=Math.min(aside35,dist*.8),into=dist-Math.sqrt(dist*dist-side*side),turn=side*T.MathUtils.clamp(offset25,-1,1),px=cam.position.x,pz=cam.position.z
      const mx=dx*into-dz*turn,mz=dz*into+dx*turn
      const space=clearFraction(ratio=>{const x=px+mx*ratio,z=pz+mz*ratio;return lensClear(x,z-curve24(x,z))},5)
      cam.position.x+=mx*space;cam.position.z+=mz*space
-     turn35=Math.asin(turn/dist)*space
+     turn35=stable?0:Math.asin(turn/dist)*space
     }
    }
   }
@@ -842,7 +856,7 @@ export function* buildBay32(renderer,high,road=false){
   if(!riding&&hold35>.01){
    const plain35=hold35<.995?cam.quaternion.clone():null
    // Converge on the live ray, including the curved shoreline projection.
-   const range=visualRange(d,pitch,ui.help32)
+   const range=target&&fixed30?sight.range:visualRange(d,pitch,ui.help32)
    convergence=T.MathUtils.damp(convergence,range,15,dt)
    const r=convergence
    const x=loc.x+Math.sin(loc.yaw)*r,z=loc.z-Math.cos(loc.yaw)*r
@@ -863,8 +877,8 @@ export function* buildBay32(renderer,high,road=false){
   const pulse=blow?(moment-blow.at<34?{at:blow.at,id:blow.id,age:Math.max(0,moment-blow.at),touched:contact35[blow.id],place:'port',windup:blow.done===undefined,material:shot?.material,points:shot&&blow.done!==undefined?points35(shot):[]}:null):clock<22&&shot.id===weapon.id?{...shot,age:clock,place:'port',points:points35(shot)}:null
   if(pulse&&!blow){pulse.material=shot.material;pulse.firedAt=shot.at}
   // Absorb recoil with the wrists instead of rotating the whole viewport.
-  const blocked27=armed&&weapon.cap&&barrier27(d,loc.x+Math.sin(loc.yaw)*.48,loc.z-Math.cos(loc.yaw)*.48,muzzleHeight28(d,pitch))
-  const combat={blocked27,tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{id:weapon.id,left:d.kit.reload,span:weapon.load,cap:weapon.cap}:null}
+  const blocked27=blocked36
+  const combat={track36:target?{turn:aimTurn36,lift:aimLift36}:null,blocked27,tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{id:weapon.id,left:d.kit.reload,span:weapon.load,cap:weapon.cap}:null}
   if(d.road33?.condition)combat.wear34=d.road33.condition[d.kit.slot]
   if(interior)cam.fov+=(zoom-2.5)*7
   const compensate=!interior&&!riding&&hero.rig.visible
@@ -885,11 +899,23 @@ export function* buildBay32(renderer,high,road=false){
    }
   }
   cam.updateProjectionMatrix()
-  if(armed&&!scope){
+  const indicator=scope||riding?'':target?'lock':armed&&(blocked36||ui.sight36?.blocked)?'wall':''
+  if(deck30.dataset.sight!==indicator){
+   deck30.dataset.sight=indicator
+   document.getElementById('aimStatus36').textContent=indicator==='lock'?'감염자 자동 조준':indicator==='wall'?'장애물에 가림':''
+  }
+  // 처치 직후 다른 감염자를 겨눠도 명중 표시는 맞았던 자리에 남긴다.
+  if(lastMarker36!==d.marker25){
+   lastMarker36=d.marker25
+   if(d.marker25>d.clock)deck30.style.setProperty('--impact36',deck30.style.getPropertyValue('--aim30')||'0 0')
+  }
+  if((armed||target)&&!scope){
+   if(target)reticle30.set(target.x,sight.y+lift(target.x,target.z),target.z+curve24(target.x,target.z))
+   const project=!!target||fixed30
    // Show the actual projected shot point instead of rotating the view to it.
-   if(fixed30){cam.updateMatrixWorld();reticle30.project(cam)}
-   const px=fixed30?Math.round(T.MathUtils.clamp(reticle30.x,-.92,.92)*innerWidth*.5):0
-   const py=fixed30?Math.round(T.MathUtils.clamp(-reticle30.y,-.86,.86)*innerHeight*.5):0
+   if(project){cam.updateMatrixWorld();reticle30.project(cam)}
+   const px=project?Math.round(T.MathUtils.clamp(reticle30.x,-.92,.92)*innerWidth*.5):0
+   const py=project?Math.round(T.MathUtils.clamp(-reticle30.y,-.86,.86)*innerHeight*.5):0
    if(lastAimX!==px||lastAimY!==py){
     deck30.style.setProperty('--aim30',px+'px '+py+'px')
     lastAimX=px;lastAimY=py

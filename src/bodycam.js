@@ -57,7 +57,7 @@ export function fieldCamera(cam){
  return function update(on,s,ui,dt,step,run){
   rig.visible=!!on
   if(!on)return
-  blend=T.MathUtils.damp(blend,s.exposure||ui.photo||ui.aim23?1:s.pulse?.age<9?.54:0,13,dt)
+  blend=T.MathUtils.damp(blend,s.exposure||ui.photo||ui.aim23||s.track36?1:s.pulse?.age<9?.54:0,13,dt)
   const w=ui.reduced?0:1,h=Math.tan(cam.fov*Math.PI/360)*.36
   const swim=w*(.004+.007*run)*(1-blend*.8)
   rig.position.set(Math.min(.126,h*cam.aspect*.43)*(1-blend)+swim*Math.sin(step),-h+.034+h*.31*blend+swim*Math.cos(step*2),-.36)
@@ -109,6 +109,12 @@ export function fieldCamera(cam){
   if(tool&&selected===16&&!s.loading18){
    const breath=.0026*w*Math.sin(s.tick*.084)*(1-.91*blend)
    rig.position.y+=breath;rig.rotation.x+=breath*.54
+  }
+  if(s.track36&&!s.loading18){
+   rig.rotation.y-=s.track36.turn
+   rig.rotation.x+=s.track36.lift
+   rig.position.x+=Math.sin(s.track36.turn)*.24
+   rig.position.y+=Math.sin(s.track36.lift)*.24
   }
   hook.visible=selected===3&&!s.exposure;hook.rotation.z=-.28+(s.pulse?.id===3?.82*Math.sin(Math.PI*s.pulse.age/16):0)
   device.visible=!!s.loadout&&selected<4&&s.mode!=='free'

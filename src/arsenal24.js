@@ -103,11 +103,12 @@ export function range26(d,pitch,obstacle,help=0){
  const p=ray27(d,pitch,d.yaw,w.range,obstacle,help)
  return p.miss?8:p.r
 }
-export function strike24(d,pitch,obstruction,help=0){
+export function strike24(d,pitch,obstruction,help=0,aimYaw){
+ const yaw=aimYaw??d.yaw
  const k=d.kit,w=arms24[k.slot],melee=!w.cap
  if(k.reload&&!(w.id===9&&k.clip[k.slot]))return '재장전 중'
  if(!melee&&!k.clip[k.slot])return reload24(d)
- if(!melee&&obstruction(d.x+Math.sin(d.yaw)*.48,d.z-Math.cos(d.yaw)*.48,muzzleHeight28(d,pitch)))return '총구 앞 장애물'
+ if(!melee&&obstruction(d.x+Math.sin(yaw)*.48,d.z-Math.cos(yaw)*.48,muzzleHeight28(d,pitch)))return '총구 앞 장애물'
  if(!melee){k.reload=0;k.clip[k.slot]--}
  if(d.rain26&&!melee)d.rain26.noise++
  d.ready=d.clock+w.delay
@@ -117,10 +118,10 @@ export function strike24(d,pitch,obstruction,help=0){
  const seen=new Set()
  // 발밑을 기는 감염자에게는 총구를 숙여 겨눈다.
  // 숙인 총알이 낮은 가림막이나 상자에 막히면 숙이지 않고 겨눈 대로 쏜다.
- const dip=melee?null:stoop35(d,ray27(d,pitch,d.yaw,w.range,obstruction,help))
+ const dip=melee||aimYaw!=null?null:stoop35(d,ray27(d,pitch,d.yaw,w.range,obstruction,help))
  const low=dip&&ray27(d,dip.pitch,dip.yaw,w.range,obstruction,help).e?dip:null
  if(low)pitch=low.pitch
- const facing=low?low.yaw:d.yaw
+ const facing=low?low.yaw:yaw
  // Sample the whole spread at the same instant. Dropping a target on
  // the first pellet must not open a path for the other four pellets.
  const offsets=w.id===9?[-.126,-.067,0,.067,.126]:w.sweep?[0,.36,-.36]:melee?[0,.28,-.28]:w.pierce?[0,0]:[0]

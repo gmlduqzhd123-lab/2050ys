@@ -1018,6 +1018,7 @@ export function validCoast(d){
  if(d.foes.some(e=>e.push25!=null&&!num(e.push25)||e.call25!=null&&!num(e.call25,0,1e10)))return false
  if(!validShift24(d)||!validAssault35(d)||!validRides35(d)||d.road33&&(!validSpots35(d.road33,d.search35,d.clock)||!validScenes35(d)||!validEnding35(d)||!validRadio35(d.road33)||!validLevel35(d.road33)||!validJams35(d)))return false
  if(d.run24&&d.done.includes('구조')!==!!d.passengers24)return false
+ if(d.waveYaw36!=null&&!num(d.waveYaw36,-Math.PI,Math.PI))return false
  if(d.steady24!=null&&typeof d.steady24!=='boolean')return false
  if(d.entry24&&(!num(d.entry24.at,0,d.clock)||!num(d.entry24.yaw)))return false
  if(d.reach24&&!num(d.reach24.start,0,d.clock))return false
@@ -1114,7 +1115,7 @@ function land35(d){
  const id=arms24[d.kit?.slot]?.id
  if(!swinging35(d,id))return
  const w=d.swing35
- w.note=strike24(d,w.pitch,(x,z,y)=>barrier27(d,x,z,y),w.help)
+ w.note=strike24(d,w.pitch,(x,z,y)=>barrier27(d,x,z,y),w.help,w.yaw36)
  d.ready-=contact35[w.id]
 }
 // 탄약이 다 떨어진 총으로 공격하면 빈 총 대신 장갑을, 장갑 충전도 비었으면 근접 무기를 꺼낸다.
@@ -1124,32 +1125,47 @@ export function swap35(d,easy=false){
  k.slot=slot;k.reload=0
  return gun+' 탄약 없음 · '+arms24[slot].name+' 사용'
 }
-export function wave23(d,pitch=0,help=0,easy=false){
+// 장갑도 실제 충돌과 조준 보조가 동일한 차체와 장애물 판정을 사용한다.
+export function pulseRay36(d,yaw){
+ const sx=Math.sin(yaw),cz=Math.cos(yaw)
+ for(let i=1;i<=90;i++){
+  const x=d.x+sx*i*.1,z=d.z-cz*i*.1
+  const car=carAt27(d,x,z)
+  if(car)return {r:i*.1,car,material:'metal'}
+  const material=barrier27(d,x,z)
+  if(material)return {r:i*.1,material}
+  const e=d.foes.find(q=>!q.down&&Math.hypot(q.x-x,q.z-z)<.48+i*.003)
+  if(e)return {r:i*.1,e}
+ }
+}
+export function wave23(d,pitch=0,help=0,easy=false,sight=null){
  if(d.held35)return tug35(d)
  if(seated35(d))return wail35(d)
  if(d.road33?.evade)return ''
  if(d.road33&&haven33(d.x,d.z))return course33(d).safe
  if(d.seat!==-1||d.field25?.roof||d.field25?.optic||d.jump25||d.air29||d.ready>d.clock)return ''
+ const tracking=sight?.e&&!sight.e.down&&!sight.e.hide35&&sight.slot===(d.kit?.slot||0)
+ const aimYaw=tracking?sight.yaw:undefined
+ if(tracking)pitch=sight.pitch
  if(d.kit?.slot){
   const w=arms24[d.kit.slot]
-  if(wild35(d)&&!w.cap){swing35(d,w.id,pitch,help,w.delay);return ''}
-  return strike24(d,pitch,(x,z,y)=>barrier27(d,x,z,y),help)
+  if(wild35(d)&&!w.cap){swing35(d,w.id,pitch,help,w.delay,aimYaw);return ''}
+  // 직접 조준한 경우 예전의 근거리 자동 숙이기가 탄도를 바꾸지 않는다.
+  return strike24(d,pitch,(x,z,y)=>barrier27(d,x,z,y),help,sight?.manual||sight?.blocked?d.yaw:aimYaw)
  }
- if(wild35(d)&&!spend35(d,easy))return nudge35(d,(x,z)=>!barrier27(d,x,z))
+ if(tracking)d.waveYaw36=aimYaw
+ else delete d.waveYaw36
+ const yaw=aimYaw??d.yaw
+ if(wild35(d)&&!spend35(d,easy))return nudge35(d,(x,z)=>!barrier27(d,x,z),yaw)
  d.ready=d.clock+17;delete d.waveStop27
  d.sound24={x:d.x,z:d.z,until:d.clock+15,radius:12}
- for(let i=1;i<=90;i++){
-  const x=d.x+Math.sin(d.yaw)*i*.1,z=d.z-Math.cos(d.yaw)*i*.1
-  const v=carAt27(d,x,z)
-  if(v){d.waveStop27=i*.1;v.hp=Math.max(0,v.hp-3);v.glass=true;return '차체 충격 · 유리 손상'}
-  if(barrier27(d,x,z)){d.waveStop27=i*.1;return '파동 차단 · 장애물'}
-  const e=d.foes.find(q=>!q.down&&Math.hypot(q.x-x,q.z-z)<.48+i*.003)
-  if(e){
-   d.waveStop27=i*.1
-   if(wild35(d)&&easy!==true)return palm35(d,e,d.foes.indexOf(e))
-   if(wild35(d)){e.hit=d.clock;e.zone='chest';e.push25=d.yaw}
-   e.down=1;return '파동 장갑 · 감염자 처치'
-  }
- }
- return ''
+ const lane=pulseRay36(d,yaw)
+ if(!lane)return ''
+ d.waveStop27=lane.r
+ const {car:v,e}=lane
+ if(v){v.hp=Math.max(0,v.hp-3);v.glass=true;return '차체 충격 · 유리 손상'}
+ if(!e)return '파동 차단 · 장애물'
+ if(wild35(d)&&easy!==true)return palm35(d,e,d.foes.indexOf(e),yaw)
+ if(wild35(d)){e.hit=d.clock;e.zone='chest';e.push25=yaw}
+ e.down=1;return '파동 장갑 · 감염자 처치'
 }

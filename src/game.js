@@ -22,7 +22,8 @@ import {start32,title32,area32,reserve32,pumping32} from './signal32.js'
 import {begin26,rainTitle,slot26,engine26,results26} from './rain26.js'
 import {nightShift24,debrief24} from './handover24.js'
 import {arms24,ready24,reload24,owned24} from './arsenal24.js'
-import {prepare25,cover25,barrier27,jumpCoast29,supplies24,wave23,swap35,newCoast,coastTick,action23,use23,tow23,item23,position23,docks,nearestDock,towns,fleet} from './drive23.js'
+import {controlDefaults36,tracker36} from './aim36.js'
+import {prepare25,cover25,barrier27,pulseRay36,jumpCoast29,supplies24,wave23,swap35,newCoast,coastTick,action23,use23,tow23,item23,position23,docks,nearestDock,towns,fleet} from './drive23.js'
 import {deck23,sailingMenu,engineUI} from './bridge23.js'
 import {syncMode30,cameraValue,resetCameraOptions} from './cameraOptions25.js'
 import {advance29,launch29,velocity29} from './leap29.js'
@@ -31,7 +32,7 @@ import {choices31} from './context31.js'
 import {createPointer31,pointerDelta31} from './pointer31.js'
 import {focusGuard30} from './focus30.js'
 import {mouseGesture29,mousePrefs29} from './mouse29.js'
-import {cameraDefaults,travelCamera,initialCamera33,setMode30} from './follow25.js'
+import {cameraDefaults,retreatScale36,travelCamera,initialCamera33,setMode30} from './follow25.js'
 import {movementStick,strideSpeed,bindJump} from './stick317.js'
 import {fixedStep,frameDelta} from './motionFrame.js'
 import {frameBudget35,frameText35} from './frameBudget35.js'
@@ -111,7 +112,7 @@ function save(k,v){
 }
 let lockTime=0,points=[],chapterRun=false,sceneTime=0,mapSignature='',insight='',suggestion=null,holdLook=0,level=get('level','normal'),s=setup(),safe=null,loading=true,view,ui={mode:'home',photo:false,zoom:false,reduced:false},held={},drag=null,binding='',walkLock=false
 if(!modes[level])level="normal"
-let opts=Object.assign({map34:true,assist32:touch?70:0,vertical31:1,aim31:.48,hud31:100,stick25:100,rise25:0,alpha25:90,slow25:false,...cameraDefaults,type20:100,radioStop:false,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record={wins:0,max:0,...get('best',{})}
+let opts=Object.assign({...controlDefaults36(touch),map34:true,assist32:touch?70:0,vertical31:1,aim31:.48,hud31:100,stick25:100,rise25:0,alpha25:90,slow25:false,...cameraDefaults,type20:100,radioStop:false,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record={wins:0,max:0,...get('best',{})}
 // 흔들림 줄이기를 켠 사람에게는 진동도 꺼 두고 시작한다. 설정에서 따로 켤 수 있다.
 opts.haptic35??=!opts.reduced
 // 난이도는 길 안내와 따로 고른다. 고른 적이 없으면 예전 느낌 그대로 한 번만 옮긴다.
@@ -143,7 +144,12 @@ function engage31(){
 const guide34=trainer34(),call35=radio35()
 const drawMap34=miniMap34($,text)
 const coastHud35=hudClock35()
-const follow=travelCamera(opts)
+const follow=travelCamera(opts),tracker=tracker36(barrier27,pulseRay36)
+function sight36(d){
+ const manual=!walking()||ui.aim23||aimed35||ui.throw35||spin35||drag||cameraControls?.touching()||
+  key('ControlLeft')||key('ControlRight')||key('BracketLeft')||key('BracketRight')
+ return ui.sight36=tracker.update(d,opts,s.pitch,manual,strikeHeld,innerWidth/innerHeight,s.bodyCam)
+}
 ui.follow=follow
 ui.choices31=choices
 function drawTools(){
@@ -159,7 +165,7 @@ function say(line,seconds=3.9,read=false){
  if(read)audio.voiceover(line)
 }
 let strikeHeld=false,queuedStrike=0,pressAt=null,vehicleLookTicks=0
-function clearKeys(){choices.reset();mouse29.cancel();follow.reset();cameraControls?.cancel();vehicleLookTicks=0;strikeHeld=false;ui.throw35=false;queuedStrike=0;queued35=0;spin35=0;aimed35=false;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick.release();padRect35=null;drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
+function clearKeys(){tracker.reset();ui.sight36=null;choices.reset();mouse29.cancel();follow.reset();cameraControls?.cancel();vehicleLookTicks=0;strikeHeld=false;ui.throw35=false;queuedStrike=0;queued35=0;spin35=0;aimed35=false;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick.release();padRect35=null;drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
 function walking(){return ui.mode==='play'}
 function timed(){return ['play','act','map','inspect','choose','pass'].includes(ui.mode)&&!(opts.read&&ui.zoom)}
 const focusGuard=focusGuard30(
@@ -409,7 +415,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('35.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('36.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -1552,7 +1558,7 @@ function coastCommand(c){
   }
   queued35=0
   view.motion.takeYaw(s)
-  const swap=swap35(d,easy35()),struck=wave23(d,s.pitch,opts.assist32/100,easy35())
+  const swap=swap35(d,easy35()),struck=wave23(d,s.pitch,opts.assist32/100,easy35(),sight36(d)??{manual:true})
   if(d.swing35?.at===d.clock)audio.note(0,.17,.066,.03,d.swing35.id===13?560:880)
   else struck23(d,struck)
   if(swap){suspend();say(swap,2.6)}
@@ -1641,7 +1647,7 @@ function tick(){
    if(vehicleLookTicks>0)vehicleLookTicks--
    else if(opts.followVehicle&&!cameraHeld()&&!turn)d.look*=.94
   }
-  else if(turn){follow.manual();d.yaw+=turn*.056}
+  else if(turn){follow.manual();tracker.manual(d);d.yaw+=turn*.056}
   // 뒤돌기는 0.2초에 걸쳐 돈다. 흔들림 줄이기를 켰으면 바로 돈다.
   if(spin35){
    const step=v?0:opts.reduced||Math.abs(spin35)<.53?spin35:Math.sign(spin35)*.53
@@ -1662,7 +1668,8 @@ function tick(){
   const loadingShell=d.kit?.slot===3&&d.kit.reload?d.kit.clip[3]:null
   const checkpoint=d.road33?.stage
   const was=before35(d)
-  const msg=coastTick(d,x,up,key('Space'),s.weather==='rain',v?d.yaw:follow.basis,easy35())
+  const rate=v?1:retreatScale36(follow,x,up)
+  const msg=coastTick(d,x*rate,up*rate,key('Space'),s.weather==='rain',v?d.yaw:follow.basis,easy35())
   if(feel35(d,was,msg))return
   if(d.road33?.map&&s.weather!==d.weather)s.weather=d.weather
   if(d.swing35?.done===d.clock)struck23(d,d.swing35.note)
@@ -1692,6 +1699,7 @@ function tick(){
    audio.note(1220,.044,.058,0,530);audio.note(480,.057,.039,.043,170)
   }
   if(!v&&d.seat<0)follow.advance(d,walking()&&(!['soft','travel'].includes(opts.controls30)||beforeX!==d.x||beforeZ!==d.z))
+  sight36(d)
   speed=v?Math.abs(v.v):Math.min(5.1,Math.hypot(d.x-beforeX,d.z-beforeZ)*30)
   if(msg&&(captionTime<=0||caption!==msg))say(msg,d.road33?.map&&msg.includes('“')?4:1.8)
   // 한 번만 하는 말이 다른 알림에 밀리면 그 알림이 끝난 뒤에 다시 띄운다.
@@ -1939,7 +1947,8 @@ function hudUpdate(){
   $('line23').classList.toggle('call35',!!call)
   const siren=d.seat>=0&&d.cars[d.seat].model34==='police'
   text('wave23',siren?d.cars[d.seat].siren35?'사이렌 끔':'사이렌':d.kit?.slot||wild35(d)?'공격':'파동')
-  $('deck23').classList.toggle('aim24',d.seat===-1&&!!d.kit?.slot&&!calm35(d)&&!d.field25.roof&&!d.field25.optic)
+  const locked36=!!ui.sight36?.e&&!ui.sight36.e.down
+  $('deck23').classList.toggle('aim24',d.seat===-1&&(!!d.kit?.slot||locked36)&&!calm35(d)&&!d.field25.roof&&!d.field25.optic)
   document.body.classList.toggle('quiet35',calm35(d))
   hidden35($('stop23'),d.seat<0)
   hidden35($('wave23'),d.seat>=0&&!siren||calm35(d)&&!siren||!d.held35&&!!(d.field25.roof||d.field25.optic))
@@ -2366,7 +2375,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('35.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('36.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -2824,6 +2833,7 @@ document.addEventListener('input',e=>{
   if(opts.quality==='eco'&&from35&&from35!=='eco')opts.before35=from35
  }
  else opts[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value
+ if(panel&&['backstep36','autoAim36'].includes(k)){syncMode30(panel,opts);follow.reset()}
  if(k==='quality')view?.setQuality?.(opts.quality)
  applyPrefs()
  save('prefs',opts);if(opts.mute)audio.stop()
@@ -3042,7 +3052,10 @@ function rotate31(dx,dy){
   d.look=clamp(d.look+dx,-2.74,2.74)
   // Keep the view where the mouse turned before easing back to the road.
   vehicleLookTicks=Math.round(opts.lookDelay/fixedStep)
- }else if(d)d.yaw+=dx
+ }else if(d){
+  if(dx||dy){tracker.manual(d);ui.sight36=null}
+  d.yaw+=dx
+ }
  else s.yaw+=dx
  if(dy)s.pitch=d?clamp(s.pitch-dy,-.36,.22):clamp(s.pitch-dy,-.61,.61)
 }
@@ -3258,7 +3271,7 @@ function loop(now){
  }
  if(['home','play','act','talk','end','map','choose','pass','inspect'].includes(ui.mode)){
  ui.join28=ui.mode==='act'&&action?.type==='quiet'?{k:active,u:Math.min(1,(action.elapsed+acc/fixedStep)/action.need)}:null
- ui.talkTime=4.9-talk;ui.alert=!!danger.alert;ui.reduced=opts.reduced;ui.steadyView=opts.steadyView||opts.reduced;ui.fixed30=opts.controls30==='fixed'||opts.controls30==='travel';ui.followVehicle=opts.followVehicle;ui.hold25=!!(key('ControlLeft')||key('ControlRight'));ui.time=s.harbor23?(s.harbor23.night?'night':'day'):school?'day':s.expedition18?['day','dusk','night'][s.expedition18.shift]:s.nightRun?'night':opts.time;ui.lens=opts.lens
+ ui.talkTime=4.9-talk;ui.alert=!!danger.alert;ui.reduced=opts.reduced;ui.steadyView=opts.steadyView||opts.reduced;ui.fixed30=opts.backstep36||opts.controls30==='fixed'||opts.controls30==='travel';ui.followVehicle=opts.followVehicle;ui.hold25=!!(key('ControlLeft')||key('ControlRight'));ui.time=s.harbor23?(s.harbor23.night?'night':'day'):school?'day':s.expedition18?['day','dusk','night'][s.expedition18.shift]:s.nightRun?'night':opts.time;ui.lens=opts.lens
  document.body.classList.toggle('lowMotion',opts.reduced)
  const before35=measure35?performance.now():0
  view.draw(s,ui,dt,speed,walking()?acc/fixedStep:1)
@@ -3342,7 +3355,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='35.6.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='36.6.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

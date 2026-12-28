@@ -7,13 +7,18 @@ export function gait24(p,v,dt){
  const dx=v.x-p.x,dz=v.z-p.z,distance=Math.hypot(dx,dz)
  const turn=Math.atan2(Math.sin(v.yaw-p.yaw),Math.cos(v.yaw-p.yaw))
  Object.assign(p,{x:v.x,z:v.z,yaw:v.yaw})
- if(!dt||!(distance<1.2)){p.stride=0;p.speed=0;p.reverse=false;return {turn:0,pace:0}}
+ if(!(distance<1.2)||!Number.isFinite(p.stride)){
+  p.stride=p.twist=p.speed=0;p.reverse=false;return {turn:0,pace:0}
+ }
+ if(!dt)return {turn:p.twist,pace:p.speed}
  const speed=Math.min(5.1,distance/dt)
  p.speed=damp(p.speed,speed,16,dt)
  if(distance>.0001)p.reverse=reverseStride((dx*Math.sin(v.yaw)-dz*Math.cos(v.yaw))/distance,p.reverse)
  else if(p.speed<.1)p.reverse=false
  p.stride+=advance(distance,clamp((p.speed-2.3)/2,0,1),0)*(p.reverse?-1:1)
- return {turn:clamp(turn/Math.max(.02,dt)*.24,-1,1),pace:p.speed}
+ // 갑자기 멈추거나 방향을 바꿔도 머리와 어깨가 한 프레임에 꺾이지 않는다.
+ p.twist=damp(p.twist||0,clamp(turn/dt*.18,-1,1),17,dt)
+ return {turn:p.twist,pace:p.speed}
 }
 
 export function portrait24(base,infected,style){
