@@ -1025,7 +1025,9 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 .cameraPrefs25 [data-description]{color:#b8e2db}
 .cameraPrefs25 label:has(input:disabled){opacity:.62}
 #deck23.aim24::before{translate:var(--aim30,0 0)}
-#deck23.aim24[data-sight=lock]::before{border:2px solid #8ff7db;box-shadow:0 0 0 1px #132721cf,inset 0 0 0 1px #13272199;background:radial-gradient(circle,#cefff4 0 2px,#143c37 2px 3px,transparent 3px)}
+/* 이동하는 조준점에 그라데이션과 안쪽 그림자를 합성하면 첫 연사에서 그리기가 지연된다. */
+#deck23.aim24[data-sight=lock]::before{border:2px solid #8ff7db;box-shadow:none;outline:1px solid #132721cf}
+#deck23.aim24[data-sight=lock]::after{content:"";position:absolute;inset:50% auto auto 50%;width:6px;height:6px;box-sizing:border-box;border:1px solid #143c37;border-radius:50%;background:#cefff4;transform:translate(-50%,-50%);translate:var(--aim30,0 0);pointer-events:none}
 #deck23.aim24[data-sight=wall]::before{border:2px dashed #ffb773;box-shadow:0 0 2px 1px #351604}
 #aimStatus36{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 
