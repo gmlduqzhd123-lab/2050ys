@@ -21,19 +21,22 @@ export function cameraBudget35(){
   release=Math.min(1,release+dt/.125)
   return followLimit(length,available,dt*release)
  }
- // 모퉁이를 돌거나 옆걸음할 때만 앞으로 75·170ms 뒤에 닿을 벽을 성기게 살핀다.
+ // 모퉁이와 옆걸음에서 두 번만 미리 살핀다. 시점을 고정하면 비스듬히
+ // 스쳐 가는 벽도 늦지 않게 감지하도록 150·390ms 앞까지 살핀다.
  // 실제 광선 검사보다 멀어질 수 없다. 다음 위치가 바뀌면 기존 복귀 곡선을 따른다.
- function anticipate(x,z,yaw,arm,room,dt,clear){
+ function anticipate(x,z,yaw,arm,room,dt,clear,stable=false){
   const ax=x-px,az=z-pz,angle=yaw-pan
   px=x;pz=z;pan=yaw
   if(arm==null||arm<.3||!(dt>0&&dt<.09)||!(ax*ax+az*az<.64))return room
   const spin=Math.atan2(Math.sin(angle),Math.cos(angle))
   const back=az*Math.cos(yaw)-ax*Math.sin(yaw)>.55*dt
-  if(Math.abs(spin)>.55||!back&&Math.abs(spin)<.15*dt&&Math.abs(ax*Math.cos(yaw)+az*Math.sin(yaw))<.55*dt)return room
+  if(Math.abs(spin)>.55)return room
+  const side=Math.abs(ax*Math.cos(yaw)+az*Math.sin(yaw))
+  if(!back&&Math.abs(spin)<.15*dt&&side<(stable?.045:.55)*dt)return room
   const omega=Math.max(-6,Math.min(6,spin/dt)),end=Math.min(room,arm+.28)+.1
   let limit=room
   for(let j=0;j<2;j++){
-   const lead=j?.17:.075,a=yaw+Math.max(-.8,Math.min(.8,omega*lead))
+   const lead=stable?(j?.39:.15):(j?.17:.075),a=yaw+Math.max(-.8,Math.min(.8,omega*lead))
    const sx=x+ax*lead/dt,sz=z+az*lead/dt,dx=Math.sin(a),dz=Math.cos(a)
    for(let k=.32;k<=end;k+=.3){
     if(clear(sx-dx*k,sz+dz*k))continue
@@ -46,7 +49,7 @@ export function cameraBudget35(){
      else hi=mid
     }
     const safe=Math.max(.25,lo-.14)
-    if(safe<arm)limit=Math.min(limit,arm-Math.min(13*dt,(arm-safe)*Math.min(1,1.3*dt/lead)))
+    if(safe<arm)limit=Math.min(limit,arm-Math.min((stable?12.4:13)*dt,(arm-safe)*Math.min(1,(stable?2.7:1.3)*dt/lead)))
     break
    }
   }

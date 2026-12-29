@@ -9,6 +9,7 @@ import {ceiling35} from './rooms35.js'
 import {calm35} from './relief35.js'
 import {shopRows32,stairs32,moor32} from './coast32.js'
 import {pane29,asphalt29} from './harbor29.js'
+import {shoulder39} from './mobileCamera39.js'
 import {jumpPose29} from './leap29.js'
 import {T,V,group,mesh,box,cyl,ball,beam,label,batch,flare,skySea,sleepScene} from './art.js'
 import {cameraBudget35} from './cameraBudget35.js'
@@ -424,6 +425,7 @@ export function* buildBay32(renderer,high,road=false){
   }
   return projected
  }
+ const shoulderArm=shoulder39()
  let wallView=false,convergence=8,zoom=2.5,frames=0,offset25=.5,focus25=0,hold35=1,lowered35=0,aside35=0,turn35=0,glare35=1
  const lens=cameraBudget35()
  let headView,slope35=0,wash35=-1,veil35=0
@@ -466,7 +468,7 @@ export function* buildBay32(renderer,high,road=false){
   reverse=T.MathUtils.damp(reverse,reversing?1:0,8,dt)
   const interior=!!(riding?d.cab:s.bodyCam)
   if(headView!==interior){
-   headView=interior;lens.reset();lowered35=widen=0;wallView=false;armLength=null
+   headView=interior;lens.reset();shoulderArm.reset();lowered35=widen=0;wallView=false;armLength=null
    slope35=hill?Math.atan(grade35(loc.x,loc.z,v.yaw)):0
   }
   const dock=docks[nearestDock(loc)]
@@ -694,7 +696,7 @@ export function* buildBay32(renderer,high,road=false){
      hero.rig.position.lerp(seatGrip28.set(from.x,(ferry?-.64:.08)+lift(from.x,from.z),from.z),u*(ferry?.8:.67))
      if(ferry)hero.rig.position.y+=.36*Math.sin(Math.PI*u)
     }
-    const navigating=ui.follow?.active&&!ui.follow.backing
+    const navigating=ui.follow?.face39&&!target||ui.follow?.active&&!ui.follow.backing
     // 쏘거나 휘두를 때는 윗몸이 겨누는 쪽을 보고, 붙잡히면 상대를 마주 본다.
     const swing=hill&&d.swing35&&moment-d.swing35.at<contact35[d.swing35.id]*3.6?d.swing35:null,foe=hill?enemies[d.held35?.by]:null
     const fresh=d.shot24&&d.shot24.id===weapon.id?Math.max(0,moment-d.shot24.at):99
@@ -808,7 +810,7 @@ export function* buildBay32(renderer,high,road=false){
     return (offset>=-11.32||alley26(x,offset,.11)||arcade24(x,offset,.11)||shopAt25(x,Math.min(-12.01,offset),.11))&&(riding||offset>=9||clear29(x,offset))
    }
    let room=lens.trace(d,hill,v.x,v.z,yaw,dist,clear,beam)
-   if(hill&&!riding)room=lens.anticipate(v.x,v.z,yaw,armLength,room,dt,lensClear)
+   if(hill&&!riding)room=lens.anticipate(v.x,v.z,yaw,armLength,room,dt,lensClear,ui.stable39)
    dist=armLength=lens.follow(armLength,room,dist,dt)
    available=dist
    closeWall=!riding&&dist<(closeWall?.83:.67)
@@ -822,22 +824,25 @@ export function* buildBay32(renderer,high,road=false){
     cam.position.y+=assist27*.62
    }else if(riding)cam.position.y+=reverse*.61
    if(!riding&&hold35>.01){
-    const shoulder=Math.min(aspect<1?.4:.57,dist*.47)*offset25*hold35
+    const scale=ui.stable39?T.MathUtils.clamp((dist/footDistance-.18)/.77,0,1):1
+    const offset=ui.stable39?(aspect<1?.25:.36)*scale:(aspect<1?.4:.57)
+    const shoulder=Math.min(offset,dist*.47)*offset25*hold35
     const space=clearFraction(ratio=>{
      const x=cam.position.x-dz*shoulder*ratio,z=cam.position.z+dx*shoulder*ratio
      return lensClear(x,z-curve24(x,z))
     },5)
-    cam.position.x-=dz*shoulder*space;cam.position.z+=dx*shoulder*space
+    const safe=shoulder*space,shift=ui.stable39?shoulderArm.follow(safe,dt):safe
+    cam.position.x-=dz*shift;cam.position.z+=dx*shift
     // Keep the pack out of the sightline. Different entry and exit distances
     // avoid a rapid perspective toggle against a shutter or a parked truck.
     wallView=dist<(wallView?1.24:.96)||space<.74&&dist<(wallView?1.69:1.46)
     if(wallView)hero.rig.visible=false
-   }
+   }else shoulderArm.reset()
    if(hill&&!riding){
     // 바로 앞에서 덤비거나 붙잡은 감염자가 등에 가려 안 보이지 않게 옆으로 비켜 선다.
     const stable=ui.steadyView||ui.follow?.retreat||fixed30
     const near=d.held35?2.3:throwing?1.25:!stable&&d.foes.some(e=>front35(d,e,aside35>.3?3.5:2.8))?.8:0
-    aside35=T.MathUtils.damp(aside35,near*(aspect<1?.8:1)*(ui.steadyView?.6:1),near?6.5:3.2,dt)
+    aside35=ui.stable39?0:T.MathUtils.damp(aside35,near*(aspect<1?.8:1)*(ui.steadyView?.6:1),near?6.5:3.2,dt)
     if(aside35>.01&&!wallView&&hero.rig.visible){
      const side=Math.min(aside35,dist*.8),into=dist-Math.sqrt(dist*dist-side*side),turn=side*T.MathUtils.clamp(offset25,-1,1),px=cam.position.x,pz=cam.position.z
      const mx=dx*into-dz*turn,mz=dz*into+dx*turn
@@ -847,7 +852,7 @@ export function* buildBay32(renderer,high,road=false){
     }
    }
   }
-  cam.position.y=Math.max(water?-.37:.33,cam.position.y)+ground35+cameraRise+jump*jump*(ui.steadyView?.24:.5)
+  cam.position.y=Math.max(water?-.37:.33,cam.position.y)+ground35+cameraRise+jump*jump*(ui.stable39?0:ui.steadyView?.24:.5)
   if(hill&&!interior){
    // 오르내리는 땅과 터널 천장 사이에 렌즈를 둔다.
    const {x,z}=cam.position,floor=height35(x,z)

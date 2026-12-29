@@ -45,7 +45,7 @@ export function travelCamera(opts){
  function reset(){
   owner=null;axis=null;age=delay=blend=frames=0;camera.basis=null
   manualInput=airborne=false;turnSign=1
-  locked=strafe=camera.retreat=false;camera.active=camera.backing=camera.looking=camera.reverse=false;camera.side=0
+  locked=strafe=camera.face39=camera.retreat=false;camera.active=camera.backing=camera.looking=camera.reverse=false;camera.side=0
  }
  function manual(){
   manualInput=true
@@ -89,6 +89,7 @@ export function travelCamera(opts){
   if(owner!==s||place!==origin||seat!==d?.seat){
    reset();owner=s;origin=place;seat=d?.seat
   }
+  camera.face39=false
   // 조준이나 전투 잠금이 풀려도 뒤로 누른 동안에는 회전 곡선을 다시 시작하지 않는다.
   // 옆으로 돌던 도중에도 최초 후진 방향은 현재 화면에 상대적이다.
   if(opts.backstep36&&!eye.air29&&!eye.jump25){
@@ -160,6 +161,8 @@ export function travelCamera(opts){
    (soft?age<=36||Math.abs(axis)>pi*.501:age<4)
   if(delay>0)delay--
   if(locked)blend=frames=0
+  // 화면 안정형은 시점과 이동 기준을 유지하고, 몸만 이동 방향을 향한다.
+  camera.face39=!!(opts.stable39&&moving&&!lock&&!freeze&&!camera.reverse&&!eye.air29&&!eye.jump25)
   camera.active=!!(moving&&enabled)
   return camera.heading
  }

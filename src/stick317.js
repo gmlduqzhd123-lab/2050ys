@@ -10,11 +10,18 @@ export function movementStick(){
   owner=id
   return true
  }
- function move(id,x,z){
+ function move(id,x,z,steady=false){
   if(id!==owner)return
   const prev=goal,last=Math.hypot(goal.x,goal.z)
   goal=stickVector(x,z,!!last)
   let strength=Math.hypot(goal.x,goal.z)
+  // 안정형의 전진·후진 축만 보호한다. 반경(속도)은 유지하고, 작은 보정과
+  // 의도한 대각선 사이를 연속적으로 연결해 경계에서 방향이 튀지 않게 한다.
+  if(steady&&strength&&Math.abs(goal.x)<strength*.26){
+   const t=Math.max(0,(Math.abs(goal.x)/strength-.13)/.13)
+   goal.x*=t*t*(3-2*t)
+   goal.z=Math.sign(goal.z)*Math.sqrt(strength*strength-goal.x*goal.x)
+  }
   // Ignore roughly two pixels of radial wobble, but keep changes of direction.
   if(last&&strength&&strength<1&&Math.abs(strength-last)<.06){
    goal.x*=last/strength;goal.z*=last/strength;strength=last

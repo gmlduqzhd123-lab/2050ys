@@ -87,7 +87,8 @@ export function drawHud25(d,o,$,text,easy=true){
   el.classList.toggle('empty25',!!w.cap&&!k.clip[k.slot]||left===0)
  }
 }
-export function options25(o,b,pane,wild=false,touch=false,reading=''){
+export function options25(o,b,pane,wild=false,touch=false,reading='',phone=false){
+ const camera=cameraOptions(o,phone)
  const performance='<section class="performance35" aria-label="화면 성능">'+picker35(o)+
   '<label class="meter35"><input type="checkbox" data-setting="stats" '+(o.stats?'checked':'')+'>성능 수치 표시</label>'+
   '<p id="qualityTip35" role="status">'+tip35(o.quality)+'</p>'+
@@ -95,9 +96,9 @@ export function options25(o,b,pane,wild=false,touch=false,reading=''){
  const slider=(key,name,min,max)=>'<label>'+name+'<input type="range" min="'+min+'" max="'+max+'" data-setting="'+key+'" value="'+o[key]+'"></label>'
  const toggle=(key,name)=>'<label class="tick35"><input type="checkbox" data-setting="'+key+'" '+(o[key]?'checked':'')+'><span>'+name+'</span></label>'
  // 긴 설정을 끝까지 내리지 않아도 위에서 닫을 수 있다.
- return pane(wild?'난이도 · 조작 · 성능':'조작 · 화면 성능','플레이 설정','<button type="button" class="close35" data-action="resume" aria-label="설정 닫고 게임으로 돌아가기">닫기 ✕</button>'+performance+(wild?chooser35(o,'난이도')+'<p class="note35Level">바꾸면 바로 적용됩니다. 도착 기록에는 이번 길에서 고른 것 가운데 가장 쉬운 난이도가 남습니다.</p>':'')+'<div class="controls25">'+
+ return pane(wild?'난이도 · 조작 · 성능':'조작 · 화면 성능','플레이 설정','<button type="button" class="close35" data-action="resume" aria-label="설정 닫고 게임으로 돌아가기">닫기 ✕</button>'+(phone?camera:'')+performance+(wild?chooser35(o,'난이도')+'<p class="note35Level">바꾸면 바로 적용됩니다. 도착 기록에는 이번 길에서 고른 것 가운데 가장 쉬운 난이도가 남습니다.</p>':'')+'<div class="controls25">'+
   slider('stick25','이동 스틱 크기',80,135)+slider('rise25','스틱 높이',0,65)+slider('alpha25','버튼 불투명도',50,100)+slider('buttons','터치 버튼 크기',85,120)+
-  '<label>길 안내<select data-setting="guide34">'+[['friendly','친절한 안내'],['normal','기본 안내'],['survival','최소 안내']].map(([key,name])=>'<option value="'+key+'" '+(guidanceLevel34(o)===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+toggle('map34','실시간 미니맵')+toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('haptic35','맞을 때 진동')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+cameraOptions(o)+
+  '<label>길 안내<select data-setting="guide34">'+[['friendly','친절한 안내'],['normal','기본 안내'],['survival','최소 안내']].map(([key,name])=>'<option value="'+key+'" '+(guidanceLevel34(o)===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+toggle('map34','실시간 미니맵')+toggle('left','왼손으로 공격')+toggle('reduced','흔들림 줄이기')+toggle('haptic35','맞을 때 진동')+toggle('slow25','무기 선택 중 느리게 진행')+toggle('mute','소리 끄기')+'</div>'+(phone?'':camera)+
   b('resume','게임으로 돌아가기','','primary')+b('pause','일시 정지 메뉴'),touch?'set35 phone35':'set35')
 }
 
