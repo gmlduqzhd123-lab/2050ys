@@ -234,3 +234,24 @@ test('36.6 연사 중 죽은 대상 해제, 무기 교체로 사거리가 짧아
  const invalid=copy(d);invalid.waveYaw36='0'
  assert(!valid20('road35',invalid))
 })
+
+test('38.6 키보드·터치 각각 100회, 후진과 조준 사격을 동시에 해도 방향과 명중을 유지한다',()=>{
+ for(const touch of [false,true])for(let i=0;i<100;i++){
+  const d=road(2),o=opts(touch),t=tracker(),c=travelCamera(o),s={harbor23:d}
+  const {yaw,x,z}=d,ammo=d.kit.clip[2]
+  const e=threat(d,1,3.1+(i%10)*.08,(i%21-10)*.019)
+  for(let n=0;n<4+i%5;n++){
+   c.plan(s,0,-1,true,false,touch)
+   coastTick(d,0,-retreatScale36(c,0,-1),false,false,c.basis,true)
+   c.advance(d)
+   approx(d.yaw,yaw)
+  }
+  const sight=t.update(d,o)
+  assert.equal(sight?.e,e)
+  wave23(d,0,0,true,sight)
+  assert.equal(e.hit,d.clock)
+  assert.equal(d.kit.clip[2],ammo-1)
+  assert((x-d.x)*Math.sin(yaw)-(z-d.z)*Math.cos(yaw)>.1)
+  approx(d.yaw,yaw)
+ }
+})

@@ -194,7 +194,7 @@ export function heroFight35(hero){
  const down=new V(),toBelt=new V()
  function holdGun(s,id,n,done,kick,since){
   const long=!pistols.includes(id),bob=.012*Math.sin(s.time*.09),run=smoothstep(s.pace,.5,1)
-  const sway=run*(1-raise)*Math.sin(s.phase),a=raise,b=1-raise
+  const sway=run*(1-raise)*Math.sin(s.phase)*(s.reduced?.45:1),a=raise,b=1-raise
   const load=n?wave(done,0,.12,1.02)+0:0
   let pitch=s.pitch*a-(long?.5:.78)*b,turn=(long?.62:.2)*b,roll=0
   if(long){
@@ -204,7 +204,8 @@ export function heroFight35(hero){
    G.set(lerp(.05,.035,a),lerp(-.33,-.045,a)+bob,lerp(-.3,-.49,a))
    G.y+=Math.sin(s.pitch)*.47*a;G.z+=(1-Math.cos(s.pitch))*.45*a
   }
-  G.x+=.03*sway;G.y+=.02*Math.abs(sway);turn+=.1*sway
+  G.x+=.03*sway;G.y+=.02*sway*sway;turn+=.1*sway
+  if(!n&&!s.reduced)pitch-=.075*(puppet.blend.pull38||0)*b
   if(n){
    const w=smoothstep(done,0,.1)*(1-smoothstep(done,.93,1))
    if(long){G.lerp(K.set(.13,-.21,-.17),w);pitch=lerp(pitch,.24,w);turn=lerp(turn,.34,w);roll=.55*w}

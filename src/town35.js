@@ -1357,7 +1357,7 @@ export function* buildTown35(scene,high=true){
    if(o.geometry.attributes.position.count>5000)yield
    o.geometry.computeBoundingSphere()
    yield
-   o.castShadow=key==='solid'||key==='leaf';o.receiveShadow=key!=='glass'&&key!=='lit';o.matrixAutoUpdate=false;p.add(o)
+   o.castShadow=o.userData.caster35=key==='solid'||key==='leaf';o.receiveShadow=key!=='glass'&&key!=='lit';o.matrixAutoUpdate=false;p.add(o)
    if(key==='lit'){o.userData.lit35=true;o.visible=false;o.renderOrder=2}
   }
   p.matrixAutoUpdate=false;p.visible=false;tile.p=p;tile.far=false;scene.add(p);stats.built++
@@ -1375,7 +1375,12 @@ export function* buildTown35(scene,high=true){
   stats.worst=Math.max(stats.worst,performance.now()-start)
  }
  const complete=tile=>{if(tile.p)return;if(job?.tile!==tile)begin(tile);while(job)work(50)}
- const gone=tile=>{if(!tile.p)return;for(const o of tile.p.children)o.geometry.dispose();tile.p.removeFromParent();tile.p=null;stats.removed++}
+ // 시야 밖 구역은 즉시 떼고 버퍼는 여러 프레임에 나눠 반환한다.
+ const retired=[]
+ function gone(tile){
+  for(const o of tile.p.children)retired.push(o.geometry)
+  tile.p.removeFromParent();tile.p=null;stats.removed++
+ }
  for(const name of ['van0','van1','van2','bus','bus1','bus2','bus3','barricade','ship']){model(name);yield '버려진 차량과 거북선을 준비하고 있습니다.'}
  // 터널 위 산은 멀리서도 하늘을 가리므로 가까워지면 뒤쪽이라도 남겨 둔다.
  const ridge=t=>t.b>P0-110&&t.a<P0+72
@@ -1430,7 +1435,7 @@ export function* buildTown35(scene,high=true){
   for(const t of tiles){
    const far=s<t.a?t.a-s:s>t.b?s-t.b:0,extra=typeof t.k==='number'?0:80
    const want=t.a<s+reach+extra&&t.b>s-reach||s<P0&&s>P0-430&&ridge(t)
-   const ahead=extra?preload:Math.max(reach+24,preload)
+   const ahead=extra?preload:Math.max(reach+(stressed?32:24),preload)
    const prepare=want||t.a<s+ahead+extra&&t.b>s-ahead
    // 보행 중에는 여러 구간의 GPU 버퍼를 한 프레임에 전부 반환하지 않는다.
    if(!prepare&&t.p&&far>keep+extra&&(jump||!released)){gone(t);released=true}
@@ -1441,6 +1446,7 @@ export function* buildTown35(scene,high=true){
     if(t.far!==distant){
      t.far=distant
      for(const o of t.p.children){
+      if(o.userData.caster35)o.castShadow=!distant
       const g=o.geometry,limit=g.userData.far35
       if(limit!==undefined)g.setDrawRange(0,distant?limit:g.index.count)
      }
@@ -1449,7 +1455,9 @@ export function* buildTown35(scene,high=true){
   }
   rooms.veil(tiles.some(t=>t.inside===0&&t.p?.visible))
   if(next&&!job)begin(next)
-  if(job)work(best<60?4:best>=reach?.8:stressed?1.05:2)
+  if(job)work(best<60?4:best>=reach?(stressed?.42:.68):stressed?.9:1.65)
+  const release=jump?retired.length:retired.length>14?4:job?1:2
+  for(let i=0;i<release&&retired.length;i++)retired.pop().dispose()
   for(let i=0;i<boxes.length;i++)boxes[i].visible=!d.road33.found.includes(i)&&Math.abs(supplies35[i].s-s)<120
   road.roughness=.79-.53*sky.rain
   for(const o of doors){

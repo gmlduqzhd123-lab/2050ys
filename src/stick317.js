@@ -19,9 +19,10 @@ export function movementStick(){
   if(last&&strength&&strength<1&&Math.abs(strength-last)<.06){
    goal.x*=last/strength;goal.z*=last/strength;strength=last
   }
-  // 방향을 유지할 때 손끝 떨림은 직전에 채택한 방향에서만 잰다.
-  // 여러 번 조금씩 돌린 입력은 누적되고, 반대쪽으로 꺾으면 즉시 바뀐다.
-  if(last&&strength&&prev.x*goal.x+prev.z*goal.z>.99955*last*strength){
+  // 저속에서만 손끝의 작은 각도 변화를 더 걸러 낸다. 직전 채택 방향을
+  // 기준으로 하므로 천천히 돌리는 입력은 누적된다.
+  const alignment=strength<.3?.995:.99955
+  if(last&&strength&&prev.x*goal.x+prev.z*goal.z>alignment*last*strength){
    goal.x=prev.x*strength/last;goal.z=prev.z*strength/last
   }
   pad.running=strength>(pad.running?.74:.84)
@@ -33,7 +34,8 @@ export function movementStick(){
  function tick(){
   if(owner===null)return
   // No drift at rest and no delay on the first input or a deliberate reversal.
-  const gain=goal.x*pad.x+goal.z*pad.z<0?1:.62
+  const fine=goal.x*goal.x+goal.z*goal.z<.09&&pad.x*pad.x+pad.z*pad.z<.09
+  const gain=goal.x*pad.x+goal.z*pad.z<0?1:fine?.42:.62
   pad.x+=(goal.x-pad.x)*gain;pad.z+=(goal.z-pad.z)*gain
  }
  function release(id=owner){

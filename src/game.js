@@ -36,7 +36,7 @@ import {cameraDefaults,retreatScale36,travelCamera,initialCamera33,setMode30} fr
 import {movementStick,strideSpeed,bindJump} from './stick317.js'
 import {fixedStep,frameDelta} from './motionFrame.js'
 import {frameBudget35,frameText35} from './frameBudget35.js'
-import {quality35,eco35,gate35,rate35,tip35,mobilePace37} from './pace35.js'
+import {quality35,eco35,gate35,rate35,tip35,mobilePace37,displayRate38} from './pace35.js'
 import {cameraInput} from './camera23.js'
 import {displayUI,pauseDisplay,screenButton} from './display.js'
 import {annexName,goals20,today20,need20,weather20,improve20,meets20,best20,mod20,useSide20} from './survival20.js'
@@ -211,7 +211,9 @@ function periodic33(){
  const limit=window.requestIdleCallback?performance.now()+650:0
  const flush=idle=>{
   if(pending33!==world)return
-  if(idle&&!idle.didTimeout&&idle.timeRemaining()<2&&performance.now()<limit){
+  // 전투 중에는 짧은 유휴 시간에 동기 저장을 겹치지 않는다. 전환·일시정지는 즉시 저장한다.
+  const budget=world.harbor23&&(strikeHeld||ui.pressure35||world.harbor23.air29)?5:2
+  if(idle&&!idle.didTimeout&&idle.timeRemaining()<budget&&performance.now()<limit){
    window.requestIdleCallback(flush,{timeout:Math.max(1,limit-performance.now())})
    return
   }
@@ -420,7 +422,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('37.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('38.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 시점으로 전환':'바디캠 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','시점 회전 · PNG 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -2380,7 +2382,7 @@ function extraCommand(c){
  case 'walkMenu':{
   backStack=[groupId?'group20':'home']
   const entries=Object.entries(detours).map(([id,p])=>button('walk11:'+id,p.name,(id==='C3'?'카페 옥상':town(id[0]))+' → '+venues[p.exit][0])).join('')
-  menuOpen('walkMenu',pane('37.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
+  menuOpen('walkMenu',pane('38.6.0　/　자유 탐험','일곱 개의 샛길','<p>감염자와 시간 제한 없이 새 통로를 둘러봅니다. 본편 기록은 그대로 남습니다. 길 찾기로 새 입구를 향하고, 조사로 문을 열어 보세요.</p><div class="excursions">'+entries+'</div>'+button('back','돌아가기')))
   break}
  case 'walk11':{
   if(!Object.hasOwn(detours,id))break
@@ -3193,7 +3195,7 @@ viewEl.addEventListener('mouseup',e=>{
 })
 $('stop23').onpointerdown=e=>{e.preventDefault();$('stop23').setPointerCapture(e.pointerId);held.Space=1}
  $('stop23').onlostpointercapture=$('stop23').onpointercancel=$('stop23').onpointerup=()=>held.Space=0
-const due35=gate35(),touchPace=mobilePace37()
+const due35=gate35(),touchPace=mobilePace37(),refresh38=displayRate38()
 let limit37=60
 // 제목 화면은 차림표부터 보여 주고, 뒤의 풍경과 실제 거리 길은 머무는 동안 한 조각씩 만든다.
 // 새 게임을 누른 뒤에 기다릴 일을 미리 해 두는 것이다. 단추를 누르는 동안에는 쉰다.
@@ -3239,14 +3241,17 @@ function loop(now){
   requestAnimationFrame(loop);return
  }
  const auto37=handheld35&&opts.quality==='auto'
- ui.stable37=auto37&&ui.mode==='play'&&limit37===30
- if(!restorePending&&!(ui.stable37?due35(now,30):due35(now,rate35(opts.quality,handheld35,ui.mode==='home')))){requestAnimationFrame(loop);return}
+ const autoPlay=auto37&&ui.mode==='play'
+ const hz=refresh38(now,autoPlay&&!document.hidden&&!focusGuard.held)
+ ui.stable37=autoPlay&&limit37===30
+ ui.rate38=autoPlay?Math.min(limit37,hz):rate35(opts.quality,handheld35,ui.mode==='home')
+ if(!restorePending&&!due35(now,ui.rate38)){requestAnimationFrame(loop);return}
  const dt=last?frameDelta(now-last):1/60;last=now
  if(document.hidden||focusGuard.held){last=0;monitor35.pause();requestAnimationFrame(loop);return}
  const measure35=walking()&&!restorePending
  const start35=measure35?performance.now():0
- if(handheld35)limit37=touchPace(now,auto37,measure35)
- if(measure35)monitor35.start(now,s.harbor23||s,ui.stable37?30:rate35(opts.quality,handheld35,false))
+ if(handheld35)limit37=touchPace(now,auto37,measure35,hz)
+ if(measure35)monitor35.start(now,s.harbor23||s,ui.rate38)
  ui.pressure35=measure35?monitor35.level:0
  ui.cpu35=measure35&&monitor35.cpu
  if(ui.mode==='home'&&!loading&&!ready35(now)){viewEl.classList.add('veil35');requestAnimationFrame(loop);return}
@@ -3364,7 +3369,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='37.6.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='38.6.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

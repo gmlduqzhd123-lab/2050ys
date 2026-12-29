@@ -29,7 +29,7 @@ export function steps37(g,dx,dz,yaw,dt,reset=false){
  const distance=Math.hypot(dx,dz)
  if(reset||!(distance<1.2)){
   g.phase=g.side=g.forward=g.speed=g.back=g.run=g.weight=0
-  g.length=1.42;g.reset=true
+  g.length=.32;g.strideScale=g.slow=g.velocity=g.brake=g.start=g.coast=g.load=g.pull=0;g.reset=true
   return
  }
  if(!(dt>0))return
@@ -43,12 +43,33 @@ export function steps37(g,dx,dz,yaw,dt,reset=false){
   g.side+=(side-g.side)*rate
   g.forward+=(forward-g.forward)*rate
  }
+ // 마지막 발이 닿기 전에 보폭이 0으로 꺼지지 않도록 감속 경과 시간을 보관한다.
+ const braking=(v<g.velocity*.73&&v<2.9)||(v<.001&&g.velocity>0)
+ if(braking)g.coast=0
+ else g.coast=Math.min(.05,g.coast+dt)
+ const coast=g.brake&&v<=g.velocity+.005&&(v<.001||g.coast<.034)
+ g.brake=braking||coast?Math.min(.25,g.brake+dt):0
+ if(g.velocity<.001&&g.speed<.06&&v>.001){
+  // 양발이 쉬는 자세에서 가장 가까운 다음 지지발을 고른다.
+  g.phase=Math.ceil(g.phase/Math.PI)*Math.PI
+  g.start=0
+ }
+ g.start=Math.min(.12,g.start+dt)
+ // 몸통이 먼저 멈추고 장비는 천천히 따라온다. 후진 관성은 반대로 작용한다.
+ const push=Math.max(-1,Math.min(1,(v-g.speed)*g.forward*.42))
+ g.load+=(push-g.load)*(1-Math.exp(-14*dt))
+ g.pull+=(g.load-g.pull)*(1-Math.exp(-8*dt))
+ g.velocity=v
  g.speed+=(v-g.speed)*k
  g.back=smooth(-g.forward,.06,.8)
  g.weight=smooth(g.speed,0,1.12)
  g.run=smooth(g.speed,1.8,4.85)
  const loss=.28*g.back+.34*Math.abs(g.side)
- g.length=Math.max(.54,1.42+1.5*smooth(g.speed,.45,5.1)-loss)
+ // 저속에서는 작은 보폭으로 더 자주 디딘다. 상체 동작의 크기는 접지와 독립이다.
+ g.slow=1-smooth(g.speed,.72,1.9)
+ const cycle=1.42+1.5*smooth(g.speed,.45,5.1)-loss
+ g.length=cycle+(.22+.72*g.speed-loss*.32-cycle)*g.slow
+ g.strideScale=smooth(g.speed,.02,.26)*smooth(g.start,0,.115)
  g.phase+=distance*tau/g.length
 }
 
@@ -62,6 +83,6 @@ export function footfall37(d){
  const before=a.phase
  steps37(a,d.x-a.x,d.z-a.z,d.yaw,1/30,!!skip||a.at!==d.clock-1)
  a.x=d.x;a.z=d.z;a.at=d.clock
- if(a.reset||a.speed<.2||Math.floor(before/Math.PI)===Math.floor(a.phase/Math.PI))return 0
+ if(a.reset||a.start<=1/30||a.speed<.2||Math.floor(before/Math.PI)===Math.floor(a.phase/Math.PI))return 0
  return Math.floor(a.phase/Math.PI)%2?1:-1
 }

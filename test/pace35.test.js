@@ -141,11 +141,13 @@ test('34.19 절전을 끄면 어디서 켰든 바로 전에 고른 화질로 돌
 })
 test('34.19 게임이 실제로 장수 제한, 자동 조절, 절전 단추, 미리 만들기를 쓴다',()=>{
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8'),view=readFileSync(new URL('../src/view.js',import.meta.url),'utf8'),panels=readFileSync(new URL('../src/panels.js',import.meta.url),'utf8')
- assert.match(game,/due35\(now,rate35\(opts\.quality,handheld35,ui\.mode==='home'\)\)/)
+ assert.match(game,/ui\.rate38=autoPlay\?Math\.min\(limit37,hz\):rate35\(opts\.quality,handheld35,ui\.mode==='home'\)/)
+ assert.match(game,/!restorePending&&!due35\(now,ui\.rate38\)/)
+ assert.match(game,/monitor35\.start\(now,s\.harbor23\|\|s,ui\.rate38\)/)
  assert.match(game,/button\('eco35','절전'/);assert.match(game,/eco35\(opts\);save\('prefs',opts\);view\.setQuality/)
  assert.match(game,/if\(opts\.quality==='eco'&&from35&&from35!=='eco'\)opts\.before35=from35/);assert.match(game,/e\.repeat&&e\.code\.endsWith\('Enter'\)&&e\.target\.dataset\?\.action==='eco35'\)e\.preventDefault\(\)/)
  assert.match(game,/k==='quality'\)view\?\.setQuality/);assert.match(game,/window\.classroom20\|\|schoolLink/)
  // 타고 가다 저장한 길은 탈것이 있는 곳을 준비한다.
  assert.match(game,/ahead35\.spot=ahead35\.far&&!ahead35\.far\.road33\?\.inside\?\.cast\?position23\(ahead35\.far\)/);assert.match(game,/position23\(s\.harbor23\):null\)/)
- assert.match(view,/pace\.tick\(dt,eco\?1\/30:1\/60\)/);assert.match(view,/plan35\(quality,wide\)/);assert.match(panels,/picker35\(o\)/)
+ assert.match(view,/pace\.tick\(dt,1\/\(ui\.rate38\|\|\(eco\?30:60\)\)\)/);assert.match(view,/plan35\(quality,wide\)/);assert.match(panels,/picker35\(o\)/)
 })

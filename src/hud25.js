@@ -12,12 +12,20 @@ import {picker35,tip35} from './pace35.js'
 import {charge35,full35,palmLabel35,chooser35} from './level35.js'
 // 조준점과 3D 장면은 매 장면 갱신한다. 같은 게임 틱의 HUD 문구와 지도 계산은 한 번만 한다.
 export function hudClock35(){
- let last,tick,mode,seat,slot,shot,aim,tip,ready
+ let last,tick,mode,seat,slot,shot,aim,tip,ready,hp,stage,lock,reload,air,held
  return {
   invalidate(){last=null},
   due(d,ui,caption){
-   if(last===d&&tick===d.clock&&mode===ui.mode&&seat===d.seat&&slot===d.kit?.slot&&
-    shot===d.shot24&&aim===ui.aim23&&tip===caption&&ready===ui.throw35)return false
+   if(last===d&&mode===ui.mode&&seat===d.seat&&slot===d.kit?.slot&&
+    shot===d.shot24&&aim===ui.aim23&&tip===caption&&ready===ui.throw35&&
+    hp===d.run24?.health&&stage===d.road33?.stage&&lock===ui.sight36?.e&&reload===d.kit?.reload&&air===d.air29&&held===d.held35){
+    if(tick===d.clock)return false
+    // 혼잡할 때 평상시 도보 안내만 한 틱 양보한다. 사격·체력·조준·점프는 즉시 반영한다.
+    if(ui.pressure35&&d.road33?.map&&d.clock===tick+1&&seat<0&&!shot&&!aim&&!lock&&!tip&&
+     !d.held35&&!d.air29&&!d.jump25&&!d.swing35&&!d.road33.evade&&!d.search35&&!d.road33.palm35)return false
+   }
+   air=d.air29;held=d.held35
+   hp=d.run24?.health;stage=d.road33?.stage;lock=ui.sight36?.e;reload=d.kit?.reload
    last=d;tick=d.clock;mode=ui.mode;seat=d.seat;slot=d.kit?.slot
    shot=d.shot24;aim=ui.aim23;tip=caption;ready=ui.throw35
    return true

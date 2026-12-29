@@ -60,5 +60,7 @@ export function jumpPose29(p,motion,ui,eye=false){
  const air=a?flight29(age):null,rise=height29(p,age)
  const base=p.high29?p.high29.h*(a?climb29(a,age).rise:1):0
  const follow=ui.reduced?.09:eye?.73:ui.steadyView?.23:.39
- return {air,rise,shadowDrop:rise-base,cameraRise:base+(rise-base)*(air?.arc||0)*follow}
+ const lift=air?.arc||0
+ // 발이 지면을 떠나고 다시 닿는 순간의 시점 가속도를 낮춘다.
+ return {air,rise,shadowDrop:rise-base,cameraRise:base+(rise-base)*ease(lift)*follow}
 }

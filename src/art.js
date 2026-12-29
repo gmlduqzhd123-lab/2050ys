@@ -155,7 +155,7 @@ export function shadow(p,x,y,z,w,d){
  let o=mesh(p,new T.PlaneGeometry(w,d),black,x,y,z);o.rotation.x=-pi/2;return o
 }
 const colorMats=new Map()
-export function batch(p,moving=false){
+export function batch(p,moving=false,colors=null){
  // One draw per surface and chunk. Preserve local transforms of moving joints.
  p.updateWorldMatrix(true,true)
  let inverse=p.matrixWorld.clone().invert(),batches=new Map(),discard=[]
@@ -163,7 +163,11 @@ export function batch(p,moving=false){
  if(!o.isMesh||o.userData.keep)return
  let m=o.material
  const part={geo:o.geometry,matrix:new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld)}
- if(!m.map&&!m.transparent&&m.isMeshStandardMaterial&&!m.emissiveMap&&m.emissive.getHex()===0){
+ // 무기에서 같은 재질의 색만 다른 부분은 꼭짓점 색으로 한 번에 그린다.
+ if(colors&&((m.map&&m.map===colors.metal.map)||m.isMeshBasicMaterial&&!m.map&&!m.transparent)){
+  part.color=m.color.toArray();part.paint=true
+  m=m.map?colors.metal:colors.light
+ }else if(!m.map&&!m.transparent&&m.isMeshStandardMaterial&&!m.emissiveMap&&m.emissive.getHex()===0){
  part.color=m.color.toArray();part.paint=true
  if(!colorMats.has('plain'))colorMats.set('plain',new T.MeshStandardMaterial({vertexColors:true}))
  m=colorMats.get('plain')

@@ -413,6 +413,7 @@ export function* buildBay32(renderer,high,road=false){
  scene.add(flash)
  const wave=mesh(scene,new T.TorusGeometry(.46,.018,5,32),new T.MeshBasicMaterial({color:0x85fbdf,transparent:true}))
  const stride={}
+ const travel38=new V(),eye38=new V(),before38=new T.Quaternion(),after38=new T.Quaternion()
  const muzzle35=new V(),reticle30=new V(),deck30=document.getElementById('deck23')
  const target31=document.getElementById('target31'),marker31=new V()
  let lastMarker36,lastAimX,lastAimY,lastPoints,projected,aimTurn36=0,aimLift36=0
@@ -478,7 +479,10 @@ export function* buildBay32(renderer,high,road=false){
   else if(!riding||interior)chase=v.yaw
   else if(ui.followVehicle&&!ui.hold25)chase=chaseYaw(chase,v,dt,water,!ui.reduced&&!ui.steadyView&&!nearPier)
   const yaw=chase+(riding?motion.glance(d.look):0),dx=Math.sin(yaw),dz=-Math.cos(yaw)
-  slope35=hill?T.MathUtils.damp(slope35,Math.atan(grade35(loc.x,loc.z,yaw)),6,dt):0
+  // 경사 경계에서 발판이 바뀌어도 시선은 초당 회전 한도 안에서 따라간다.
+  const incline=hill?Math.atan(grade35(loc.x,loc.z,yaw)):0
+  const tiltRate=ui.steadyView?.56:.95
+  slope35+=T.MathUtils.clamp((incline-slope35)*(1-Math.exp(-6*dt)),-tiltRate*dt,tiltRate*dt)
   const guide28=d.rain26?.circuit28==='dock'
   berth.visible=water&&Math.abs(loc.x-dock)<(guide28?42:22)&&loc.z<(guide28?59:34)
   berth.scale.z=guide28?2:1
@@ -595,7 +599,7 @@ export function* buildBay32(renderer,high,road=false){
     support(p,ix,cab.hull.localToWorld(seatGrip28),ui.reduced?1:.94)
    }
   }
-  const forward=new V(Math.sin(v.yaw),0,-Math.cos(v.yaw)),pos=new V(v.x,water?-.22:1.08+(hill?step+base:0),v.z)
+  const forward=travel38.set(Math.sin(v.yaw),0,-Math.cos(v.yaw)),pos=eye38.set(v.x,water?-.22:1.08+(hill?step+base:0),v.z)
   const age=17-(d.ready-d.clock)
   // 구호소 안에서는 무기를 내려 둔다.
   const weapon=arms24[hill&&calm35(d)?0:d.kit?.slot||0]
@@ -756,7 +760,9 @@ export function* buildBay32(renderer,high,road=false){
    if(range>42){if(enemies[n])enemies[n].rig.visible=false;continue}
    const o=prepareEnemy(n),walk=!e.down&&e.pace
    o.rig.visible=true;o.lod(range,high,stressed&&range>17)
-   const state=o.schedule35??={},rate=poseRate35(range,stressed,(e.x-loc.x)*dx+(e.z-loc.z)*dz<-10)
+   const state=o.schedule35??={},behind=(e.x-loc.x)*dx+(e.z-loc.z)*dz<-10
+   // 화면 뒤 먼 인물의 관절만 덜 자주 갱신한다. 피격·급습은 즉시 반영한다.
+   const rate=behind&&range>25&&stressed?5:poseRate35(range,stressed,behind)
    const due=poseDue35(state,e,n,t,rate,o.skin.visible,e.hit,e.move35?.at??e.swing26?.at,e.down,e.crawl35)
    // 쓰러져 정지한 배우는 다시 가까워져 모델 단계가 바뀔 때만 자세를 맞춘다.
    if(!due&&state.rest)continue
@@ -841,7 +847,7 @@ export function* buildBay32(renderer,high,road=false){
     }
    }
   }
-  cam.position.y=Math.max(water?-.37:.33,cam.position.y)+ground35+cameraRise+jump*.61
+  cam.position.y=Math.max(water?-.37:.33,cam.position.y)+ground35+cameraRise+jump*jump*(ui.steadyView?.24:.5)
   if(hill&&!interior){
    // 오르내리는 땅과 터널 천장 사이에 렌즈를 둔다.
    const {x,z}=cam.position,floor=height35(x,z)
@@ -855,7 +861,7 @@ export function* buildBay32(renderer,high,road=false){
   // 공격 신호는 차량 옆의 동작, 소리와 안내로 전달한다. 렌즈에 충격을 더하지 않는다.
   cam.rotation.set((interior?-.063:water?-.275-.08*docking-.055*reverse:riding?-.244-.13*reverse:-.134)+pitch+slope35,turn35-yaw,0,'YXZ')
   if(!riding&&hold35>.01){
-   const plain35=hold35<.995?cam.quaternion.clone():null
+   const plain35=hold35<.995?before38.copy(cam.quaternion):null
    // Converge on the live ray, including the curved shoreline projection.
    const range=target&&fixed30?sight.range:visualRange(d,pitch,ui.help32)
    convergence=T.MathUtils.damp(convergence,range,15,dt)
@@ -864,7 +870,7 @@ export function* buildBay32(renderer,high,road=false){
    reticle30.set(x,1.27+Math.tan(pitch)*r+above(x,z)+cameraRise-(d.cover25?.36:0),z+curve24(x,z))
    if(fixed30)cam.rotation.x=pitch+slope35-(interior?.046:.071)
    else cam.lookAt(reticle30)
-   if(plain35)cam.quaternion.slerpQuaternions(plain35,cam.quaternion.clone(),hold35)
+   if(plain35)cam.quaternion.slerpQuaternions(plain35,after38.copy(cam.quaternion),hold35)
   }
   if(water&&!interior){
    cam.rotation.y+=rail27*1.28*assist27
@@ -882,7 +888,7 @@ export function* buildBay32(renderer,high,road=false){
   const combat={track36:target?{turn:aimTurn36,lift:aimLift36}:null,blocked27,tick:d.clock,pulse,weather:d.weather,loadout:{selected:weapon.id},loading18:d.kit?.reload?{id:weapon.id,left:d.kit.reload,span:weapon.load,cap:weapon.cap}:null}
   if(d.road33?.condition)combat.wear34=d.road33.condition[d.kit.slot]
   if(interior)cam.fov+=(zoom-2.5)*7
-  const compensate=!interior&&!riding&&hero.rig.visible
+  const compensate=!interior&&!riding&&(hero.rig.visible||closeWall||wallView)
   widen=T.MathUtils.damp(widen,compensate?(roomFov(cam.fov,footDistance,available)-cam.fov)*(1-focus25):0,ui.steadyView?6:13,dt)
   if(!riding&&!interior)cam.fov+=widen
   if(armed)cam.fov-=focus25*(interior?(weapon.id===16?39:16):weapon.id===16?21:10)

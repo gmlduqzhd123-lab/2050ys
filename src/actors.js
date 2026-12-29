@@ -464,6 +464,7 @@ export function actor(kind,high=true,style=0){
  const dt=previous!==null&&t>=previous?clamp(t-previous,0,.12):.14;previous=t
  const damp=(a,b,k)=>T.MathUtils.damp(a,b,k,dt)
  const gait=activeStep37(state,low)
+ puppet.blend.pull38=gait?gait.pull:0
  motion=damp(motion,gait?gait.weight:clamp(speed*1.23,0,1),gait?20:13)
  pace=damp(pace,gait?gait.run:clamp((speed-2.15)/2,0,1),gait?15:9)
  extend=damp(extend,reach,reach>extend?13:5);turn=damp(turn,clamp(look,-.79,.79),state.lead25?19:9)
@@ -485,7 +486,7 @@ export function actor(kind,high=true,style=0){
  waist.rotation.set(0,capture(2)*m,capture(1)*m)
  jaw.position.y=-(dead?.011+.005*breath+.009*extend:!hero&&extend>.2?.006+.004*Math.cos(t*12)+.002*Math.sin(t*33):.0003)
  jaw.position.z=-jaw.position.y*.31
- faceData.sway(t,phase,m,turn)
+ faceData.sway(t,phase,m,turn,gait?gait.pull:0)
  if(bag){
   tag.rotation.x=-.32-.29*m*Math.cos(phase*2-.65)
   tag.rotation.z=.16*Math.sin(phase+.53)*m+.08*turn
@@ -633,6 +634,13 @@ export function actor(kind,high=true,style=0){
    body.rotation.x+=m*(.077*back+.042*Math.abs(side))
    body.rotation.z-=m*.046*side
    head.rotation.z+=m*.031*side
+   if(gait){
+    const lag=gait.load-gait.pull
+    body.rotation.x-=.115*gait.load
+    head.rotation.x+=.09*gait.load
+    bag.rotation.x+=.12*lag
+    bag.position.z+=.023*gait.pull
+   }
    if(!gait)for(const {d,hip,knee,ankle} of parts){
     const load=.5+.5*d*Math.cos(phase-.4)
     const flex=weight*(.12+.12*load)

@@ -37,7 +37,15 @@ export function cameraBudget35(){
    const sx=x+ax*lead/dt,sz=z+az*lead/dt,dx=Math.sin(a),dz=Math.cos(a)
    for(let k=.32;k<=end;k+=.3){
     if(clear(sx-dx*k,sz+dz*k))continue
-    const safe=Math.max(.25,k-.14)
+    // 거친 탐색 간격이 그대로 카메라에 전달되지 않게 첫 충돌 구간만 좁힌다.
+    // 먼 구역은 추가 검사하지 않는다. 실제 벽까지의 거리(room)가 항상 상한이다.
+    let lo=k-.3,hi=k
+    for(let n=0;n<5;n++){
+     const mid=(lo+hi)*.5
+     if(clear(sx-dx*mid,sz+dz*mid))lo=mid
+     else hi=mid
+    }
+    const safe=Math.max(.25,lo-.14)
     if(safe<arm)limit=Math.min(limit,arm-Math.min(13*dt,(arm-safe)*Math.min(1,1.3*dt/lead)))
     break
    }
@@ -74,7 +82,7 @@ export function cameraBudget35(){
    const end=Math.min(k,dist)
    if(clear(end))continue
    const start=k-.14
-   const ratio=clearFraction(r=>clear(start+r*(end-start)),4)
+   const ratio=clearFraction(r=>clear(start+r*(end-start)),6)
    return limit=Math.max(.08,start+(end-start)*ratio-.05)
   }
   return limit=dist

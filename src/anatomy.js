@@ -49,7 +49,7 @@ export function hairstyle(root,name,infected,textures){
   if(w>0&&z>.026){weights[j]=w*share;moving=true}
  }
  g.setAttribute('strand',new T.BufferAttribute(weights,1))
- return (t,step,strength,turn)=>{
+ return (t,step,strength,turn,inertia=0)=>{
  m.roughness=(infected?.85:.79)-.16*(textures.hairWet||0)
  if(!moving)return
  const dt=prev<0?0:T.MathUtils.clamp(t-prev,0,.047)
@@ -60,7 +60,7 @@ export function hairstyle(root,name,infected,textures){
  // Lay the plait over the folded hood and backpack, with a delay towards its tip.
  const round=2*Math.PI
  sway.sway.value.set(step%round,strength,strength*(1-.26*wet),turn)
- sway.drift.value.set(drag,t*2.2%round,loose?.075:.005,loose?.221:.015)
+ sway.drift.value.set(drag,t*2.2%round,loose?.075:.005,loose?.221+.028*inertia:.015)
  }
 }
 export function hand(parent,d,dead,color){

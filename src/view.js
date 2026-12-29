@@ -120,7 +120,7 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  if(canvas.classList.contains('veil35'))canvas.classList.remove('veil35')
  if(stale){stale=false;resize()}
  if(!title&&!studio&&ui.mode==='play'&&dt>0){
-  if(pace.tick(dt,eco?1/30:1/60)){
+  if(pace.tick(dt,1/(ui.rate38||(eco?30:60)))){
    // 스크립트에서 이미 한 장의 시간을 썼다면 반복적인 해상도 감소로 얻는 것이 적다.
    const step=ui.cpu35?Math.min(1,pace.step):pace.step
    if(step!==resolutionStep){resolutionStep=step;resize()}

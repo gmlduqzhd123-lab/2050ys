@@ -223,14 +223,17 @@ export function machine23(g,i){
   ring(g,bronze,0,-.181,0,.025,.004)
   for(const side of [-1,1])beam(g,grip,[side*.018,-.191,0],[0,-.261,.008],.006)
  }
- // Keep independent mechanisms movable and combine their static siblings.
+ // 금속색과 조준점의 발광색을 유지한다. 슬라이드와 탄창은 독립적으로 움직인다.
+ const steel=mat(dark).clone()
+ steel.color.setHex(0xffffff);steel.vertexColors=true
+ const colors={metal:steel,light:new T.MeshBasicMaterial({vertexColors:true})}
  for(const piece of [slides,wear]){
-  if(piece.children.length)batch(piece)
+  if(piece.children.length)batch(piece,false,colors)
   for(const o of piece.children)o.userData.keep=true
  }
  const mag=g.getObjectByName('magazine19')
  if(mag)mag.userData.keep=true
- batch(g)
+ batch(g,false,colors)
  const metal=new Map()
  g.traverse(o=>{
   if(!o.isMesh||!o.material.map)return
@@ -240,7 +243,12 @@ export function machine23(g,i){
    const clone=m.clone();clone.metalness=.45;clone.roughness=.43
    clone.emissive.copy(clone.color).multiplyScalar(.25)
    clone.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+     #include <emissivemap_fragment>
+     #ifdef USE_COLOR
+      totalEmissiveRadiance*=vColor.rgb;
+     #endif
+    `).replace('#include <opaque_fragment>',`
      float rim32=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
      vec3 cold32=vec3(.136,.18,.196)*(.54+.46*normal.y);
      outgoingLight+=cold32*(.15+rim32)*(.65+.35*diffuseColor.r);

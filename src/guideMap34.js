@@ -149,13 +149,23 @@ function baseMap(road){
 }
 export function miniMap34($,text){
  const c=$('map34').getContext('2d'),bases=[]
- let last,clock,prevSeat,plan,stage,visible
+ let last,clock,prevSeat,plan,stage,visible,px,pz,yaw,jam,inside,found,arrived
  return (d,o)=>{
   const road=!!d.road33,p=position23(d),i=d.seat,level=d.road33?.stage
   const button=$('radar34')
   const show=o.map34!==false&&!d.field25?.optic&&!d.field25?.roof
   if(button.hidden===show)button.hidden=!show
-  if(last===d&&visible===show&&d.clock>=clock&&d.clock-clock<3&&i===prevSeat&&level===stage)return plan
+  const angle=p.yaw+(d.look||0),route=d.road33
+  const reset=last!==d||visible!==show||i!==prevSeat||level!==stage||jam!==route?.jam35||
+   inside!==route?.inside?.cast||found!==route?.found?.length||arrived!==route?.arrived
+  if(!reset&&d.clock>=clock){
+   if(d.clock-clock<3)return plan
+   // 한 픽셀도 이동하지 않은 경우에만 더 기다린다. 근접 교전은 기존 주기를 유지한다.
+   if(d.clock-clock<6&&route?.map&&i<0&&!inside&&Math.abs(angle-yaw)<.012&&
+    (p.x-px)**2+(p.z-pz)**2<.085&&!d.held35&&!d.areas35?.length&&!d.foes.some(e=>!e.down&&gap(e,p)<18))return plan
+  }
+  px=p.x;pz=p.z;yaw=angle;jam=route?.jam35;inside=route?.inside?.cast
+  found=route?.found?.length;arrived=route?.arrived
   visible=show
   last=d;clock=d.clock;prevSeat=i;stage=level
   plan=road?streetPlan34(d):null
@@ -172,7 +182,11 @@ export function miniMap34($,text){
   const hill=!!d.road33?.map,base=hill?hillMap(p):bases[road?1:0]??=baseMap(road)
   c.setTransform(2,0,0,2,0,0);c.fillStyle=road?'#172e31':'#15485d';c.fillRect(0,0,160,116)
   c.translate(80,58);c.scale(k,k);c.translate(-p.x,-y(p))
-  c.drawImage(base.bitmap,-base.ox,-base.oz,base.bitmap.width/2,base.bitmap.height/2)
+  if(hill){
+   // 보이는 사각형만 원본에서 복사한다. 노면 좌표와 해상도는 유지한다.
+   const w=80/k,h=58/k,x=p.x-w,z=p.z-h
+   c.drawImage(base.bitmap,2*(x+base.ox),2*(z+base.oz),4*w,4*h,x,z,2*w,2*h)
+  }else c.drawImage(base.bitmap,-base.ox,-base.oz,base.bitmap.width/2,base.bitmap.height/2)
   if(room)floorMap(c,d,room.id==='stairs'?+(inFrame35(wing35,p.x,p.z)[0]>20.025):room.floor,k)
   if(road){
    c.lineJoin='round'

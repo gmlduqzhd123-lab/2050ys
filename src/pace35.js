@@ -2,7 +2,7 @@
 export const kinds35=['auto','high','balanced','performance','mobile','low','eco','ultra']
 const names={auto:'자동 조절',high:'고품질',balanced:'균형',performance:'성능 우선',mobile:'모바일 안정',low:'저사양',eco:'절전',ultra:'초저사양'}
 const tips={
- auto:'그림자와 원경을 먼저 조절하고, 휴대폰에서 끊김이 계속되면 30 FPS로 맞춥니다.',
+ auto:'휴대폰 화면에 맞춰 표시 간격을 고르고, 끊김이 이어지면 30 FPS로 맞춥니다.',
  high:'가까운 인물과 거리의 세부 묘사를 우선합니다.',
  balanced:'그림자와 먼 거리의 묘사를 줄여 화면을 가볍게 합니다.',
  performance:'60 FPS를 목표로 이동과 조작 반응을 우선합니다.',
@@ -46,24 +46,52 @@ export function rate35(quality,touch,title){
  if(!touch)return 0
  return title?30:quality==='high'?0:60
 }
+// 표시한 장수가 아니라 브라우저의 원래 갱신 간격을 관찰한다.
+// 고정 주사율이 확인된 휴대폰 자동 모드에서만 정수 분주한다.
+export function displayRate38(){
+ let last,n=0,agree=0,candidate=60,rate=60
+ return (now,active)=>{
+  const dt=now-last
+  last=now
+  if(!active||!(dt>0)||dt>250){
+   n=agree=0
+   if(!active)rate=60
+   return rate
+  }
+  let pick=60
+  if(dt>=10.65&&dt<11.65)pick=45
+  else if(dt>=9.55&&dt<10.45)pick=50
+  else if(dt>=6.6&&dt<7.3)pick=48
+  else if(dt>=5.82&&dt<6.32)pick=55
+  if(n===0)candidate=pick
+  if(candidate===pick)agree++
+  if(++n>=48){
+   if(agree>=40)rate=candidate
+   n=agree=0
+  }
+  return rate
+ }
+}
+
 // 휴대폰 자동 모드에서만 실제로 그린 프레임을 센다. 잠깐의 로딩이나
 // 화면 전환은 제외한다. 복귀 직후 다시 느려지면 다음 시도를 늦춘다.
 export function mobilePace37(){
- let last,total=0,n=0,slow=0,stable=0,limit=60,rest=20,trial=0
- return (now,auto,active)=>{
+ let last,total=0,n=0,slow=0,stable=0,limit=60,rest=20,trial=0,miss=0
+ return (now,auto,active,goal=60)=>{
   const gap=now-last
   last=active?now:undefined
   if(!auto){limit=60;rest=20;trial=0}
   if(!auto||!active||!(gap>0)||gap>250){
-   total=n=slow=stable=0
+   total=n=slow=stable=miss=0
    return limit
   }
   total+=gap;n++
+  if(gap>1500/goal)miss++
   if(total<1000)return limit
-  const mean=total/n
-  total=n=0
+  const mean=total/n,uneven=miss>=4&&miss/n>.21
+  total=n=miss=0
   if(limit===60){
-   slow=mean>23?slow+1:0
+   slow=mean>1380/goal||uneven?slow+1:0
    if(slow>=4){
     if(trial)rest=Math.min(180,rest*3)
     limit=30;slow=trial=0
