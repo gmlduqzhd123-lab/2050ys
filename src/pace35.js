@@ -2,7 +2,7 @@
 export const kinds35=['auto','high','balanced','performance','mobile','low','eco','ultra']
 const names={auto:'자동 조절',high:'고품질',balanced:'균형',performance:'성능 우선',mobile:'모바일 안정',low:'저사양',eco:'절전',ultra:'초저사양'}
 const tips={
- auto:'부하에 따라 그림자와 먼 거리의 묘사를 먼저 조절합니다.',
+ auto:'그림자와 원경을 먼저 조절하고, 휴대폰에서 끊김이 계속되면 30 FPS로 맞춥니다.',
  high:'가까운 인물과 거리의 세부 묘사를 우선합니다.',
  balanced:'그림자와 먼 거리의 묘사를 줄여 화면을 가볍게 합니다.',
  performance:'60 FPS를 목표로 이동과 조작 반응을 우선합니다.',
@@ -45,6 +45,35 @@ export function rate35(quality,touch,title){
  if(quality==='performance')return title&&touch?30:60
  if(!touch)return 0
  return title?30:quality==='high'?0:60
+}
+// 휴대폰 자동 모드에서만 실제로 그린 프레임을 센다. 잠깐의 로딩이나
+// 화면 전환은 제외한다. 복귀 직후 다시 느려지면 다음 시도를 늦춘다.
+export function mobilePace37(){
+ let last,total=0,n=0,slow=0,stable=0,limit=60,rest=20,trial=0
+ return (now,auto,active)=>{
+  const gap=now-last
+  last=active?now:undefined
+  if(!auto){limit=60;rest=20;trial=0}
+  if(!auto||!active||!(gap>0)||gap>250){
+   total=n=slow=stable=0
+   return limit
+  }
+  total+=gap;n++
+  if(total<1000)return limit
+  const mean=total/n
+  total=n=0
+  if(limit===60){
+   slow=mean>23?slow+1:0
+   if(slow>=4){
+    if(trial)rest=Math.min(180,rest*3)
+    limit=30;slow=trial=0
+   }else if(trial&&!--trial)rest=20
+  }else{
+   stable=mean<34.6?stable+1:0
+   if(stable>=rest){limit=60;trial=10;stable=0}
+  }
+  return limit
+ }
 }
 // 화면이 부르는 간격을 재어, 다음번보다 지금이 제때에 가까울 때만 그린다.
 // 60~80Hz 화면에서는 한 장도 거르지 않고, 90Hz 처럼 나누어떨어지지 않는 화면에서도 평균이 맞는다.

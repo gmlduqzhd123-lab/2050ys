@@ -35,7 +35,10 @@ function candidate(d,e,w,index,previous,strength,pitch,aspect,first){
 // 시점과 별개인 짧은 수명의 조준 정보. 저장 데이터에 감염자 참조를 넣지 않는다.
 export function tracker36(block,pulse){
  let owner,current,until=0,waitRelease=false
+ const choices=[],obstacle=(x,z,y)=>block(owner,x,z,y)
+ const order=(a,b)=>b.score-a.score
  function reset(d){
+  choices.length=0
   owner=d;current=null;until=0;waitRelease=false
  }
  function manual(d){
@@ -54,14 +57,13 @@ export function tracker36(block,pulse){
   if(!firing||opt.switch36)waitRelease=false
   if(waitRelease)return null
   const prior=current?.slot===slot?current.e:null
-  const choices=[]
+  choices.length=0
   for(let i=0;i<d.foes.length;i++){
    const e=d.foes[i]
    const c=candidate(d,e,w,i,e===prior,opt.strength36/100,pitch,aspect,first)
    if(c)choices.push(c)
   }
-  choices.sort((a,b)=>b.score-a.score)
-  const obstacle=(x,z,y)=>block(d,x,z,y)
+  if(choices.length>1)choices.sort(order)
   let blocked=false
   for(const c of choices){
    if(prior&&!opt.switch36&&c.e!==prior)continue

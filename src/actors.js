@@ -21,6 +21,7 @@ import {support,solveLeg,supportArm} from './gait.js'
 import {eyelid,hairstyle,hand,complexion} from './anatomy.js'
 import {bindActor} from './batching.js'
 import stride from './stride.json'
+import {activeStep37,upper37} from './legPose37.js'
 import heads from './heads.json'
 import {sleepHidden,patterns,T,V,pi,box,ball,group,mesh,beam,cyl,batch,shadow,label,mat,prune,textures} from './art.js'
 import {clamp} from './rules.js'
@@ -462,8 +463,9 @@ export function actor(kind,high=true,style=0){
  function pose(t,step,speed,low,look,reach=0,vault=0,state={}){
  const dt=previous!==null&&t>=previous?clamp(t-previous,0,.12):.14;previous=t
  const damp=(a,b,k)=>T.MathUtils.damp(a,b,k,dt)
- motion=damp(motion,clamp(speed*1.23,0,1),13)
- pace=damp(pace,clamp((speed-2.15)/2,0,1),9)
+ const gait=activeStep37(state,low)
+ motion=damp(motion,gait?gait.weight:clamp(speed*1.23,0,1),gait?20:13)
+ pace=damp(pace,gait?gait.run:clamp((speed-2.15)/2,0,1),gait?15:9)
  extend=damp(extend,reach,reach>extend?13:5);turn=damp(turn,clamp(look,-.79,.79),state.lead25?19:9)
  let m=motion,run=pace,b=low*.82,phase=dead?step+[.19,.08,.3,.23,.17,.12,.35,.44][style]*Math.sin(step+style):step
  let walk=Math.sin(phase),tilt=dead?[.24,-.026,-.197,.087,-.25,.132,.024,-.33][style]:0
@@ -475,7 +477,8 @@ export function actor(kind,high=true,style=0){
  cheap.position.y=.024*Math.cos(phase*2)*m-.18*b;return
  }
  let frame=((phase/(pi*2))%1+1)%1*48,i=frame|0,j=(i+1)%48
- let capture=k=>T.MathUtils.lerp(T.MathUtils.lerp(stride.walk[i][k],stride.walk[j][k],frame-i),T.MathUtils.lerp(stride.run[i][k],stride.run[j][k],frame-i),run)
+ const sample37=gait&&upper37(gait,stride,frame,run)
+ let capture=sample37?k=>sample37[k]:k=>T.MathUtils.lerp(T.MathUtils.lerp(stride.walk[i][k],stride.walk[j][k],frame-i),T.MathUtils.lerp(stride.run[i][k],stride.run[j][k],frame-i),run)
  let breath=Math.sin(t*(dead?3.11:2.32)+style),settle=Math.sin(t*1.32+style)*(1-m)
  waist.position.y=.919-.266*b-.024*m+capture(0)*m+.004*breath
  waist.position.x=.023*walk*m+.009*settle
@@ -535,8 +538,10 @@ export function actor(kind,high=true,style=0){
  let angle=hip.rotation.x+knee.rotation.x,toe=angle+ankle.rotation.x
  let sole=.435*Math.cos(hip.rotation.x)+.394*Math.cos(angle)+.095*Math.cos(toe)+Math.max(.09*Math.sin(toe),-.19*Math.sin(toe))
  floor=Math.max(floor,sole-d*.102*waist.rotation.z)
- let target=support(phase,d,run,low)
- if(target.weight>0&&m>.02&&vault<.1)anchors.push({d,hip,knee,ankle,...target,weight:target.weight*(dead?.48*limp:1)})
+ if(!gait&&m>.02&&vault<.1){
+  const target=support(phase,d,run,low)
+  if(target.weight>0)anchors.push({d,hip,knee,ankle,...target,weight:target.weight*(dead?.48*limp:1)})
+ }
  let counter=(capture(at)*1.88+.08)*m,side=d>0
  arm.rotation.z=d*(.137+.031*Math.sin(t*2+d)+.19*vault+(dead?.015+.063*Math.cos(phase+d+style):0))
  arm.rotation.x=-lean*.35-(.42+.29*run)*counter-.137+(dead?.23+.145*d+.91*extend+.106*Math.cos(phase*.5+d+style):side?extend*.43:0)+.6*vault*d
@@ -619,8 +624,8 @@ export function actor(kind,high=true,style=0){
   followLoad26(puppet,turn+twist*.54,dt,m,phase)
   carry27(puppet,state,dt,m,phase,turn+twist*.4,run)
   // Let weight transfer across both feet before the free leg changes sides.
-  const side=damp(puppet.blend.side25||0,state.side25||0,12)
-  const back=damp(puppet.blend.back30||0,state.reverse30?1:0,12)
+  const side=state.walk37?.side??damp(puppet.blend.side25||0,state.side25||0,12)
+  const back=state.walk37?.back??damp(puppet.blend.back30||0,state.reverse30?1:0,12)
   puppet.blend.side25=side;puppet.blend.back30=back
   if(!vault&&!state.air29){
    const weight=m*Math.min(1,Math.abs(side)+back)
@@ -628,7 +633,7 @@ export function actor(kind,high=true,style=0){
    body.rotation.x+=m*(.077*back+.042*Math.abs(side))
    body.rotation.z-=m*.046*side
    head.rotation.z+=m*.031*side
-   for(const {d,hip,knee,ankle} of parts){
+   if(!gait)for(const {d,hip,knee,ankle} of parts){
     const load=.5+.5*d*Math.cos(phase-.4)
     const flex=weight*(.12+.12*load)
     hip.rotation.x+=flex*.49
@@ -640,7 +645,7 @@ export function actor(kind,high=true,style=0){
   }
   if(Math.abs(side)>.001&&m>.01&&!vault){
    waist.rotation.y-=side*.16*m
-   for(const {d,hip,ankle} of parts){
+   if(!gait)for(const {d,hip,ankle} of parts){
     const reach=side*m*(.052*d+.21*d*Math.sin(phase-.63))
     hip.rotation.z+=reach;ankle.rotation.z-=reach
     hip.rotation.x*=1-.55*Math.abs(side)
@@ -650,8 +655,9 @@ export function actor(kind,high=true,style=0){
  if(hero){
   shade.position.y=.033-(state.shadowDrop||0)
   if(state.air29){
+   if(!gait)puppet.blend.grounded37=false
    const {arc,u,load,land}=state.air29,bend=.83*load+land
-   waist.position.y-=.115*bend
+   if(!gait)waist.position.y-=.115*bend
    bag.rotation.x+=.12*arc*(1-2*u)-.09*land
    bag.position.y+=.022*(arc-land)
    body.rotation.x-=.24*bend+.14*arc
@@ -659,13 +665,15 @@ export function actor(kind,high=true,style=0){
    body.rotation.z+=.055*arc
    for(const part of parts){
     const {d,arm,elbow,hip,knee,ankle}=part
-    // A contact saved before takeoff is no longer under the foot at landing.
-    part.stance=part.lock=null;part.replant=0
-    const lead=d<0,tuck=arc*(lead?1.44-.54*u:.23+.26*u)
-    hip.rotation.z+=d*.16*arc
-    hip.rotation.x=hip.rotation.x*(1-arc)+.58*bend+tuck
-    knee.rotation.x=knee.rotation.x*(1-arc)-1.14*bend-(lead?1.17:1.57)*arc
-    ankle.rotation.x=ankle.rotation.x*(1-arc)+.56*bend+(lead?.11:.5)*arc
+    const lead=d<0
+    if(!gait){
+     part.stance=part.lock=null;part.replant=0
+     const tuck=arc*(lead?1.44-.54*u:.23+.26*u)
+     hip.rotation.z+=d*.16*arc
+     hip.rotation.x=hip.rotation.x*(1-arc)+.58*bend+tuck
+     knee.rotation.x=knee.rotation.x*(1-arc)-1.14*bend-(lead?1.17:1.57)*arc
+     ankle.rotation.x=ankle.rotation.x*(1-arc)+.56*bend+(lead?.11:.5)*arc
+    }
     arm.rotation.z+=d*(.28*arc+.09*bend)
     if(!state.aimReady||lead){
      arm.rotation.x+=d*.6*arc-.22*load+.2*land
@@ -676,7 +684,7 @@ export function actor(kind,high=true,style=0){
  }
  if(hero||dead)settle34(puppet,state,dt,m,phase,t)
  if(hero)balance32(puppet,state,m,run,phase,turn,dt)
- if(!dead&&!state.air29&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt,state.field19?pavement26:null)
+ if(!dead&&(!state.air29||gait)&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt,state.field19?pavement26:null)
  if(!dead){
   const stress=state.hurt25?1:run*.68
   const breath28=stress*Math.sin(t*4.12+style)

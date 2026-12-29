@@ -12,12 +12,17 @@ export function movementStick(){
  }
  function move(id,x,z){
   if(id!==owner)return
-  const last=Math.hypot(goal.x,goal.z)
+  const prev=goal,last=Math.hypot(goal.x,goal.z)
   goal=stickVector(x,z,!!last)
   let strength=Math.hypot(goal.x,goal.z)
   // Ignore roughly two pixels of radial wobble, but keep changes of direction.
   if(last&&strength&&strength<1&&Math.abs(strength-last)<.06){
    goal.x*=last/strength;goal.z*=last/strength;strength=last
+  }
+  // 방향을 유지할 때 손끝 떨림은 직전에 채택한 방향에서만 잰다.
+  // 여러 번 조금씩 돌린 입력은 누적되고, 반대쪽으로 꺾으면 즉시 바뀐다.
+  if(last&&strength&&prev.x*goal.x+prev.z*goal.z>.99955*last*strength){
+   goal.x=prev.x*strength/last;goal.z=prev.z*strength/last
   }
   pad.running=strength>(pad.running?.74:.84)
   if(!strength||!(pad.x||pad.z)){

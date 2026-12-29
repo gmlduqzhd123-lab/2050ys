@@ -426,7 +426,7 @@ export function* buildBay32(renderer,high,road=false){
  let wallView=false,convergence=8,zoom=2.5,frames=0,offset25=.5,focus25=0,hold35=1,lowered35=0,aside35=0,turn35=0,glare35=1
  const lens=cameraBudget35()
  let headView,slope35=0,wash35=-1,veil35=0
- let lastSeat=null,lastBay,armLength,reverse=0,widen=0,facing=0,chase=0,docking=0
+ let lastSeat=null,lastBay,armLength,reverse=0,widen=0,facing=0,chase=0,docking=0,closeWall=false
  // Only reuse a visual guide between renders of the same simulation tick.
  // Shooting still casts an independent ray for every projectile.
  let sightWorld,sightTick,sightYaw,sightPitch,sightSlot,sightHelp,sightRange
@@ -452,7 +452,7 @@ export function* buildBay32(renderer,high,road=false){
   if(lastSeat!==i||lastBay!==d){
    layout32(!!d.signal32)
    if(lastBay!==d)wash35=-1
-   headView=undefined;glare35=1
+   headView=undefined;glare35=1;closeWall=false
    lastMarker36=undefined;aimTurn36=aimLift36=0;lastBay=d;lastSeat=i;wallView=false;convergence=visualRange(d,s.pitch,ui.help32);stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
    zoom=ui.distance23??2.5;offset25=d.left25?-1:1;focus25=0;aside35=0
   }
@@ -697,7 +697,7 @@ export function* buildBay32(renderer,high,road=false){
     const engaged=hill&&!calm35(d)&&(target||ui.aim23||swing||fresh<34)
     const turned=foe?Math.atan2(foe.rig.position.x-v.x,v.z-foe.rig.position.z):engaged&&navigating&&Math.abs(delta(ui.follow.heading,v.yaw))>1.25?v.yaw:null
     const heading=turned??(!hill&&target?poseYaw:navigating?position24({x:loc.x,z:loc.z,yaw:ui.follow.heading}).yaw:v.yaw)
-    facing=motionLead(facing,heading,dt)
+    facing=motionLead(facing,facing+delta(heading,facing)*(1-Math.exp(-21*dt)),dt)
     hero.rig.rotation.y=-facing
     const gaze=delta(facing,navigating&&!ui.follow.looking&&!target?heading:poseYaw)
     const {turn,pace}=gait24(stride,{x:v.x,z:v.z,yaw:facing},dt)
@@ -705,11 +705,11 @@ export function* buildBay32(renderer,high,road=false){
     const search=hill&&!resting35(d)?d.search35:null,rummage=search?moment-search.at:0
     const reach=d.reach24||(search?search.scene?(scenesOf35(d)[search.scene]||scenes35[search.scene]).at:search.jam!==undefined?jams35[search.jam].at:search.spot?spots35[search.i]:trunks35[search.i]:null),progress=search?Math.min(.5,rummage/18)+.07*Math.sin(rummage*.8)*Math.min(1,rummage/9):reach?Math.max(0,moment-reach.start)/18:2
     const reach24=progress<1?{progress,target:new V(reach.x,.97+lift(reach.x,reach.z),reach.z+curve24(reach.x,reach.z))}:null
-    hero.pose(t,stride.stride,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,evade34:d.road33?.evade?Math.sin(Math.PI*T.MathUtils.clamp((moment-d.road33.evade.at)/10,0,1)):0,kick34:weapon.cap&&d.shot24?Math.max(0,1-Math.abs(moment-d.shot24.at-1.6)/4)**2:0,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:ui.follow?.side,reverse30:ui.follow?.reverse,hurt25:(d.run24?.health??100)<35,stair25:hill?0:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24,...(hill?{aimReady:false,ranged18:false,tool19:0,kick34:0}:null)})
+    hero.pose(t,stride.ground.phase,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,evade34:d.road33?.evade?Math.sin(Math.PI*T.MathUtils.clamp((moment-d.road33.evade.at)/10,0,1)):0,kick34:weapon.cap&&d.shot24?Math.max(0,1-Math.abs(moment-d.shot24.at-1.6)/4)**2:0,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:stride.ground.side,reverse30:stride.reverse,walk37:stride.ground,hurt25:(d.run24?.health??100)<35,stair25:hill?0:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24,...(hill?{aimReady:false,ranged18:false,tool19:0,kick34:0}:null)})
     if(fight35){
      const near=weapon.id&&d.foes.some(e=>!e.down&&!e.hide35&&e.target&&gap(loc,e)<9),left=(d.run24?.hurt||0)-moment
      const age=17-((d.ready||0)-moment)
-     tip35=fight35({id:search?0:weapon.id,toss:d.toss35?moment-d.toss35.at:null,cock:throwing,cap:weapon.cap||0,pitch:posePitch,aim:!!(target||ui.aim23||near),shot:weapon.cap?fresh:99,time:moment,pace,phase:stride.stride,reduced:ui.reduced,wet:d.weather==='rain',
+     tip35=fight35({id:search?0:weapon.id,toss:d.toss35?moment-d.toss35.at:null,cock:throwing,cap:weapon.cap||0,pitch:posePitch,aim:!!(target||ui.aim23||near),shot:weapon.cap?fresh:99,time:moment,pace,phase:stride.ground.phase,reduced:ui.reduced,wet:d.weather==='rain',
       wear:d.road33?.condition?.[d.kit.slot]??100,twist:T.MathUtils.clamp(delta(poseYaw,facing),-1.25,1.25),
       swing:swing?{v:swing.v,age:Math.max(0,moment-swing.at),c:contact35[swing.id],hit:/명중|처치|부상/.test(swing.note||'')}:null,
       palm:!weapon.id&&!swing&&age>=0&&age<15?age:null,
@@ -805,7 +805,8 @@ export function* buildBay32(renderer,high,road=false){
    if(hill&&!riding)room=lens.anticipate(v.x,v.z,yaw,armLength,room,dt,lensClear)
    dist=armLength=lens.follow(armLength,room,dist,dt)
    available=dist
-   if(!riding&&dist<.67)hero.rig.visible=false
+   closeWall=!riding&&dist<(closeWall?.83:.67)
+   if(closeWall)hero.rig.visible=false
    cam.position.set(v.x-dx*dist,water?3.16+1.12*docking:riding?3.41+(cab.up||0):footHeight,v.z-dz*dist)
    cam.position.y-=Math.sin(pitch)*dist*.75
    if(water){
@@ -828,7 +829,7 @@ export function* buildBay32(renderer,high,road=false){
    }
    if(hill&&!riding){
     // 바로 앞에서 덤비거나 붙잡은 감염자가 등에 가려 안 보이지 않게 옆으로 비켜 선다.
-    const stable=ui.steadyView||ui.follow?.retreat
+    const stable=ui.steadyView||ui.follow?.retreat||fixed30
     const near=d.held35?2.3:throwing?1.25:!stable&&d.foes.some(e=>front35(d,e,aside35>.3?3.5:2.8))?.8:0
     aside35=T.MathUtils.damp(aside35,near*(aspect<1?.8:1)*(ui.steadyView?.6:1),near?6.5:3.2,dt)
     if(aside35>.01&&!wallView&&hero.rig.visible){

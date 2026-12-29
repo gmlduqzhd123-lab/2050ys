@@ -50,6 +50,18 @@ export function sensed34(d,e){
  const a=p.yaw+(d.look||0)
  return Math.cos(a-Math.atan2(e.x-p.x,p.z-e.z))>.67&&openSight27(d,e,p,r,d.seat>=0)
 }
+// 거리순으로 정렬된 도로에서 미니맵에 들어갈 범위만 읽는다.
+function trackBetween(lo,hi){
+ let a=0,b=trace35.length
+ while(a<b){
+  const c=(a+b)>>>1
+  if(trace35[c].s<=lo)a=c+1
+  else b=c
+ }
+ let end=a
+ while(end<trace35.length&&trace35[end].s<hi)end++
+ return trace35.slice(a,end)
+}
 function stroke(c,path,color,width,dash=[]){
  c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash)
  c.beginPath()
@@ -92,7 +104,7 @@ export function hillMap(p){
  if(near(west35.seg[0].x,west35.seg[0].z,500))stroke(c,line(west35,0,westPortal35),'#567270',8)
  const [P0,P1]=portal35
  // 구간마다 차도 폭이 다르므로 토막으로 나눠 그린다.
- const part=trace35.filter(q=>Math.abs(q.s-s)<half*1.6)
+ const part=trackBetween(s-half*1.6,s+half*1.6)
  for(let i=1;i<part.length;i++)if(part[i].s<=P0||part[i-1].s>=P1)stroke(c,[part[i-1],part[i]],'#56726f',(split35(part[i].s)?3.86:asphalt35(part[i].s,1))*2)
  for(const q of rotary35)if(near(q.x,q.z,30)){c.lineWidth=q.road-q.island;c.strokeStyle='#56726f';c.beginPath();c.arc(q.x,q.z,(q.road+q.island)*.5,0,Math.PI*2);c.stroke();dot(c,q.x,q.z,q.island,'#2f5a41')}
  const tube=part.filter(q=>q.s>=P0-2&&q.s<=P1+2)
@@ -164,8 +176,8 @@ export function miniMap34($,text){
   if(room)floorMap(c,d,room.id==='stairs'?+(inFrame35(wing35,p.x,p.z)[0]>20.025):room.floor,k)
   if(road){
    c.lineJoin='round'
-   const passed=plan.done?[]:hill?trace35.filter(q=>q.s<plan.s&&q.s>plan.s-200):route33.slice(0,stage+1)
-   const later=hill?trace35.filter(q=>q.s>(plan.goal??1e9)&&q.s<plan.s+260):route33.slice(stage+2)
+   const passed=plan.done?[]:hill?trackBetween(plan.s-200,plan.s):route33.slice(0,stage+1)
+   const later=hill?trackBetween(plan.goal??1e9,plan.s+260):route33.slice(stage+2)
    stroke(c,[...passed,p],mint,2/k,[3/k,3/k])
    stroke(c,[...plan.path,...later],gold,3/k)
    if(plan.path.length>1){

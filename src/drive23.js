@@ -1,4 +1,5 @@
 import {validFleet34,variantName34} from './fleet34.js'
+import {velocity37} from './locomotion37.js'
 import {evadeStep34} from './field34.js'
 import {interior34,harvest34,buoy34} from './services34.js'
 import {goal33,open33,wall33,roadTick33,validRoad33,respawn33,haven33,collect33,course33,photo33,blocks33} from './route33.js'
@@ -868,12 +869,27 @@ function foot25(d,x,z,basis){
  d.stamina25=clamp(d.stamina25+(!run?.48:!wild35(d)||d.stamina25>reserve35+.06?-.052:d.stamina25<reserve35-.08?.08:0),0,100)
  const scale=(a?.winch===-1?.133:.17)*(d.cover25?.42:d.stamina25<1?(d.road33?.map?.85:.62):a?.health<32?.73:1)*(d.snare35>d.clock?.45:1)/Math.max(1,Math.hypot(x,z))
  // Blend velocity in world space so a change of view cannot rotate inertia.
- const gain=n?.36:.67,c=Math.cos(basis),s=Math.sin(basis)
- d.moveX25+=(scale*(x*c+z*s)-d.moveX25)*gain
- d.moveZ25+=(scale*(x*s-z*c)-d.moveZ25)*gain
- if(!n&&Math.abs(d.moveX25)+Math.abs(d.moveZ25)<.0001)d.moveX25=d.moveZ25=0
+ const c=Math.cos(basis),s=Math.sin(basis)
+ const vx=scale*(x*c+z*s),vz=scale*(x*s-z*c)
+ const route=d.road33?.map==='yeosu'
+ if(route)velocity37(d,vx,vz)
+ else{
+  const gain=n?.36:.67
+  d.moveX25+=(vx-d.moveX25)*gain
+  d.moveZ25+=(vz-d.moveZ25)*gain
+  if(!n&&Math.abs(d.moveX25)+Math.abs(d.moveZ25)<.0001)d.moveX25=d.moveZ25=0
+ }
+ const px=d.x,pz=d.z
  const stride=velocity29(d.air29,d.moveX25,d.moveZ25)
  walk23(d,...stride)
+ if(route&&!d.air29){
+  // 벽에 막힌 성분은 다음 틱으로 넘기지 않는다. 벽을 따라 이동하는 속도는 보존한다.
+  const dx=d.x-px,dz=d.z-pz
+  if(Math.abs(dx-stride[0])+Math.abs(dz-stride[1])>.001){
+   d.moveX25=dx;d.moveZ25=dz
+  }
+  if(Math.abs(dx)+Math.abs(dz)<.0001)d.moving24=false
+ }
 }
 // 차 안이나 두 바퀴 탈것 위에서 다친다. 방호판은 걸을 때처럼 한 번을 막는다.
 function fell35(d){

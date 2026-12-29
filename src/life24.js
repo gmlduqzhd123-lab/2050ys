@@ -1,5 +1,6 @@
 import {T,V,box} from './art.js'
 import {advance,reverseStride} from './gait.js'
+import {steps37} from './locomotion37.js'
 const {clamp,damp,smoothstep}=T.MathUtils
 
 // Derive cadence from distance actually covered, including collision and reversal.
@@ -7,6 +8,7 @@ export function gait24(p,v,dt){
  const dx=v.x-p.x,dz=v.z-p.z,distance=Math.hypot(dx,dz)
  const turn=Math.atan2(Math.sin(v.yaw-p.yaw),Math.cos(v.yaw-p.yaw))
  Object.assign(p,{x:v.x,z:v.z,yaw:v.yaw})
+ steps37(p.ground??={},dx,dz,v.yaw,dt,!Number.isFinite(p.stride))
  if(!(distance<1.2)||!Number.isFinite(p.stride)){
   p.stride=p.twist=p.speed=0;p.reverse=false;return {turn:0,pace:0}
  }

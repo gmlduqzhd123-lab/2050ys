@@ -4,6 +4,7 @@ import {clearAcross} from './fieldSense.js'
 import {MathUtils as M,Vector3,Quaternion} from 'three'
 import {surface,sight,clamp} from './rules.js'
 import {solveLeg,supportArm,support,settleHips36} from './gait.js'
+import {activeStep37,finishStep37,groundStep37} from './legPose37.js'
 
 const step=M.smoothstep,mix=M.lerp
 const up=new Vector3(0,1,0),ankleLocal=new Vector3()
@@ -139,9 +140,14 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
   bag.rotation.y+=.092*lag
   bag.position.x=.017*lag
  }
+ if(activeStep37(state,low)){
+  groundStep37(p,root,state,dt,floor19)
+  return
+ }
+ blend.grounded37=false
  if(!state.world||state.air26||state.slide||state.shove||state.waiting){
   blend.hip36=undefined
-  for(let leg of parts){leg.lock=null;leg.stance=null;leg.replant=0;leg.flex36=undefined}
+  for(let leg of parts){leg.lock=null;leg.stance=null;leg.replant=0;leg.flex36=leg.finish37=undefined}
   return
  }
  for(const leg of parts){
@@ -164,7 +170,9 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
     if(sample&&Math.abs(sample.y-root.position.y)<.47)leg.stance.y=sample.y+.014
    }
   }else leg.stance=null
-  const plant=m<.23&&low<.15&&(effort<.15||turn*d>0)
+  const ease=p.hero&&state.field19
+  const plant=m<(ease?.84:.23)&&low<.15&&(effort<.15||turn*d>0)
+  leg.contact37=ease?1-step(m,.08,.84):1
   const local=new Vector3(hip.position.x,0,0).applyQuaternion(waist.quaternion).add(waist.position)
   const home=new Vector3(d*.103,0,0).applyQuaternion(root.quaternion).add(root.position)
   if(plant&&leg.lock&&leg.lock.distanceTo(home)>.157)leg.replant=.14
@@ -174,12 +182,6 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
     const floor=floor19(home.x,home.z)
     if(floor&&Math.abs(floor.y-y)<.47)leg.lock.y=floor.y+.014
    }
-   const contact=leg.lock.clone().sub(root.position).applyQuaternion(root.quaternion.clone().invert()).sub(local)
-   const f=-contact.z,side=contact.x
-   const goal=solveLeg(f,Math.min(.827,local.y-.095))
-   hip.rotation.x=goal.hip;hip.rotation.z=Math.atan2(side,local.y-.095)-waist.rotation.z
-   knee.rotation.x=goal.knee;ankle.rotation.x=-goal.hip-goal.knee
-   ankle.rotation.z=-hip.rotation.z-waist.rotation.z
   }else{
    leg.lock=null
    if(leg.replant>0||effort>.25&&m<.5){
@@ -213,7 +215,7 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
   const hip=leg.hip.position.clone().applyQuaternion(waist.quaternion).add(waist.position).applyQuaternion(root.quaternion).add(root.position)
   const span=Math.hypot(hip.x-target.x,hip.z-target.z)
   const rise=Math.sqrt(Math.max(.24,.824*.824-span*span))
-  const load=leg.lock?1:step(support(phase,leg.d,run,low).weight,.29,.74)
+  const load=leg.lock?leg.contact37:step(support(phase,leg.d,run,low).weight,.29,.74)
   lower=Math.max(lower,load*Math.max(0,hip.y-target.y-.095-rise))
  }
  blend.riser19=Math.max(Math.min(.27,lower),M.damp(blend.riser19||0,0,16,dt))
@@ -226,7 +228,7 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
  for(const leg of parts){
   if(!leg.stance&&!leg.lock)continue
   const {hip,knee,ankle,d}=leg
-  const w=leg.lock?1:step(support(phase,d,run,low).weight,.25,.75)*step(m,.48,.84)
+  const w=leg.lock?leg.contact37:step(support(phase,d,run,low).weight,.25,.75)*step(m,.48,.84)
   const reach=(leg.lock||leg.stance).clone().sub(root.position).applyQuaternion(root.quaternion.clone().invert())
   reach.y+=.095
   const delta=reach.sub(waist.position).applyQuaternion(waist.quaternion.clone().invert()).sub(hip.position)
@@ -260,7 +262,7 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
  if(p.hero&&Math.abs(lateral)>.02){
   for(const {d,hip,knee,ankle} of parts){
    ankleLocal.copy(ankle.position).applyQuaternion(knee.quaternion).add(knee.position)
-    .applyQuaternion(hip.quaternion).add(hip.position).applyQuaternion(waist.quaternion)
+   .applyQuaternion(hip.quaternion).add(hip.position).applyQuaternion(waist.quaternion)
    const shortfall=.065-d*ankleLocal.x
    if(shortfall>0){
     const spread=d*Math.min(.36,shortfall/Math.max(.38,-ankleLocal.y))
@@ -268,6 +270,7 @@ export function footwork(p,root,state,m,run,low,phase,dt,ground){
    }
   }
  }
+ if(p.hero&&state.field19)for(const leg of parts)finishStep37(leg,m,dt)
 }
 export function landing(e,room){
  const test=a=>{

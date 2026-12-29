@@ -1417,19 +1417,23 @@ export function* buildTown35(scene,high=true){
   const seen=(a,b)=>!depth||!(b<=P0-6&&s-P0>66||a>=P1+6&&P1-s>66)
   const reach=ultra?115:stressed?150:196
   // 빠르게 달릴 때 도로가 보이기 전에 다음 구간의 버퍼를 나눠 만든다.
+  const jump=last===null||Math.abs(s-last)>40
   const preload=reach+Math.min(48,Math.abs(v.v||0)*2.5)
-  if(last===null||Math.abs(s-last)>40)for(const t of tiles)if(round(t,s))complete(t)
+  const keep=preload>reach?250:226
+  if(jump)for(const t of tiles)if(round(t,s))complete(t)
   last=s
   rooms.look(d,v)
   // 발전기를 켠 뒤에는 밖에서도 본관 창에 불이 보인다.
   for(const t of tiles)if(t.school!==undefined&&t.p)for(const o of t.p.children)if(o.userData.lit35)o.visible=rooms.now.power
-  let next=null,best=Infinity
+  let next=null,best=Infinity,released=false
   // 학교는 구역이 커서 조금 더 일찍부터 만든다.
   for(const t of tiles){
    const far=s<t.a?t.a-s:s>t.b?s-t.b:0,extra=typeof t.k==='number'?0:80
    const want=t.a<s+reach+extra&&t.b>s-reach||s<P0&&s>P0-430&&ridge(t)
-   const prepare=want||t.a<s+preload+extra&&t.b>s-preload
-   if(!prepare&&far>250+extra)gone(t)
+   const ahead=extra?preload:Math.max(reach+24,preload)
+   const prepare=want||t.a<s+ahead+extra&&t.b>s-ahead
+   // 보행 중에는 여러 구간의 GPU 버퍼를 한 프레임에 전부 반환하지 않는다.
+   if(!prepare&&t.p&&far>keep+extra&&(jump||!released)){gone(t);released=true}
    else if(prepare&&!t.p&&far<best){best=far;next=t}
    if(t.p){
     t.p.visible=want&&seen(t.a,t.b)&&(t.inside===undefined||rooms.shown(t.floor,t.inside))
@@ -1445,7 +1449,7 @@ export function* buildTown35(scene,high=true){
   }
   rooms.veil(tiles.some(t=>t.inside===0&&t.p?.visible))
   if(next&&!job)begin(next)
-  if(job)work(best<60?4:stressed?1.05:2)
+  if(job)work(best<60?4:best>=reach?.8:stressed?1.05:2)
   for(let i=0;i<boxes.length;i++)boxes[i].visible=!d.road33.found.includes(i)&&Math.abs(supplies35[i].s-s)<120
   road.roughness=.79-.53*sky.rain
   for(const o of doors){

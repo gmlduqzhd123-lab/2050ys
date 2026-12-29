@@ -44,8 +44,7 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  const omit=new Set(new URLSearchParams(window.location.search).getAll('omit'))
  lightCycle.reflections.value=+!omit.has('reflection')
  let shadowFrame=0,wasTitle=true,throttle=false
- let eco=stable35(quality)
- const renderer=new T.WebGLRenderer({canvas,antialias:high,powerPreference:eco?'low-power':'high-performance',preserveDrawingBuffer:false})
+ const renderer=new T.WebGLRenderer({canvas,antialias:high,powerPreference:stable35(quality)?'low-power':'high-performance',preserveDrawingBuffer:false})
  renderer.shadowMap.enabled=high&&!omit.has('shadow');renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap
  // 셰이더 기록을 매번 되읽으면 그래픽 장치를 기다리게 되므로 점검할 때만 켠다.
  renderer.debug.checkShaderErrors=new URLSearchParams(window.location.search).has('gl')
@@ -109,6 +108,7 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  const bays=[],builders=[]
  let warming=null,stale=false
  function draw(s,ui,dt,speed,fraction=1){
+  const eco=stable35(quality)||ui.stable37
  motion.begin(s,fraction)
  speed=motion.pace(speed)
  let title=ui.mode==='home',ending=ui.mode==='end',talk=ui.mode==='talk'
@@ -518,7 +518,7 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  // 설정에서 화질을 바꾸면 바로 적용한다. 그림자와 테두리 다듬기, 먼 곳의 세밀함은 다음 실행부터 바뀐다.
  // 크기를 바꾸면 그림이 지워지므로 메뉴 뒤의 장면이 남도록 다음에 그릴 때 바꾼다.
  const setQuality=q=>{
-  quality=q;eco=stable35(q);plan=plan35(q,wide);pace=governor35(high&&!plan.plain)
+  quality=q;plan=plan35(q,wide);pace=governor35(high&&!plan.plain)
   throttle=false;resolutionStep=0;stale=true
  }
  // 제목 화면 뒤의 거리를 한 구역씩 만든다. 남은 것이 있으면 참을 준다.

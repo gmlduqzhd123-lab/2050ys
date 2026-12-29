@@ -1,4 +1,5 @@
 import {gathered35} from './ending35.js'
+import {footfall37} from './locomotion37.js'
 import {roof34} from './services34.js'
 import {resting35} from './spots35.js'
 import {shopAt25,stores25} from './blocks25.js'
@@ -188,8 +189,9 @@ export function hear25(d,note,danger){
  if(d.howl25===t)danger(side(d.foes[5]))
  if(d.seat<0&&d.road33?.map)omen35(d,note,side)
  if(d.road33?.map){things35(d,note,side,v);ride35Sound(d,note,side,v);if(d.road33.map==='yeosu'&&!d.road33.inside){scene35Sound(d,note,v,yaw);jamSound35(d,note,v,yaw)}ending35Sound(d,note)}
- if(t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof){
-  const pan=t%20?.21:-.21
+ const beat=d.road33?.map==='yeosu'?footfall37(d):t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof?t%20?1:-1:0
+ if(beat){
+  const pan=beat*.21
   const wild=d.road33?.map==='yeosu'?1.7:1
   note(0,.106,(d.cover25?.025:.071)*wild,0,dock?515:tunnel?1120:market||school?1500:shop?920:d.weather==='rain'?2020:784,pan)
   note(dock?153:82,.123,.038*wild,.01,46,pan)

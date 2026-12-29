@@ -48,13 +48,13 @@ export function menu(load,mode='normal',front='',notice='',keys={keys:{}},touch=
  (over?button('resume35','학교 둘러보기','','restart33'):far?button('route35','광장에서 새로 시작','','restart33'):'')+
  button('stroll35','감염자 없이 걷기','','restart33 stroll35')+
  button('route33','짧은 도심 경로',roadSave?.return34?'해상 보급 중':road?road.arrived?'도착함':'이어하기 '+road.stage+'/8':'줄인 거리','restart33 trial35')+
- '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20','교실 탐험')+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 36.6.0<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
+ '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20','교실 탐험')+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 37.6.0<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
 }
 export function levels(selected){
  return pane('하멜등대 탈출에 적용','난이도 선택',Object.entries(modes).map(([k,[n,time,d]])=>button('mode:'+k,(k===selected?'✓ ':'')+n,duration(time||Infinity))+'<p>'+d+'</p>').join('')+ret)
 }
 export function chapters(){
- return pane('챕터 선택','구항의 여섯 밤',button('operation18','여수 봉쇄선','구역별 임무 · 생존자 구조 · 장비 보관')+button('operation17','종포 구조 작전 · 90초','잔교 / 상가 / 전시관　·　갈고리와 예비 전원')+button('view15:D','종포 야경 답사','비 오는 밤 · 같은 자리에서 다시 보기')+button('view15:F','하멜등대 야경 답사','비 오는 밤 · 사진관 이용 가능')+button('wardenRun','방파제 파수꾼　·　90초','폭풍 속에서 중증 개체를 피하거나 정화하세요')+button('trial','종포 탈출　·　90초','필름 · 유인음 · 잠입 / 동행 2명')+button('walkMenu','일곱 개의 샛길　·　36.6.0','수산시장 하역장과 골목집을 자유롭게 탐험')+button('lastPrint','마지막 한 장　·　90초','종포 탈출 / 시작 필름 1장')+'<p>각 구역에서 곧장 시작합니다. 마지막 장은 두 사람과 함께 출발합니다. 챕터 연습은 본편 기록과 별도로 진행됩니다.</p><div class="gallery">'+ids.map((k,i)=>button('chapter:'+k,'<img src="'+picture(k)+'" alt=""><b>0'+(i+1)+'　'+sites[k][4]+'</b>')).join('')+'</div><p>바다 건너 아홉 장소는 ‘여수의 기억’에서 걷고 기록할 수 있습니다.</p>'+ret,'wide')
+ return pane('챕터 선택','구항의 여섯 밤',button('operation18','여수 봉쇄선','구역별 임무 · 생존자 구조 · 장비 보관')+button('operation17','종포 구조 작전 · 90초','잔교 / 상가 / 전시관　·　갈고리와 예비 전원')+button('view15:D','종포 야경 답사','비 오는 밤 · 같은 자리에서 다시 보기')+button('view15:F','하멜등대 야경 답사','비 오는 밤 · 사진관 이용 가능')+button('wardenRun','방파제 파수꾼　·　90초','폭풍 속에서 중증 개체를 피하거나 정화하세요')+button('trial','종포 탈출　·　90초','필름 · 유인음 · 잠입 / 동행 2명')+button('walkMenu','일곱 개의 샛길　·　37.6.0','수산시장 하역장과 골목집을 자유롭게 탐험')+button('lastPrint','마지막 한 장　·　90초','종포 탈출 / 시작 필름 1장')+'<p>각 구역에서 곧장 시작합니다. 마지막 장은 두 사람과 함께 출발합니다. 챕터 연습은 본편 기록과 별도로 진행됩니다.</p><div class="gallery">'+ids.map((k,i)=>button('chapter:'+k,'<img src="'+picture(k)+'" alt=""><b>0'+(i+1)+'　'+sites[k][4]+'</b>')).join('')+'</div><p>바다 건너 아홉 장소는 ‘여수의 기억’에서 걷고 기록할 수 있습니다.</p>'+ret,'wide')
 }
 // 한려초까지 가는 길의 기록. 새 게임을 시작해도 남는다.
 // 해 본 일 도장. 아직 못 받은 것은 무엇을 하면 되는지 적어 둔다.

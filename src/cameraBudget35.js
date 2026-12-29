@@ -4,19 +4,22 @@ import {clearFraction} from './clearance.js'
 // 짧은 틈을 지나며 렌즈가 앞뒤로 펌프질하는 것을 막는다.
 // 벽에 가까워질 때의 안전 거리는 시간 보간을 거치지 않는다.
 export function cameraBudget35(){
- let hold=0,ground=null,cover=0
+ let hold=0,ground=null,cover=0,release=0
  let world,seat,lastX,lastZ,lastYaw,lastDist,lastHeight,limit,high,tx,tz,jam
  let px,pz,pan
  const cars=new Array(12)
  function reset(){
-  hold=cover=0;ground=null;world=null;px=undefined
+  hold=cover=release=0;ground=null;world=null;px=undefined
  }
  function follow(length,available,desired,dt){
-  if(length==null){hold=0;return available}
-  if(available<desired-.05&&available<=length+.012)hold=.073
+  if(length==null){hold=0;release=0;return available}
+  if(available<desired-.05&&available<=length+.012){hold=.095;release=0}
   else hold=Math.max(0,hold-dt)
   if(hold>0&&available>length)return length
-  return followLimit(length,available,dt)
+  // 벽 쪽으로는 즉시 당기고 다시 멀어질 때에만 가속한다.
+  if(available<=length)return available
+  release=Math.min(1,release+dt/.125)
+  return followLimit(length,available,dt*release)
  }
  // 모퉁이를 돌거나 옆걸음할 때만 앞으로 75·170ms 뒤에 닿을 벽을 성기게 살핀다.
  // 실제 광선 검사보다 멀어질 수 없다. 다음 위치가 바뀌면 기존 복귀 곡선을 따른다.
@@ -25,7 +28,8 @@ export function cameraBudget35(){
   px=x;pz=z;pan=yaw
   if(arm==null||arm<.3||!(dt>0&&dt<.09)||!(ax*ax+az*az<.64))return room
   const spin=Math.atan2(Math.sin(angle),Math.cos(angle))
-  if(Math.abs(spin)>.55||Math.abs(spin)<.15*dt&&Math.abs(ax*Math.cos(yaw)+az*Math.sin(yaw))<.55*dt)return room
+  const back=az*Math.cos(yaw)-ax*Math.sin(yaw)>.55*dt
+  if(Math.abs(spin)>.55||!back&&Math.abs(spin)<.15*dt&&Math.abs(ax*Math.cos(yaw)+az*Math.sin(yaw))<.55*dt)return room
   const omega=Math.max(-6,Math.min(6,spin/dt)),end=Math.min(room,arm+.28)+.1
   let limit=room
   for(let j=0;j<2;j++){
