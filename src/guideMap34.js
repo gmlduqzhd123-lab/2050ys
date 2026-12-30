@@ -149,6 +149,7 @@ function baseMap(road){
 }
 export function miniMap34($,text){
  const c=$('map34').getContext('2d'),bases=[]
+ let north
  let last,clock,prevSeat,plan,stage,visible,px,pz,yaw,jam,inside,found,arrived
  return (d,o)=>{
   const road=!!d.road33,p=position23(d),i=d.seat,level=d.road33?.stage
@@ -240,8 +241,18 @@ export function miniMap34($,text){
   c.beginPath();c.moveTo(0,-11);c.lineTo(8,8);c.lineTo(0,5);c.lineTo(-8,8);c.closePath()
   c.fillStyle=mint;c.strokeStyle=dark;c.lineWidth=1.8;c.fill();c.stroke()
   c.setTransform(2,0,0,2,0,0)
-  dot(c,144,16,12,'#091b20de')
-  c.fillStyle='#f5eed2';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText('N',144,21)
+  north??=compass34()
+  c.drawImage(north,130,2,28,28)
   return plan
  }
+}
+// 고정된 북쪽 표시는 지도를 움직일 때마다 글꼴을 다시 해석하지 않도록 한 번만 그린다.
+function compass34(){
+ const badge=document.createElement('canvas')
+ badge.width=badge.height=56
+ const c=badge.getContext('2d')
+ c.scale(2,2)
+ dot(c,14,14,12,'#091b20de')
+ c.fillStyle='#f5eed2';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText('N',14,19)
+ return badge
 }

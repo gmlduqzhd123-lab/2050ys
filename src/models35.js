@@ -1,4 +1,4 @@
-import {T,V,group,box,cyl,beam,ball,label,mesh,batch,shadow,mat} from './art.js'
+import {T,V,group,box,cyl,beam,ball,label,mesh,batch,shadow,mat,finish35} from './art.js'
 import {packScenery} from './batching.js'
 import {fuse} from './fuse.js'
 import {auto23,paint35,wheel23,glass23} from './motors23.js'
@@ -169,21 +169,33 @@ const makers={
  taxi:s=>auto23(s,0,false,{...looks.taxi,half:rides35.taxi.half,top:rides35.taxi.top,addon:looks.taxi.top,roof:1.58,front:-.62,back:.98,rear:.44}),
  police:s=>auto23(s,0,false,{...looks.police,half:rides35.police.half,top:rides35.police.top,addon:looks.police.top,roof:1.58,front:-.62,back:.98,rear:.44})
 }
-// 가까이 세워진 새 차에는 원본 재질과 그림자까지 같은 부품만 합친다.
-// 유리처럼 앞뒤 순서가 중요한 표면은 따로 남겨 둔다. 주행하거나 탑승하면 원래 관절을 쓴다.
+// 가까운 정차 차량의 색만 다른 부품은 선형 RGB를 정점에 담아 한 번에 그린다.
+// 유리, 번호판, 개별 가공한 도장과 그림자 설정은 분리하고 주행 시 원래 관절을 쓴다.
+const vertexPaint35=new Map()
+function tinted35(m){
+ const key=finish35(m)
+ if(!vertexPaint35.has(key)){
+  const paint=m.clone()
+  paint.color.set(0xffffff);paint.vertexColors=true
+  vertexPaint35.set(key,paint)
+ }
+ return vertexPaint35.get(key)
+}
 export function parkedParts35(flat){
  const parked=new T.Group(),bins=new Map()
  for(const mesh of flat.children){
   const m=mesh.material
-  const key=m.transparent?mesh:m.id+'/'+mesh.castShadow+'/'+mesh.receiveShadow+'/'+mesh.renderOrder
+  const id=m.vertexColors||mesh.geometry.hasAttribute('color')?m.id:finish35(m)??m.id
+  const key=m.transparent?mesh:id+'/'+mesh.castShadow+'/'+mesh.receiveShadow+'/'+mesh.renderOrder
   const parts=bins.get(key)
   if(parts)parts.push(mesh)
   else bins.set(key,[mesh])
  }
  for(const parts of bins.values()){
   const o=parts[0],single=parts.length===1
-  const g=single?o.geometry:fuse(parts.map(p=>({geo:p.geometry,matrix:p.matrix})))
-  const mesh=new T.Mesh(g,o.material)
+  const mixed=!single&&parts.some(p=>p.material!==o.material)
+  const g=single?o.geometry:fuse(parts.map(p=>({geo:p.geometry,matrix:p.matrix,color:mixed?p.material.color.toArray():null})))
+  const mesh=new T.Mesh(g,mixed?tinted35(o.material):o.material)
   mesh.matrixAutoUpdate=false
   if(single)mesh.matrix.copy(o.matrix)
   mesh.castShadow=o.castShadow;mesh.receiveShadow=o.receiveShadow;mesh.renderOrder=o.renderOrder

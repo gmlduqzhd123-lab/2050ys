@@ -135,10 +135,17 @@ export function flank35(v,i,p){
  return {r:Math.hypot(side,along-a)-q.radius,side,along:a}
 }
 const grip=(v,q,h)=>({x:v.x+Math.cos(v.yaw)*h.side*(q.radius+.24)+Math.sin(v.yaw)*h.along,z:v.z+Math.sin(v.yaw)*h.side*(q.radius+.24)-Math.cos(v.yaw)*h.along})
-// 탈것과 부딪히는 몸통까지의 거리.
+// 우회로 탐색 중에는 같은 차체를 여러 지점에서 검사한다. 위치·방향·차종이 바뀌면 즉시 다시 만든다.
+const bodies35=new WeakMap()
 export function berth35(v,i,x,z){
- const q=ride35(v,i);let r=1e9
- for(const p of hull(v,q))r=Math.min(r,Math.hypot(p.x-x,p.z-z)-q.radius)
+ const q=ride35(v,i)
+ let body=bodies35.get(v)
+ if(!body||body.q!==q||body.x!==v.x||body.z!==v.z||body.yaw!==v.yaw){
+  body={q,x:v.x,z:v.z,yaw:v.yaw,points:hull(v,q)}
+  bodies35.set(v,body)
+ }
+ let r=1e9
+ for(const p of body.points)r=Math.min(r,Math.hypot(p.x-x,p.z-z)-q.radius)
  return r
 }
 // 매달린 감염자를 떨어뜨린다. 빠르게 달리다 떨어지면 다시 일어나지 못한다.

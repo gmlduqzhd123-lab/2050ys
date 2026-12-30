@@ -52,17 +52,47 @@ function ribbon(raw,step=4){
     cells.get(key).push(i)
    }
  }
- return {seg,length,probe(x,z){
-  const near=cells.get(cell(x,z))||all
+ // 좁은 칸에서 가장 가까울 수 있는 선분만 남긴다. 중심에서의 거리 차이가
+ // 칸 대각선보다 크면 칸 어느 곳에서도 순위가 역전되지 않는다.
+ // 24m 격자를 정확히 나누고, 양 끝의 연장선 및 같은 거리의 원래 순서는 유지한다.
+ const side=CELL/6,cache=last>=12?new Array(1024):null
+ const distances=cache&&new Float64Array(seg.length)
+ let previous
+ function nearby(x,z){
+  const a=Math.floor(x/side),b=Math.floor(z/side)
+  if(previous?.a===a&&previous.b===b)return previous.list
+  const slot=(a*31+b)&1023,entry=cache[slot]
+  if(entry?.a===a&&entry.b===b){previous=entry;return entry.list}
+  const full=cells.get(cell(x,z))||all,cx=(a+.5)*side,cz=(b+.5)*side
   let best=Infinity
+  for(let k=0;k<full.length;k++){
+   const i=full[k],q=seg[i],dx=cx-q.x,dz=cz-q.z
+   let t=dx*q.tx+dz*q.tz
+   if(t<0&&i>0)t=0
+   else if(t>q.n&&i<last)t=q.n
+   const ex=dx-t*q.tx,ez=dz-t*q.tz
+   distances[k]=ex*ex+ez*ez
+   best=Math.min(best,distances[k])
+  }
+  const limit=(Math.sqrt(best)+side*Math.SQRT2+1e-7)**2
+  const list=entry?.list||[]
+  list.length=0
+  for(let k=0;k<full.length;k++)if(distances[k]<=limit)list.push(full[k])
+  previous=cache[slot]={a,b,list}
+  return list
+ }
+ return {seg,length,probe(x,z){
+  const near=cache?nearby(x,z):cells.get(cell(x,z))||all
+  let best=Infinity,negative=false
   for(let k=0;k<near.length;k++){
    const i=near[k],q=seg[i],dx=x-q.x,dz=z-q.z
    let t=dx*q.tx+dz*q.tz
    if(t<0&&i>0)t=0
    else if(t>q.n&&i<last)t=q.n
    const ex=dx-t*q.tx,ez=dz-t*q.tz,far=ex*ex+ez*ez
-   if(far<best){best=far;along=q.s+t;aside=ez*q.tx-ex*q.tz<0?-Math.sqrt(far):Math.sqrt(far)}
+   if(far<best){best=far;along=q.s+t;negative=ez*q.tx-ex*q.tz<0}
   }
+  aside=negative?-Math.sqrt(best):Math.sqrt(best)
  },probe35(x,z){this.probe(x,z);return along},at(s,u=0){
   const i=clamp(Math.floor(s/step),0,last)
   let q=seg[i]

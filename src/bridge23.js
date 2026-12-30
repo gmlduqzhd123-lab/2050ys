@@ -50,13 +50,13 @@ export function deck23(d,b,mapOnly=false,opts){
  return tabs+'<div class="routes18 loadout25">'+ops+'</div>'+journal26(d,b,false)+brief24(d,b)+inventory25(d,b)+'<p>'+stock+'</p>'+
  (d.seat<0?'':'<strong>'+fleet[d.seat][0]+'　적재 연료통 '+v.cargo+'개</strong>')+b('tow23','긴급 귀환','가까운 빈 선착장으로 이동')+b('pause','운항 설정')
 }
-export function engineUI(d,touch,opts,choice){
+export function engineUI(d,touch,opts,choice,showGoal=true){
  const action=action23(d,choice)
  const v=d.cars[d.seat]
  return {
   actionId:action[0],where:v?variantName34(v,fleet[d.seat][0]):d.run24?'야간 인계 · 체력 '+d.run24.health:'해안 구조대',
   info:d.seat===-1&&d.kit?.slot?'도보 · '+arms24[d.kit.slot].name+(d.kit.reload?' 장전 중':arms24[d.kit.slot].cap?' '+d.kit.clip[d.kit.slot]+'/'+d.kit.reserve[d.kit.slot]:''):v?(d.seat>=3?speed28(v.v):Math.round(Math.abs(v.v)*3.6))+' km/h　연료 '+Math.ceil(v.fuel)+'%　내구 '+v.hp+'%':'도보　·　구조 '+d.done.length+'/3',
-  action:action[1]&&action[0]!=='slow'?(touch?'':key31(opts,'KeyS')+'　')+action[1]:'',goal:action[0]==='slow'?action[1]:mission23(d)
+  action:action[1]&&action[0]!=='slow'?(touch?'':key31(opts,'KeyS')+'　')+action[1]:'',goal:!showGoal?null:action[0]==='slow'?action[1]:mission23(d)
  }
 }
 export function sailingMenu(b,resume,touch,night,rain,opts,signal){

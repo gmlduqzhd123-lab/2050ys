@@ -82,6 +82,9 @@ export async function loadTextures(quality,progress,prime){
   if(primed.has(name))empty();else t.onUpdate=empty
  }
 }
+// 공통 팔레트로 만든 재질만 색상별 병합에 참여한다. 차량별 발광·젖음 재질은 복제본이다.
+const finishes35=new WeakMap()
+export const finish35=m=>finishes35.get(m)
 export function mat(c){
  if(c?.isMaterial)return c
  if(!common.has(c)){
@@ -90,6 +93,7 @@ export function mat(c){
  else if(k){m=new T.MeshStandardMaterial({map:textures[k],normalMap:textures[k+'N']||null,color:'#'+(tint||'ffffff'),roughness:+rough||.83})
  m.userData.finish=k;m.normalScale.setScalar(k==='cloth'?.36:.75)}
  else m=new T.MeshStandardMaterial({color:c})
+ if(k==='lit'||k==='metal'||k==='leather')finishes35.set(m,[k,m.map?.id,m.normalMap?.id,m.roughness].join(':'))
  common.set(c,m)
  }return common.get(c)
 }

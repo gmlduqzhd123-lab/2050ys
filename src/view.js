@@ -91,8 +91,12 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  scene.add(spill)
  let plan=plan35(quality,wide)
  let pace=governor35(high&&!plan.plain),resolutionStep=0
+ // 조준점과 대상 표시는 같은 화면 크기를 쓴다. HUD를 바꾼 직후 화면을 다시 재면
+ // 브라우저가 프레임 중간에 배치를 강제로 다시 계산할 수 있다.
+ const viewport={width:0,height:0}
  function resize(){
- let w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix()
+ const w=viewport.width=innerWidth,h=viewport.height=innerHeight
+ cam.aspect=w/h;cam.updateProjectionMatrix()
  const pixelRatio=ratio35(plan,resolutionStep,w,h,devicePixelRatio)
  // Avoid clearing and reallocating the canvas twice on a quality change.
  if(canvas.width!==Math.floor(w*pixelRatio)||canvas.height!==Math.floor(h*pixelRatio)||renderer.getPixelRatio()!==pixelRatio)
@@ -134,7 +138,7 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
   ui.ultra35=quality==='ultra'
   ui.light35=lite35(quality)?3:Math.max(plan.plain||throttle?1:0,ui.pressure35||0)
   lightCycle.reflections.value=+(!ui.ultra35&&!omit.has('reflection'))
-  bay(s,ui,dt,speed,cam.aspect,throttle||plan.plain||!high,motion)
+  bay(s,ui,dt,speed,viewport,throttle||plan.plain||!high,motion)
   // 실제 거리 길의 비는 장면 안에 그린다. 화면에 붙은 물방울 무늬는 다른 임무에서만 쓴다.
   document.body.classList.toggle('raining',s.weather==='rain'&&index!==2)
   return
@@ -547,7 +551,7 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
   return step.value
  }
  const prepareWorld=(s,ask)=>chunks.fill(s,high,ask)
- return {motion,prepareCoast,prepareTitle,prepareWorld,setQuality,get pace(){return pace.level},inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
+ return {motion,viewport,prepareCoast,prepareTitle,prepareWorld,setQuality,get pace(){return pace.level},inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
 }
 
 function limitView(s,from,to){

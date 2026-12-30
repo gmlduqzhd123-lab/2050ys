@@ -440,7 +440,8 @@ export function* buildBay32(renderer,high,road=false){
   }
   return sightRange
  }
- const drawBay=(s,ui,dt,speed,aspect,stressed,motion)=>{
+ const drawBay=(s,ui,dt,speed,{width,height},stressed,motion)=>{
+  const aspect=width/height
   const d=s.harbor23,i=d.seat,water=i>=3,riding=i>=0,source=position23(d)
   const point=motion.pose(source)
   const loc=riding?{...source,...point}:{x:point.x,z:point.z,yaw:motion.yaw(d.yaw)}
@@ -800,7 +801,7 @@ export function* buildBay32(renderer,high,road=false){
    dist+=1.2*reverse+.55*docking
    if(water)dist=T.MathUtils.lerp(dist,Math.max(6.6,dist-1.16),assist27)
    // 휴대폰 조작부 위로 발이 보이도록 잡은 구도로 벽과 물체의 높이도 검사한다.
-   const compact=1-T.MathUtils.smoothstep(innerHeight,320,590)
+   const compact=1-T.MathUtils.smoothstep(height,320,590)
    const footHeight=1.89-(.23+.12*compact+(.18+.29*compact)*hold35)*frame
    const beam=hill&&!riding?ground35+Math.min(1.44,footHeight-Math.max(0,Math.sin(pitch))*dist*.75)-.21-lowered35:0
    const lensClear=hill&&!riding?(x,z)=>clear29(x,z)||lensSpace35(d,x,z,beam):clear29
@@ -926,8 +927,8 @@ export function* buildBay32(renderer,high,road=false){
    const project=!!target||fixed30
    // Show the actual projected shot point instead of rotating the view to it.
    if(project){cam.updateMatrixWorld();reticle30.project(cam)}
-   const px=project?Math.round(T.MathUtils.clamp(reticle30.x,-.92,.92)*innerWidth*.5):0
-   const py=project?Math.round(T.MathUtils.clamp(-reticle30.y,-.86,.86)*innerHeight*.5):0
+   const px=project?Math.round(T.MathUtils.clamp(reticle30.x,-.92,.92)*width*.5):0
+   const py=project?Math.round(T.MathUtils.clamp(-reticle30.y,-.86,.86)*height*.5):0
    if(lastAimX!==px||lastAimY!==py){
     deck30.style.setProperty('--aim30',px+'px '+py+'px')
     lastAimX=px;lastAimY=py
@@ -940,7 +941,7 @@ export function* buildBay32(renderer,high,road=false){
    const outside=Math.abs(marker31.x)>.87||Math.abs(marker31.y)>.69||Math.abs(marker31.z)>1
    if(target31.hidden!==outside)target31.hidden=outside
    if(!target31.hidden){
-    const left=Math.round((1+marker31.x)*innerWidth*.5)+'px',top=Math.round((1-marker31.y)*innerHeight*.5)+'px'
+    const left=Math.round((1+marker31.x)*width*.5)+'px',top=Math.round((1-marker31.y)*height*.5)+'px'
     if(target31.style.left!==left)target31.style.left=left
     if(target31.style.top!==top)target31.style.top=top
    }
