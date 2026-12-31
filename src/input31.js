@@ -43,7 +43,7 @@ export function assign31(o,labels,action,code){
 export const key31=(o,k)=>(o?.keys?.[k]||k).replace(/^Key/,'').replace('Digit','')
 export const move31=o=>o?.layout31==='standard'?'WASD':'방향키'
 export const attack31=o=>o?.layout31==='standard'?'왼쪽 클릭':key31(o,'KeyA')
-export const look31=o=>o?.layout31==='standard'?'마우스 이동':o?.layout31==='keyboard'?'J · K':'왼쪽 드래그'
+export const look31=o=>o?.layout31==='keyboard'?'J · K':'좌클릭 드래그'
 export function hint31(o){
  return move31(o)+' 이동　'+attack31(o)+' 공격　'+key31(o,'KeyS')+' 조사'
 }

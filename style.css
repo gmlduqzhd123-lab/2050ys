@@ -677,6 +677,9 @@ body.wearable #hud:before{content:"";position:absolute;inset:0;box-shadow:inset 
 
 /* Screen controls stay inside the same display surface as the 3D scene. */
 html:fullscreen,html:-webkit-full-screen{background:#090e11}
+:is(#hud,#tourBar20) .screenButton[aria-keyshortcuts]{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:0}
+:is(#hud,#tourBar20) .screenButton[aria-keyshortcuts] svg{width:19px;height:19px}
+:is(#hud,#tourBar20) .screenButton kbd{display:block;min-width:0;padding:0;border:0;background:none;font:700 12px/13px Arial,sans-serif;letter-spacing:.025em;color:#ffe0ab;pointer-events:none}
 #hud .screenButton[aria-pressed=true]{color:#ffdb9e;background:#10202cdb;border-color:#ffda9b94}
 #hud .screenButton:focus-visible,#rotateTip button:focus-visible{outline:2px solid #ffdb9e;outline-offset:1px}
 #layer .displayOptions{display:flex;gap:8px}

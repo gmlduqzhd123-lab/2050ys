@@ -1,6 +1,10 @@
 import {icon} from './field16.js'
 
-export const screenButton=()=>'<button class="screenButton" data-action="fullscreen" aria-label="전체화면" title="전체화면">'+icon('expand')+'</button>'
+export const screenKey='F8'
+export const screenShortcut=e=>e.code===screenKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.isComposing
+const screenIcon=(full,desktop)=>icon(full?'shrink':'expand')+(desktop?'<kbd aria-hidden="true">'+screenKey+'</kbd>':'')
+const title=(label,desktop)=>desktop?label+' ('+screenKey+')':label
+export const screenButton=(desktop=false)=>'<button class="screenButton" data-action="fullscreen" aria-label="전체화면" title="'+title('전체화면',desktop)+'"'+(desktop?' aria-keyshortcuts="'+screenKey+'"':'')+'>'+screenIcon(false,desktop)+'</button>'
 export const pauseDisplay=()=>'<div class="displayOptions"><button data-action="fullscreen">전체화면</button><button data-action="landscape" hidden>가로 전체화면</button></div>'
 
 const rotateMessage='자동 회전이 제한되어 있습니다. 기기를 가로로 돌려 보세요.'
@@ -48,7 +52,7 @@ export function screenAPI(doc,orientation){
  return {active,available,toggle,release,canRotate:typeof orientation?.lock==='function'}
 }
 
-export function displayUI(touch,clearInput){
+export function displayUI(touch,clearInput,desktop=!touch){
  const api=screenAPI(document,window.screen?.orientation)
  const tip=document.getElementById('rotateTip')
  const status=document.getElementById('displayStatus')
@@ -68,10 +72,11 @@ export function displayUI(touch,clearInput){
   if((!portrait||!full)&&status.textContent===rotateMessage)tell('')
   const label=full?'전체화면 종료':'전체화면'
   for(const button of document.querySelectorAll('[data-action="fullscreen"]')){
-   button.title=label
+   button.title=title(label,desktop)
+   if(desktop)button.setAttribute('aria-keyshortcuts',screenKey)
    button.setAttribute('aria-label',label)
    button.setAttribute('aria-pressed',String(full))
-   if(button.classList.contains('screenButton'))button.innerHTML=icon(full?'shrink':'expand')
+   if(button.classList.contains('screenButton'))button.innerHTML=screenIcon(full,desktop)
    else button.textContent=label
   }
   const rotate=document.querySelector('[data-action="landscape"]')
@@ -105,7 +110,7 @@ export function displayUI(touch,clearInput){
  function tour(){
   const bar=document.getElementById('tourBar20')
   const row=bar.querySelector('nav')||bar
-  row.insertAdjacentHTML('beforeend',screenButton())
+  row.insertAdjacentHTML('beforeend',screenButton(desktop))
   bar.append(tip)
   sync()
  }

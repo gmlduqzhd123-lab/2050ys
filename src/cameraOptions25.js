@@ -3,19 +3,20 @@ import {phoneProfile39} from './mobileCamera39.js'
 import {walkingDefaults30} from './follow25.js'
 
 import {inputPanel31,look31} from './input31.js'
+import {screenKey} from './display.js'
 const touch36=()=>!!globalThis.navigator?.maxTouchPoints
 const describe=(mode,o)=>(touch36()&&(o.backstep36||mode==='fixed'||mode==='soft')?
  '스틱을 아래로 당기면 앞을 보며 물러납니다. 반대쪽을 보려면 화면을 밀거나 뒤돌기 버튼을 누르세요.':
  o.backstep36&&(mode==='travel'||mode==='classic')?
  '앞이나 옆으로 이동하면 시점이 따라갑니다. ↓ 또는 스틱 아래로 뒷걸음질하고, U는 뒤돌기입니다.':
  modes30.find(([id])=>id===mode)[2]).replace('방향키와 스틱','이동 키와 스틱').replace('↓',o.layout31==='standard'?'S':'↓').replace('U는',(o.keys?.KeyU||'KeyU').slice(3)+'는')
-const usage=o=>o.layout31==='standard'?'마우스로 둘러보기 · 오른쪽 버튼을 누른 채 조준 · Esc 일시 정지 · ` 커서 전환':'시점 회전 · '+look31(o)+' / 터치 화면 밀기'
+const usage=o=>o.layout31==='standard'?'왼쪽 버튼을 누른 채 마우스를 끌어 둘러봅니다. 짧게 클릭하면 공격하고 오른쪽 버튼을 누르면 조준합니다.':'시점 회전 · '+look31(o)+' / 터치 화면 밀기'
 const labels=[
  ['backstep36','후진 시 시점 유지'],['autoAim36','접근하는 감염자 자동 조준'],
  ['switch36','연속 공격 중 다음 대상 조준'],
  ['combatHold','전투 중 시점 고정'],
  ['turnBack','↓ 길게 눌러 뒤돌기'],['followVehicle','자동차·선박 방향 추적'],
- ['steadyView','카메라 흔들림 최소화'],['mouseLook','버튼 없이 좌우 보기 (이전 방식)']
+ ['steadyView','카메라 흔들림 최소화']
 ]
 const ranges=[
  ['turnSpeed','회전 속도',60,140,5,'%'],
@@ -61,8 +62,8 @@ export function syncMode30(el,stored){
  }
  el.querySelector('select[data-setting="autoFollow"]').value=mode
  el.querySelector('[data-description]').textContent=aboutMode(mode,opts,phone)
- el.querySelector('[data-look31]').textContent=usage(opts)
- el.querySelector('[data-setting="mouseLook"]').parentElement.hidden=opts.layout31!=='legacy'
+ // 이전 마우스 설정은 현재 조작 방식에 맞는 안내로만 표시한다.
+ el.querySelector('[data-setting="mouseLook"]').textContent=usage(opts)
  el.querySelector('[data-back31]').textContent=opts.layout31==='standard'?'S':'↓'
  const turn=el.querySelector('[data-setting="turnBack"]')
  turn.checked=opts.turnBack&&!opts.backstep36
@@ -83,8 +84,9 @@ export function cameraOptions(o,phone=false){
  return inputPanel31(values)+'<section class="cameraPrefs25" '+(phone?'data-phone39 ':'')+'aria-label="카메라 설정"><h3>카메라</h3>'+
   '<label class="mode30">도보 시점<select data-setting="autoFollow">'+choices.map(([id,name])=>'<option value="'+id+'" '+(mode===id?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
   '<p data-description aria-live="polite">'+aboutMode(mode,values,phone)+'</p>'+
-  '<p class="keys35" data-look31>'+usage(values)+'</p>'+
-  '<div>'+labels.map(([key,label])=>'<label'+(key==='mouseLook'||key==='turnBack'?' class="keys35"':'')+(key==='mouseLook'&&values.layout31!=='legacy'?' hidden':'')+'>'+(key==='turnBack'?'<span><i data-back31>'+(values.layout31==='standard'?'S':'↓')+'</i> 길게 눌러 뒤돌기</span>':label)+'<input type="checkbox" data-setting="'+key+'" '+(values[key]?'checked':'')+disabled(key)+'></label>').join('')+'</div>'+
+  '<p class="keys35" data-setting="mouseLook">'+usage(values)+'</p>'+
+  '<p class="keys35">'+screenKey+' 전체화면 전환 · Esc 전체화면 종료 또는 일시 정지</p>'+
+  '<div>'+labels.map(([key,label])=>'<label'+(key==='turnBack'?' class="keys35"':'')+'>'+(key==='turnBack'?'<span><i data-back31>'+(values.layout31==='standard'?'S':'↓')+'</i> 길게 눌러 뒤돌기</span>':label)+'<input type="checkbox" data-setting="'+key+'" '+(values[key]?'checked':'')+disabled(key)+'></label>').join('')+'</div>'+
   '<p>학교로 가는 길과 해안 임무에서 앞쪽의 감염자를 겨눕니다. 청록색 조준점은 포착, 주황색 점선은 가림을 뜻합니다. 공격은 직접 누르세요. 직접 조준하면 추적이 잠시 멈춥니다.</p>'+
   ranges.map(([key,label,min,max,step,unit])=>'<label'+(key==='vertical31'?' class="keys35"':'')+'><span>'+label+'</span><input type="range" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+(phone&&key==='aim31'?.01:step)+'" data-setting="'+setting(key)+'" value="'+values[key]+'"'+disabled(key)+'><output data-unit="'+unit+'">'+values[key]+unit+'</output></label>').join('')+
   '<button type="button" data-action="cameraDefaults25">카메라 기본값 복원</button><span role="status"></span></section>'
@@ -98,8 +100,7 @@ export function resetCameraOptions(el,opts){
   Object.assign(opts,controlDefaults36(true),{phoneMode39:'fixed',touchSens39:.55,touchAim39:.35,
    turnSpeed:100,lookDelay:1.5,followVehicle:true,steadyView:true,combatHold:true,assist32:70})
  }else Object.assign(opts,walkingDefaults30,controlDefaults36(globalThis.navigator?.maxTouchPoints),{controls30:opts.reduced?'fixed':'travel',autoFollow:!opts.reduced,picked33:true,vertical31:1,aim31:.48,assist32:globalThis.navigator?.maxTouchPoints?70:0})
- for(const input of el.querySelectorAll('[data-setting]')){
-  if(input.tagName==='SELECT')continue
+ for(const input of el.querySelectorAll('input[data-setting]')){
   const v=opts[input.dataset.setting]
   if(input.type==='checkbox')input.checked=v
   else{input.value=v;cameraValue(input)}
