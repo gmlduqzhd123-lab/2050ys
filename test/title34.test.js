@@ -2,14 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {menu} from '../src/panels.js'
+import {explorer20,teacher20} from '../src/explore20.js'
 import {group20,groups20,manage20,parent20} from '../src/menus20.js'
 
 const actions=html=>[...html.matchAll(/data-action="([^"]+)"/g)].map(m=>m[1])
-test('제목 화면의 아래 단추는 다른 임무, 기록 · 설정, 교실 탐험 세 개다',()=>{
+test('제목 화면의 아래 단추는 다른 임무, 기록 · 설정, 여수 탐험 세 개다',()=>{
  for(const [road,far] of [[null,null],[{road33:{stage:4}},{road33:{stage:6},cars:[],seat:-1,x:0,z:0}]]){
   const nav=menu(null,'normal','','',undefined,false,road,far).match(/<nav[\s\S]*<\/nav>/)[0]
   assert.deepEqual(actions(nav),['group20:exp','group20:tools','school20'])
+  assert.match(nav,/data-action="school20">여수 탐험<\/button>/)
  }
+})
+test('여수 탐험의 장소 선택 화면과 수업 전용 링크, 복원 산책의 제목을 구분한다',t=>{
+ const old=globalThis.window
+ t.after(()=>{if(old===undefined)delete globalThis.window;else globalThis.window=old})
+ globalThis.window={}
+ assert.match(teacher20(explorer20(),false),/<h2>여수 탐험<\/h2>/)
+ assert.match(teacher20(explorer20(),true),/<h2>여수 기억 탐험대<\/h2>/)
+ assert.match(teacher20(explorer20(false),false),/<h2>복원 산책<\/h2>/)
 })
 test('모든 임무와 기록, 설정은 제목 화면에서 한 곳으로만 들어간다',()=>{
  const reached=[],visit=id=>{for(const [action] of groups20[id].slice(1))action.startsWith('group20:')?visit(action.slice(8)):reached.push(action)}

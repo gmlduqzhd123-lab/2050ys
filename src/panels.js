@@ -23,6 +23,7 @@ import {ids,sites,roads,targets,goal,routeTo,center,clock} from './rules.js'
 import credits from './credits.json' with {type:'json'}
 export const $=k=>document.getElementById(k)
 export const button=(cmd,title,sub='',c='')=>'<button class="'+c+'" data-action="'+cmd+'">'+title+(sub?'<em>'+sub+'</em>':'')+'</button>'
+export const tourName20='여수 탐험'
 export const pane=(head,title,body,extra='')=>'<div class="pane '+extra+'"><div class="over">'+head+'</div><h2>'+title+'</h2>'+body+'</div>'
 const ret=button('back','돌아가기','ESC','ret')
 export const people={B:'해진',D:'은호',E:'소라'}
@@ -49,7 +50,7 @@ export function menu(load,mode='normal',front='',notice='',keys={keys:{}},touch=
  (over?button('resume35','학교 둘러보기','','restart33'):far?button('route35','광장에서 새로 시작','','restart33'):'')+
  button('stroll35','감염자 없이 걷기','','restart33 stroll35')+
  button('route33','짧은 도심 경로',roadSave?.return34?'해상 보급 중':road?road.arrived?'도착함':'이어하기 '+road.stage+'/8':'줄인 거리','restart33 trial35')+
- '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20','교실 탐험')+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 39.8.0<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
+ '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20',tourName20)+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 39.8.0<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
 }
 export function levels(selected){
  return pane('하멜등대 탈출에 적용','난이도 선택',Object.entries(modes).map(([k,[n,time,d]])=>button('mode:'+k,(k===selected?'✓ ':'')+n,duration(time||Infinity))+'<p>'+d+'</p>').join('')+ret)

@@ -1,4 +1,4 @@
-import {button as b,pane} from './panels.js'
+import {button as b,pane,tourName20} from './panels.js'
 import {sites} from './rules.js'
 export const lessons={
  A:['거북선 주변의 빛과 그림자를 살펴보세요.','사진에서 거북선 아래가 밝은 까닭으로 알맞은 것은?',['밝은 한낮이다','밤에 배 아래쪽을 비추고 있다','눈이 내린다'],1,'검은 하늘과 선체 아래 노란빛이 함께 보여요.','배 주변의 불빛은 길을 찾는 사람에게 어떤 도움이 될까요?'],
@@ -44,8 +44,9 @@ export function boardButton(x){
  return '<button data-action="board21" aria-pressed="'+!!x.board+'">'+(x.board?'기본 크기':'칠판용 큰 글씨')+'</button>'
 }
 export function teacher20(x,locked){
+ const title=x.lesson?(locked?'여수 기억 탐험대':tourName20):'복원 산책'
  const intro=x.lesson?'기록 사진에서 근거를 찾아 설명해요. 2050년 풍경은 상상으로 만든 장면입니다. 전투나 시간 제한은 없습니다.':'같은 장소의 기록 사진과 2050년을 비교하세요. 다섯 장소를 복원하면 등대 전망 산책이 열립니다.'
- return pane(x.lesson?'① 장소 선택　② 사진 비교　③ 활동지':'여수의 기억',x.lesson?'여수 기억 탐험대':'복원 산책','<p>'+intro+'</p><div class="stops20">'+stops.map(k=>'<label>'+photo(k)+'<span><input type="checkbox" data-stop20="'+k+'" '+(x.selection.includes(k)?'checked':'')+'>'+name(k)+'</span></label>').join('')+'</div>'+
+ return pane(x.lesson?'① 장소 선택　② 사진 비교　③ 활동지':'여수의 기억',title,'<p>'+intro+'</p><div class="stops20">'+stops.map(k=>'<label>'+photo(k)+'<span><input type="checkbox" data-stop20="'+k+'" '+(x.selection.includes(k)?'checked':'')+'>'+name(k)+'</span></label>').join('')+'</div>'+
  '<p id="classHelp20" role="status">'+(x.lesson?'이름은 쓰지 마세요. 새로고침하면 활동 기록이 사라져요.':'복원 '+x.done.length+'/5')+'</p>'+b('tour20','선택한 장소 탐험','','primary')+
  (!x.lesson&&x.done.length===5?b('secret20','등대 전망 산책 · 열림'):'')+(x.lesson&&!window.files?b('share20','선택한 장소의 수업 링크 복사')+'<textarea id="classLink20" aria-label="수업 링크" readonly rows="3" hidden></textarea>':'')+(x.lesson?'<div class="schoolTools21">'+boardButton(x)+b('fullscreen','전체화면 전환')+'</div>'+(x.started?newStudent(x):''):'')+(locked?'':b('exitClass20','제목 화면으로')),'schoolCard20')
 }
