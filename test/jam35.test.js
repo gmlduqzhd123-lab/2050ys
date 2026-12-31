@@ -103,7 +103,7 @@ test('35 멈춘 버스는 제동을 풀면 옆으로 굴러 내려가고 어떤 
  for(const kind of ['mini','truck','bus']){
   const d=field(kind,bus.s-14,0);assert.equal(jamExit35(d),'내려서 버스 치우기')
   use23(d);assert.equal(d.seat,-1,kind);Object.assign(d,{x:bus.at.x,z:bus.at.z});assert(walkable(d,d.x,d.z))
-  assert.deepEqual(action23(d).slice(0,3),['jam','버스 제동 풀기',2]);use23(d)
+  assert.deepEqual(action23(d).slice(0,3),['jam','버스 브레이크 풀기',2]);use23(d)
   // 굴러 내려갈 자리에 감염자가 서 있어도 끼이지 않는다.
   const e=d.foes[0];Object.assign(e,{x:bus.open[0].x,z:bus.open[0].z,down:0,stun:1e9})
   assert.match(still(d,77),/길이 열렸습니다/);assert(cleared35Jam(d,2));assert(walkable(d,d.x,d.z));assert(jamGap35(d,e.x,e.z)>=.37);assert(valid20('road35',copy(d)))

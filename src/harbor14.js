@@ -5,7 +5,7 @@ import {acquire,earn} from './satchel.js'
 
 export const stations=[
  {x:116.2,y:0,z:2.67,name:'종포 안내소',zone:'D',detail:'대피자 연락처'},
- {x:163,y:0,z:1.97,name:'잔교 수신함',zone:'DF',detail:'실종자 좌표'},
+ {x:163,y:0,z:1.97,name:'잔교 위 수신함',zone:'DF',detail:'실종자 좌표'},
  {x:229,y:0,z:-1.8,name:'등대 송신기',zone:'F',detail:'구조 요청'}
 ]
 export const backup15={x:183,y:2,z:-58,name:'전시관 앞 수신기',zone:'E',detail:'예비 구조 좌표'}
@@ -65,7 +65,7 @@ export function routeDiagram(s){
   const k=sites[p.k]?p.k:'road'
   elapsed[k]=(elapsed[k]||0)+((list[i+1]?.t??s.tick)-p.t)/30
  }
- return '<details class="summary14"><summary>이동 경로 · 구역별 시간</summary><svg viewBox="0 0 640 276">'+g+'</svg><p>'+Object.entries(elapsed).map(([k,t])=>(sites[k]?.[4]||'이동·탐색')+' '+Math.round(t)+'초').join(' · ')+'</p><p>복원 '+(s.imprints||0)+'건　·　'+(s.rescueStep===3?'표류자 구조 성공 · '+(s.backupRelay?'전시관':'잔교')+' 경유':'표류자 연락 '+(s.rescueStep||0)+'/3')+(s.wardenRun?s.wardenCleared?' · 파수꾼 정화':' · 파수꾼 잔류':'')+'</p><p>보급처 이용 '+(s.gathered?.length||0)+'곳 · 미개방 샛길 '+(['D','E','F'].filter(k=>!s.doors.includes(k)).map(k=>sites[k][4]).join(' · ')||'없음')+'</p></details>'
+ return '<details class="summary14"><summary>이동 경로 · 구역별 시간</summary><svg viewBox="0 0 640 276">'+g+'</svg><p>'+Object.entries(elapsed).map(([k,t])=>(sites[k]?.[4]||'이동·탐색')+' '+Math.round(t)+'초').join(' · ')+'</p><p>복원 '+(s.imprints||0)+'건　·　'+(s.rescueStep===3?'표류자 구조 성공 · '+(s.backupRelay?'전시관':'잔교')+' 경유':'표류자 연락 '+(s.rescueStep||0)+'/3')+(s.wardenRun?s.wardenCleared?' · 파수꾼 처치':' · 파수꾼 잔류':'')+'</p><p>보급처 이용 '+(s.gathered?.length||0)+'곳 · 미개방 샛길 '+(['D','E','F'].filter(k=>!s.doors.includes(k)).map(k=>sites[k][4]).join(' · ')||'없음')+'</p></details>'
 }
 export function navDetail(s){
  const tag=k=>sites[k]?.[4]||'잔교'

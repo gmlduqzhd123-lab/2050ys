@@ -154,7 +154,7 @@ test('34.18 쓰러진 까닭과 도착한 뒤의 카드가 맞고, 다시 일어
  const h=field(),guide=trainer34(),o={guide34:'friendly'},read=()=>guide(h,plan35(h),o,true,false,'','');foe(h,3,.7);until(h,()=>h.foes[3].swing26,30);assert(read().cue)
  h.foes[3].x+=300;delete h.foes[3].swing26;guide.clear();const g=read();assert.equal(g.cue,null);assert.doesNotMatch(g.text,/회피/)
  // 이미 돌아섰으면 돌라는 안내를 붙들지 않는다. 차에 타면 걷는 안내가 바로 사라진다.
- const w=field();w.road33.stage=1;w.yaw+=Math.PI;const turn=trainer34(),line=()=>turn(w,plan35(w),o,true,false,'','').text;assert.match(line(),/뒤쪽/);w.clock+=10;w.yaw-=Math.PI;assert.doesNotMatch(line(),/뒤쪽/)
+ const w=field();w.road33.stage=1;w.yaw+=Math.PI;const turn=trainer34(),line=()=>turn(w,plan35(w),o,true,false,'','').text;assert.match(line(),/이전 경유지로 돌아가세요/);w.clock+=10;w.yaw-=Math.PI;assert.doesNotMatch(line(),/이전 경유지로 돌아가세요/)
 })
 
 test('34.18 처음에는 목표를, 기력이 줄면 까닭을 알려 주고 공격하라는 말은 되풀이하지 않는다',()=>{

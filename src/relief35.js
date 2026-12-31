@@ -1,3 +1,4 @@
+import {interiorNotice} from './wording40.js'
 // 본관 안의 임시 구호소. 전기를 살리고 주파수표를 찾아 구조 방송을 보낸다.
 // 싸움은 없다. 방의 나눔과 물건 자리는 rooms35.js의 지어낸 배치를 쓴다.
 import {rooms35,tasks35,finds35,entry35,roomAt35,way35,empty35,nextTask35} from './rooms35.js'
@@ -22,7 +23,7 @@ export function reliefAction35(d){
  const task=tasks35.find(t=>!q?.[t.id]&&near(t,1.7))
  if(task){
   if(task.id==='cast'&&!q?.power)return ['wait','방송 장비 확인','전기가 없습니다. 1층 전기실의 비상 발전기를 먼저 켜세요.']
-  if(task.id==='cast'&&!q?.sheet)return ['wait','방송 장비 확인','주파수를 모릅니다. 2층 도서실에서 구조 주파수표를 찾으세요.']
+  if(task.id==='cast'&&!q?.sheet)return ['wait','방송 장비 확인','구조 주파수표가 필요합니다. 2층 도서실에서 찾아보세요.']
   return ['relief35',task.verb,task.id]
  }
  const find=finds35.find(f=>!q?.taken.includes(f.id)&&near(f,1.6))
@@ -38,7 +39,7 @@ export function useRelief35(d,action,id){
   if(give.health)k.health=Math.min(100,k.health+give.health)
   for(const key of ['repair','battery'])if(give[key])d.items[key]=Math.min(100,d.items[key]+give[key])
   q.taken.push(id)
-  return f.name+' · '+f.loot+(q.taken.length===finds35.length?' · 학교의 물건을 모두 찾았습니다':'')
+  return f.name+' · '+f.loot+(q.taken.length===finds35.length?' · 학교의 아이템을 모두 찾았습니다':'')
  }
  if(q[id]||id==='cast'&&!(q.power&&q.sheet))return ''
  q[id]=true
@@ -51,7 +52,7 @@ export function tour35(d){
  const first=!a.inside,q=a.inside??=empty35(),i=rooms35.indexOf(room)
  if(q.seen.includes(i))return ''
  q.seen.push(i)
- if(first)return '본관 임시 구호소 · 건물 안 구조는 게임을 위해 지어낸 것입니다'
+ if(first)return '본관 임시 구호소 · '+interiorNotice
  return halls.includes(room.id)?'':room.name+' · 둘러본 곳 '+visited35(q)+'/'+places35Inside
 }
 // 교정의 길목. 긴 벽 기준 자리와 현관 쪽으로 이어지는 다음 번호다. 스탠드와
@@ -99,7 +100,7 @@ export function goalInside35(d,plan=planInside35(d)){
  const a=d.road33,q=a.inside||empty35()
  if(!plan?.task){
   const all=(a.scenes35?.help?.done?1:0)+(a.cast35===undefined?0:3),met=Math.min(all,a.met35?.length||0)
-  return '구조 방송 완료 · '+(met<all?'생존자 인사 '+met+'/'+all:'학교 탐험')+' · 찾은 물건 '+q.taken.length+'/'+finds35.length
+  return '구조 방송 완료 · '+(met<all?'생존자에게 인사하기 '+met+'/'+all:'학교 탐험')+' · 찾은 아이템 '+q.taken.length+'/'+finds35.length
  }
  // 아직 들어가 보지 않았으면 현관부터, 마당에 나와 있으면 현관까지의 거리를 알린다.
  if(!a.inside)return '도착 · '+plan.arrow+' '+plan.title

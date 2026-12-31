@@ -169,8 +169,8 @@ test('35 꺾는 안내는 모퉁이와 로터리에 닿기 전에 나오고 학�
  const read=(stage,s)=>{const guide=trainer34();put(d,s,1.6);d.road33.stage=stage;d.road33.found=supplies35.map((_,i)=>i);progress34(d).moved=true;d.cars.forEach(v=>{v.x+=400});d.clock+=3;const t=guide(d,plan35(d),{},true,false,'none','').text;d.cars.forEach(v=>{v.x-=400});return t}
  const {turn,bend}=places35,[a,b]=rotary35
  read(1,turn-60)
- for(const [stage,s,want] of [[1,turn-60,/길 끝까지/],[1,turn-16,/오른쪽 충무로/],[1,turn-4,/오른쪽 충무로/],[2,a.s-a.outer-12,/왼쪽 진남로/],[2,a.s+9,/왼쪽 진남로/],[10,b.s-b.outer-12,/왼쪽 여서로/],[10,b.s-120,/로터리까지/],[11,bend-20,/오른쪽 여문1로/],[11,bend-90,/여서로를 따라/],[14,route35[14].s+30,/학교 정문까지/],[14,camp35-20,/학교 정문까지/]])assert.match(read(stage,s),want,stage+' '+s)
- assert.doesNotMatch(read(11,bend+9),/꺾으세요/)
+ for(const [stage,s,want] of [[1,turn-60,/길 끝까지/],[1,turn-16,/우회전해 충무로로 들어가세요/],[1,turn-4,/우회전해 충무로로 들어가세요/],[2,a.s-a.outer-12,/왼쪽으로 돌아 진남로로 들어가세요/],[2,a.s+9,/왼쪽으로 돌아 진남로로 들어가세요/],[10,b.s-b.outer-12,/왼쪽으로 돌아 여서로로 들어가세요/],[10,b.s-120,/로터리까지/],[11,bend-20,/우회전해 여문1로로 들어가세요/],[11,bend-90,/여서로를 따라/],[14,route35[14].s+30,/학교 정문까지/],[14,camp35-20,/학교 정문까지/]])assert.match(read(stage,s),want,stage+' '+s)
+ assert.doesNotMatch(read(11,bend+9),/꺾으세요|우회전해 여문1로/)
 })
 test('35 걸어서 경유지를 차례로 지나 학교 정문에 도착하고 언제 저장해도 이어진다',()=>{
  const d=hill(),way=passage(.55,d,route35.at(-1)),seen=[0];assert(way,'걸어갈 길이 막힘');calm(d);let i=0
@@ -337,13 +337,13 @@ test('35 길 안내는 화면 글과 지도, 되돌아가는 길을 함께 맞�
  // 첫 단추는 언제나 실제 거리 길이고, 줄인 도심 경로는 기록과 함께 그 아래에 남는다.
  const actions=html=>[...html.matchAll(/data-action="((?:route|resume)3\d)"/g)].map(m=>m[1])
  assert.deepEqual(actions(home(null,null)),['route35','route33']);assert.match(home(null,null),/새 게임<em>여수한려초까지 약 4 km/)
- assert.deepEqual(actions(home(city(),null)),['route35','route33']);assert.match(home(city(),null),/짧은 도심 경로<em>이어하기 \d\/8/)
- assert.deepEqual(actions(home(city(),d)),['resume35','route35','route33']);assert.match(home(city(),d),/한려초까지 이어하기<em>학교 \d\.\d km/)
- const there=copy(d);there.road33.arrived=true;assert.match(home(null,there),/data-action="resume35">도착 후 탐험<em>여수한려초등학교/)
- assert.match(home({return34:{road33:{stage:3}}},null),/짧은 도심 경로<em>해상 보급 중/)
+ assert.deepEqual(actions(home(city(),null)),['route35','route33']);assert.match(home(city(),null),/도심 단축 코스<em>이어하기 \d\/8/)
+ assert.deepEqual(actions(home(city(),d)),['resume35','route35','route33']);assert.match(home(city(),d),/학교 가는 길 이어하기<em>학교 \d\.\d km/)
+ const there=copy(d);there.road33.arrived=true;assert.match(home(null,there),/data-action="resume35">학교 둘러보기<em>여수한려초등학교/)
+ assert.match(home({return34:{road33:{stage:3}}},null),/도심 단축 코스<em>해상 보급 중/)
  // 기록을 덮어쓰는 단추가 있는 창은 무엇이 지워지는지 먼저 알린다.
  const source=readFileSync(new URL('../src/game.js',import.meta.url),'utf8'),pane=c=>source.split("if(c==='"+c+"'&&a){")[1].split(';return\n')[0]
- assert.match(pane('route33'),/기록'[\s\S]*지워집니다[\s\S]*'resume33'[\s\S]*'home'[\s\S]*'launch33'/);assert.match(pane('route35'),/진행 기록만 교체합니다[\s\S]*'home'[\s\S]*'launch35'/)
+ assert.match(pane('route33'),/기록'[\s\S]*지워집니다[\s\S]*'resume33'[\s\S]*'home'[\s\S]*'launch33'/);assert.match(pane('route35'),/학교 가는 길의 현재 위치와 아이템이 초기화됩니다[\s\S]*'home'[\s\S]*'launch35'/)
 })
 test('35 처치 수는 감염자가 다시 나타나도 줄지 않는다',()=>{
  const d=hill(),els={},$=k=>els[k]??={hidden:false,classList:{toggle(){}},children:[{},{},{},{}],style:{},setAttribute(){},getAttribute(){}}

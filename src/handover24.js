@@ -42,7 +42,7 @@ export function useSupplies24(d,cmd){
   return '유인기 작동 · 약 5초'
  }
  if(cmd==='med'&&a.med){
-  if(d.passengers24&&!a.treated&&!d.finish){useBandage(a);a.treated=true;return '구조자 응급처치 완료'}
+  if(d.passengers24&&!a.treated&&!d.finish){useBandage(a);a.treated=true;return '구조한 생존자 응급 처치 완료'}
   if(a.health<100){useBandage(a);a.health=Math.min(100,a.health+55);return '상처 치료'}
  }
  if(cmd==='food'&&a.food&&a.health<100){a.food--;a.health=Math.min(100,a.health+25);return '식량 사용 · 체력 회복'}
@@ -53,9 +53,9 @@ export function brief24(d,b){
  const a=d.run24
  if(!a)return ''
  const winch=a.winch===-2?'시장 하역장':a.winch===-1?'가방':a.winch<3?'차량 적재함':'갑판'
- let html='<div class="report24"><b>야간 인계　·　체력 '+a.health+'　·　구조 '+(d.passengers24||0)+'명</b><p>인양 장치　'+winch+'　/　응급처치 '+(a.treated?'완료':'대기')+'</p>'
+ let html='<div class="report24"><b>야간 구조　·　체력 '+a.health+'　·　구조 '+(d.passengers24||0)+'명</b><p>인양 장치　'+winch+'　/　응급 처치 '+(a.treated?'완료':'대기')+'</p>'
  html+='<small>'+(d.signal32?'':'광장에서 바로 출항하면 한 명을 구합니다. ')+'시장 아치 안쪽의 인양 장치를 챙긴 뒤 종포 부두에서 배에 실으면 두 명을 구조합니다. 승하차할 때 짐은 자동으로 옮겨집니다.</small><div class="routes18">'
- if(a.med)html+=b('aid24:med',d.passengers24&&!a.treated?'구조자 응급처치':'붕대 사용','보유 '+a.med+(a.spareMed?' · 예비 '+a.spareMed:''))
+ if(a.med)html+=b('aid24:med',d.passengers24&&!a.treated?'구조한 생존자 응급 처치':'붕대 사용','보유 '+a.med+(a.spareMed?' · 예비 '+a.spareMed:''))
  if(a.food&&a.health<100)html+=b('aid24:food','식량 사용','체력 +25')
  if(a.lure&&d.seat<0)html+=b('aid24:lure','유인기 던지기','보유 '+a.lure)
  if(a.generator&&!a.power)html+=b('aid24:power','예비 전원 연결')
@@ -63,9 +63,9 @@ export function brief24(d,b){
  return html+'</div></div>'
 }
 export function debrief24(d){
- if(!d.run24)return '<p>표류자와 보급품을 하멜등대에 인계하고 감염선 수색을 마쳤습니다.</p>'
+ if(!d.run24)return '<p>표류자와 보급품을 하멜등대에 인계하고 감염자가 있는 폐선 수색을 마쳤습니다.</p>'
  const a=d.run24
- return '<p>구조자 '+d.passengers24+'명 인계 · '+(a.treated?'응급처치 완료':'의료진에게 치료 요청')+'</p><p>'+(d.passengers24===2?'시장 인양 장치로 두 번째 표류자까지 구했습니다.':'다음 출동에는 시장 인양 장치로 추가 표류자를 구할 수 있습니다.')+'</p><p>구조 기록 '+a.reward+'점 · '+Math.floor(d.clock/30)+'초 · '+(a.sent?'구조정 지원':'자체 출항')+'</p>'
+ return '<p>구조한 생존자 '+d.passengers24+'명 인계 · '+(a.treated?'응급 처치 완료':'의료진에게 치료 요청')+'</p><p>'+(d.passengers24===2?'시장 인양 장치로 두 번째 표류자까지 구했습니다.':'다음 출동에는 시장 인양 장치로 추가 표류자를 구할 수 있습니다.')+'</p><p>구조 기록 '+a.reward+'점 · '+Math.floor(d.clock/30)+'초 · '+(a.sent?'구조정 지원':'자체 출항')+'</p>'
 }
 export function validShift24(d){
  const a=d.run24

@@ -4,7 +4,7 @@ import {segmentLimit} from './clearance.js'
 
 // Each route has a physical first objective and shares the last transmitter.
 export const corridors={
- pier:{x:163,z:1.97,y:0,area:'DF',title:'잔교',name:'잔교 수신함',benefit:'직선 · 침수 길, 방수 덧신 권장'},
+ pier:{x:163,z:1.97,y:0,area:'DF',title:'잔교',name:'잔교 위 수신함',benefit:'직진 · 물에 잠긴 길, 방수 덧신 권장'},
  shop:{x:110.1,z:-3.85,y:0,area:'D',title:'상가',name:'횟집 셔터',benefit:'주방 통과 · 갈고리로 전원 절약'},
  museum:{x:183,z:-58,y:2,area:'E',title:'전시관',name:'전시관 수신기',benefit:'언덕 우회 · 표류자 신호 추가 확보'}
 }
@@ -56,7 +56,7 @@ export function routeCard17(s,button){
  if(!o)return ''
  const change=!o.stage&&!s.room&&!o.busy
  const tide=flood(s)
- const next=s.cleaned?(tide<12?'물이 빠지기까지 '+(12-tide)+'초':'안전 통과 '+(18-tide)+'초'):'사진 복원 시 조위 시각과 조율법 확인'
+ const next=s.cleaned?(tide<12?'물이 빠지기까지 '+(12-tide)+'초':'안전 통과 '+(18-tide)+'초'):'사진 복원 시 물이 빠지는 시각과 신호 맞추는 법 확인'
  return '<section class="route17"><strong>'+corridors[o.route].title+' 경로　·　'+hint17(s)+'</strong><small>예비 전원 '+(s.bag.power||0)+'개　·　<span id="window17">'+next+'</span></small>'+
  (change?'<div>'+Object.keys(corridors).filter(id=>id!==o.route).map(id=>button('reroute17:'+id,corridors[id].title+' 경유')).join('')+'</div>':'')+
  (s.bag.solution&&!s.cleaned?button('restore17','사진 복원','복원액 1개 · 수동 조율 3초 단축'):'')+'</section>'
@@ -123,5 +123,5 @@ export function restorePrint17(s){
 export function report17(s){
  const o=s.op17
  if(!o)return ''
- return '<section class="route17"><strong>'+corridors[o.route].title+' 경유 · '+(o.stage===2?'송신 완료':'신호 미완료')+'</strong><small>'+o.log.join(' → ')+'</small><small>기본 수동 대비 '+o.saved+'초 절약 · 남은 전원 '+(s.bag.power||0)+'개</small><small>'+(o.survivor?'표류자 음성 확보':'놓친 단서 · 전시관의 표류자 음성')+'　/　'+(s.cleaned?'사진 복원 완료':'미복원 · 조위표 사진')+'</small></section>'
+ return '<section class="route17"><strong>'+corridors[o.route].title+' 경유 · '+(o.stage===2?'송신 완료':'신호 미완료')+'</strong><small>'+o.log.join(' → ')+'</small><small>직접 조작할 때보다 '+o.saved+'초 절약 · 남은 전원 '+(s.bag.power||0)+'개</small><small>'+(o.survivor?'표류자 음성 확보':'놓친 단서 · 전시관의 표류자 음성')+'　/　'+(s.cleaned?'사진 복원 완료':'미복원 · 조위표 사진')+'</small></section>'
 }

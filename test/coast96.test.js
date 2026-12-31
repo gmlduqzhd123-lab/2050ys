@@ -31,7 +31,7 @@ test('9.4 29틱에 취소하면 보존하고 30틱에 딱 1장 소모, 사전 �
 test('9.4 가림으로 초점 소실 시 이유 표시와 필름 보존',()=>{
  const s=start();training(s);beginExposure(s);s.yaw=Math.PI
  let why;combatTick(s,(_,v)=>why=v)
- assert(why.includes('이탈'));assert.equal(s.films,3)
+ assert.equal(why,'대상을 화면 중앙에 맞추세요');assert.equal(s.films,3)
 })
 test('9.4 지원 중복 방지 및 필름 소진 시 동료 지원으로 복구',()=>{
  const s=start();s.films=0

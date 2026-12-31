@@ -111,7 +111,7 @@ test('35 보급함은 다섯 종류이고 이름대로 물건이 나온다',()=>
 test('35 세워진 차 서른 대쯤을 뒤질 수 있고 움직이면 끊긴다',()=>{
  assert(trunks35.length>=28&&trunks35.length<=34);const s=trunks35.map(q=>q.s);assert(s.every((v,i)=>!i||v-s[i-1]>=92)&&s.at(-1)-s[0]>3500)
  const d=field();for(const i of trunks35.keys()){beside(d,i);assert.equal(trunk35(d),i);assert.equal(action23(d)[0]==='trunk'||action23(d)[0]==='box',true)}
- beside(d,2);assert.match(use23(d),/뒤지는 중/);good(d);tick(d,8);assert(d.search35);tick(d,2,0,1);assert.equal(d.search35,undefined);assert.equal(d.road33.cars35,undefined)
+ beside(d,2);assert.match(use23(d),/차량 수색 중/);good(d);tick(d,8);assert(d.search35);tick(d,2,0,1);assert.equal(d.search35,undefined);assert.equal(d.road33.cars35,undefined)
  beside(d,2);use23(d);const text=tick(d,rummage35(d)+1);assert(text);assert.deepEqual(d.road33.cars35,[2]);assert.notEqual(action23(d)[0],'trunk');good(d)
  // 경보가 울리면 그 자리로 감염자가 몰리고, 쇠지렛대가 있으면 울리지 않는다.
  const loud=[...trunks35.keys()].find(i=>alarmed35(d,i))

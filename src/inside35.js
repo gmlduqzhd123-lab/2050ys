@@ -44,7 +44,7 @@ export const insideSigns35=()=>canvas(W,H,g=>{
  const rect=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
  names.forEach((t,i)=>{const x=i%4*256,y=Math.floor(i/4)*48;rect(t==='화장실'?'#2f5f86':'#2c5c4c',x,y,256,48);put(t,x+128,y+25,30,'#f6f2df',236)})
  ways.forEach((t,i)=>{const x=i*256;rect(i===3?'#a5281e':'#2c5c4c',x,144,256,48);put(t,x+128,169,i===3?32:24,i===3?'#fff0dc':'#f6f2df',240)})
- rect('#f3efdf',0,192,512,128);rect('#b0402f',0,192,512,34);put('안내',256,210,22,'#fff3df');put('방의 구조와 전시한 글은',256,252,27,'#26332f',480);put('게임을 위해 지어낸 것입니다',256,290,27,'#26332f',480)
+ rect('#f3efdf',0,192,512,128);rect('#b0402f',0,192,512,34);put('안내',256,210,22,'#fff3df');put('방의 구조와 전시 글은',256,252,27,'#26332f',480);put('게임용으로 새로 만들었습니다',256,290,27,'#26332f',480)
  rect('#1f6a78',512,192,512,128);put('임시 구호소',768,236,46,'#f0fbf6');put('뛰지 말고 걸어 주세요',768,290,26,'#d3ece9')
  const chalk=(x,y,t,sub)=>{rect('#28473a',x,y,512,160);for(let i=0;i<60;i++){g.fillStyle='rgba(220,235,225,'+noise(i,x)*.05+')';g.fillRect(x+noise(i,1)*470,y+noise(i,2)*140,40,12)}put(t,x+256,y+62,40,'#eef4ea',470,600);put(sub,x+256,y+116,25,'#f0dfa0',470,600)}
  chalk(0,320,'모두 무사히 다시 만나요','비상 소집 장소는 운동장입니다')

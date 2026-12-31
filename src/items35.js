@@ -11,8 +11,8 @@ export const throws35=['fire','flash','smoke']
 export const remedies35=['med','aid','food','can','water','pain','scope','cell','lure']
 export const zones35={
  fire:{name:'화염병',radius:2.3,last:200},
- flash:{name:'손 조명탄',radius:17,last:390},
- smoke:{name:'연막',radius:3.3,last:330}
+ flash:{name:'휴대용 조명탄',radius:17,last:390},
+ smoke:{name:'연막탄',radius:3.3,last:330}
 }
 // 보급함 종류. 공구 상자에는 언제나 수리 키트가 있다.
 export const crates35={med:'의료 보급함',food:'식량 보급함',police:'경찰 보급함',tool:'공구 상자',rescue:'구조 보급함'}
@@ -96,7 +96,7 @@ export function search35(d,i){
  const q=trunks35[i]
  d.search35={i,at:d.clock}
  d.reach24={x:q.x,z:q.z,start:d.clock}
- return '차를 뒤지는 중'
+ return '차량 수색 중'
 }
 function searching(d,moved){
  const w=d.search35
@@ -113,7 +113,7 @@ function searching(d,moved){
   d.sound24={x,z,until:d.clock+170,radius:24,lure:true};d.alarm35={x,z,at:d.clock,until:d.clock+170}
   return (got.length?tell35(got)+' · ':'')+'차량 경보가 울립니다'
  }
- return got.length?tell35(got)+(/구호품/.test(got.at(-1))?'':' 획득'):'빈 차입니다'
+ return got.length?tell35(got)+(/구호품/.test(got.at(-1))?'':' 획득'):'차에 남은 아이템이 없습니다'
 }
 
 // 쓰러진 감염자가 떨어뜨린 물건. 걸어서 지나가면 줍는다.
@@ -158,7 +158,7 @@ export function aim35(d,pitch,blocked){
 export function throw35(d,key,pitch,blocked){
  const p=d.field25?.pack
  if(!d.road33?.map||!throws35.includes(key)||d.seat>=0||d.field25.optic||d.air29||d.jump25||d.high29||d.road33.evade||d.toss35||d.ready>d.clock)return ''
- if(!(p?.[key]>0))return names25[key]+' 없음 · 보급함과 차를 뒤져 보세요'
+ if(!(p?.[key]>0))return names25[key]+' 없음 · 보급함과 차량을 수색하세요'
  const {x,z,r}=aim35(d,pitch,blocked)
  p[key]--
  d.toss35={key,x:d.x,z:d.z,tx:x,tz:z,at:d.clock,span:Math.round(9+r*1.5)}
@@ -270,7 +270,7 @@ export function choose35(d,key){
  if(which<0)return ''
  const now=d.road33.quick35??=[throws35[0],remedies35[0]]
  now[which]=key
- return '빠른 단추 · '+names25[key]
+ return '빠른 사용 · '+names25[key]
 }
 // 지금 바꿔 고를 수 있는 물건과, 쓰면 체력이 오르는 물건.
 export const spare35=(d,which)=>(which?remedies35:throws35).filter(k=>stock35(d,k))

@@ -3,9 +3,9 @@ export const tiers=['일반','고급','희귀','특수','유일']
 export const skills={life:['체력','최대 체력 +15'],stamina:['지구력','달리기 기력 소모 24% 감소'],agility:['민첩성','회피 대기시간 단축'],quiet:['은신','발소리 25% 감소'],scan:['관찰력','탐색 거리 증가'],care:['생존술','회복량 30% 증가'],focus:['기록 능력','초점 시간 20% 단축']}
 export const goods={
  diffuser:['손전등 확산 필터',1,'손전등을 켜면 더 넓은 범위를 비춥니다.','wear'],
- drybag:['방수 배낭',2,'물에 젖은 길에서 짐을 보호해 이동 속도 손실을 줄이고 수납 1칸 추가','wear'],
+ drybag:['방수 가방',2,'물에 젖은 길에서 짐을 보호해 이동 속도 손실을 줄이고 수납 1칸 추가','wear'],
  pocket:['휴대용 라디오',2,'본편에서 숨겨진 구조 신호를 포착하고 송신 위치를 알려 줍니다.','wear'],
- piece:['관광지도 조각',1,'현장 지도에 샛길 방향 표시 · 배낭에 일곱 출구 공개','wear'],
+ piece:['관광지도 조각',1,'현장 지도에 샛길 방향 표시 · 가방에 일곱 출구 공개','wear'],
  grip:['작업용 장갑',1,'밀치기와 회피 기력 18 → 14 · 셔터 유지 시간 +3초','wear'],
  ration:['비상식량',1,'기력 +35 · 35초간 기력 소모 방지','stamina',35],
  solution:['사진 복원액',2,'물에 젖은 가족사진을 복원해 시간 조각과 기억을 회수','restore'],
@@ -20,7 +20,7 @@ export const goods={
  power:['예비 전원',2,'무대 방송 · 횟집 후문 · 시장 냉각기 중 한 곳에 사용','power'],sole:['방수 덧신',2,'45초간 방수와 발소리 감소 · 시장과 잔교 침수 구간 통과','hush',45],
  scent:['동백 향낭',2,'30초간 발소리 감소','hush',30],tonic:['항구 영양제',2,'40초간 기력 소모 방지','stamina',40],
  lens:['편광 필터',2,'60초간 초점 속도 향상','lens',60],clock:['멈춘 회중시계',3,'20초간 감염자 둔화','slow',20],
- pack:['등산 가방',2,'소지품 공간 +2칸','wear'],boots:['등산화',1,'경사로 이동 속도 증가','wear'],coat:['방수 외투',2,'빗속에서 기력 소모 감소','wear'],
+ pack:['등산 가방',2,'아이템 공간 +2칸','wear'],boots:['등산화',1,'경사로 이동 속도 증가','wear'],coat:['방수 외투',2,'빗속에서 기력 소모 감소','wear'],
  pass:['항만 출입증',2,'종포 횟집 후문 개방','wear'],tide:['조위표',1,'잔교 개방과 우회로 도보 시간 표시','wear'],
  key:['여인숙 열쇠',1,'B 구역의 옥상 비상문 개방','wear'],research:['연구소 출입증',3,'변이 감염자의 초점 저항 감소','wear'],
  charm:['소원 부적',3,'처음 쓰러질 때 체력 30으로 회복','wear'],bulb:['고효율 램프',2,'전지 소모 절반','wear'],
@@ -79,15 +79,15 @@ export function craft(s,index){
  Object.assign(s,temp);earn(s,6);return true
 }
 export function useItem(s,id){
- if(!s.bag[id])return '사용할 소지품이 없습니다.'
+ if(!s.bag[id])return '사용할 아이템이 없습니다.'
  const [name,,,action,n]=goods[id]
  if(action==='restore'){
   consume(s,id);acquire(s,'photo');s.cleaned=(s.cleaned||0)+1;earn(s,18)
-  if(!acquire(s,'crystal')){s.cells++;return '가족사진을 복원했습니다. 배낭이 가득 차 전지 1개를 받았습니다.'}
+  if(!acquire(s,'crystal')){s.cells++;return '가족사진을 복원했습니다. 가방이 가득 차 전지 1개를 받았습니다.'}
   return '복원한 사진 뒷면　“등대에서 다시 만나.” · 시간 조각 +1'
  }
  if(id==='ration')s.energy=Math.min(100,s.energy+35)
- if(action==='part')return '배낭 아래에서 재료를 조합하세요.'
+ if(action==='part')return '가방 아래에서 재료를 조합하세요.'
  if(action==='power')return '종포 무대, 횟집 주방, 시장 냉각기 중 한 곳에서 사용하세요.'
  if(['hp','energy'].includes(action)){
   const cap=action==='hp'?maxLife(s):100

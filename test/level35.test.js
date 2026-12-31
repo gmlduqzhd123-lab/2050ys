@@ -140,7 +140,7 @@ test('35 남은 충전은 무기 이름, 무기 고르기, 공격 단추에 나�
 test('35 충전 설명은 한 번만 나오고 쉬움과 최소 안내에는 없다',()=>{
  const said=o=>{
   const d=field(),guide=trainer34();let n=0,last=''
-  for(let i=0;i<900;i++){d.clock++;if(i===200||i===600)d.road33.palm35={n:3,wait:75};const g=guide(d,plan35(d),{map34:true,...o},false,false,'',''),now=/6번 쏘면/.test(JSON.stringify(g)||'');if(now&&!last)n++;last=now}
+  for(let i=0;i<900;i++){d.clock++;if(i===200||i===600)d.road33.palm35={n:3,wait:75};const g=guide(d,plan35(d),{map34:true,...o},false,false,'',''),now=/파동 장갑은 6발마다 자동 충전됩니다/.test(JSON.stringify(g)||'');if(now&&!last)n++;last=now}
   return n
  }
  assert.equal(said({level35:'normal',guide34:'normal'}),1);assert.equal(said({level35:'easy'}),0);assert.equal(said({level35:'hard',guide34:'survival'}),0)

@@ -42,14 +42,15 @@ export function assign31(o,labels,action,code){
 }
 export const key31=(o,k)=>(o?.keys?.[k]||k).replace(/^Key/,'').replace('Digit','')
 export const move31=o=>o?.layout31==='standard'?'WASD':'방향키'
+export const movementKeys31=o=>o?.layout31==='standard'?'WASD 키':'방향키'
 export const attack31=o=>o?.layout31==='standard'?'왼쪽 클릭':key31(o,'KeyA')
 export const look31=o=>o?.layout31==='keyboard'?'J · K':'좌클릭 드래그'
 export function hint31(o){
  return move31(o)+' 이동　'+attack31(o)+' 공격　'+key31(o,'KeyS')+' 조사'
 }
 export function inputPanel31(o){
- return '<section class="input31" aria-label="PC 조작"><label class="keys35">PC 조작<select data-setting="layout31">'+
+ return '<section class="input31" aria-label="조작과 화면 안내"><label class="keys35">PC 조작<select data-setting="layout31">'+
   Object.entries(layouts31).map(([id,name])=>'<option value="'+id+'" '+(id===o.layout31?'selected':'')+'>'+name+'</option>').join('')+
   '</select></label><p class="keys35" data-input31 aria-live="polite">'+hint31(o)+' · '+look31(o)+' 시점</p>'+
-  '<label class="hudScale31">게임 정보 크기<input aria-label="게임 정보 크기" type="range" min="85" max="135" step="5" value="'+(o.hud31||100)+'" data-setting="hud31"><output>'+(o.hud31||100)+'%</output></label></section>'
+  '<label class="hudScale31">화면 안내 크기<input aria-label="화면 안내 크기" type="range" min="85" max="135" step="5" value="'+(o.hud31||100)+'" data-setting="hud31"><output>'+(o.hud31||100)+'%</output></label></section>'
 }

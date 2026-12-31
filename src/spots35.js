@@ -32,7 +32,7 @@ const span={nook:18,front:42,post:24,wreck:30,hut:75}
 export const spotSpan35=(d,q)=>q.kind==='front'||q.kind==='wreck'?Math.round(span[q.kind]*rummage35(d)/24):span[q.kind]
 const reach=q=>q.kind==='front'?1.75:q.kind==='hut'?1.5:1.35
 const label={nook:'꾸러미 열기',post:'검문소 보급함 열기',hut:'쉼터에서 쉬기'}
-export const spotLabel35=q=>label[q.kind]||q.name+' 뒤지기'
+export const spotLabel35=q=>label[q.kind]||q.name+' 수색'
 // 새 게임마다 골목 꾸러미끼리 내용이 자리를 바꾼다. 가게와 차, 검문소의 물건은 그대로다.
 export const goods35=(d,i)=>{const n=seedOf35(d);return spots35[n&&i<nooks35.length?order35(n,30,i,nooks35.length):i].goods}
 export const spotOpen35=(d,i)=>!d.road33.spots35?.includes(i)
@@ -54,9 +54,9 @@ export function probe35(d,i){
  const q=spots35[i];d.search35={i,at:d.clock,spot:true}
  if(q.kind!=='hut')d.reach24={x:q.x,z:q.z,start:d.clock}
  // 닫힌 문을 들추고 차 문을 여는 소리는 가까운 감염자가 듣는다.
- if(span[q.kind]!==spotSpan35(d,q))return q.name+' 조용히 뒤지는 중'
+ if(span[q.kind]!==spotSpan35(d,q))return q.name+' 조용히 수색 중'
  if((q.kind==='front'||q.kind==='wreck')&&!(d.sound24?.lure&&d.sound24.until>d.clock))d.sound24={x:q.x,z:q.z,until:d.clock+40,radius:12}
- return q.kind==='hut'?'잠시 쉬는 중':q.kind==='front'||q.kind==='wreck'?q.name+' 뒤지는 중 · 소리가 납니다':q.kind==='post'?'보급함을 여는 중':'꾸러미를 푸는 중'
+ return q.kind==='hut'?'잠시 쉬는 중':q.kind==='front'||q.kind==='wreck'?q.name+' 수색 중 · 소음 발생':q.kind==='post'?'보급함을 여는 중':'꾸러미를 푸는 중'
 }
 export function spotTick35(d,moved){
  const w=d.search35

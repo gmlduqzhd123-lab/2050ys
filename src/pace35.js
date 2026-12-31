@@ -1,8 +1,8 @@
 // 화면을 얼마나 크게, 초당 몇 장 그릴지 정한다. 그리는 코드와 떨어져 있어 시험에서 그대로 돌려 볼 수 있다.
 export const kinds35=['auto','high','balanced','performance','mobile','low','eco','ultra']
-const names={auto:'자동 조절',high:'고품질',balanced:'균형',performance:'성능 우선',mobile:'모바일 안정',low:'저사양',eco:'절전',ultra:'초저사양'}
+const names={auto:'자동 조절',high:'고품질',balanced:'균형',performance:'성능 우선',mobile:'모바일 안정 모드',low:'저사양',eco:'절전',ultra:'초저사양'}
 const tips={
- auto:'휴대폰 화면에 맞춰 표시 간격을 고르고, 끊김이 이어지면 30 FPS로 맞춥니다.',
+ auto:'휴대폰 화면에 맞춰 프레임 속도를 조절하고, 끊김이 이어지면 30 FPS로 맞춥니다.',
  high:'가까운 인물과 거리의 세부 묘사를 우선합니다.',
  balanced:'그림자와 먼 거리의 묘사를 줄여 화면을 가볍게 합니다.',
  performance:'60 FPS를 목표로 이동과 조작 반응을 우선합니다.',

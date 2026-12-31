@@ -36,8 +36,8 @@ export function best20(records,s){
  const previous=records[d.date]
  return Object.fromEntries(Object.entries({...records,[d.date]:previous>0?Math.min(score,previous):score}).sort().slice(-31))
 }
-const facilities={light:['경계등','거점 보호 거리 증가'],bench:['작업대','수리량 증가 · 무기 개조'],clinic:['의무실','구역마다 체력 35 · 감염 20 치료']}
-const mods={pad:['완충 장치','반동 감소'],quiet:['방음재','발각 소음 40% 감소'],edge:['보강재','내구 소모 절반'],speed:['경량 손잡이','근접 재사용 시간 15% 단축']}
+const facilities={light:['경계등','거점 보호 거리 증가'],bench:['작업대','수리량 증가 · 무기 개조'],clinic:['의무실','구역마다 체력 35 회복 · 감염 수치 20 감소']}
+const mods={pad:['완충 장치','반동 감소'],quiet:['방음재','적에게 들리는 소음 40% 감소'],edge:['보강재','내구도 소모 50% 감소'],speed:['경량 손잡이','근접 공격 대기 시간 15% 단축']}
 export const mod20=(s,i)=>s.expedition18?.mods20?.[i]
 const choices=i=>ranged(i)?['quiet','pad']:['edge','speed']
 export function improve20(s,job){

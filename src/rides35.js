@@ -5,15 +5,15 @@ import {seedOf35,remember35,shuffle35,roll35} from './deal35.js'
 // 길이 단위는 m, 속도는 m/s, noise는 [서 있을 때, 속도 1마다]의 소리 반경이다.
 export const rides35={
  mini:{name:'경차',note:'다루기 쉽고 연료를 덜 씁니다',hum:[77,4.6,0.25],half:1.75,radius:1,top:15,power:5,dry:14.8,wet:9.1,turn:.057,answer:[.24,.24],slow:.35,fuel:.00245,noise:[6,1],shell:1,load:2},
- suv:{name:'SUV',note:'두드려도 잘 버팁니다',hum:[62,4.6,0.25],half:2.2,radius:1,top:17,power:4.1,dry:13,wet:9.74,turn:.048,answer:[.192,.168],slow:0,fuel:.00308,bump:[3,.76],noise:[6,1.48],shell:.85,load:2},
+ suv:{name:'SUV',note:'감염자의 공격에 잘 견딥니다',hum:[62,4.6,0.25],half:2.2,radius:1,top:17,power:4.1,dry:13,wet:9.74,turn:.048,answer:[.192,.168],slow:0,fuel:.00308,bump:[3,.76],noise:[6,1.48],shell:.85,load:2},
  truck:{name:'소형 화물차',note:'연료통을 다섯 개까지 싣습니다',hum:[47,4.6,0.25],half:2.3,radius:1,top:13,power:3.6,dry:10.7,wet:6.8,turn:.041,answer:[.163,.163],slow:0,fuel:.00354,bump:[3,.78],noise:[6,1.8],shell:.75,load:5},
- bike:{name:'순찰 오토바이',note:'가장 날쌔고 틈을 빠져나갑니다',hum:[77,4.6,0.25],half:1.22,radius:.51,top:18,power:6.4,dry:14.8,wet:9.1,turn:.057,answer:[.24,.24],base:1.17,slow:.48,fuel:.001666,noise:[6,1],shell:1.2,load:1,open:true},
+ bike:{name:'순찰 오토바이',note:'민첩해서 좁은 틈을 지나기 좋습니다',hum:[77,4.6,0.25],half:1.22,radius:.51,top:18,power:6.4,dry:14.8,wet:9.1,turn:.057,answer:[.24,.24],base:1.17,slow:.48,fuel:.001666,noise:[6,1],shell:1.2,load:1,open:true},
  medic:{name:'구급차',note:'멈춰서 한 번 치료할 수 있습니다',hum:[62,4.6,0.25],half:2.2,radius:1,top:15,power:3.55,dry:13,wet:9.74,turn:.048,answer:[.192,.168],slow:0,fuel:.00308,bump:[3,.75],noise:[6,1.48],shell:.85,load:2,mass:1.08},
  moto:{name:'배달 오토바이',note:'좁은 틈을 지나고 배달통이 있습니다',hum:[98,6.2,0.22],half:1.22,radius:.51,top:15.5,power:5.7,dry:13.4,wet:8.4,turn:.057,answer:[.24,.22],base:1.13,slow:.52,fuel:.0014,noise:[5,.95],shell:1.3,load:2,open:true},
  taxi:{name:'택시',note:'소리가 작고 빠릅니다',hum:[196,11,0.07],half:2.08,radius:1,top:18,power:5.2,dry:13.8,wet:9.4,turn:.051,answer:[.215,.185],slow:.1,fuel:.0026,noise:[4.5,.66],shell:1,load:2,roof:1.58},
  police:{name:'경찰차',note:'가장 빠르고 사이렌을 켤 수 있습니다',hum:[70,5,0.25],half:2.08,radius:1,top:19,power:4.9,dry:14,wet:9.8,turn:.05,answer:[.21,.185],slow:.05,fuel:.0032,bump:[3,.78],noise:[6,1.45],shell:.7,load:2,roof:1.58},
  cycle:{name:'공영자전거',note:'조용하고 연료가 들지 않습니다',hum:[0,0,0],half:.92,radius:.36,top:7.6,power:2.7,dry:6.6,wet:4.6,turn:.06,answer:[.26,.24],base:1.1,slow:.6,fuel:0,noise:[3,.14],shell:1.4,load:0,open:true,bump:[5,.45]},
- kick:{name:'전동 킥보드',note:'조용하지만 배터리로 달립니다',hum:[262,17,0.06],half:.62,radius:.34,top:7,power:3.4,dry:7.2,wet:4.4,turn:.066,answer:[.28,.24],base:1.1,slow:.6,fuel:.0075,noise:[3,.3],shell:1.6,load:0,open:true,bump:[6,.4],power35:true},
+ kick:{name:'전동 킥보드',note:'소음이 적고 배터리로 달립니다',hum:[262,17,0.06],half:.62,radius:.34,top:7,power:3.4,dry:7.2,wet:4.4,turn:.066,answer:[.28,.24],base:1.1,slow:.6,fuel:.0075,noise:[3,.3],shell:1.6,load:0,open:true,bump:[6,.4],power35:true},
  bus:{name:'마을버스',note:'느리지만 가장 튼튼합니다',hum:[41,3.6,0.27],half:3.3,radius:1.15,top:11.5,power:2.4,dry:8.8,wet:6.2,turn:.031,answer:[.13,.12],slow:.25,fuel:.0046,noise:[7,1.9],shell:.4,load:5,mass:1.1,bump:[1,.92],steps:[-1,-.5,0,.5,1]}
 }
 const basic=['mini','suv','truck']

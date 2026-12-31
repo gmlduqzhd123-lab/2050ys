@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101515">
-<meta name="description" content="2050년 여수 구항. 마지막 배를 찾아라. 기록 사진을 대조하고 살아남은 사람들과 마지막 배에 올라라. 1인용 3D 생존 어드벤처.">
+<meta name="description" content="감염자를 피해 이순신광장에서 여수한려초등학교까지 가세요. 여수 명소를 탐험하고, 해안에서는 생존자와 함께 마지막 배에 오르세요. 1인용 3D 생존 어드벤처.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 fill=%27%23132023%27/%3E%3Cpath fill=%27%23efa579%27 d=%27M20 54l5-29h14l5 29zM19 22l13-13 13 13z%27/%3E%3C/svg%3E"><title>2050 뒤틀린 여수</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="뒤틀린 여수">
 <meta property="og:type" content="website">
 <meta property="og:title" content="2050 뒤틀린 여수">
-<meta property="og:description" content="2050년 여수 구항. 사진 단서로 동료를 찾아 마지막 배에 오르는 1인용 3D 생존 어드벤처.">
+<meta property="og:description" content="감염자를 피해 이순신광장에서 여수한려초등학교까지 가세요. 여수 명소를 탐험하고, 해안에서는 생존자와 함께 마지막 배에 오르세요. 1인용 3D 생존 어드벤처.">
 <meta property="og:url" content="https://gmlduqzhd123-lab.github.io/2050ys/">
 <meta property="og:image" content="https://gmlduqzhd123-lab.github.io/2050ys/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="2050 뒤틀린 여수">
-<meta name="twitter:description" content="2050년 여수 구항. 사진 단서로 동료를 찾아 마지막 배에 오르는 1인용 3D 생존 어드벤처.">
+<meta name="twitter:description" content="감염자를 피해 이순신광장에서 여수한려초등학교까지 가세요. 여수 명소를 탐험하고, 해안에서는 생존자와 함께 마지막 배에 오르세요. 1인용 3D 생존 어드벤처.">
 <meta name="twitter:image" content="https://gmlduqzhd123-lab.github.io/2050ys/og-image.jpg">
 <script src="./ys-install.js" defer></script>
 <script src="./ys-qr.js" defer></script>
@@ -35,7 +35,7 @@
  <div id="horizon">
   <div id="location"><span id="placePin"></span><h2 id="area"></h2></div>
   <div id="watch" hidden><strong id="clock"></strong><div id="names" hidden></div></div>
-  <div id="tools"><button id="bagBtn" data-action="bag" aria-label="가방 · 지도와 도구" title="가방 · 지도와 도구 (I)"></button><button id="pauseBtn" data-action="pause" aria-label="일시 정지" title="일시 정지 (Esc)"></button></div>
+  <div id="tools"><button id="bagBtn" data-action="bag" aria-label="가방 열기" title="가방 열기 (I)"></button><button id="pauseBtn" data-action="pause" aria-label="일시 정지" title="일시 정지 (Esc)"></button></div>
  </div>
  <div id="notices">
   <div id="threat" role="status"></div><span id="warden" hidden></span>
@@ -51,9 +51,9 @@
  <div id="deck23" hidden>
   <span id="aimStatus36" role="status"></span>
   <button type="button" id="radar34" data-action="map" aria-label="미니맵 · 전체 경로 열기"><canvas id="map34" width="320" height="232" aria-hidden="true"></canvas><strong id="dist34"></strong><em id="left35" hidden></em></button>
-  <span id="coastKills31" hidden></span><span id="meters23"></span><section id="arms34" aria-label="무기와 장전"><button type="button" id="weapon25" data-action="wheel25" aria-label="무기 선택"></button><button type="button" id="load25" data-action="reload24" aria-label="재장전">장전</button></section><section id="quick35" aria-label="던지기와 물건" hidden><button type="button" id="throw35" hidden></button><button type="button" id="about35" data-action="about35" hidden>뒤돌기</button><button type="button" id="aid35"></button></section>
+  <span id="coastKills31" hidden></span><span id="meters23"></span><section id="arms34" aria-label="무기와 장전"><button type="button" id="weapon25" data-action="wheel25" aria-label="무기 선택"></button><button type="button" id="load25" data-action="reload24" aria-label="재장전">장전</button></section><section id="quick35" aria-label="투척 및 아이템 사용" hidden><button type="button" id="throw35" hidden></button><button type="button" id="about35" data-action="about35" hidden>뒤돌기</button><button type="button" id="aid35"></button></section>
   <div id="vitals25"><b>체력 <strong id="coastHP31"></strong></b><meter min="0" max="100" value="100" aria-label="체력"></meter><b>기력</b><meter min="0" max="100" value="100" aria-label="기력"></meter><button data-action="med34" id="heal34" hidden>치료</button></div>
-  <i id="hurt25" hidden></i><i id="arc35" hidden></i><b id="omen35" aria-hidden="true" hidden></b><i id="confirm25" aria-hidden="true"></i><section id="directions31"><button type="button" data-action="map" id="help34" hidden>경로 도움</button><div id="target23"></div><div id="line23" role="status"></div></section>
+  <i id="hurt25" hidden></i><i id="arc35" hidden></i><b id="omen35" aria-hidden="true" hidden></b><i id="confirm25" aria-hidden="true"></i><section id="directions31"><button type="button" data-action="map" id="help34" hidden>길 안내</button><div id="target23"></div><div id="line23" role="status"></div></section>
   <div id="pilot23"><button class="jump29" id="evade34" data-action="dodge34" hidden>회피</button><button data-action="map" aria-label="해안 지도">지도</button><button data-action="perspective">시점</button><button data-action="light">조명</button><button id="leapBay29" class="jump29" data-action="jump" hidden>점프</button><button id="wave23" data-action="wave23">파동</button><button id="stop23">제동</button></div>
   <button id="use23" data-action="actNow"></button>
  </div>
@@ -68,7 +68,7 @@
    <button id="stance" data-action="low" hidden>일어서기</button>
    <button id="quickSlot" data-action="quickUse" hidden><span id="quickUse"></span></button>
   </div>
-  <div id="stick" role="group" aria-label="이동 스틱 · 끝까지 밀어 달리기 · 키보드는 방향키"><i></i></div>
+  <div id="stick" role="group" aria-label="이동 스틱 · 끝까지 밀어 달리기"><i></i></div>
  </div>
  <div id="loadout31" hidden><span id="down31">처치 <strong id="kills31"></strong></span><span id="item31"></span><strong id="ammo31"></strong></div>
  <div id="actions">
@@ -77,7 +77,7 @@
   <div id="combat" hidden>
    <button id="push" data-action="shove">밀기 <kbd id="hotR">R</kbd></button>
    <button id="dodge" data-action="dodge">회피 <kbd id="hotZ">Z</kbd></button>
-   <button id="develop">잔상 처치 <kbd id="hotX">X</kbd></button>
+   <button id="develop">필름 공격 <kbd id="hotX">X</kbd></button>
   </div>
   <button id="leapOnly29" class="jump29" data-action="jump" hidden>점프</button>
   <div id="weaponControls" hidden>
@@ -88,7 +88,7 @@
  </div>
  <button id="rear" data-action="reverse" aria-label="후방 돌아보기" hidden></button>
 </section>
-<button id="reveal" data-action="cinema" aria-label="표시 복원">◉</button><div id="photo" hidden></div>
+<button id="reveal" data-action="cinema" aria-label="게임 정보 다시 표시">◉</button><div id="photo" hidden></div>
 <div id="layer" hidden></div>
 <div id="displayStatus" role="status" hidden></div>
 <div id="alert" role="alert" hidden></div>

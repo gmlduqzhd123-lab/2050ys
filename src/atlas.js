@@ -39,7 +39,7 @@ function floorPlan(s,r){
  const path='<div class="trail14"><b>'+exit+' → '+outside+'</b><br>외부 도보 약 '+via.eta+'초'+(r.secret?' · 비상문으로 잔교 연결':'')+'</div>'
  return wrap(plot)+path+trailItem(s)+'<p class="floorList">'+base.filter(k=>interiors[k]).map(k=>'<span class="'+(k===id?'current':'')+'">'+interiors[k][0]+(s.visits.includes(k)?' ✓':'')+'</span>').join(' ')+'</p><p>흰 화살표는 현재 위치입니다. '+(detours[id]?'가운데 가방을 조사한 뒤 위쪽 연결 통로로 이동하세요.':r.secret?'탁자 오른쪽을 지나 위쪽 비상문으로 이동하세요.':r.parent?'아래쪽 문으로 돌아갑니다.':'왼쪽 계단에서 다른 층으로 이동합니다.')+'</p>'
 }
-function wrap(plot){return '<svg class="fieldChart" viewBox="0 0 360 235" role="img" aria-label="주변 도면"><rect width="360" height="235" rx="6" fill="#10272c"/>'+plot+'</svg>'}
+function wrap(plot){return '<svg class="fieldChart" viewBox="0 0 360 235" role="img" aria-label="주변 지도"><rect width="360" height="235" rx="6" fill="#10272c"/>'+plot+'</svg>'}
 export function traces(s,key,X,Z){
  let pins=''
  for(const v of Object.values(s.contacts?.[key]||{})){

@@ -78,7 +78,7 @@ export function shutter(s,emit){
  const e=subject(s,a.uid)
  if(!e||!s.films){
   const target=population(s).find(o=>o.uid===a.uid)
-  const why=!target?'대상이 사라졌습니다':dist(walker(s),target)>13?'거리 초과':obstruction(s,target,true)||'화면 중심 이탈'
+  const why=!target?'대상이 사라졌습니다':dist(walker(s),target)>13?'조금 더 가까이 가세요':obstruction(s,target,true)||'대상을 화면 중앙에 맞추세요'
   s.exposure=null;emit('lost',why);return
  }
  if(a.held===a.need-6)emit('focused',e)

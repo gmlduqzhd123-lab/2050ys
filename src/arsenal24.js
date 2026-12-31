@@ -10,15 +10,15 @@ export const arms24=[
  {name:'소방도끼',id:13,range:2.46,noise:9,delay:32,heavy:true},
  {name:'사냥용 소총',id:16,range:39,noise:36,delay:31,cap:5,load:56,heavy:true},
  // 여기부터는 실제 거리 길에서만 찾는 무기다. 앞의 여섯은 예전 기록과 같은 자리를 쓴다.
- {name:'야구 방망이',id:6,range:2.5,noise:7,delay:23,sweep:true,wear:3,hint:'넓게 휘둘러 셋까지 밀어냄'},
- {name:'쇠지렛대',id:12,range:2.3,noise:6,delay:20,wear:2,hint:'차를 조용하고 빠르게 뒤짐'},
- {name:'식칼',id:11,range:1.75,noise:2,delay:11,wear:4,hint:'빠르고 조용함 · 뒤에서 찌르면 한 번에'},
- {name:'구조 도끼',id:5,range:2.36,noise:10,delay:35,heavy:true,hint:'가장 센 한 방 · 오래 비틀거리게 함'},
- {name:'전기 충격봉',id:7,range:2.28,noise:5,delay:26,shock:80,power:1,wear:4,hint:'2.6초 동안 멈추게 함'},
- {name:'석궁',id:10,range:26,noise:3,delay:12,cap:1,load:39,heavy:true,wear:3,hint:'조용한 한 발'},
- {name:'리볼버',id:14,range:26,noise:27,delay:16,cap:6,load:61,power:3,wear:3,hint:'묵직한 여섯 발'},
- {name:'기관단총',id:15,range:17,noise:28,delay:4,cap:20,load:43,power:1,wear:1,auto:true,hint:'누르고 있으면 이어서 쏨'},
- {name:'작살총',id:17,range:16,noise:5,delay:14,cap:1,load:47,heavy:true,wear:4,pierce:true,hint:'한 줄로 선 둘을 꿰뚫음'}]
+ {name:'야구 방망이',id:6,range:2.5,noise:7,delay:23,sweep:true,wear:3,hint:'한 번에 적을 최대 3명 밀쳐냅니다'},
+ {name:'쇠지렛대',id:12,range:2.3,noise:6,delay:20,wear:2,hint:'차량을 빠르고 조용하게 수색합니다'},
+ {name:'식칼',id:11,range:1.75,noise:2,delay:11,wear:4,hint:'빠르고 조용합니다. 뒤에서 공격하면 한 번에 쓰러뜨립니다'},
+ {name:'구조 도끼',id:5,range:2.36,noise:10,delay:35,heavy:true,hint:'강한 일격으로 적을 오래 비틀거리게 합니다'},
+ {name:'전기 충격봉',id:7,range:2.28,noise:5,delay:26,shock:80,power:1,wear:4,hint:'적을 2.6초간 기절시킵니다'},
+ {name:'석궁',id:10,range:26,noise:3,delay:12,cap:1,load:39,heavy:true,wear:3,hint:'소음이 적은 단발 무기입니다'},
+ {name:'리볼버',id:14,range:26,noise:27,delay:16,cap:6,load:61,power:3,wear:3,hint:'강력한 탄환을 6발 장전합니다'},
+ {name:'기관단총',id:15,range:17,noise:28,delay:4,cap:20,load:43,power:1,wear:1,auto:true,hint:'공격 버튼을 누르고 있으면 연속으로 발사합니다'},
+ {name:'작살총',id:17,range:16,noise:5,delay:14,cap:1,load:47,heavy:true,wear:4,pierce:true,hint:'일직선상의 적을 최대 2명 관통합니다'}]
 const first24=[0,1,2,3,4,5]
 // 가진 무기의 자리 번호. 목록이 없는 예전 기록과 다른 임무는 처음 여섯이다.
 export const owned24=d=>d.road33?.map&&d.road33.own35||first24

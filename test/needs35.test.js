@@ -42,7 +42,7 @@ test('35 새 총은 꽉 찬 탄창과 여분 하나로 나오고 이미 가진 �
   arm35(d,i);arm35(d,i);assert(d.kit.reserve[i]<=full35[i]);for(let k=0;k<3;k++)arm35(d,i);assert(d.road33.relief35>=4);good(d)
  }
 })
-test('35 가방에 다 담지 못한 물건은 빠짐없이 구호품으로 센다',()=>{
+test('35 가방에 다 담지 못한 아이템은 빠짐없이 구호품으로 센다',()=>{
  for(const [key,max] of Object.entries(bag35Max)){
   const d=field(),bag=key in d.items?d.items:key in d.run24?d.run24:d.field25.pack;bag[key]=max-1
   assert(store35(d,key,3).length>0,key);assert.equal(bag[key],max);assert.equal(d.road33.relief35,2);assert.equal(give35(d,key),'');assert.equal(d.road33.relief35,3);good(d)
@@ -89,7 +89,7 @@ test('35 구호품은 차 안이나 차 옆, 경유지에서만 모자란 것으
  const d=lonely();d.road33.relief35=12;d.kit.reserve[2]=0;d.kit.clip[2]=2;assert(!offer35(d).ok);assert.equal(trade35(d),'');assert.equal(d.road33.relief35,12)
  // 차 옆
  Object.assign(d.cars[0],{x:d.x+ride35(d.cars[0],0).half+1,z:d.z});let q=offer35(d);assert(q.ok);assert.equal(q.gain,'권총 탄약 18발')
- const say=trade35(d);assert.equal(say,'구호품 5개를 헐어 권총 탄약 18발을 채웠습니다');assert.equal(d.kit.reserve[2],18);assert.equal(d.road33.relief35,12-price35)
+ const say=trade35(d);assert.equal(say,'구호품 5개를 사용해 권총 탄약 18발을 채웠습니다');assert.equal(d.kit.reserve[2],18);assert.equal(d.road33.relief35,12-price35)
  // 알려 준 만큼만, 가득 찰 때까지만 채운다.
  d.kit.reserve[2]=17;d.run24.med=4;d.items.repair=4;q=offer35(d);assert.equal(q.gain,'권총 탄약 10발');trade35(d);assert.equal(d.kit.reserve[2],27);assert.equal(offer35(d).lack,null);d.road33.relief35=50;assert.equal(trade35(d),'');assert.equal(d.road33.relief35,50)
  // 경유지와 세워진 승합차
@@ -113,8 +113,8 @@ test('35 가방 화면은 구호품과 쓰임을 한 줄로 알리고 바꿀 수
  const show=(d,tab)=>roadPanel33(d,button,false,{},true,tab),n=t=>(t.match(/data-action="trade35"/g)||[]).length
  const d=field();for(const v of d.cars.slice(0,3))Object.assign(v,at35(begin35+900,1.6))
  for(let s=begin35+120;depot35(d);s+=11)Object.assign(d,at35(s,-1.6))
- assert(!/구호품 \d/.test(show(d,0)));assert.match(show(d,3),/담지 못한 물건은 학교에 전할 <b>구호품/)
- d.road33.relief35=3;for(const tab of [0,1,2,3]){assert.match(show(d,tab),/구호품 3<\/b> · 학교에 전할 물건.*5개가 되면/);assert.equal(n(show(d,tab)),0)}
+ assert(!/구호품 \d/.test(show(d,0)));assert.match(show(d,3),/담지 못한 아이템은 학교에 전할 <b>구호품/)
+ d.road33.relief35=3;for(const tab of [0,1,2,3]){assert.match(show(d,tab),/구호품 3<\/b> · 학교에 전할 아이템.*5개가 되면/);assert.equal(n(show(d,tab)),0)}
  d.road33.relief35=9;assert.match(show(d,0),/차 옆이나 경유지에서 5개로/);assert.equal(n(show(d,0)),0)
  d.seat=0;d.cars[0].v=0;const seat=show(d,0);assert.equal(n(seat),1);assert.match(seat,/구호품 5개 → .*지금 9개 · 남으면 학교에/);assert.doesNotMatch(seat,/undefined|NaN/)
  d.seat=-1;Object.assign(d,at35(stops35[2][1],1.6));for(const tab of [0,1,2,3])assert.equal(n(show(d,tab)),1)

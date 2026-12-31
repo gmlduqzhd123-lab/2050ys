@@ -1,3 +1,4 @@
+import {interiorNotice} from './wording40.js'
 import {dispatch34,variantName34} from './fleet34.js'
 import {condition34} from './field34.js'
 import {key31} from './input31.js'
@@ -28,12 +29,12 @@ const points=list=>list.map(q=>q.x.toFixed(0)+','+q.z.toFixed(0)).join(' ')
 const line35=(road,a,b)=>{const out=[];for(let s=a;s<b;s+=16)out.push(road.at(s,0));out.push(road.at(b,0));return points(out)}
 const places=[['이순신광장',105,-1120,'end'],['충무동로터리',-520,-1260,'end'],['서시장',-640,-1490,'start'],['한재로',-1150,-1520,'start'],['한재터널',-1950,-1770,'start'],['여서로',-2560,-1900,'end'],['여문문화의 거리',-2830,-2520,'start'],['한려초',-2950,-2700,'start']]
 // 여정의 결과. 이번에 새로 쓴 최고 기록에는 표시를 붙인다.
-const card35=(d,won=[])=>'<div class="score35">'+lines35(d).map(([k,name,value])=>'<div class="line'+(k==='way'?' wide35':'')+'"><span>'+name+(won.includes(k)?' <i>새 기록</i>':k==='way'&&won.includes('foot')?' <i>걸어서 가장 빠른 도착</i>':'')+'</span><b>'+value+'</b></div>').join('')+'</div>'
+const card35=(d,won=[])=>'<div class="score35">'+lines35(d).map(([k,name,value])=>'<div class="line'+(k==='way'?' wide35':'')+'"><span>'+name+(won.includes(k)?' <i>새 기록</i>':k==='way'&&won.includes('foot')?' <i>도보 최단 시간</i>':'')+'</span><b>'+value+'</b></div>').join('')+'</div>'
 // 이번에 새로 받은 도장.
-const fresh35=(won=[])=>{const got=won.filter(k=>k.startsWith('stamp:')).map(k=>stamps35.find(q=>q[0]===k.slice(6))?.[1]).filter(Boolean);return got.length?'<p class="fresh35">새 도장 · '+got.join(' · ')+'</p>':''}
+const fresh35=(won=[])=>{const got=won.filter(k=>k.startsWith('stamp:')).map(k=>stamps35.find(q=>q[0]===k.slice(6))?.[1]).filter(Boolean);return got.length?'<p class="fresh35">도전 과제 달성 · '+got.join(' · ')+'</p>':''}
 const gift35=d=>thanks35(d)&&'<p>'+thanks35(d)+'</p>'
 export function result35(d,won){
- return '<p>이순신광장에서 여수한려초등학교까지 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 왔습니다. '+style35(d)+'</p>'+card35(d,won)+fresh35(won)+'<p>전기실의 비상 발전기를 켜고 2층에서 구조 방송을 보내세요. 교문과 본관 현관이 열려 있어 운동장과 건물 안을 둘러볼 수 있습니다. '+(thanks35(d)&&thanks35(d)+' ')+'건물 안 구조는 게임을 위해 지어낸 것입니다.</p>'
+ return '<p>이순신광장에서 여수한려초등학교까지 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 왔습니다. '+style35(d)+'</p>'+card35(d,won)+fresh35(won)+'<p>전기실의 비상 발전기를 켜고 2층에서 구조 방송을 보내세요. 교문과 본관 현관이 열려 있어 운동장과 건물 안을 둘러볼 수 있습니다. '+(thanks35(d)&&thanks35(d)+' ')+interiorNotice+'</p>'
 }
 // 구조 방송 장면. 방송 문장이 한 줄씩 나간 뒤에 결과가 나온다. 건너뛸 수 있다.
 export const airLines35=['여기는 여수한려초등학교, 본관 방송실입니다.','학교에 전기가 들어왔고, 물과 쉴 곳이 있습니다.','이 방송이 들리는 분은 정문으로 오세요. 문을 열어 두겠습니다.','…… 응답이 들어옵니다. "방송 들었습니다. 지금 갑니다."']
@@ -43,7 +44,7 @@ export function air35Panel(d,won,ends){
 // 임무를 마쳤을 때의 정리. 지도와 일시 정지에서 다시 열 수 있다.
 export function relief35Panel(d,won){
  const q=d.road33.inside,here=d.road33.cast35!==undefined&&d.clock-d.road33.cast35>=gathered35
- return '<p>'+(here?'방송을 들은 생존자들이 모두 학교에 모였습니다. '+style35(d):'학교 위치가 구조 주파수로 나갔습니다. 방송을 들은 생존자 '+crew35.length+'명이 정문으로 오고 있습니다.')+'</p>'+card35(d,won)+fresh35(won)+gift35(d)+'<p>둘러본 곳 '+visited35(q)+'/'+places35Inside+' · 찾은 물건 '+q.taken.length+'/'+finds35.length+' · 건물 안 구조는 게임을 위해 지어낸 것입니다.</p>'
+ return '<p>'+(here?'방송을 들은 생존자들이 모두 학교에 모였습니다. '+style35(d):'구조 무전으로 학교 위치를 알렸습니다. 방송을 들은 생존자 '+crew35.length+'명이 정문으로 오고 있습니다.')+'</p>'+card35(d,won)+fresh35(won)+gift35(d)+'<p>둘러본 곳 '+visited35(q)+'/'+places35Inside+' · 찾은 아이템 '+q.taken.length+'/'+finds35.length+' · '+interiorNotice+'</p>'
 }
 // 본관 안내도. 게임에서 쓰는 가상 배치이며 실제 건물의 도면이 아니다.
 export function floors35Plan(d){
@@ -56,8 +57,8 @@ export function floors35Plan(d){
   ${finds35.filter(t=>level(t)===f&&!q?.taken.includes(t.id)).map(t=>mark(t,'#7bf4bb',.55)).join('')}${tasks35.filter(t=>level(t)===f&&!q?.[t.id]).map(t=>mark(t,t===task?'#ffd080':'#9aa8a2',t===task?1:.7)).join('')}
   ${spot&&up===f?`<g transform="translate(${spot[0].toFixed(2)} ${spot[1].toFixed(2)}) rotate(${((d.yaw-wing35.yaw)*180/Math.PI).toFixed(0)})"><circle r="1.4" fill="#0a2634" stroke="#fff" stroke-width=".22"/><path fill="#62deff" d="M0 -1.1L.8 .8 0 .4 -.8 .8Z"/></g>`:''}</svg></figure>`
  return `<div class="inner35">${plan(0,'-45.2 -18 68.2 19.6','본관 1층')}${plan(1,'17.2 -11.6 28.2 13.2','본관 2층')}</div>
-  <div class="tasks35"><strong>본관 안내도 · 가상 구조</strong><ol>${tasks35.map(t=>`<li${t===task?' aria-current="step"':''}>${q?.[t.id]?'✓ ':''}${t.goal}</li>`).join('')}</ol><p>둘러본 곳 ${visited35(q)}/${places35Inside} · 찾은 물건 ${q?.taken.length||0}/${finds35.length}</p>
-  <p>▲ 현관　<span style="color:#ffd080">●</span> 다음 할 일　<span style="color:#7bf4bb">●</span> 쓸 만한 물건. 건물 안 구조는 게임을 위해 지어낸 것이며 실제 학교와 다릅니다.</p></div>`
+  <div class="tasks35"><strong>게임 속 본관 안내도</strong><ol>${tasks35.map(t=>`<li${t===task?' aria-current="step"':''}>${q?.[t.id]?'✓ ':''}${t.goal}</li>`).join('')}</ol><p>둘러본 곳 ${visited35(q)}/${places35Inside} · 찾은 아이템 ${q?.taken.length||0}/${finds35.length}</p>
+  <p>▲ 현관　<span style="color:#ffd080">●</span> 다음 할 일　<span style="color:#7bf4bb">●</span> 쓸 만한 아이템. ${interiorNotice}</p></div>`
 }
 function map35(d){
  const a=d.road33,p=d.cars[d.seat]||d,[x0,x1,z0,z1]=boxes35,{s}=where35(p.x,p.z),{route}=course35
@@ -76,8 +77,8 @@ function map35(d){
   <g transform="translate(${p.x.toFixed(0)} ${p.z.toFixed(0)}) rotate(${(p.yaw*180/Math.PI).toFixed(0)})"><circle r="66" fill="#0a2634" stroke="#fff" stroke-width="9"/><path fill="#62deff" d="M0 -52L39 39 0 19 -39 39Z"/></g>
   ${places.map(([t,x,z,at])=>`<text x="${x}" y="${z}" style="text-anchor:${at}">${t}</text>`).join('')}</svg>
   <div><strong>${goal33(d)}</strong><p>학교 정문까지 약 ${(left35Way(d)/1000).toFixed(1)} km</p><ol>${list}</ol></div></div>
-  <p>▲ 내 위치　<span style="color:#7bf4bb">■ 보급함</span>　▯ 차량　<span style="color:#ff9a6b">✕ 차가 막히는 곳</span>　금색 선은 갈 길입니다. ✕는 걸어서는 지나갈 수 있고, 치우면 지도에서 사라집니다. 지도는 북쪽이 위입니다. 쓰러지면 조금 뒤에서 다시 일어나고, 멀리 두고 온 차는 앞쪽 길가에 다시 세워 둡니다.</p>
-  <p>길이와 굽이, 건물 윤곽은 실제 자료를, 학교 겉모습은 실제 사진을 참고했습니다. 학교 계단과 계단참의 색과 전시 공간은 실제 영상을 참고했고 전시한 글과 그림은 새로 지었습니다. 다른 건물의 층수와 색, 상점 이름, 학교 안의 다른 방과 임시 구호소는 지어낸 것입니다.</p>
+  <p>▲ 내 위치　<span style="color:#7bf4bb">■ 보급함</span>　▯ 차량　<span style="color:#ff9a6b">✕ 차량 통행이 막힌 곳</span>　금색 선을 따라가세요. ✕가 있는 곳도 걸어서 지나갈 수 있습니다. 장애물을 치우면 표시가 사라집니다. 지도는 북쪽이 위입니다. 쓰러지면 조금 뒤쪽에서 다시 시작합니다. 멀리 두고 온 차량은 앞쪽 길가로 이동합니다.</p>
+  <p>길이와 굽이, 건물 윤곽은 실제 자료를, 학교 겉모습은 실제 사진을 참고했습니다. 학교 계단과 계단참의 색과 전시 공간은 실제 영상을 참고했고 전시한 글과 그림은 새로 지었습니다. 다른 건물의 층수와 색, 상점 이름, 학교 안의 다른 방과 임시 구호소는 게임용으로 새롭게 구성했습니다.</p>
   <p>지도 자료 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 기여자</a> (ODbL)</p>`
 }
 function map33(d){
@@ -99,65 +100,65 @@ function map33(d){
   <text x="52" y="29">정문</text><text x="90" y="380">광장</text></svg>
   <div><strong>${goal33(d)}</strong><ol>${key}</ol></div>${image}</div>
   <p>▲ 내 위치　<span style="color:#7bf4bb">■ 보급함</span>　▯ 차량　┄ 시장 뒤 샛길</p>
-  <p>⌂ 선택 수색　${shops34.map(q=>(a.visited?.includes(q.id)?'✓ ':'')+q.name+' ('+q.loot+')').join(' · ')}</p>
-  <p>미니맵은 북쪽이 위입니다. 금색 선은 갈 길, 민트색 점선은 지나온 길입니다. 정문 앞에서는 내려서 걸어가세요. 실제 거리를 줄인 게임 지도입니다.</p>`
+  <p>⌂ 수색 가능 장소　${shops34.map(q=>(a.visited?.includes(q.id)?'✓ ':'')+q.name+' ('+q.loot+')').join(' · ')}</p>
+  <p>미니맵은 북쪽이 위입니다. 금색 선을 따라가세요. 민트색 점선은 지나온 길입니다. 정문 앞에서는 내려서 걸어가세요. 실제 거리를 줄인 게임 지도입니다.</p>`
 }
 // 실제 거리 길의 배낭. 네 칸 가운데 하나만 펼친다.
 const tabs35=['무기','회복','던지기','도구']
 const uses35={
- med:'체력 55 회복',aid:'체력 전부 회복',food:'체력 25 회복',can:'체력 32 · 기력 회복',water:'체력 8 · 기력 회복',pain:'30초 동안 덜 다침',
- fire:'불길 안의 감염자를 쓰러뜨림',flash:'13초 동안 밝히고 감염자를 부름',smoke:'11초 동안 감염자의 눈을 가림',
- armor:'자동 적용 · 한 번 크게 막음',scope:'멀리 살피기',cell:'1분 동안 손전등을 밝게',tools:'탑승 중 차량 내구 36 회복'
+ med:'체력 55 회복',aid:'체력 전부 회복',food:'체력 25 회복',can:'체력 32 · 기력 회복',water:'체력 8 · 기력 회복',pain:'30초간 받는 피해 감소',
+ fire:'불길 안의 감염자를 쓰러뜨림',flash:'13초간 주변을 밝히고 감염자를 유인합니다.',smoke:'11초간 감염자의 시야를 가립니다.',
+ armor:'자동 적용 · 다음 공격의 피해를 크게 줄입니다.',scope:'멀리 살피기',cell:'1분 동안 손전등을 밝게',tools:'탑승 중 차량 내구도 36 회복'
 }
 // 구호품이 몇 개이고 어디에 쓰는지 한 줄. 바꿀 수 있을 때만 단추가 붙는다.
-const why35=(q,car)=>q.n<price35?price35+'개가 되면 차 옆이나 경유지에서 모자란 것으로 바꿀 수 있습니다.':!q.lack?'지금은 모자란 것이 없습니다.':(car?'차를 세우면 ':'차 옆이나 경유지에서 ')+price35+'개로 '+q.gain+' 채우기.'
+const why35=(q,car)=>q.n<price35?price35+'개가 되면 차 옆이나 경유지에서 필요한 보급품으로 교환할 수 있습니다.':!q.lack?'지금은 부족한 보급품이 없습니다.':(car?'차를 세우면 ':'차 옆이나 경유지에서 ')+price35+'개로 '+q.gain+' 채우기.'
 function share35(d,b,always){
  const q=offer35(d)
- if(!q)return always&&!d.road33.arrived?'<p class="share35">가방에 다 담지 못한 물건은 학교에 전할 <b>구호품</b>이 됩니다.</p>':''
- return q.ok?b('trade35','구호품 '+price35+'개 → '+q.gain,'지금 '+q.n+'개 · 남으면 학교에 전합니다'):'<p class="share35"><b>구호품 '+q.n+'</b> · 학교에 전할 물건입니다. '+why35(q,d.seat>=0)+'</p>'
+ if(!q)return always&&!d.road33.arrived?'<p class="share35">가방에 다 담지 못한 아이템은 학교에 전할 <b>구호품</b>이 됩니다.</p>':''
+ return q.ok?b('trade35','구호품 '+price35+'개 → '+q.gain,'지금 '+q.n+'개 · 남으면 학교에 전합니다'):'<p class="share35"><b>구호품 '+q.n+'</b> · 학교에 전할 아이템입니다. '+why35(q,d.seat>=0)+'</p>'
 }
 const full=(n,key)=>n+(n<=bag35Max[key]?'/'+bag35Max[key]:'')
 function bag35(d,b,o,touch,tab=0,medicine=''){
  const k=d.kit,pack=d.field25.pack,own=owned24(d),grid=list=>'<div class="routes18">'+list.join('')+'</div>'
- const head='<div class="bagTabs35" role="group" aria-label="배낭 칸">'+tabs35.map((name,i)=>b('bagTab35:'+i,name,'',i===tab?'primary':'')).join('')+'</div>'+share35(d,b,tab===3)
+ const head='<div class="bagTabs35" role="group" aria-label="가방 공간">'+tabs35.map((name,i)=>b('bagTab35:'+i,name,'',i===tab?'primary':'')).join('')+'</div>'+share35(d,b,tab===3)
  const item=key=>b('item25:'+key,names25[key]+' '+full(pack[key],key),uses35[key])
  const held=list=>list.filter(key=>pack[key]>0)
  const choose=(list,which)=>{
   const have=list.filter(key=>stock35(d,key))
-  return have.length?'<h3>빠른 단추'+(touch?'':' · '+key31(o,which?'KeyN':'KeyG'))+'</h3>'+grid(have.map(key=>b('pick35:'+key,(quick35(d,which)===key?'✓ ':'')+names25[key],stock35(d,key)+'개'))):''
+  return have.length?'<h3>빠른 사용'+(touch?'':' · '+key31(o,which?'KeyN':'KeyG'))+'</h3>'+grid(have.map(key=>b('pick35:'+key,(quick35(d,which)===key?'✓ ':'')+names25[key],stock35(d,key)+'개'))):''
  }
- if(tab===1)return head+grid([medicine,...held(['aid','can','water','pain']).map(item)])+choose(['med','aid','food','can','water','pain'],1)+'<p>체력 '+d.run24.health+' · 기력 '+Math.round(d.stamina25)+'. '+(touch?'물건 단추는 짧게 누르면 쓰고 길게 누르면 다음 물건으로 바뀝니다.':'다음 물건 '+key31(o,'KeyX'))+'</p>'
+ if(tab===1)return head+grid([medicine,...held(['aid','can','water','pain']).map(item)])+choose(['med','aid','food','can','water','pain'],1)+'<p>체력 '+d.run24.health+' · 기력 '+Math.round(d.stamina25)+'. '+(touch?'아이템 버튼을 짧게 누르면 해당 아이템을 사용하고, 길게 누르면 다음 아이템으로 바뀝니다.':'다음 아이템 '+key31(o,'KeyX'))+'</p>'
  if(tab===2){
   const have=throws35.filter(key=>pack[key]>0)
-  return head+(have.length?grid(have.map(key=>b('pick35:'+key,(quick35(d,0)===key?'✓ ':'')+names25[key]+' '+full(pack[key],key),uses35[key]))):'<p>던질 물건이 없습니다. 공구 상자, 경찰과 구조 보급함, 세워진 차에서 찾으세요.</p>')+grid([b('aid24:lure','유인기 던지기 '+d.run24.lure,'5초 동안 소리로 감염자를 부름')])+
-   '<p>'+(touch?'던지기 단추를 누르고 있으면 떨어질 자리가 보입니다. 누른 채 밀어 겨누고 떼면 던집니다.':key31(o,'KeyG')+' 키를 누르고 있으면 떨어질 자리가 보이고 떼면 던집니다. 종류 바꾸기 '+key31(o,'KeyT'))+' 불길에 가까이 서면 나도 다칩니다.</p>'
+  return head+(have.length?grid(have.map(key=>b('pick35:'+key,(quick35(d,0)===key?'✓ ':'')+names25[key]+' '+full(pack[key],key),uses35[key]))):'<p>던질 아이템이 없습니다. 공구 상자, 경찰과 구조 보급함, 세워진 차에서 찾으세요.</p>')+grid([b('aid24:lure','유인기 던지기 '+d.run24.lure,'5초간 소리로 감염자를 유인합니다.')])+
+   '<p>'+(touch?'던지기 버튼을 누르고 있으면 떨어질 자리가 보입니다. 누른 채 밀어 겨누고 떼면 던집니다.':key31(o,'KeyG')+' 키를 누르고 있으면 떨어질 자리가 보이고 떼면 던집니다. 종류 바꾸기 '+key31(o,'KeyT'))+' 불길에 가까이 서면 나도 다칩니다.</p>'
  }
  if(tab===3){
   const have=held(['armor','scope','cell','tools'])
   return head+(have.length?grid(have.map(key=>key==='armor'?'<div class="note35"><b>'+names25.armor+' '+full(pack.armor,'armor')+'</b><em>'+uses35.armor+'</em></div>':item(key))):'<p>챙긴 도구가 없습니다.</p>')+
    '<p>연료통 '+d.items.fuel+' · 차량 수리 키트 '+d.items.repair+' · 예비 배터리 '+d.items.battery+'</p>'+
-   '<h3>감염자 공격과 대처</h3><p>덮치기는 옆으로 회피하세요. 붙잡으려 하면 물러나고, 붙잡히면 공격을 연타하세요. 발밑 감염자는 점프하거나 공격하세요. 울음을 준비하면 공격해 끊으세요. 에워싸면 벽을 등지세요. 차 두드리는 소리가 나면 뒤에 감염자가 숨어 있습니다.</p><p>'+
+   '<h3>감염자 공격과 대처</h3><p>감염자가 덮치면 옆으로 피하세요. 붙잡으려 하면 물러나고, 붙잡히면 공격을 연타하세요. 기어오는 감염자는 공격하거나 뛰어넘으세요. 감염자가 울부짖기 전에 공격하세요. 포위되면 벽을 등지세요. 차량을 두드리는 소리가 나면 차량 뒤에 숨은 감염자를 조심하세요.</p><p>'+
    (touch?'감염자가 다가오면 회피 버튼을 누르세요.':'회피 '+key31(o,'KeyZ')+' · 빠른 치료 '+key31(o,'KeyV')+' · 방호벽 엄폐 '+key31(o,'KeyC'))+'</p>'
  }
  const w=arms24[k.slot],left=arms24.length-own.length
- return head+grid(own.map(i=>b('kit24:'+i,(i===k.slot?'✓ ':'')+arms24[i].name,i?(arms24[i].cap?k.clip[i]+' / '+k.reserve[i]:'근접')+' · 상태 '+condition34(d,i)+'%':palmLabel35(d,rule35(o),'무제한'))))+
+ return head+grid(own.map(i=>b('kit24:'+i,(i===k.slot?'✓ ':'')+arms24[i].name,i?(arms24[i].cap?k.clip[i]+' / '+k.reserve[i]:'근접')+' · 내구도 '+condition34(d,i)+'%':palmLabel35(d,rule35(o),'무제한'))))+
   grid([w.cap?b('reload24','재장전'):'',condition34(d)<100?b('service34','장착 무기 정비','수리 키트 '+d.items.repair+'개'):'']).replace('<div class="routes18"></div>','')+
-  '<p>'+(w.hint?w.name+' · '+w.hint+'. ':'')+(left>0?'아직 찾지 못한 무기 '+left+'가지는 보급함과 세워진 차에 있습니다.':'')+' 상태가 25% 이하면 공격이 느려집니다.</p>'
+  '<p>'+(w.hint?w.name+' · '+w.hint+'. ':'')+(left>0?'미획득 무기 '+left+'가지는 보급함과 세워진 차에 있습니다.':'')+' 무기 내구도가 25% 이하면 공격 속도가 느려집니다.</p>'
 }
 export function roadPanel33(d,b,map,o={},touch=false,tab=0){
  const a=d.run24,k=d.kit,v=d.cars[d.seat]
- const controls='<div class="bayTabs25">'+b('resume','게임으로 돌아가기','','primary')+b(map?'bag':'map',map?'배낭과 정비':'경로 지도')+'</div>'
- const sailing=d.road33.map?'':d.road33.sailed?'<p>✓ 해상 보급 완료</p>':canSail34(d)?b('sail34','선택 임무 · 해상 보급','현재 위치 보관 → 광장 부두에서 출항 → 부표에서 연료와 탄약 인양'):'<p>도보로 멈춘 뒤 지도에서 해상 보급을 시작할 수 있습니다.</p>'
+ const controls='<div class="bayTabs25">'+b('resume','게임으로 돌아가기','','primary')+b(map?'bag':'map',map?'가방과 정비':'경로 지도')+'</div>'
+ const sailing=d.road33.map?'':d.road33.sailed?'<p>✓ 해상 보급 완료</p>':canSail34(d)?b('sail34','선택 임무 · 해상 보급','현재 위치 저장 → 광장 부두에서 출항 → 부표에서 연료와 탄약 인양'):'<p>'+(d.seat>=0?'차량에서 내린 뒤':d.road33.evade?'추격에서 벗어난 뒤':'지상으로 돌아온 뒤')+' 지도에서 해상 보급을 시작하세요.</p>'
  const garage=dispatch34(d)?'<div class="routes18">'+[0,1].map(i=>{
   const car=d.cars[i],base=i?'SUV':'경차'
-  return b('fleet34:'+i,(i?d.road33.map?'터미널 앞':'서시장':'광장')+' · '+variantName34(car,base),car.model34?base+'로 변경':i?'구급차로 변경 · 정차 치료 1회':'오토바이로 변경 · 빠른 가속')
+  return b('fleet34:'+i,(i?d.road33.map?'터미널 앞':'서시장':'광장')+' · '+variantName34(car,base),car.model34?base+'로 변경':i?'구급차로 변경 · 정차 중 응급 처치 1회':'오토바이로 변경 · 빠른 가속')
  }).join('')+'</div>':''
- if(map)return controls+(d.road33.map&&d.road33.arrived?b('result35','여정 결과 보기'):'')+(d.road33.map?radioLog35(d.road33)+map35(d):map33(d))+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'현재 위치에서 돌아가기')+'</div>'
+ if(map)return controls+(d.road33.map&&d.road33.arrived?b('result35','임무 결과 보기'):'')+(d.road33.map?radioLog35(d.road33)+map35(d):map33(d))+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'장비와 보급품은 유지하고 차량은 두고 갑니다.')+'</div>'
  const medicine=b('aid24:med','붕대 사용','체력 '+a.health+' · 붕대 '+a.med)+b('aid24:food','식량 먹기','보유 '+a.food)
  const ride=v&&d.road33.map?ride35(v,d.seat):null,load=ride?ride.load:v?.model34==='bike'?1:d.seat===2?5:2
  if(v)return controls+(d.road33.map?share35(d,b):'')+(ride?'<p>'+ride.name+' · '+ride.note+(ride.open?'. 감염자가 붙으면 탄 사람이 다칩니다.':'.')+'</p>':'')+(v.model34==='medic'&&!v.treated34?b('medic34','구급차 응급 처치','정차 후 체력 전부 회복 · 1회'):'')+(load?b('stow23','연료통 싣기','적재 '+v.cargo+' / '+load)+b('cargo23','연료통 꺼내기','보관 '+v.cargo):'')+(ride?.fuel===0?'':b('fuel23',ride?.power35?'배터리 바꾸기':'연료 보충',Math.ceil(v.fuel)+'% · '+(ride?.power35?'예비 배터리 '+d.items.battery:'연료통 '+d.items.fuel)))+b('repair23','차량 수리',v.hp+'% · 수리 키트 '+d.items.repair)+medicine+(d.road33.map?['tools','aid','can','water'].filter(key=>d.field25.pack[key]>0).map(key=>b('item25:'+key,names25[key]+' '+d.field25.pack[key],uses35[key])).join(''):'')
  if(d.road33.map)return controls+bag35(d,b,o,touch,tab,medicine)
- return controls+'<h3>무기</h3><div class="routes18">'+arms24.slice(0,6).map((w,i)=>b('kit24:'+i,(i===k.slot?'✓ ':'')+w.name,(w.cap?k.clip[i]+' / '+k.reserve[i]:'근접')+(i?' · 상태 '+condition34(d,i)+'%':' · 무제한'))).join('')+'</div>'+
+ return controls+'<h3>무기</h3><div class="routes18">'+arms24.slice(0,6).map((w,i)=>b('kit24:'+i,(i===k.slot?'✓ ':'')+w.name,(w.cap?k.clip[i]+' / '+k.reserve[i]:'근접')+(i?' · 내구도 '+condition34(d,i)+'%':' · 무제한'))).join('')+'</div>'+
   (condition34(d)<100?b('service34','장착 무기 정비','수리 키트 '+d.items.repair+'개 · 25% 이하에서 공격 간격 증가'):'')+
   '<p>'+(touch?'감염자가 다가오면 회피 버튼을 누르세요.':'회피 '+key31(o,'KeyZ')+' · 빠른 치료 '+key31(o,'KeyV')+' · 방호벽 엄폐 '+key31(o,'KeyC'))+'</p>'+
   (arms24[k.slot].cap?b('reload24','재장전'):'')+'<h3>생존 도구</h3>'+medicine+b('aid24:lure','유인기 던지기','보유 '+a.lure)

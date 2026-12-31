@@ -36,7 +36,7 @@ export function recommend28(d,b){
  const m=d.rain26,a=d.run24,v=d.cars[d.seat],p=d.field25.pack
  let tip
  if(a.health<55&&p.aid)tip=b('item25:aid','구급상자 사용','내 체력 회복')
- else if(d.passengers24&&!a.treated&&a.med&&!d.finish)tip=b('aid24:med','구조자 응급처치','붕대 1개 사용')
+ else if(d.passengers24&&!a.treated&&a.med&&!d.finish)tip=b('aid24:med','구조한 생존자 응급 처치','붕대 1개 사용')
  else if(a.health<55&&a.med&&!d.passengers24)tip=b('aid24:med','붕대 사용','내 체력 회복')
  else if(v&&v.hp<60&&p.tools)tip=b('item25:tools','수리 공구 사용','내구도 +36')
  else if(d.seat>=3&&!d.passengers24&&d.items.flare&&!d.flare&&!d.hoist24){
@@ -53,7 +53,7 @@ export function options28(d){
  if(d.passengers24)return path28(m)?'<p>'+path28(m)+'</p>':''
  const sea=d.seat>=3
  const installed=sea&&d.run24.winch===d.seat
- const now=sea?'<p>현재 선박 · '+(installed?'장치 탑재 2명':'기본 1명')+' · 인양 '+((d.hoist24?.key==='구조'?d.hoist24.left:duration28(d))/30).toFixed(1)+'초'+(d.field25.pack.vest?' · 조끼 착용':'')+(d.flare>0?' · 조명탄 작동':'')+'</p>':''
+ const now=sea?'<p>현재 선박 · '+(installed?'인양 장치 장착 · 최대 2명 구조 가능':'기본 구조 인원 1명')+' · 인양 '+((d.hoist24?.key==='구조'?d.hoist24.left:duration28(d))/30).toFixed(1)+'초'+(d.field25.pack.vest?' · 조끼 착용':'')+(d.flare>0?' · 조명탄 작동':'')+'</p>':''
  const paths=sea?'':'<div class="paths28"><span>무전 A · 부두 직행<b>1명 · 물자 위치 제보</b>짧은 길</span><span>무전 B · 시장 정문<b>장치 탑재 시 2명</b>'+(m.closed?'셔터 닫힘':'감염자 밀집')+'</span><span>벽화 계단<b>장치 탑재 시 2명</b>좁은 우회로</span></div>'
  const recent=d.sound24&&d.sound24.until+72>d.clock?'<p>주황색 점선 · '+(d.sound24.lure?'유인 소리':'최근 소음')+' 반경 '+Math.round(d.sound24.radius)+'m</p>':''
  return paths+now+recent
@@ -62,6 +62,6 @@ export function next28(d){
  const m=d.rain26
  return !m.cache&&d.passengers24===1?'직행 구조 후 지도에서 주황색 비상함을 찾아보세요.':
  d.passengers24<2?'인양 장치를 배에 실어 두 명을 구해 보세요.':
- !d.run24.treated?'붕대를 남겨 하선 전에 구조자를 치료해 보세요.':
+ !d.run24.treated?'붕대를 남겨 하선 전에 구조한 생존자를 치료해 보세요.':
  m.enter28==='stairs'?'시장 정문으로 들어가 셔터를 닫고 서쪽 계단으로 나오세요.':'서쪽 벽화 계단으로 진입해 하역장까지 돌아가 보세요.'
 }

@@ -24,8 +24,8 @@ const ranges=[
  ['vertical31','마우스 세로 감도',.25,2,.05,'배'],
  ['aim31','조준 시 감도',.2,1,.02,'배'],
  ['strength36','자동 조준 범위',0,100,5,'%'],
- ['assist32','해안 명중 보조',0,100,5,'%'],
- ['lookDelay','자동 추적 복귀',.5,4,.25,'초']
+ ['assist32','해안 임무 조준 보조',0,100,5,'%'],
+ ['lookDelay','시점 복귀 대기 시간',.5,4,.25,'초']
 ]
 const modes30=[
  ['travel','자연스러운 추적형','이동 키와 스틱으로 몸을 돌리면 카메라가 따라갑니다. ↓는 뒤돌아 달리기, 조준 중에는 뒷걸음질입니다.'],
@@ -87,7 +87,7 @@ export function cameraOptions(o,phone=false){
   '<p class="keys35" data-setting="mouseLook">'+usage(values)+'</p>'+
   '<p class="keys35">'+screenKey+' 전체화면 전환 · Esc 전체화면 종료 또는 일시 정지</p>'+
   '<div>'+labels.map(([key,label])=>'<label'+(key==='turnBack'?' class="keys35"':'')+'>'+(key==='turnBack'?'<span><i data-back31>'+(values.layout31==='standard'?'S':'↓')+'</i> 길게 눌러 뒤돌기</span>':label)+'<input type="checkbox" data-setting="'+key+'" '+(values[key]?'checked':'')+disabled(key)+'></label>').join('')+'</div>'+
-  '<p>학교로 가는 길과 해안 임무에서 앞쪽의 감염자를 겨눕니다. 청록색 조준점은 포착, 주황색 점선은 가림을 뜻합니다. 공격은 직접 누르세요. 직접 조준하면 추적이 잠시 멈춥니다.</p>'+
+  '<p>학교로 가는 길과 해안 임무에서 앞쪽의 감염자를 겨눕니다. 청록색 조준점은 적을 겨냥했다는 뜻입니다. 주황색 원 안에 가로선이 보이면 장애물이 공격을 막고 있습니다. 자동 조준을 켜도 공격은 직접 해야 합니다. 직접 조준하면 추적이 잠시 멈춥니다.</p>'+
   ranges.map(([key,label,min,max,step,unit])=>'<label'+(key==='vertical31'?' class="keys35"':'')+'><span>'+label+'</span><input type="range" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+(phone&&key==='aim31'?.01:step)+'" data-setting="'+setting(key)+'" value="'+values[key]+'"'+disabled(key)+'><output data-unit="'+unit+'">'+values[key]+unit+'</output></label>').join('')+
   '<button type="button" data-action="cameraDefaults25">카메라 기본값 복원</button><span role="status"></span></section>'
 }

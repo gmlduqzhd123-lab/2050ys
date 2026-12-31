@@ -44,18 +44,18 @@ test('34.23.0 설정은 위에서 닫고, 휴대폰에서는 키보드 항목을
 
 test('34.23.0 짧은 도움말은 지금 규칙을 적고, 휴대폰에서는 키 이름을 쓰지 않는다',()=>{
  const phone=help35(true),pc=help35(false)
- for(const word of ['파동 장갑','여섯 번','구호품','약 45 m','차단기','멈춘 버스','쓰러진 화물차','구조 방송'])assert(phone.includes(word),word)
+ for(const word of ['파동 장갑','6발마다 자동 충전','구호품','약 45 m','차단기','멈춘 버스','넘어진 화물차','구조 방송'])assert(phone.includes(word),word)
  assert(!/[A-Z] ?키|Shift|마우스/.test(phone),'휴대폰 설명에 키보드 말이 없다');assert.match(pc,/마우스/)
  assert.equal(phone.match(/<dt>/g).length,9)
  // 제목 화면의 플레이 방법에도 같은 내용이 맨 앞에 있다.
- const all=help({keys:{},layout31:'standard'},true);assert(all.indexOf('실제 거리 길에서 알아 둘 것')<all.indexOf('기본 조작'));assert(all.includes('구호품'))
+ const all=help({keys:{},layout31:'standard'},true);assert(all.includes('학교 가는 길 안내'));assert(all.indexOf('학교 가는 길 안내')<all.indexOf('기본 조작'));assert(all.includes('구호품'))
  assert.match(game,/if\(c==='help35'&&ui\.mode==='pause'\)/)
 })
 
 test('34.23.0 큰 지도에 차가 막히는 네 곳이 나오고 치운 곳은 사라진다',()=>{
  const d=startRoad35(prepare25(nightShift24(newCoast(),8)),0,3),marks=h=>(h.match(/stroke="#ff9a6b" stroke-width="9"/g)||[]).length
  assert.equal(jams35.length,4);assert.equal(marks(roadPanel33(d,button,true,{},true)),4)
- d.road33.jam35=0b0101;const html=roadPanel33(d,button,true,{},true);assert.equal(marks(html),2);assert.match(html,/✕ 차가 막히는 곳/)
+ d.road33.jam35=0b0101;const html=roadPanel33(d,button,true,{},true);assert.equal(marks(html),2);assert.match(html,/✕ 차량 통행이 막힌 곳/)
  d.road33.jam35=15;assert.equal(marks(roadPanel33(d,button,true,{},true)),0)
 })
 

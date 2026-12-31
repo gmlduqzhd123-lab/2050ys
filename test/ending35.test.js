@@ -56,7 +56,7 @@ test('마지막 무리는 정문 안전지대 앞, 걸을 수 있는 곳에 여�
 test('달리거나, 천천히 걷거나, 맨손으로 싸워도 정문에 닿고 무리는 한 번만 선다',()=>{
  for(const [s,o] of [[3700,{}],[3712,{}],[3700,{up:.55}],[3700,{fight:true}]]){
   const {d,log}=walk(s,o,18000);assert(d.road33.arrived,JSON.stringify(o)+' 도착');const at=d.clock;step(d,{up:0})
-  const q=d.road33.last35;assert(q&&q.all>=3&&q.all<=6);assert(q.end!==undefined);assert.equal(log.filter(m=>m.startsWith('정문 앞 무리 ·')).length,1)
+  const q=d.road33.last35;assert(q&&q.all>=3&&q.all<=6);assert(q.end!==undefined);assert.equal(log.filter(m=>m.startsWith('정문 앞 감염자 무리 ·')).length,1)
   assert.equal(d.foes.some(e=>e.last35),false);assert.equal(d.road33.arrive35,at)
  }
 })
@@ -70,7 +70,7 @@ test('정해진 구간에서만 시작하고 예전 저장이나 도착한 뒤�
  const ok=()=>true
  for(const s of [begins35[0]-3,begins35[2]+3]){const d=field(s);d.foes.forEach(e=>e.down=30);Object.assign(d,at35(s,1.6));d.foes.forEach(e=>{e.x=0;e.z=0});assert.equal(gateTick35(d,ok),'');assert.equal(d.road33.last35,undefined)}
  const d=field(begins35[0]+5);d.foes.forEach(e=>{e.down=30;e.x=0;e.z=0});d.road33.arrived=true;assert.equal(gateTick35(d,ok),'');delete d.road33.arrived
- assert.match(gateTick35(d,ok),/정문 앞 무리 · 뒤에서/);assert.equal(d.road33.last35.all,6);assert.equal(d.road33.nest,nests35.length)
+ assert.match(gateTick35(d,ok),/정문 앞 감염자 무리 · 뒤에서/);assert.equal(d.road33.last35.all,6);assert.equal(d.road33.nest,nests35.length)
  const old=startRoad33(prepare25(nightShift24(newCoast(),8)));assert.equal(gateTick35(old,ok),'');assert.equal(old.road33.last35,undefined)
 })
 test('모두 쓰러뜨리면 보상을 받고, 지나쳐 도착하면 보상 없이 끝난다',()=>{
@@ -160,21 +160,21 @@ test('새 저장 칸은 실제 거리 길에서만, 정해진 범위에서만 �
 })
 test('결과 창은 시간, 이동, 처치, 도운 사람을 보이고 새 기록을 표시한다',()=>{
  const d=cast(true);d.road33.arrive35=28440;d.road33.rode35=812;d.road33.kills=14
- const text=result35(d,['time']).replace(/<[^>]+>/g,' ');assert.match(text,/15분 48초/);assert.match(text,/걸어서 3\.1 km · 탈것 0\.8 km/);assert.match(text,/새 기록/);assert.match(text,/지어낸 것/)
+ const text=result35(d,['time']).replace(/<[^>]+>/g,' ');assert.match(text,/15분 48초/);assert.match(text,/걸어서 3\.1 km · 차량 0\.8 km/);assert.match(text,/새 기록/);assert.match(text,/게임 속 건물 내부는 실제와 다르게 구성했습니다/)
  assert.match(relief35Panel(d,[]).replace(/<[^>]+>/g,' '),/도운 사람\s+4명/)
- d.road33.rode35=4100;assert.equal(lines35(d).find(q=>q[0]==='way')[2],'탈것 4.1 km');d.road33.rode35=0;assert.match(lines35(d).find(q=>q[0]==='way')[2],/^걸어서 4\.0 km$/)
+ d.road33.rode35=4100;assert.equal(lines35(d).find(q=>q[0]==='way')[2],'차량 4.1 km');d.road33.rode35=0;assert.match(lines35(d).find(q=>q[0]==='way')[2],/^걸어서 4\.0 km$/)
  assert.equal(minutes35(28440),'15분 48초');assert.equal(minutes35(300),'10초')
  d.road33.falls35=0;assert.match(style35(d),/한 번도 쓰러지지 않고/);d.road33.falls35=4;assert.match(style35(d),/여러 번 쓰러졌지만/);assert.equal(falls35(d),4);assert.equal(kills35(d),14)
- const map=roadPanel33(d,button,true,{},true);assert.match(map,/여정 결과 보기/);assert.equal(/여정 결과 보기/.test(roadPanel33(field(3000),button,true,{},true)),false)
+ const map=roadPanel33(d,button,true,{},true);assert.match(map,/임무 결과 보기/);assert.equal(/임무 결과 보기/.test(roadPanel33(field(3000),button,true,{},true)),false)
  assert.match(result33(startRoad33(prepare25(nightShift24(newCoast(),8)))),/광장에서 정문까지 무사히 도착했습니다/)
 })
 test('제목과 생존 기록에 최고 기록이 보이고 기록이 없으면 예전과 같다',()=>{
  const d=cast(true),best={v:1,n:3,casts:2,time:28440,foot:30000,kills:21,people:4}
  const order=h=>[...h.matchAll(/data-action="(route35|resume35|route33)"/g)].map(m=>m[1]),args=[null,'normal','','',undefined,false,null]
- assert.deepEqual(order(menu(...args,d,best)).slice(0,2),['route35','resume35']);assert.match(menu(...args,d,best),/광장에서 새로 출발[\s\S]*최고 15분 48초/)
+ assert.deepEqual(order(menu(...args,d,best)).slice(0,2),['route35','resume35']);assert.match(menu(...args,d,best),/광장에서 다시 시작[\s\S]*최고 15분 48초/)
  const half=cast(true);half.road33.inside={...half.road33.inside,cast:false};delete half.road33.cast35;assert.equal(order(menu(...args,half,best))[0],'resume35')
- const page=results({wins:0,max:0,road35:best}).replace(/<[^>]+>/g,' ');assert.match(page,/여수한려초까지 가는 길/);assert.match(page,/15분 48초/);assert.match(page,/항구 탈출/)
- assert.equal(/여수한려초까지 가는 길/.test(results({wins:0,max:0})),false)
+ const page=results({wins:0,max:0,road35:best}).replace(/<[^>]+>/g,' ');assert.match(page,/학교 가는 길/);assert.match(page,/15분 48초/);assert.match(page,/항구 탈출/)
+ assert.equal(/학교 가는 길/.test(results({wins:0,max:0})),false)
 })
 test('사람들이 한꺼번에 곁에 있어도 인사는 하나씩, 앞사람 말이 끝난 뒤에 나온다',()=>{
  const d=cast(true);d.clock+=gathered35+200;const q={...people35(d).find(q=>q.id===0)};Object.assign(d,{x:q.x+1,z:q.z})
@@ -193,6 +193,6 @@ test('한 줄 평과 사건 수는 아래 숫자와 어긋나지 않는다',()=>
  const post=spots35.findIndex(q=>q.kind==='post');assert(post>=0);const e=cast(false);e.road33.scenes35={check:{at:1,end:9,done:true}};assert.equal(events35(e)[0],0);e.road33.spots35=[post];assert.equal(events35(e)[0],1)
  e.road33.scenes35=Object.fromEntries(Object.keys(scenes35).map(k=>[k,{at:1,done:true}]));e.road33.last35={at:1,all:6,fell:6,end:2,done:true};e.road33.falls35=1;assert.match(style35(e),/모두 해결/);delete e.road33.last35;assert.match(style35(e),/거의 다 해결/)
 })
-test('걸어서 가장 빠른 도착은 거리의 새 기록처럼 보이지 않는다',()=>{
- const d=cast(true);d.road33.rode35=0;const text=result35(d,['foot']).replace(/<[^>]+>/g,' ');assert.match(text,/이동\s+걸어서 가장 빠른 도착/);assert.equal(/새 기록/.test(text),false)
+test('도보 최단 시간은 거리의 새 기록처럼 보이지 않는다',()=>{
+ const d=cast(true);d.road33.rode35=0;const text=result35(d,['foot']).replace(/<[^>]+>/g,' ');assert.match(text,/이동\s+도보 최단 시간/);assert.equal(/새 기록/.test(text),false)
 })

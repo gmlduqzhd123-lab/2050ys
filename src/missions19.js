@@ -44,7 +44,7 @@ export function unlock19(s,source){
   return (source==='crew'?'구조대 지원':'비상 키 사용')+' · 지름길 개방'
  }
  if(c==='G'){
-  if(source==='cell'){delete a.task19;return '저소음 복전 · 창고 문 자동 개방'}
+  if(source==='cell'){delete a.task19;return '저소음 전원 복구 · 창고 문 자동 개방'}
   if(!a.divert22||!(a.lure?.until>s.tick))a.lure={...station18(c),until:s.tick+230}
   return '냉동기 가동 · 소음이 잦아들기 전에 창고 문을 여세요.'
  }
@@ -98,8 +98,8 @@ export function resolveTask19(s,id){
 }
 export function missionPanel19(s,b){
  const a=s.expedition18,c=a.c
- return '<p>'+({G:'전원을 쓰면 매대 통로, 수동 복구는 하역장으로 안내합니다. 미끼를 먼저 쓰면 구조 후 뒷문이 열립니다.',K:'전원이나 도구로 차단기를 올리거나 해안 보행로로 우회하세요.',L:'센서에 연결한 뒤 숲 안쪽에서 경보선을 분리하세요.',H:'안내 방송을 듣고 승강장 번호를 기억하세요.',P:'해안 무대의 조명과 확성기를 복구합니다.',J:'권상기를 가동한 뒤 제동 신호가 켜지면 정차하세요.'}[c])+'</p>'+
- (a.crew.includes(mentor[c])?b('work18:crew','구조자에게 지원 요청',talents[mentor[c]]+' · 즉시 통과'):'')+
+ return '<p>'+({G:'전원을 쓰면 매대 통로, 수동 복구는 하역장으로 안내합니다. 미끼를 먼저 쓰면 구조 후 뒷문이 열립니다.',K:'전원이나 도구로 차단기를 올리거나 해안 보행로로 우회하세요.',L:'센서에 연결한 뒤 숲 안쪽에서 경보선을 분리하세요.',H:'안내 방송을 듣고 승강장 번호를 기억하세요.',P:'해안 무대의 조명과 확성기를 복구합니다.',J:'케이블카 비상 구동 장치를 켠 뒤 제동 신호가 켜지면 정차하세요.'}[c])+'</p>'+
+ (a.crew.includes(mentor[c])?b('work18:crew','구조한 동료에게 도움 요청',talents[mentor[c]]+' · 즉시 통과'):'')+
  (a.items?.key?b('work18:key','비상 키 사용','지름길 개방 · 1개 소비'):'')
 }
 export function fieldBag19(s,b,weapons){

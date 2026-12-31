@@ -1,6 +1,6 @@
 // Metres in local survey coordinates. Use the same outlines for physics, map and scenery.
 export const sectors={
- G:{name:'여수수산시장',job:'냉동창고 복전',gift:'붕대',weapon:4,color:0x376c75,place:'경매장',x:-6,
+ G:{name:'여수수산시장',job:'냉동창고 전원 복구',gift:'붕대',weapon:4,color:0x376c75,place:'경매장',x:-6,
   blocks:[[-8,10,7,3,'fish'],[6,8,8,3,'fish'],[0,2,3,5,'beer'],[-10,-5,3,5,'fish'],[6,-5,8,2,'fish'],[-4,-13,8,3,'fish'],[8,-17,4,3,'beer'],[3.95,-11.77,.29,5.41,'cold'],[9.83,-11.77,.29,5.41,'cold'],[6.89,-14.34,5.89,.28,'cold']]},
  K:{name:'돌산대교',job:'통제 게이트 개방',gift:'탄약',weapon:9,color:0x9c5244,place:'교량 검문소',x:5,
   blocks:[[-5,10,2.5,6,'car'],[3,7,2.5,5,'car'],[-3,-1,3,9,'bus'],[10,0,2.6,5,'car'],[-9,-9,3,6,'car'],[2,-14,3,6,'car'],[9,-18,3,4,'crate']]},
@@ -10,7 +10,7 @@ export const sectors={
   blocks:[[-9,7,4,21,'train'],[10,7,4,20,'train'],[0,6,4,2,'crate'],[-1,-6,3,3,'crate'],[-8,-14,4,14,'train'],[11,-14,3,13,'train'],[3,-17,5,1,'crate']]},
  P:{name:'낭만포차거리',job:'야간 방송 복구',gift:'식량',weapon:6,color:0xa23230,place:'해안 무대',x:-5,
   blocks:[[-9,12,5,5,'tent'],[-3,9,4,3,'tent'],[-6,5,5,4,'tent'],[7,4,4,3,'beer'],[1,-2,4,4,'beer'],[-10,-8,5,5,'tent'],[3,-8,4,3,'tent'],[-4,-16,5,5,'tent'],[7,-16,3,4,'beer']]},
- J:{name:'해상케이블카',job:'비상 권상기 가동',gift:'수리 부품',weapon:5,color:0x997643,place:'상부 정류소',x:6,
+ J:{name:'해상케이블카',job:'케이블카 비상 구동 장치 가동',gift:'수리 부품',weapon:5,color:0x997643,place:'상부 정류소',x:6,
   blocks:[[-9,9,4,6,'cabin'],[2,8,4,6,'cabin'],[10,7,4,6,'cabin'],[-5,0,5,4,'crate'],[1,-5,2,5,'mast'],[-8,-11,4,5,'cabin'],[5,-16,4,5,'cabin']]}
 }
 export const ids18=Object.keys(sectors)

@@ -80,7 +80,7 @@ export function action18(s){
  if(dist(s.room,base18)<2.65)return ['camp','안전지대']
  return sideAction(s)
 }
-const perks={G:'응급 처치 · 구급팩 1개',K:'보급 · 모든 탄약 추가',L:'방역 · 해독제 1개',H:'정비 · 예비 전원 1개',P:'식량 · 체력 최대로 회복',J:'수리 · 부품 3개'}
+const perks={G:'응급 처치 · 구급팩 1개',K:'보급 · 모든 탄약 추가',L:'방역 · 치료제 1개',H:'정비 · 예비 전원 1개',P:'식량 · 체력 최대로 회복',J:'수리 · 부품 3개'}
 export function collect18(s,action){
  const a=s.expedition18
  if(action==='install22')return deploy22(s,'rope')
@@ -204,7 +204,7 @@ export function sectorMenu(s,b){
  const a=s?.expedition18
  const remaining=ids18.filter(c=>!a?.record.includes(c))
  const last=remaining.length===1
- const end=last&&s.mode!=='free'?'<p><strong>마지막 구역 · 여수의 불빛</strong><br>구조 '+a.crew.length+'/6명　전원 연결 '+(a.gridCount||0)+'/3회 · 남은 기회 각 1회<br>'+(a.crew.length<5||(a.gridCount||0)<2?'구조 인원에 따라 다른 결말로 이어집니다.':(a.gridCount||0)<3?'생존자 구조 후 전원 또는 구조자 지원을 선택하세요.':'남은 생존자 한 명을 구조하세요.')+'</p>':''
+ const end=last&&s.mode!=='free'?'<p><strong>마지막 구역 · 여수의 불빛</strong><br>구조 '+a.crew.length+'/6명　전원 연결 '+(a.gridCount||0)+'/3회 · 남은 기회 각 1회<br>'+(a.crew.length<5||(a.gridCount||0)<2?'구조 인원에 따라 다른 결말로 이어집니다.':(a.gridCount||0)<3?'생존자를 구조한 뒤 예비 전원을 사용하거나 동료에게 도움을 요청하세요.':'남은 생존자 한 명을 구조하세요.')+'</p>':''
  return end+'<p>구역별 장치를 조작하고 파란 표지에서 탈출하세요. 주황색 구조 신호에 응답할수록 결말이 달라집니다. 진행 상황은 본편과 따로 저장합니다.</p><div class="routes18">'+remaining.map(c=>b('visit18:'+c,sectors[c].name,sectors[c].job+' · '+weapons[sectors[c].weapon].name)).join('')+'</div>'
 }
 export function fieldInfo18(s,b){

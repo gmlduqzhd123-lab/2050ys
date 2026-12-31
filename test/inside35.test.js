@@ -78,7 +78,7 @@ test('정문에서 안내 선만 따라가도 발전기, 주파수표, 방송까
   const line=use23(d);assert(line.length>5);assert.equal(d.road33.inside[task.id],true);assert(valid20('road35',copy(d)));assert.notEqual(action23(d)[2],task.id)
  }
  assert.equal(planInside35(d),null);assert.match(goal35(d),/구조 방송 완료/);assert.match(plan35(d).title,/탐험/);assert(ticks<30*240,'걸린 시간 '+ticks/30)
- assert.match(relief35Panel(d),/지어낸 것/);assert(visited35(d.road33.inside)>=4)
+ assert.match(relief35Panel(d),/게임 속 건물 내부는 실제와 다르게 구성했습니다/);assert(visited35(d.road33.inside)>=4)
 })
 test('교정과 방 어디에서든 안내만 따라가면 뒤집히지 않고 도착한다',()=>{
  const follow=(d,done,limit)=>{let last=null,turns=0,t=0;for(;t<limit&&!done(d);t++){const p=plan35(d),n=p.theta+d.yaw+(d.look||0);if(last!==null&&Math.cos(n-last)<-.5)turns++;last=n;coastTick(d,0,1,false,false,n)}return [done(d),turns]}
@@ -146,9 +146,9 @@ test('방마다 저장하고 이어할 수 있고 잘못된 실내 기록은 받
  Object.assign(d,at(24.3,-4));tow23(d);assert(Math.hypot(d.x-route35[last35].x,d.z-route35[last35].z)<4&&walkable(d,d.x,d.z))
 })
 test('처음 들어설 때 지어낸 구조임을 알리고 방을 하나씩 적는다',()=>{
- const d=arrived(-20,-3),first=coastTick(d,0,0,false,false);assert.match(first,/지어낸 것/);assert.equal(visited35(d.road33.inside),1)
+ const d=arrived(-20,-3),first=coastTick(d,0,0,false,false);assert.match(first,/게임 속 건물 내부는 실제와 다르게 구성했습니다/);assert.equal(visited35(d.road33.inside),1)
  Object.assign(d,at(-28,-3));assert.match(coastTick(d,0,0,false,false),/보건실 · 둘러본 곳 2\/11/);assert(!coastTick(d,0,0,false,false));assert.equal(places35Inside,11)
- for(const text of [result35(d),floors35Plan(d),roadPanel33(d,button,true,{},true)])assert.match(text,/게임을 위해 지어낸 것/)
+ for(const text of [result35(d),floors35Plan(d),roadPanel33(d,button,true,{},true)])assert.match(text,/게임 속 건물 내부는 실제와 다르게 구성했습니다/)
  assert.match(floors35Plan(d),/본관 1층 가상 안내도, 지금 있는 곳 보건실/);assert.doesNotMatch(roadPanel33(d,button,true,{},true),/NaN|undefined/)
  // 임무 안내는 조용히, 멈춰 있을 때만 나온다.
  const guide=trainer34(),o={guide34:'friendly'},say=()=>guide(d,plan35(d),o,true,false,action23(d)[0],'');assert.equal(say().text,'');for(let t=0;t<330;t++)coastTick(d,0,0,false,false);say();assert(say().text.length>3)
@@ -191,7 +191,7 @@ test('실내 그림판에는 지어낸 글만 있고 칸이 서로 겹치거나 
  const source=readFileSync(new URL('../src/inside35.js',import.meta.url),'utf8'),texts=[],seen=[]
  const g=new Proxy({},{get:(o,k)=>k==='fillText'?t=>texts.push(t):o[k]??(()=>{}),set:(o,k,v)=>{o[k]=v;return true}}),old=globalThis.document
  globalThis.document={createElement:()=>({getContext:()=>g})};try{insideSigns35()}finally{globalThis.document=old}
- for(const t of ['여수의 어제','여수의 오늘','마을의 발자취','방의 구조와 전시한 글은','게임을 위해 지어낸 것입니다'])assert(texts.includes(t),t)
+ for(const t of ['여수의 어제','여수의 오늘','마을의 발자취','방의 구조와 전시 글은','게임용으로 새로 만들었습니다'])assert(texts.includes(t),t)
  assert(!texts.some(t=>/학년|\d반|선생님|한려초/.test(t)),texts.join())
  for(const [,key,u0,v0,u1,v1] of Object.entries(insidePlates35).map(([k,v])=>[0,k,...v])){assert(u0>=0&&v0>=0&&u1<=1&&v1<=1&&u1>u0&&v1>v0,key);for(const q of seen)assert(u0>=q[3]||u1<=q[1]||v0>=q[4]||v1<=q[2],key+' '+q[0]);seen.push([key,u0,v0,u1,v1])}
  // 그림판에 없는 이름을 붙인 곳이 없다.

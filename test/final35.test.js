@@ -50,12 +50,12 @@ test('34.25 도장은 한 번 받으면 남고, 감염자 없이 걸은 길은 �
 test('34.25 도장 열 개에는 받는 방법이 적혀 있고 기록 화면에 나온다',()=>{
  assert.equal(stamps35.length,10);assert.equal(new Set(stamps35.map(q=>q[0])).size,10)
  const html=stampCard35({stamps:['arrive','cast']})
- assert.match(html,/해 본 일 도장　2 \/ 10/);assert.equal((html.match(/class="got35"/g)||[]).length,2)
- assert.match(html,/탈것을 타지 않고 정문까지 갑니다/)
+ assert.match(html,/도전 과제　2 \/ 10/);assert.equal((html.match(/class="got35"/g)||[]).length,2)
+ assert.match(html,/차량으로 이동한 거리가 50 m 미만인 상태로 정문에 도착합니다/)
  assert.match(stampCard35(null),/0 \/ 10/)
  const d=arrive(fresh());d.road33.rode35=3000;d.road33.level35=2;d.road33.falls35=2
  assert.deepEqual(earned35(d,'gate'),['arrive','ride','hard'])
- assert.match(result35(d,['stamp:hard']),/새 도장 · 어려움 도착/)
+ assert.match(result35(d,['stamp:hard']),/도전 과제 달성 · 어려움 난이도로 학교 도착/)
 })
 
 test('34.25 제목 화면에서 감염자 없이 걷기를 고를 수 있다',()=>{

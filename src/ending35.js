@@ -31,7 +31,7 @@ export function gateTick35(d,ok){
   a.last35={at:d.clock,all,fell:0};a.nest=nestsOf35(d).length
   // 자전거와 킥보드는 느려서 무리 사이를 지나면 크게 다친다.
   const slow=['cycle','kick'].includes(d.cars[d.seat]?.model34)
-  return '정문 앞 무리 · '+(d.seat<0?'뒤에서 먼저 치거나 옆으로 돌아가세요':slow?'내려서 뒤에서 치거나 옆으로 돌아가세요':'사이로 빠르게 지나가세요')
+  return '정문 앞 감염자 무리 · '+(d.seat<0?'뒤에서 먼저 치거나 옆으로 돌아가세요':slow?'내려서 뒤에서 치거나 옆으로 돌아가세요':'사이로 빠르게 지나가세요')
  }
  if(st.end!==undefined)return ''
  for(const e of d.foes)if(e.last35&&e.down){delete e.last35;st.fell++}
@@ -48,7 +48,7 @@ export function gateTick35(d,ok){
  for(const e of d.foes)delete e.last35
  if(!won)return ''
  st.done=true
- return '정문 앞 무리를 모두 쓰러뜨렸습니다 · '+tell35(take35(d,{aid:1,ammo:2}))
+ return '정문 앞 감염자 무리를 모두 쓰러뜨렸습니다 · '+tell35(take35(d,{aid:1,ammo:2}))
 }
 // 무리를 만난 동안 안내 자리에 남는 한 줄. 모두 쓰러뜨리지 않아도 된다는 것을 알린다.
 export function gateHint35(d){
@@ -174,13 +174,13 @@ export function away35(d){
 export const stamps35=[
  ['arrive','정문 도착','감염자를 지나 학교 정문까지 갑니다'],
  ['cast','구조 방송','전기를 켜고 2층에서 방송을 보냅니다'],
- ['foot','끝까지 걸어서','탈것을 타지 않고 정문까지 갑니다'],
- ['ride','탈것으로','길의 절반 넘게 탈것을 타고 갑니다'],
+ ['foot','도보 완주','차량으로 이동한 거리가 50 m 미만인 상태로 정문에 도착합니다'],
+ ['ride','차량으로 절반 넘게 이동','전체 거리의 절반을 넘게 차량으로 이동합니다'],
  ['nofall','쓰러지지 않고','한 번도 쓰러지지 않고 정문까지 갑니다'],
- ['events','길에서 만난 일','길에서 벌어지는 일을 모두 해결합니다'],
- ['hard','어려움 도착','어려움 난이도로 정문까지 갑니다'],
+ ['events','길 위의 사건','길에서 일어난 사건을 모두 해결합니다'],
+ ['hard','어려움 난이도로 학교 도착','어려움 난이도로 정문까지 갑니다'],
  ['rooms','학교 둘러보기','본관의 방을 모두 둘러봅니다'],
- ['finds','학교 물건 찾기','본관에 있는 물건을 모두 찾습니다'],
+ ['finds','학교 아이템 찾기','본관에 있는 아이템을 모두 찾습니다'],
  ['calm','평화로운 산책','감염자 없이 걷기로 정문까지 갑니다']
 ]
 const stampIds=stamps35.map(q=>q[0])
@@ -240,20 +240,20 @@ export function events35(d){
 export function style35(d){
  if(stroll35(d))return '감염자 없는 길을 천천히 걸어 학교까지 왔습니다.'
  const a=d.road33,fell=falls35(d),n=kills35(d),ride=a.rode35,[done,all]=events35(d)
- if(a.level35===2&&!fell)return '어려움에서 한 번도 쓰러지지 않고 '+(ride<50?'끝까지 걸어왔습니다.':'도착했습니다.')
+ if(a.level35===2&&!fell)return '어려움 난이도에서 한 번도 쓰러지지 않고 '+(ride<50?'끝까지 걸어왔습니다.':'도착했습니다.')
  if(ride<50&&!fell)return '한 번도 쓰러지지 않고 끝까지 걸어왔습니다.'
- if(done>=all-1)return done===all?'길에서 만난 일을 모두 해결했습니다.':'길에서 만난 일을 거의 다 해결했습니다.'
+ if(done>=all-1)return done===all?'길 위의 사건을 모두 해결했습니다.':'길 위의 사건을 거의 다 해결했습니다.'
  if(fell>=3)return '여러 번 쓰러졌지만 다시 일어나 도착했습니다.'
- if(ride>2600)return '거의 탈것을 타고 왔습니다.'
+ if(ride>2600)return '대부분의 구간을 차량으로 이동했습니다.'
  if(n<=5)return '되도록 싸우지 않고 지나왔습니다.'
- if(ride<50)return '끝까지 걸어서 왔습니다.'
+ if(ride<50)return '걸어서 정문까지 도착했습니다.'
  return fell?'쓰러져도 다시 일어나 정문까지 왔습니다.':'무사히 정문까지 왔습니다.'
 }
 export function lines35(d){
  const a=d.road33,out=[],[done,all]=events35(d)
  if(a.arrive35)out.push(['time','정문까지',minutes35(a.arrive35)])
  if(a.arrive35&&a.cast35>a.arrive35)out.push(['cast','방송까지',minutes35(a.cast35)])
- if(a.rode35!==undefined){const foot=course35.length-a.rode35;out.push(['way','이동',a.rode35<50?'걸어서 '+km(course35.length):(foot<100?'':'걸어서 '+km(foot)+' · ')+'탈것 '+km(a.rode35)])}
+ if(a.rode35!==undefined){const foot=course35.length-a.rode35;out.push(['way','이동',a.rode35<50?'걸어서 '+km(course35.length):(foot<100?'':'걸어서 '+km(foot)+' · ')+'차량 '+km(a.rode35)])}
  if(a.level35!==undefined)out.push(['level','난이도',levelName35(d)])
  out.push(['kills','처치',''+kills35(d)],['people','도운 사람',helped35Count(d)+'명'],['falls','쓰러진 횟수',falls35(d)?falls35(d)+'번':'없음'],['events','해결한 사건',done+' / '+all])
  if(a.relief35)out.push(['gift','전한 구호품',a.relief35+'개'])

@@ -39,6 +39,6 @@ export function districtChart(s){
  plot+=point({x:0,z:0},'신호등')+point({x:0,z:11},'귀환')
  plot+='<path fill="#fff" stroke="#062323" d="M0 -11 L7 7 L0 4 L-7 7Z" transform="translate('+X(r.x)+' '+Z(r.z)+') rotate('+rAngle(s.yaw)+')"/>'
  const info=done?'신호를 전송했습니다. 아래쪽 귀환 표지로 이동하세요.':hint?taskHint(s,c):fieldBrief(s)
- return '<svg class="fieldChart" viewBox="0 0 360 235" role="img" aria-label="현장 지도"><rect x="24" y="17" width="312" height="215" fill="#10272c" stroke="#507375"/>'+plot+'</svg><p>'+info+'</p><small>흰 화살표　현재 위치　 /　붉은 화살표　목격　 /　점선　기척<br>본관　'+trips[c][2]+'　·　별관　'+trips[c][3]+'<br>연결 통로　'+door.name+(charted||opened?' → '+interiors[door.exit][0]:'')+(opened?' · 개방':' · 가방 조사 1.5초')+(charted?'<br>청록 점선은 입구 방향입니다.':'')+'</small>'
+ return '<svg class="fieldChart" viewBox="0 0 360 235" role="img" aria-label="현장 지도"><rect x="24" y="17" width="312" height="215" fill="#10272c" stroke="#507375"/>'+plot+'</svg><p>'+info+'</p><small>흰 화살표　현재 위치　 /　빨간 화살표는 적을 발견한 방향, 점선은 소리가 난 방향<br>본관　'+trips[c][2]+'　·　별관　'+trips[c][3]+'<br>연결 통로　'+door.name+(charted||opened?' → '+interiors[door.exit][0]:'')+(opened?' · 개방':' · 가방 조사 1.5초')+(charted?'<br>청록 점선은 입구 방향입니다.':'')+'</small>'
 }
 const rAngle=a=>a*180/Math.PI

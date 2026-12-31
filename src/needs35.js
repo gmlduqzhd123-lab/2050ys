@@ -105,7 +105,7 @@ export function trade35(d){
  const [key,i]=q.lack
  d.road33.relief35-=price35
  if(key==='ammo')d.kit.reserve[i]+=share(d,i);else pocket(d,key)[key]++
- return '구호품 '+price35+'개를 헐어 '+q.gain+(q.gain.endsWith('발')?'을':'를')+' 채웠습니다'
+ return '구호품 '+price35+'개를 사용해 '+q.gain+(q.gain.endsWith('발')?'을':'를')+' 채웠습니다'
 }
 // ── 학교에 전한 뒤 ──
 export const steps35=[1,15,45,90]

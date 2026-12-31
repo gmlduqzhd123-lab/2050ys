@@ -39,7 +39,7 @@
         back.className = 'yq-back';
         back.style.setProperty('display', 'flex', 'important'); // 앱 CSS가 다른 창을 숨겨도 QR 창은 보이게
         back.innerHTML = '<div class="yq-card" role="dialog" aria-modal="true" aria-labelledby="yq-title">' +
-            '<p class="yq-title" id="yq-title">📱 카메라로 찍어서 들어와요</p><p class="yq-name"></p>' +
+            '<p class="yq-title" id="yq-title">📱 QR 코드로 게임 열기</p><p class="yq-name"></p>' +
             '<img class="yq-qr" alt="" width="420" height="420">' +
             '<p class="yq-url"></p><p class="yq-hint">휴대폰·태블릿 카메라를 QR 코드에 비추면 바로 열려요.</p>' +
             '<button type="button" class="yq-close">닫기</button></div>';

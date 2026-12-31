@@ -7,7 +7,7 @@ import {clearAcross} from './fieldSense.js'
 
 export const calls=[
  {title:'사라진 불빛',name:'민서',weather:'storm',x:143,z:-1.45,clue:'간판을 켜려면 점포 앞 노란 전원함을 조사하세요.',reply:'민서가 암전된 점포에서 나왔습니다. 구조정이 접안합니다.'},
- {title:'물에 잠긴 길',name:'도윤',weather:'rain',x:171,z:1.51,clue:'나무판을 따라가거나 배낭에서 방수 덧신을 쓰세요.',reply:'도윤이 침수 구간을 건넜습니다. 구조정에 탔습니다.'},
+ {title:'물에 잠긴 길',name:'도윤',weather:'rain',x:171,z:1.51,clue:'나무판을 따라가거나 가방에서 방수 덧신을 쓰세요.',reply:'도윤이 침수 구간을 건넜습니다. 구조정에 탔습니다.'},
  {title:'해무 속 호출',name:'지아',weather:'mist',x:199,z:-1.41,clue:'안개 속 무전기에서 짧은 신호가 들립니다.',reply:'지아가 신호를 받았습니다. 등대 옆 구조정으로 향합니다.'}
 ]
 export function channel(s){
@@ -61,7 +61,7 @@ export function aid(s){
  return '동료가 짐을 받았습니다. 기력 회복 · 11초 동안 소모 없음'
 }
 export function aidLabel(s){
- return inCrew(s,'B')&&!s.films?'해진에게 필름 1장 받기':s.hp<65?'동료 응급처치 · 체력 +25':inCrew(s,'E')?(left(s,'hush')>=14?'소음 감소 중 · 지원 보류':'소라의 길 안내 · '+left(s,'hush')+'초 → 14초'):'짐 나누기 · 기력 +'+Math.ceil(100-s.energy)+' · 소모 방지 '+Math.max(left(s,'stamina'),11)+'초'
+ return inCrew(s,'B')&&!s.films?'해진에게 필름 1장 받기':s.hp<65?'동료 응급 처치 · 체력 +25':inCrew(s,'E')?(left(s,'hush')>=14?'소음 감소 중 · 지원 보류':'소라의 길 안내 · '+left(s,'hush')+'초 → 14초'):'짐 나누기 · 기력 +'+Math.ceil(100-s.energy)+' · 소모 방지 '+Math.max(left(s,'stamina'),11)+'초'
 }
 export function locker(s,id,withdraw=false){
  if(!Object.hasOwn(goods,id)||!s.started||s.room?.ride)return false
@@ -99,7 +99,7 @@ export function witness(s,danger){
  }
 }
 export function routeReport(s){
- const route=s.hiddenWalk?'주방 비밀 통로':({film:'필름 처치',sound:'녹음기 유인',dark:'주방 소등만'})[s.exitPath]||'자유 경로'
+ const route=s.hiddenWalk?'주방 비밀 통로':({film:'잔상 필름으로 처치',sound:'녹음기 유인',dark:'주방 소등만'})[s.exitPath]||'자유 경로'
  const passenger=calls[s.callLog]
  return '<div class="watchReport">'+(s.rescueRun?'<h3>'+calls[s.station].title+' · '+(s.callDone?s.finish==='escape'?'송신 후 탈출':'송신 완료 · 탈출 실패':'송신 미완료')+'</h3>':'')+'<b>'+route+'　·　'+((s.tick-s.begin)/30).toFixed(1)+'초</b><p>추격 '+((s.chaseTicks||0)/30).toFixed(1)+'초　·　남은 필름 '+s.films+'장　·　체력 '+s.hp+'</p>'+
  (s.counters?'<p>빠른 초점 반격 '+s.counters+'회</p>':'')+
@@ -107,7 +107,7 @@ export function routeReport(s){
  (s.hiddenWalk?'<p>비밀 통로 발견 · 주방에서 잔교까지 불빛을 피했다.</p>':'')+'</div>'
 }
 const routes={direct:'직행',film:'필름',sound:'유인',dark:'소등만',kitchen:'비밀 통로'}
-const labels={night:'바디캠 야간 순찰',trial:'종포 탈출',lastPrint:'마지막 한 장',normal:'생존',saga:'항구 원정',hard:'악몽',last:'마지막 밤',story:'이야기'}
+const labels={night:'1인칭 야간 순찰',trial:'종포 탈출',lastPrint:'마지막 한 장',normal:'생존',saga:'항구 원정',hard:'악몽',last:'마지막 밤',story:'이야기'}
 export function logbook(r,s){
  if(s.finish!=='escape'||(!s.trial&&!s.exitPath))return
  const id=s.hiddenWalk?'kitchen':s.exitPath||'direct'
@@ -133,5 +133,5 @@ export function boardLog(r){
   return '<p>'+name+' · '+routes[route]+' · '+(task==='sent'?'송신':'일반 탈출')+'<br><b>최단 '+(v.best/30).toFixed(1)+'초</b>　최소 추격 '+(v.quiet/30).toFixed(1)+'초 · '+v.count+'회'+(v.bonus?' · 추가 구조 '+v.bonus+'회':'')+'</p>'
  }).join('')
  return '<div class="watchReport"><b>잔교 구조 무전　'+(r.missions?.length||0)+' / 3</b><p>'+calls.map((c,i)=>r.missions?.includes(i)?'✓ '+c.name:'○ '+c.title).join('　')+'</p><p>송신한 이름 · '+(seen.join(' · ')||'없음')+'</p>'+all+
- (r.wake?'<details><summary>9.6까지의 통합 기록</summary>'+Object.entries(routes).filter(([k])=>r.wake[k]).map(([k,t])=>t+' '+(r.wake[k]/30).toFixed(1)+'초').join(' · ')+'</details>':'')+'</div>'
+ (r.wake?'<details><summary>이전 버전 통합 기록 · 9.6까지</summary>'+Object.entries(routes).filter(([k])=>r.wake[k]).map(([k,t])=>t+' '+(r.wake[k]/30).toFixed(1)+'초').join(' · ')+'</details>':'')+'</div>'
 }

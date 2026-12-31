@@ -25,7 +25,7 @@ export function fixtures22(root,c){
   label(hook,'하역장 고리',0,1.63,0,1.73,.41,'#254354')
   for(let j=0;j<=8;j++)cyl(hook,'cloth:af895a',0,.38+j*.039,0,.18,.18,.035,12)
   beam(line,'cloth:d6ac6a',[12.45,2.53,-10],[12.45,1.26,-18.9],.034,7)
-  label(extra,'구조자 출구',0,2.16,0,2.28,.46,'#17705d')
+  label(extra,'생존자 출구',0,2.16,0,2.28,.46,'#17705d')
   label(base,'중앙 출구',0,1.58,.41,1.62,.37,'#1c5564')
  }
  for(const g of [cover,lamp,bolt,hook,line,green,extra,base,shutterLight]){batch(g);prune(g)}

@@ -34,7 +34,7 @@ export function reserve32(d,mode){
  const s=d.signal32
  if(!s?.photo||!['held','gate','cargo'].includes(mode)||s.pad.startsWith('used'))return ''
  s.pad=mode
- return mode==='held'?'방진 고무 보관':mode==='gate'?'다음 셔터 작동음 차단':'다음 차량 적재음 차단'
+ return mode==='held'?'소음 방지 고무 보관':mode==='gate'?'다음 셔터 작동음 차단':'다음 차량 적재음 차단'
 }
 export function quiet32(d,key){
  if(d.signal32?.pad!==key)return false
@@ -75,7 +75,7 @@ export function journal32(d,b,map){
    '<p>광장 서쪽 수산시장 → 인양 장치 → 종포 부두 → 해상 임무 3건 → 하멜등대 하선</p><small>펌프가 돌 때 발소리가 줄어듭니다. 총성은 그대로 들립니다. 쇠파이프로 닫힌 셔터를 쳐서 감염자를 유인할 수 있습니다.</small><p>오동 정비소의 퓨즈 한 개로 시장 작업등을 유지하거나 부두 안내 거리를 늘릴 수 있습니다.</p>')
  }
  if(!s.photo)return html+'<p>먼저 사진을 확인하세요.</p>'
- html+='<p>방진 고무 한 장 · '+pads[s.pad]+'</p>'
+ html+='<p>소음 방지 고무 한 장 · '+pads[s.pad]+'</p>'
  if(d.finish||s.pad.startsWith('used'))return html
  return html+'<div class="routes18">'+(s.pad!=='gate'?b('pad32:gate','셔터 소음 차단','다음 작동 1회'):'')+(s.pad!=='cargo'?b('pad32:cargo','적재 소음 차단','차에 실을 때 1회'):'')+(s.pad!=='held'?b('pad32:held','사용 예약 취소'):'')+'</div>'
 }

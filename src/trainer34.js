@@ -47,7 +47,7 @@ export function cue35(d,o,touch){
  return {type:w.type,turn:w.turn,word:side+word,say}
 }
 // 처음 두 번은 어떻게 막는지 위쪽 안내에 문장으로도 알려 준다.
-const lore35={held:'붙잡히면 공격을 연타해 뿌리치세요',grab:'붙잡으려 하면 뒤로 물러나세요',crawl:'발밑 감염자는 공격하거나 점프해 넘으세요',call:'울음을 준비하면 공격해 끊으세요',hide:'쿵 소리가 나는 차 뒤에 감염자가 있습니다',ring:'에워싸면 벽을 등지고 한 명씩 상대하세요',swing:'팔을 들면 회피하거나 물러나세요',open:'비틀거리는 감염자를 공격하면 피해가 두 배입니다'}
+const lore35={held:'붙잡히면 공격을 연타해 뿌리치세요',grab:'붙잡으려 하면 뒤로 물러나세요',crawl:'기어오는 감염자는 공격하거나 뛰어넘으세요',call:'감염자가 울부짖기 전에 공격하세요',hide:'쿵 소리가 나는 차 뒤에 감염자가 있습니다',ring:'포위되면 벽을 등지고 한 명씩 상대하세요',swing:'팔을 들면 회피하거나 물러나세요',open:'비틀거리는 감염자를 공격하면 피해가 두 배입니다'}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),marks35='↑↗→↘↓↙←↖',bare35=t=>t.replace(/^[↑↗→↘↓↙←↖] /,'')
 // 차를 탄 채 감염자가 붙었을 때의 안내.
 function pest35(d,v,o,touch){
@@ -136,7 +136,7 @@ export function trainer34(){
   }
   // 장갑을 두 번 쓰면 충전을 한 번만 알려 준다. 쉬움에서는 재지 않으므로 나오지 않는다.
   if(wild&&!vehicle&&!a.arrived&&mode!=='survival'&&!palmed&&!k.slot&&told<=d.clock&&charge35(d,rule35(o))<5){
-   palmed=true;teach(d,'파동 장갑은 6번 쏘면 비고 저절로 다시 찹니다',100)
+   palmed=true;teach(d,'파동 장갑은 6발마다 자동 충전됩니다',100)
   }
   const pest=vehicle&&a.map&&mode!=='survival'?pest35(d,p,o,touch):''
   if(pest){guide.text=pest;return guide}
@@ -155,7 +155,7 @@ export function trainer34(){
   }
   const act=touch?'누르기':key31(o,'KeyS'),turn=(course.turns||turns)[stage],at=course.turnAt?.[stage]
   const turning=at&&plan.s>at[0]-(vehicle?36:0)&&plan.s<at[1]
-  const pack=touch?'배낭':'I',level=stuck>=900?4:stuck>=450?3:stuck>=300?2:stuck>=150?1:0
+  const pack=touch?'가방':'I',level=stuck>=900?4:stuck>=450?3:stuck>=300?2:stuck>=150?1:0
   guide.level=level
   const behind=Math.abs(plan.theta)>1.94
   const skip=action&&action!=='photo33'&&action!=='none'&&action!=='exit'
@@ -171,7 +171,7 @@ export function trainer34(){
   if(haven)guide.text=vehicle?(Math.abs(p.v)>.6?(touch?'제동을 눌러 멈추세요':'Space로 차를 멈추세요'):(touch?'하차를 누르세요':act+' · 차에서 내리세요')):'안전지대 · '+home+'까지 걸어가세요'
   else if(vehicle&&p.fuel<12)guide.text=pack+' · '+(a.map&&ride35(p,d.seat).power35?'예비 배터리로 바꾸세요':'연료를 보충하세요')
   else if(!vehicle&&arms24[k.slot].cap&&k.clip[k.slot]===0&&!(wild&&spent24(d)))guide.text=k.reload?'재장전 중':k.reserve[k.slot]?(touch?'장전 버튼을 누르세요':key31(o,'KeyE')+' · 재장전하세요'):pack+' · 다른 무기로 바꾸세요'
-  else if(!vehicle&&d.run24.health<55&&d.run24.med&&!near)guide.text=touch?a.map?heals35.includes(quick35(d,1))?names25[quick35(d,1)]+' 단추를 눌러 회복하세요':names25[quick35(d,1)]+' 단추를 길게 눌러 회복 물건으로 바꾸세요':'치료를 눌러 회복하세요':key31(o,'KeyV')+' · 붕대로 회복하세요'
+  else if(!vehicle&&d.run24.health<55&&d.run24.med&&!near)guide.text=touch?a.map?heals35.includes(quick35(d,1))?names25[quick35(d,1)]+' 버튼을 눌러 회복하세요':names25[quick35(d,1)]+' 버튼을 길게 눌러 회복 아이템으로 바꾸세요':'치료를 눌러 회복하세요':key31(o,'KeyV')+' · 붕대로 회복하세요'
   else if(!wild&&!vehicle&&near&&!k.reload&&!d.road33.evade&&d.stamina25>=24&&d.foes.some(e=>!e.down&&e.swing26&&d.clock-e.swing26.at<e.swing26.delay))guide.text=touch?'공격 준비 · 회피하세요':key31(o,'KeyZ')+' · 회피하세요'
   // 싸우지 않고 지나가는 사람에게 공격하라는 말을 되풀이하지 않는다.
   else if(!vehicle&&call&&(!wild||!l.attacked&&urged<4))guide.text=!l.attacked?(touch?'감염자를 향해 공격을 누르세요':attack31(o)+' · 감염자를 향해 공격하세요'):'감염자 접근 · 거리를 확보하세요'
@@ -183,13 +183,13 @@ export function trainer34(){
   else if(wild&&vehicle&&nosed35(d)){guide.now=true;guide.trail=null;guide.text=nosed35(d)>1?'앞뒤가 막혔습니다 · 내려서 걸어가세요':'막혔습니다 · '+(touch?'스틱을 아래로 당겨':(o.layout31==='standard'?'S':'↓')+' 키로')+' 뒤로 빼세요'}
   else if(scene&&!turning&&!skip&&!behind)guide.text=scene
   else if(!vehicle&&action==='box')guide.text=touch?'보급함 열기를 누르세요':act+' · 보급품을 챙기세요'
-  else if(!vehicle&&action==='trunk')guide.text=touch?'차 뒤지기를 누르고 잠시 서 있으세요':act+' · 차를 뒤지고 잠시 서 있으세요'
+  else if(!vehicle&&action==='trunk')guide.text=touch?'차량 수색을 누르고 잠시 기다리세요':act+' · 차량 수색 후 잠시 기다리세요'
   else if(action==='board'&&friendly&&!l.rides)guide.text=touch?'탑승을 누르거나 걸어가도 됩니다':act+' · 탑승 또는 도보로 진행'
   else if(friendly&&level===4&&!skip){
-   guide.help=true;guide.text=touch?'막히면 경로 도움을 누르세요':'길이 막혔나요? '+key31(o,'KeyM')+' · 경로 도움'
+   guide.help=true;guide.text=touch?'막히면 길 안내를 누르세요':'길이 막혔나요? '+key31(o,'KeyM')+' · 길 안내'
   }
   else if(vehicle&&stage===course.last-1)guide.text=touch?home+' 앞에서 제동 후 하차하세요':home+' 앞에서 Space 제동 후 '+act+' 하차'
-  else if(behind)guide.text=plan.arrow+(wild&&plan.goal>plan.s&&where35(road.x,road.z).s<plan.s-.5?' 막힌 곳입니다 · 조금 뒤로 돌아 나가세요':' 뒤쪽 경유지로 돌아가세요')
+  else if(behind)guide.text=plan.arrow+(wild&&plan.goal>plan.s&&where35(road.x,road.z).s<plan.s-.5?' 막힌 곳입니다 · 조금 물러난 뒤 옆길로 가세요':' 이전 경유지로 돌아가세요')
   else if(turning&&level<2)guide.text=turn
   else if(friendly&&!aim&&(Math.abs(plan.theta)>.84||plan.theta&&Math.abs(plan.raw||0)>.84))guide.text=plan.arrow+' '+(plan.theta<0?'왼쪽':'오른쪽')+' 길로 이동하세요'
   else if(!vehicle&&friendly&&!l.moved&&level<2)guide.text=level?(touch?'왼쪽 둥근 스틱을 위로 밀어 보세요':(o.layout31==='standard'?'W':'↑')+' 키를 누르고 앞으로 가세요'):(touch?'왼쪽 스틱으로 이동하세요':move31(o)+' 이동 · '+look31(o)+' 시점')

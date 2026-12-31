@@ -206,7 +206,7 @@ test('번호가 다른 여정도 걸어서 다음 구간까지 이어지고 감�
 
 test('새 게임은 번호를 하나 뽑고, 해 본 사람에게만 자리가 달라졌다고 한 번 알린다',()=>{
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8')
- assert(game.includes('startRoad35(h,seed%4,seed)'));assert(game.includes("if(far&&!resume&&(a||get('best')?.road35?.n))say('이번에는 감염자와 사건의 자리가 달라졌습니다',3)"))
+ assert(game.includes('startRoad35(h,seed%4,seed)'));assert(game.includes("if(far&&!resume&&(a||get('best')?.road35?.n))say('이번에는 감염자 위치와 사건 발생 장소가 바뀌었습니다',3)"))
  // 규칙은 상태에서만 정해진다. 새 셈에는 시각도 난수도 없다.
  assert(!/Math\.random|Date\.|performance/.test(readFileSync(new URL('../src/deal35.js',import.meta.url),'utf8')))
 })

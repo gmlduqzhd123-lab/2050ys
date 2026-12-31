@@ -20,11 +20,11 @@ export const jams35=[
   shut:[part('arm',G,-1.25,0,2.08,.1,1.15)],open:[],
   foot:[[-5,1.2],[0,1.6],[4,1.3]],lane:[[-7,0],[0,0],[6,0]],
   crowd:[spot(G+6.5,-1.7),spot(G+9.5,1.9),spot(G+13,-2.1)]},
- {key:'lorry',name:'쓰러진 화물차',s:L,
+ {key:'lorry',name:'넘어진 화물차',s:L,
   solid:[part('trailer',L-2.55,-3.45,.48,1.25,4.4,2.9),part('cargo',L+.2,1.62,.3,.62,.62,1.25),part('cargo',L+.9,3.12,-.2,.62,.62,1.25),part('cargo',L+.1,4.6,.12,.62,.62,1.25),part('cargo',L+.4,5.95,-.1,.62,.62,1.25)],
   shut:[],open:[],foot:[[-9,.9],[-3,.2],[.2,.05],[5,.2]],
   crowd:[-.45,.05,.5].map((a,i)=>ring(away+a,15+i%2*3))},
- {key:'bus',name:'멈춘 버스',s:B,act:'버스 제동 풀기',span:75,at:spot(B-1,1.3),
+ {key:'bus',name:'멈춘 버스',s:B,act:'버스 브레이크 풀기',span:75,at:spot(B-1,1.3),
   solid:[part('rock',B-2.1,3.12,.4,.42,.42,.6)],
   shut:[part('bus',B+.6,-3.05,-.65,1.4,4.7,2.75)],open:[part('bus',B+11.4,-5.05,.03,1.4,4.7,2.75)],
   foot:[[-7,1.4],[-2.4,1.75],[-.5,1.5],[3,.2],[7,0]],lane:[[-7,0],[0,0],[7,-.3],[14,0]],
@@ -89,7 +89,7 @@ export function useJam35(d,i){
  const [,,k,q]=jamAct35(d)||[]
  if(k===undefined||k!==i)return ''
  d.search35={jam:k,at:d.clock};d.reach24={x:q.x,z:q.z,start:d.clock}
- return {gate:'손잡이를 돌리는 중 · 소리가 멀리 퍼집니다',bus:'버스의 제동을 푸는 중'}[jams35[k].key]
+ return {gate:'손잡이를 돌리는 중 · 소리가 멀리 퍼집니다',bus:'버스 브레이크를 푸는 중'}[jams35[k].key]
 }
 function clearJam(d,k){d.road33.jam35=(d.road33.jam35||0)|1<<k;d.jamGo35={k,at:d.clock}}
 const done={gate:'차단기가 올라갔습니다 · 차로 돌아가세요',bus:'버스가 굴러 내려가 길이 열렸습니다',queue:'앞차를 밀어냈습니다 · 그대로 지나가세요'}
@@ -112,7 +112,7 @@ export function trapped35(d,p,walk){
  }
  return true
 }
-const forced={gate:'부딪힌 차단기가 올라갔습니다',bus:'부딪힌 버스가 굴러 내려갔습니다',queue:'부딪힌 차가 밀려났습니다'}
+const forced={gate:'충돌로 차단기가 열렸습니다',bus:'충돌로 버스가 굴러 내려갔습니다',queue:'충돌로 차량이 밀려났습니다'}
 function giveWay(d){
  const k=jams35.findIndex((q,k)=>q.shut.length&&!cleared35Jam(d,k)&&gap(position(d),q)<24&&wedged(d,q.shut[0],q.foot))
  if(k<0)return ''
@@ -140,8 +140,8 @@ export function pushing35(d,k,up){
  // 옆 차에 먼저 닿아 멈춘 채 비스듬히 밀어도 인정한다.
  return (p.x-v.x)*fx+(p.z-v.z)*fz>0&&gap35(p.box,v.x+fx*half,v.z+fz*half)<q.radius+(Math.abs(v.v)<1?1.35:.45)
 }
-const words={gate:'앞에 차단기 · 세우고 내려서 열 수 있습니다',lorry:'쓰러진 화물차 · 로터리 오른쪽으로 돌아가세요',bus:'앞에 멈춘 버스 · 내려서 제동을 풀면 비켜납니다',queue:'앞에 멈춘 차들 · 노란 차를 밀고 지나가세요'}
-const narrow={gate:'앞에 차단기 · 오른쪽 틈으로 지나갈 수 있습니다',lorry:'쓰러진 화물차 · 짐 사이 틈으로 지나갈 수 있습니다',bus:'앞에 멈춘 버스 · 오른쪽 틈으로 지나갈 수 있습니다',queue:'앞에 멈춘 차들 · 가운데 틈으로 지나갈 수 있습니다'}
+const words={gate:'앞에 차단기 · 세우고 내려서 열 수 있습니다',lorry:'넘어진 화물차 · 로터리 오른쪽으로 돌아가세요',bus:'버스가 길을 막고 있습니다 · 내려서 브레이크를 푸세요',queue:'앞에 멈춘 차들 · 노란 차를 밀고 지나가세요'}
+const narrow={gate:'앞에 차단기 · 오른쪽 틈으로 지나갈 수 있습니다',lorry:'넘어진 화물차 · 짐 사이 틈으로 지나갈 수 있습니다',bus:'앞에 멈춘 버스 · 오른쪽 틈으로 지나갈 수 있습니다',queue:'앞에 멈춘 차들 · 가운데 틈으로 지나갈 수 있습니다'}
 export function jamTick35(d,moved,ok,up=0,most=nests35.length){
  if(!live(d))return ''
  let msg=giveWay(d)||working(d,moved)
@@ -186,9 +186,9 @@ export function jamHint35(d,touch=true,act='S'){
    if(q.key==='queue')return s>q.s+3?'':d.push35?'좋습니다 · 가속을 계속 누르세요':'노란 차에 붙어 가속을 계속 누르면 밀립니다'
    const what=q.key==='gate'?'차단기':'버스'
    if(far<=16&&p.v<=.42&&plug(d,q))return '너무 바짝 댔습니다 · 차를 조금 뒤로 빼고 내리세요'
-   return far>16||Math.abs(p.v)>.42?what+' 앞에 차를 세우세요':(touch?'하차를 눌러 ':act+' · ')+(q.key==='gate'?'내려서 손잡이를 돌리세요':'내려서 버스 제동을 푸세요')
+   return far>16||Math.abs(p.v)>.42?what+' 앞에 차를 세우세요':(touch?'하차를 눌러 ':act+' · ')+(q.key==='gate'?'내려서 손잡이를 돌리세요':'내려서 버스 브레이크를 푸세요')
   }
-  if(q.act&&far<24&&waiting35(d,q))return d.search35?.jam===k?(q.key==='gate'?'차단기를 올리는 중 · 움직이면 멈춥니다':'제동을 푸는 중 · 움직이면 멈춥니다'):gap(d,q.at)<1.9?(touch?q.act+'를 누르세요':act+' · '+q.act):plug(d,q)?'차가 손잡이를 막았습니다 · 차를 조금 뒤로 빼세요':q.key==='gate'?'길 오른쪽 손잡이로 차단기를 여세요':'버스 앞문 쪽 제동 손잡이를 푸세요'
+  if(q.act&&far<24&&waiting35(d,q))return d.search35?.jam===k?(q.key==='gate'?'차단기를 올리는 중 · 움직이면 멈춥니다':'브레이크를 푸는 중 · 움직이면 멈춥니다'):gap(d,q.at)<1.9?(touch?q.act+'를 누르세요':act+' · '+q.act):plug(d,q)?'차가 손잡이를 막았습니다 · 차를 조금 뒤로 빼세요':q.key==='gate'?'길 오른쪽 손잡이로 차단기를 여세요':'버스 앞문 쪽 제동 손잡이를 푸세요'
  }
  return ''
 }

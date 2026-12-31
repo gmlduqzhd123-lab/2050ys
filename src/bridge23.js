@@ -10,7 +10,7 @@ import {arms24} from './arsenal24.js'
 import {curve24} from './shore24.js'
 import {action23,fleet,seaWork,towns,docks,islands,supplies23,position23,cargoNames,mission23} from './drive23.js'
 import {key31,hint31} from './input31.js'
-export function deck23(d,b,mapOnly=false,opts){
+export function deck23(d,b,mapOnly=false,opts,touch=false){
  const v=position23(d)
  const path=(x,z)=>'translate('+x+' '+(z+curve24(x,z))+')'
  const lane=Array.from({length:13},(_,i)=>{const x=-151+30*i;return x+','+(curve24(x)-2)}).join(' ')
@@ -42,19 +42,19 @@ export function deck23(d,b,mapOnly=false,opts){
  }
  if(d.return34&&!d.lift34)shapes+='<g transform="'+path(buoy34.x,buoy34.z)+'"><circle r="7" fill="#ffe192"/><text x="10" y="4">보급 부표</text></g>'
  const map='<svg role="img" aria-label="해안도로와 선착장, 현재 위치와 구조 목표" viewBox="-174 -51 410 244">'+shapes+'</svg>'
- const tabs='<div class="bayTabs25"><strong aria-hidden="true">'+(mapOnly?'해안 지도':d.seat<0?'배낭과 무기':'정비와 적재함')+'</strong>'+b('resume','계속하기','','primary')+b(mapOnly?'bag':'map',mapOnly?d.seat<0?'배낭 · I':'정비 · I':'지도 · M')+'</div>'
+ const tabs='<div class="bayTabs25"><strong aria-hidden="true">'+(mapOnly?'해안 지도':d.seat<0?'가방과 무기':'정비와 적재함')+'</strong>'+b('resume','계속하기','','primary')+b(mapOnly?'bag':'map',mapOnly?(d.seat<0?'가방':'정비')+(touch?'':' · I'):'지도'+(touch?'':' · '+key31(opts,'KeyM')))+'</div>'
  if(d.return34&&mapOnly)return tabs+b('return34','도심으로 복귀',d.lift34?'연료통 2개 · 수리 키트 1개 · 탄약':'미회수 · 도심에서 재출항 가능')+'<div class="atlas25">'+map+'<p>'+mission23(d)+'</p></div>'+b('tow23','가까운 선착장으로 귀환')
  if(mapOnly)return tabs+'<div class="atlas25">'+map+'<div><b>'+mission23(d)+'</b><p>▲ 위험　● 상점　■ 보급함</p><small>가까운 위험만 표시합니다. 옥상 정찰 후 탐지 범위가 늘어납니다.</small></div></div>'+journal26(d,b,true)+'<div class="routes18">'+stores25.map(p=>b('pin25:'+p.id,d.field25?.signal===p.id+1&&!d.field25.heard?'SOS · '+p.name:p.name,d.field25?.pin===p.id?'안내 끄기':d.field25?.taken.includes(p.id)?'수색 완료':p.label)).join('')+'</div>'+b('tow23','긴급 귀환')
  const stock=Object.entries(cargoNames).map(([key,name])=>name+' '+d.items[key]).join('　')
- const ops=d.seat<0?arms24.slice(0,6).map((w,i)=>b('kit24:'+i,(i+1)+' '+w.name,(d.kit?.slot??0)===i?'장착 중':'장착')).join('')+(arms24[d.kit?.slot]?.cap?b('reload24','재장전 · '+key31(opts,'KeyE')):''):b('fuel23','주유')+b('repair23','수리')+b('stow23','연료 보관')+b('cargo23','연료 회수')+(d.seat>=3?b('flare23','조명탄 발사'):'')
- return tabs+'<div class="routes18 loadout25">'+ops+'</div>'+journal26(d,b,false)+brief24(d,b)+inventory25(d,b)+'<p>'+stock+'</p>'+
+ const ops=d.seat<0?arms24.slice(0,6).map((w,i)=>b('kit24:'+i,(i+1)+' '+w.name,(d.kit?.slot??0)===i?'장착 중':'장착')).join('')+(arms24[d.kit?.slot]?.cap?b('reload24','재장전'+(touch?'':' · '+key31(opts,'KeyE'))):''):b('fuel23','주유')+b('repair23','수리')+b('stow23','연료 보관')+b('cargo23','연료 회수')+(d.seat>=3?b('flare23','조명탄 발사'):'')
+ return tabs+'<div class="routes18 loadout25">'+ops+'</div>'+journal26(d,b,false)+brief24(d,b)+inventory25(d,b,touch?'':key31(opts,'KeyS'))+'<p>'+stock+'</p>'+
  (d.seat<0?'':'<strong>'+fleet[d.seat][0]+'　적재 연료통 '+v.cargo+'개</strong>')+b('tow23','긴급 귀환','가까운 빈 선착장으로 이동')+b('pause','운항 설정')
 }
 export function engineUI(d,touch,opts,choice,showGoal=true){
  const action=action23(d,choice)
  const v=d.cars[d.seat]
  return {
-  actionId:action[0],where:v?variantName34(v,fleet[d.seat][0]):d.run24?'야간 인계 · 체력 '+d.run24.health:'해안 구조대',
+  actionId:action[0],where:v?variantName34(v,fleet[d.seat][0]):d.run24?'야간 구조 · 체력 '+d.run24.health:'해안 구조대',
   info:d.seat===-1&&d.kit?.slot?'도보 · '+arms24[d.kit.slot].name+(d.kit.reload?' 장전 중':arms24[d.kit.slot].cap?' '+d.kit.clip[d.kit.slot]+'/'+d.kit.reserve[d.kit.slot]:''):v?(d.seat>=3?speed28(v.v):Math.round(Math.abs(v.v)*3.6))+' km/h　연료 '+Math.ceil(v.fuel)+'%　내구 '+v.hp+'%':'도보　·　구조 '+d.done.length+'/3',
   action:action[1]&&action[0]!=='slow'?(touch?'':key31(opts,'KeyS')+'　')+action[1]:'',goal:!showGoal?null:action[0]==='slow'?action[1]:mission23(d)
  }
@@ -62,13 +62,13 @@ export function engineUI(d,touch,opts,choice,showGoal=true){
 export function sailingMenu(b,resume,touch,night,rain,opts,signal){
  return '<div class="sortie32">'+photo32()+'<div><small>사진 속 시장을 찾아 두 명을 구하세요.</small>'+
  (signal?b('continue32',title32+' 이어하기',signal.finish?'구조 완료 · '+signal.run24.reward+'점':'해상 임무 '+signal.done.length+'/3','primary'):'')+
- b('signal32',signal?'세 지붕 새로 시작':title32,'사진 단서 · 잠입 · 육해상 구조',signal?'':'primary')+'</div></div>'+
+ b('signal32',signal?title32+' · 다시 시작':title32,'사진 단서 · 잠입 · 육해상 구조',signal?'':'primary')+'</div></div>'+
  '<p>해안도로에서 배로 갈아타고 해상 임무 세 가지를 마친 뒤 하멜등대에 정박하세요.</p>'+
  (rain?b('continue26',rainTitle+' 이어하기',rain.finish?'구조 완료 · '+rain.run24.reward+'점':'구조 '+rain.done.length+'/3','primary'):'')+
  b('rain26',rainTitle,'시장 셔터 · 벽화 계단 · 조명탄 1개 · 별도 저장',rain?'':'primary')+
- (night?b('continue24','야간 인계 이어하기',night.finish?'구조 완료 · '+night.run24.reward+'점':'구조 '+night.done.length+'/3','primary'):'')+
- b('night24','하멜등대 야간 인계','시장 인양 장치로 두 명 구조 · 바로 출항하면 한 명',night?'':'primary')+
+ (night?b('continue24','야간 구조 이어하기',night.finish?'구조 완료 · '+night.run24.reward+'점':'구조 '+night.done.length+'/3','primary'):'')+
+ b('night24','하멜등대 야간 구조','시장 인양 장치로 두 명 구조 · 바로 출항하면 한 명',night?'':'primary')+
  (resume?b('resume23','이어하기',resume.done.length+'/3 · '+(fleet[resume.seat]?.[0]||'도보'),'primary'):'')+
  b('start23','해안도로에서 시작','경차 · SUV · 소형 화물차')+b('boat23','선착장에서 시작','어선 · 모터보트 · 구조정')+
- '<p>'+(touch?'왼쪽 스틱으로 이동하고 오른쪽 화면을 밀어 시선을 돌리세요. 승하차는 정지한 뒤 오른쪽 버튼을 누르세요.':hint31(opts)+' · '+key31(opts,'KeyS')+' 승하차 · Space 점프 또는 제동 · Tab 무기 · '+key31(opts,'KeyE')+' 재장전')+'</p><small>본편과 따로 저장됩니다. 게임을 위해 재구성한 여수 해안입니다.</small>'+b('group20:exp','다른 임무로')
+ '<p>'+(touch?'왼쪽 스틱으로 이동하고 오른쪽 화면을 밀어 시선을 돌리세요. 탑승하려면 차량이나 선박 옆에서 탑승 버튼을 누르세요. 멈춘 뒤에는 하차 또는 정박 · 하선 버튼으로 내리세요.':hint31(opts)+' · '+key31(opts,'KeyS')+' 승하차 · Space 점프 또는 제동 · Tab 무기 · '+key31(opts,'KeyE')+' 재장전')+'</p><small>본편과 따로 저장됩니다. 게임을 위해 재구성한 여수 해안입니다.</small>'+b('group20:exp','다른 임무로')
 }

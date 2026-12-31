@@ -74,7 +74,7 @@ export function recent(s,id){
  if(s.bag[id])return '보유 '+s.bag[id]
  const q=materialSource(s,id),k=s.foundAt?.[id]
  const past=k&&sites[k]?'마지막 확인 · '+sites[k][4]+' / ':''
- return q?(q.known?'확인 · ':past+'수색 후보 · ')+q.location:'수색처 소진 · 보관함 확인'
+ return q?(q.known?'확인 · ':past+'수색 후보 · ')+q.location:'이곳은 수색 완료 · 보관함을 확인하세요.'
 }
 export function trailItem(s){
  if(s.tracking==null||!recipes[s.tracking])return ''
@@ -86,19 +86,19 @@ export function trailItem(s){
  }).join('')+'</div>'
 }
 export function gearLab(s){
- if(s.mode==='free')return '<p>자유 탐방에서는 소지품과 수집 기록을 확인할 수 있습니다.</p>'
+ if(s.mode==='free')return '<p>자유 탐험에서는 아이템과 수집 기록을 확인할 수 있습니다.</p>'
  const i=s.inspectSlot??s.loadout.selected,w=weapons[i],own=s.loadout.owned.includes(i),base=weapons[s.loadout.selected],delta=w.range-base.range
  const p=s.attunement?.[i]
  const diff=delta===0?'같은 거리':(delta>0?'+':'')+delta+' m'
  const pick=own&&s.killLog.length>0
  const carousel=owned=>'<div class="carousel14">'+weapons.map((v,j)=>s.loadout.owned.includes(j)===owned?btn('inspectGear:'+j,v.name,'aria-pressed="'+(i===j)+'"'):'').join('')+'</div>'
  return '<section class="showcase">'+carousel(true)+
- '<div class="display14"><canvas id="model14" width="400" height="340" tabindex="0" aria-label="장비 3D 모형 · 드래그로 회전, 휠로 확대"></canvas><div><div class="inspect23"><button data-lens="-0.2" aria-label="장비 축소">−</button><button data-lens="0.2" aria-label="장비 확대">＋</button></div><strong style="color:'+w.tint+'">'+w.name+'</strong>　'+(own?'보유':'미획득')+'<p>'+w.detail+'</p><small>장착 장비 대비 '+diff+'　·　최대 '+w.max+'명<br>충전 '+chargeText(w,p,s.expedition18?.mods20?.[i])+'초</small></div></div>'+
+ '<div class="display14"><canvas id="model14" width="400" height="340" tabindex="0" aria-label="장비 3D 모형 · 드래그로 회전, 휠로 확대"></canvas><div><div class="inspect23"><button data-lens="-0.2" aria-label="장비 축소">−</button><button data-lens="0.2" aria-label="장비 확대">＋</button></div><strong style="color:'+w.tint+'">'+w.name+'</strong>　'+(own?'보유':'미획득')+'<p>'+w.detail+'</p><small>현재 장비와 비교 '+diff+'　·　최대 '+w.max+'명<br>충전 '+chargeText(w,p,s.expedition18?.mods20?.[i])+'초</small></div></div>'+
  bench(s,i)+'<small>추가 장비 '+weight(s).toFixed(1)+' kg · 4 kg 초과 시 달리기 기력 소모 증가<br>손잡이를 끌어 순서 변경 · 앞 4칸은 숫자키로 교체</small><div class="slots14">'+s.slots.map((id,n)=>'<button class="handle14" data-rack="'+n+'" style="--hue:'+weapons[id].tint+'" aria-label="'+(n+1)+'번 '+weapons[id].name+' 위치 변경">⠿　'+(n<4?(n+1)+'번':'예비')+' '+weapons[id].name+'</button>').join('')+'</div><small id="sortNote">두 칸을 차례로 눌러도 바꿀 수 있습니다.</small>'+
  (own?btn('equip:'+i,'이 장비 사용'):'<small>'+(s.expedition18?.case19?.[i]?'거점 보관함에서 찾기':i>10?'봉쇄선 · '+['수산시장 좌판','대교 정비 차량','포차 조리대','엑스포역 역무실','대교 경찰 차량','오동도 전망대','케이블카 정비소'][i-11]:i>=4?['이순신광장','진남관','종포해양공원','하멜전시관','이순신광장 · 종포','하멜등대','고소동'][i-4]+' 또는 봉쇄선 수색':i===3?'출발 후 광장 동쪽 또는 종포와 등대에서 획득':'바닥 장비를 가까이서 조사하세요')+'</small>')+'<h3>장비 특성</h3><div class="perk14">'+[['fast','고속 충전 · 시간 20% 단축'],['heart','활력 전환 · 명중 시 기력 +5']].map(([key,title])=>btn('tune:'+key,(p===key?'✓ ':'')+title,pick?'aria-pressed="'+(p===key)+'"':'disabled')).join('')+'</div><p>'+(pick?'특성은 한 번에 하나씩 적용됩니다.':'장비를 보유하고 감염자를 한 명 이상 처치하면 선택할 수 있습니다.')+'</p><details class="catalog20"><summary>미보유 장비 · 획득 위치</summary>'+carousel(false)+'</details></section>'
 }
 export function medicine(s,v='V',n='N'){
- const q=(id,code)=>btn('pocketUse:'+code,(code==='V'?v:n)+'　'+(s.bag[id]&&goods[id]?goods[id][0]+' × '+s.bag[id]:'빈 칸'),s.bag[id]?'':'disabled')
+ const q=(id,code)=>btn('pocketUse:'+code,(code==='V'?v:n)+'　'+(s.bag[id]&&goods[id]?goods[id][0]+' × '+s.bag[id]:'빈칸'),s.bag[id]?'':'disabled')
  const ids=Object.keys(s.bag).filter(id=>goods[id]&&!['part','power'].includes(goods[id][3]))
  return '<section class="quick14"><h3>빠른 사용</h3><div class="perk14">'+q(s.quick,'V')+q(s.pocket,'N')+'</div>'+ids.map(id=>'<div class="line14"><div><b>'+goods[id][0]+'　× '+s.bag[id]+'</b><small>'+goods[id][2]+'</small></div>'+btn('slotV:'+id,v+' 지정')+btn('slotN:'+id,n+' 지정')+'</div>').join('')+(ids.length?'':'<p>음식과 소모품을 얻으면 두 칸에 배정할 수 있습니다.</p>')+'</section>'
 }

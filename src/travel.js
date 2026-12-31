@@ -17,7 +17,7 @@ export function inventory(s){
  const store=enabled?'<details class="stores" '+(stock.length?'open':'')+'><summary>'+(trips[sector]?town(sector):sites[sector][4])+' 보관함 · '+stock.length+'종</summary><small>이 구역에서 다시 꺼낼 수 있습니다.</small>'+stock.map(([id,n])=>btn('retrieve:'+id,goods[id][0]+' × '+n,'1개 꺼내기')).join('')+'</details>':''
  const team=s.started&&s.team.length&&!s.supportUsed&&!s.room&&!s.hide?btn('helpTeam',aidLabel(s),'동료 지원 · 이번 여정 1회'):''
  let items=Object.keys(s.bag).filter(id=>Object.hasOwn(goods,id))
- return '<section class="carry"><h3>잔상 필름 '+s.films+' / '+filmLimit(s)+'　·　처치 '+s.killLog.length+'　·　신호 '+s.stamps.length+' / 6</h3><p>소지품 '+items.length+' / '+limit(s)+'칸　·　발견 '+s.discovered.length+' / '+Object.keys(goods).length+'</p>'+
+ return '<section class="carry"><h3>잔상 필름 '+s.films+' / '+filmLimit(s)+'　·　처치 '+s.killLog.length+'　·　신호 '+s.stamps.length+' / 6</h3><p>아이템 '+items.length+' / '+limit(s)+'칸　·　발견 '+s.discovered.length+' / '+Object.keys(goods).length+'</p>'+
  (activeEffects(s)?'<p class="timers">'+activeEffects(s)+'</p>':'')+team+store+(s.bag.paper===1?'<p class="trade">마지막 인화지 1장 · 필름을 만들면 주방 비상문과 해진의 추가 보상에 쓸 종이가 남지 않습니다. 인화지 없이도 큰길로 이동할 수 있습니다.</p>':'')+ledger(s)+listJobs(s,btn)+(items.map(id=>'<div class="pair"><b>'+info(id)+' × '+s.bag[id]+'</b><small>'+goods[id][2]+(id==='paper'?' · 종포 소등 후 비밀 통로에 1장 필요':'')+'</small>'+(!['part','power'].includes(goods[id][3])?btn('useItem:'+id,'사용',preview(s,id))+btn('quick:'+id,s.quick===id?'✓ 빠른 사용':'빠른 사용'):'')+(enabled?btn('storeItem:'+id,'보관'):'')+btn('drop:'+id,'1개 버리기')+'</div>').join('')||'<p>길가의 보급함이나 실내 탁자를 살펴보세요. 같은 종류는 한 칸에 보관됩니다.</p>')+
  '<details open><summary>조합</summary>'+recipes.map(([a,b,c],i)=>'<button '+(!(s.bag[a]&&s.bag[b])?'disabled':'')+' data-action="craft:'+i+'">'+goods[c][0]+'<em>'+[a,b].map(id=>goods[id][0]+' '+(s.bag[id]||0)+'→'+Math.max(0,(s.bag[id]||0)-1)).join(' + ')+'　·　'+(c==='film'?(s.films>=filmLimit(s)?'필름 가득 참':'필름 '+s.films+'→'+(s.films+1)+(s.bag.paper===1?' · 마지막 인화지 사용 · 주방 비상문을 열려면 1장 더 필요':'')):goods[c][2])+'</em></button>').join('')+'</details>'+
  '<details open><summary>성장　'+s.xp+' XP　·　남은 포인트 '+pointsLeft(s)+'</summary><p>경험치 50마다 한 가지 능력을 배울 수 있습니다.</p>'+Object.entries(skills).map(([id,[name,desc]])=>'<button '+(s.skills[id]||!pointsLeft(s)?'disabled':'')+' data-action="skill:'+id+'">'+(s.skills[id]?'✓ ':'')+name+'<em>'+desc+'</em></button>').join('')+'</details>'+
@@ -65,7 +65,7 @@ export function insidePrompt(s){
   return ['up',r.parent.field?'거리로 나가기':u==='C3'?'옥상으로 돌아가기':'1층으로 이동']
  }
  if(u!=='M'&&r.x< -3&&Math.abs(r.z)<1.02)return ['stairs','층 이동']
- if(Math.hypot(r.x,r.z)<2.4&&s.evidence.includes(u)&&!s.gathered.includes('desk'+u))return ['loot','물품 고르기']
+ if(Math.hypot(r.x,r.z)<2.4&&s.evidence.includes(u)&&!s.gathered.includes('desk'+u))return ['loot','아이템 고르기']
  return null
 }
 export function buildingHint(s){
@@ -77,7 +77,7 @@ export function buildingHint(s){
  if(!u)return ''
  if(s.deliveryPin&&messages[s.deliveryPin]?.roof===u)return '안쪽 왼편 청록색 우편함 조사'
  if(u.length>1)return u==='D0'?'탁자 조사 · 뒤쪽 비상문':interiors[u][1]+'　·　탁자 조사 후 출구'
- return s.evidence.includes(u)?(u==='M'?'탁자 물품 · 뒷문으로 복귀':'왼쪽 계단 · 탁자 물품 · 뒤쪽 표지판'):interiors[u][1]+'　·　탁자 조사'
+ return s.evidence.includes(u)?(u==='M'?'탁자 위 아이템 · 뒷문으로 복귀':'왼쪽 계단 · 탁자 위 아이템 · 뒤쪽 표지판'):interiors[u][1]+'　·　탁자 조사'
 }
 export const boxContents=k=>k==='A'?['kit','cell','water','map']:choices(k)
 export const choices=(u)=>{
@@ -102,7 +102,7 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
    if(!acquire(s,trips[c][5]))s.unclaimed=c
    success();save()
   }else if(s.unclaimed===c&&acquire(s,trips[c][5])){s.unclaimed=null;save()}
-  return s.unclaimed===c?'배낭이 가득 찼습니다. 중앙 등불에 보상을 맡겼습니다.':goods[trips[c][5]][0]+' · 뒤쪽 표지에서 귀환'
+  return s.unclaimed===c?'가방이 가득 찼습니다. 중앙 등불에 보상을 맡겼습니다.':goods[trips[c][5]][0]+' · 뒤쪽 표지에서 귀환'
  }
  function enter(u){
   const parent=s.room
@@ -122,12 +122,12 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
   switch(code){
    case 'take':
     if(s.gathered.includes(id))return
-    if(!acquire(s,value)){menu('play');say('공간 또는 필름이 가득 찼습니다. 배낭을 정리하고 다시 오세요.');return}
+    if(!acquire(s,value)){menu('play');say('공간 또는 필름이 가득 찼습니다. 가방을 정리하고 다시 오세요.');return}
     s.gathered.push(id);if(id.startsWith('box'))s.loot.push(id[3])
     menu('play');say(goods[value][0]+' 획득　·　'+goods[value][2]);sound(500);save();break
    case 'craft':case 'drop':case 'skill':case 'quick':{
     const ok=code==='craft'?craft(s,+id):code==='skill'?learn(s,id):code==='drop'?consume(s,id):!!(s.quick=id)
-    if(ok){refresh();sound(480);save()}else{menu('play');say('재료와 배낭의 빈칸, 필름 한도를 확인하세요.')}break}
+    if(ok){refresh();sound(480);save()}else{menu('play');say('재료와 가방의 빈칸, 필름 한도를 확인하세요.')}break}
    case 'useItem':menu('play');say(useItem(s,id));save();break
    case 'box':loot('box'+id,boxContents(id));break
    case 'loot':loot('desk'+u,choices(u));break
@@ -178,7 +178,7 @@ export function operations(s,{menu,pane,say,save,align,sound,success,clear,album
     if(!s.doors.includes('D'))s.doors.push('D')
     clear();say('종포 샛길을 열었습니다.');save();break
    case 'broadcast':
-    if(consume(s,'power')){s.early=true;success();say('조기 개방 방송　·　출발 2분 뒤부터 잔교에 진입할 수 있습니다.');save()}break
+    if(consume(s,'power')){s.early=true;success();say('잔교 조기 개방 안내 방송　·　출발 2분 뒤부터 잔교에 진입할 수 있습니다.');save()}break
   }
  }
 }

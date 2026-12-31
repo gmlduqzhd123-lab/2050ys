@@ -474,7 +474,7 @@ export function onWater(x,z,r){
  if(islands.some(([cx,cz,size])=>Math.hypot(x-cx,z-cz)<size+r))return false
  return Math.hypot(x-wreck.x,z-wreck.z)>r+4.3
 }
-export const seaWork=[['구조','표류자 구조',castaway,6],['화물','보급품 회수',goods,6],['폐선','감염선 조사',wreck,11]]
+export const seaWork=[['구조','표류자 구조',castaway,6],['화물','보급품 회수',goods,6],['폐선','감염자가 있는 폐선 조사',wreck,11]]
 export function seaJob(d){
  if(d.seat<3)return
  return seaWork.find(([k,,p,r])=>!d.done.includes(k)&&gap(d.cars[d.seat],p)<r)
@@ -560,13 +560,13 @@ export function mission23(d){
  if(site&&f)return site.name+' · '+(f.taken.includes(site.id)&&site.kind!=='roof'?'수색 완료':site.label)
  const dest=stores25[f?.pin]
  if(dest&&d.seat<3)return dest.name+' '+heading24(position23(d),dest)
- if(d.hoist24)return (d.hoist24.key==='폐선'?'무조명 조사':'구조 인양')+' '+Math.floor(100*(1-d.hoist24.left/d.hoist24.span))+'% · '+limit28
+ if(d.hoist24)return (d.hoist24.key==='폐선'?'조명탄 없이 폐선 조사 중':'표류자 끌어올리기')+' '+Math.floor(100*(1-d.hoist24.left/d.hoist24.span))+'% · '+limit28
  const next=seaWork.find(([k])=>!d.done.includes(k))
  if(d.finish)return '구조 완료 · 자유 탐험'
  if(d.seat>=3&&canRecover27(d)&&gap(position23(d),cache27)<21)return '비상함 · 선택 '+heading24(position23(d),cache27)
  if(d.run24&&d.seat<3){
   const v=position23(d),a=d.run24
-  if(d.done.length===3)return '배로 하멜등대에 정박 후 하선'
+  if(d.done.length===3)return '하멜등대 선착장에 정박한 뒤 내리세요'
   if(d.done.includes('구조'))return '부두에서 다시 승선 · '+next[1]
   if(a.winch===-2){
    if(gap(v,pickup24)<15)return '아치 안 인양 장치 '+heading24(v,pickup24)
@@ -591,7 +591,7 @@ function interaction23(d,choice){
  if(d.signal32?.grip)return ['wait','','인양 장치 전달 중']
  if(d.jump25||d.air29||d.road33?.evade)return ['none','']
  if(d.high29)return ['descend29','뛰어내리기']
- if(d.field25?.roof||d.field25?.optic)return ['return25',d.field25.roof?'지상으로':'쌍안경 닫기']
+ if(d.field25?.roof||d.field25?.optic)return ['return25',d.field25.roof?'내려가기':'쌍안경 닫기']
  if(d.road33){
   if(d.seat>=0){
    const next=beside35(d)
@@ -611,7 +611,7 @@ function interaction23(d,choice){
   if(jam)options.push(jam)
   if(spot>=0)options.push(['spot',spotLabel35(spots35[spot]),spot,spots35[spot]])
   const trunk=d.search35||scene?.[2]==='alarm'?-1:trunk35(d)
-  if(trunk>=0)options.push(['trunk','차 뒤지기',trunk,trunks35[trunk]])
+  if(trunk>=0)options.push(['trunk','차량 수색',trunk,trunks35[trunk]])
   for(let i=0;i<3;i++)if(canBoard31(d,d.cars[i],i))options.push(['board',variantName34(d.cars[i],fleet[i][0])+' 탑승',i,d.cars[i]])
   const best=choice?choice.choose(d,options):options[0]
   return best?best.slice(0,3):['none','']
@@ -643,7 +643,7 @@ function interaction23(d,choice){
  if(d.field25&&cover25(d)&&d.stamina25>=22)return ['vault','방호벽 넘기']
  return ['none','']
 }
-export function use23(d,choice){
+export function use23(d,choice,interact){
  if(d.held35)return tug35(d)
  const [action,,i]=action23(d,choice)
  if(action==='salvage34'){d.lift34=true;return '보급품 인양 · 지도에서 도심으로 복귀하세요.'}
@@ -667,7 +667,7 @@ export function use23(d,choice){
  }
  if(action==='photo32'){d.signal32.photo=true;return '노란 지붕 세 개 · 시장 아치를 지도에 표시했습니다.'}
  if(action==='shutter')return gate26(d)
- if(action==='search25')return gather25(d)
+ if(action==='search25')return gather25(d,interact)
  if(action==='return25'){d.field25.roof=d.field25.optic=false;return '탐색 재개'}
  if(action==='descend29')return jumpCoast29(d)
  if(action==='vault')return vault25(d)
@@ -980,7 +980,7 @@ function tick35(d,x,up,brake,wet,basis,easy){
  const grip=d.signal32?.grip
  if(grip){
   if(d.air29||d.jump25||d.high29||!canBoard31(d,d.cars[grip.i],grip.i)){
-   cancel32(d);msg='적재 취소 · 장치는 배낭에 있습니다.'
+   cancel32(d);msg='적재 취소 · 장치는 가방에 있습니다.'
   }else if(d.clock-grip.start>=9){
    cancel32(d)
    msg=board23(d,grip.i,true)
@@ -999,7 +999,7 @@ function tick35(d,x,up,brake,wet,basis,easy){
  if(d.hoist24){
   const h=d.hoist24,job=seaJob(d)
   if(!job||h.key!==job[0]||d.seat!==h.boat||!within28(position23(d).v)){
-   delete d.hoist24;return '작업 중단 · 감속 후 다시 접근하세요'
+   delete d.hoist24;return '작업 중단 · 속도를 줄여 다시 다가가세요'
   }
   if(--h.left<=0){
    if(h.key==='구조'&&d.rain26)d.rain26.flare=h.fast===true
@@ -1179,7 +1179,7 @@ export function wave23(d,pitch=0,help=0,easy=false,sight=null){
  if(!lane)return ''
  d.waveStop27=lane.r
  const {car:v,e}=lane
- if(v){v.hp=Math.max(0,v.hp-3);v.glass=true;return '차체 충격 · 유리 손상'}
+ if(v){v.hp=Math.max(0,v.hp-3);v.glass=true;return '충돌로 차량 유리가 손상됐습니다.'}
  if(!e)return '파동 차단 · 장애물'
  if(wild35(d)&&easy!==true)return palm35(d,e,d.foes.indexOf(e),yaw)
  if(wild35(d)){e.hit=d.clock;e.zone='chest';e.push25=yaw}

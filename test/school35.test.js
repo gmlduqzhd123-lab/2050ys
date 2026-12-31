@@ -77,14 +77,14 @@ test('운동장에서도 도착과 저장, 이어하기, 귀환이 이어진다'
  coastTick(d,0,0,false,false);assert(!d.road33.arrived);assert.match(goal35(d),/내려서/)
  const plan=plan35(d);assert.equal(plan.path.length,2);assert.equal(plan.path[1].x,route35[last35].x);assert(valid20('road35',copy(d)))
  const v=d.cars[0],p=[[1.3,0],[-1.3,0],[0,1.6]].map(([a,b])=>({x:v.x+a,z:v.z+b})).find(p=>walkable({...d,seat:-1},p.x,p.z));d.seat=-1;Object.assign(d,p);coastTick(d,0,0,false,false);assert(d.road33.arrived)
- assert.match(goal35(d),/도착/);assert.match(result35(d),/운동장/);assert.match(result35(d),/본관 현관이 열려.*게임을 위해 지어낸 것/)
+ assert.match(goal35(d),/도착/);assert.match(result35(d),/운동장/);assert.match(result35(d),/본관 현관이 열려.*게임 속 건물 내부는 실제와 다르게 구성했습니다/)
  const store=makeStore(()=>null,true)
  for(const [x,z] of yard(7)){const c=copy(d);c.x=x;c.z=z;if(!walkable(c,x,z))continue;assert(store.write('road35',c),x+' '+z);const r=store.get('road35');assert(Math.hypot(r.x-x,r.z-z)<1e-9&&r.road33.arrived)}
  tow23(d);assert.equal(d.seat,-1);assert(Math.hypot(d.x-route35[last35].x,d.z-route35[last35].z)<4,'정문으로 귀환');assert(onCampus35(d));assert(walkable(d,d.x,d.z))
  // 보급함은 마지막 번호로 학교 안에 있다.
  const box=supplies35.at(-1);assert(campus35(box.x,box.z)>5);const near=[...Array(12).keys()].map(a=>({x:box.x+Math.sin(a*.524)*1.3,z:box.z+Math.cos(a*.524)*1.3})).find(p=>walkable(d,p.x,p.z)&&action23(Object.assign(d,p))[0]==='box');assert(near);use23(d);assert(d.road33.found.includes(27));assert(valid20('road35',copy(d)))
  for(const p of yard35)assert(p[0]>boxes35[0]&&p[0]<boxes35[1]&&p[1]>boxes35[2]&&p[1]<boxes35[3])
- assert.match(roadPanel33(d,button,true,{},true),/학교 겉모습은 실제 사진을 참고했습니다.*임시 구호소는 지어낸 것/)
+ assert.match(roadPanel33(d,button,true,{},true),/학교 겉모습은 실제 사진을 참고했습니다.*임시 구호소는 게임용으로 새롭게 구성했습니다/)
 })
 test('담장이 생기기 전 자리에 저장한 기록은 가까운 빈 곳으로 옮겨 이어진다',()=>{
  // 34.8.0에서는 보도가 12.4 m까지 넓었고 정문 길에 차를 세울 수 있었다.

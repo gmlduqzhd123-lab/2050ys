@@ -87,7 +87,7 @@ export function tug35(d){
  const h=d.held35
  if(!h||d.clock-h.last<5)return ''
  h.tug++;h.last=d.clock
- return h.tug>=h.need?'뿌리쳤다':'붙잡힘 · 계속 눌러 뿌리치세요'
+ return h.tug>=h.need?'뿌리쳤다':'붙잡혔습니다! 공격을 여러 번 눌러 뿌리치세요.'
 }
 // 쇠파이프와 도끼는 휘두른 끝이 닿는 틱에 맞는다. 이어서 휘두르면 바깥, 안쪽,
 // 위에서 아래로 차례가 바뀌고, 발밑의 감염자에게는 낮게 내려친다.
@@ -122,7 +122,7 @@ export function nudge35(d,ok,yaw=d.yaw){
  for(const e of d.foes)if(!e.down&&!e.hide35&&gap(e,d)<2.2&&Math.abs(wrap(bearing(d,e)-yaw))<.8&&ok((e.x+d.x)/2,(e.z+d.z)/2)){
   e.hit=d.clock;e.zone='chest';e.stun=Math.max(e.stun||0,d.clock+15);e.push25=bearing(d,e)
  }
- return '장갑 충전 중 · 밀어내기만 됩니다'
+ return '파동 장갑 충전 중 · 밀치기만 가능'
 }
 
 // 쓰러진 감염자 가운데 일부는 잠시 뒤 두 팔로 기어 온다. 머리를 맞았거나 센

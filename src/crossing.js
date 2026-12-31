@@ -114,5 +114,5 @@ export const retreatText=(s,classic=false)=>(checked(s,classic)?'명단 확인 �
 export function pathHint(s){
  const until=Math.max(1,Math.ceil((s.pathAt+120-s.tick)/30),Math.ceil(dist(s.party?.[s.runner||s.team.at(-1)]||s,dispatch)/5.5))
  return s.waiting?'동료 대기 중 · 다시 불러 주세요':s.exitPath==='film'?s.listReady?'명단 확보 · 바로 승선 가능':'후문을 여는 중 · '+until+'초':
- s.exitPath==='dark'?s.hiddenWalk?'조명을 끄고 걷기 · 달리면 들킵니다':'주방 소등 · 스위치에서 인화지 사용 가능':s.exitPath==='sound'?'유인 성공 · 잔교로 이동':'필름 처치 / 녹음기 유인 / 횟집 창가에서 소등'
+ s.exitPath==='dark'?s.hiddenWalk?'조명을 끄고 걷기 · 달리면 들킵니다':'주방 소등 · 스위치에서 인화지 사용 가능':s.exitPath==='sound'?'유인 성공 · 잔교로 이동':'잔상 필름으로 처치 / 녹음기 유인 / 횟집 창가에서 소등'
 }
