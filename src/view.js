@@ -1,3 +1,6 @@
+import {detail42} from './detail42.js'
+import {resizeQueue42} from './viewport42.js'
+import {gpuSample42} from './frameBudget35.js'
 import {jumpPose29} from './leap29.js'
 import {bodyDistance,frameWeight,roomFov,clearPlayerView} from './camera23.js'
 import {bayScene,buildBay32} from './bay23.js'
@@ -89,20 +92,26 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  spot.penumbra=.65
  let spill=new T.PointLight(0xffb76d,0,10.8,1.55)
  scene.add(spill)
- let plan=plan35(quality,wide)
+ let plan=plan35(quality,wide),adaptive=detail42()
  let pace=governor35(high&&!plan.plain),resolutionStep=0
  // 조준점과 대상 표시는 같은 화면 크기를 쓴다. HUD를 바꾼 직후 화면을 다시 재면
  // 브라우저가 프레임 중간에 배치를 강제로 다시 계산할 수 있다.
  const viewport={width:0,height:0}
+ const changes=resizeQueue42(innerWidth,innerHeight)
+ const gpu=gpuSample42(renderer.getContext())
+ let allocations=0
  function resize(){
  const w=viewport.width=innerWidth,h=viewport.height=innerHeight
  cam.aspect=w/h;cam.updateProjectionMatrix()
  const pixelRatio=ratio35(plan,resolutionStep,w,h,devicePixelRatio,plan.roomy&&roomy41(navigator))
  // Avoid clearing and reallocating the canvas twice on a quality change.
  if(canvas.width!==Math.floor(w*pixelRatio)||canvas.height!==Math.floor(h*pixelRatio)||renderer.getPixelRatio()!==pixelRatio)
-  renderer.setDrawingBufferSize(w,h,pixelRatio)
+  {renderer.setDrawingBufferSize(w,h,pixelRatio);allocations++}
  }
- resize();window.addEventListener('resize',resize)
+ resize();window.addEventListener('resize',()=>{
+  if(wide)resize()
+  else changes.request(innerWidth,innerHeight,performance.now())
+ })
  let zoom23=2.5,aim23=0
  let dangerZoom=0,inspection=0,tick=0,step=0,low=0,fov=52,run=0,follow=1.66,widen=0,lastRoom
  let owner,anglePrev=0,twist=0,exertion=0,lastX,lastZ,accTravel=0,travel=0
@@ -122,23 +131,42 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  const wearable=!!(!join28&&s.bodyCam&&!s.room?.ride&&!s.hide&&!title&&!ending&&!studio&&!talk)
  let night=lightState(s,title?titleTime:tick,title,s.rehearsal&&!studio?'night':studio&&studio.time!=='auto'?studio.time:ui.time)
  if(canvas.classList.contains('veil35'))canvas.classList.remove('veil35')
- if(stale){stale=false;resize()}
+ if(changes.pending&&changes.ready(performance.now())||stale||studio&&changes.pending){stale=false;resize()}
+ else if(changes.pending&&(viewport.width!==innerWidth||viewport.height!==innerHeight)){
+  viewport.width=innerWidth;viewport.height=innerHeight
+  cam.aspect=innerWidth/Math.max(1,innerHeight);cam.updateProjectionMatrix()
+ }
+ ui.allocations42=allocations
+ const mobile=ui.handheld42&&(quality==='auto'||quality==='tablet')
  if(!title&&!studio&&ui.mode==='play'&&dt>0){
-  if(pace.tick(dt,1/(ui.rate38||(eco?30:60)))){
-   // 스크립트에서 이미 한 장의 시간을 썼다면 반복적인 해상도 감소로 얻는 것이 적다.
-   const step=ui.cpu35?Math.min(1,pace.step):pace.step
-   if(step!==resolutionStep){resolutionStep=step;resize()}
+  if(mobile){
+   if(changes.pending)adaptive.pause()
+   else if(adaptive.tick(ui.now42,ui.rate38||60,ui.cost42)&&resolutionStep!==adaptive.step){
+    resolutionStep=adaptive.step;resize()
+   }
+   throttle=adaptive.level>0
+  }else{
+   if(pace.tick(dt,1/(ui.rate38||(eco?30:60)))){
+    // 계산 시간이 길면 반복적인 해상도 감소로 얻는 것이 적다.
+    const step=ui.cpu35?Math.min(1,pace.step):pace.step
+    if(step!==resolutionStep){resolutionStep=step;resize()}
+   }
+   throttle=pace.level>0||ui.pressure35>0
   }
-  throttle=pace.level>0||ui.pressure35>0
- }else pace.pause()
+ }else{pace.pause();adaptive.pause()}
+ ui.detail42=mobile?adaptive.level:0
  if(s.harbor23){
  document.body.classList.remove("scope24")
   const index=s.harbor23.road33?s.harbor23.road33.map?2:1:0
   const bay=bays[index]??=bayScene(renderer,high,index)
   ui.ultra35=quality==='ultra'
   ui.light35=lite35(quality)?3:Math.max(plan.plain||throttle?1:0,ui.pressure35||0)
-  lightCycle.reflections.value=+(!ui.ultra35&&!omit.has('reflection'))
+  if(mobile)ui.light35=Math.min(2,Math.max(0,adaptive.level-1))
+  lightCycle.reflections.value=+(!ui.ultra35&&ui.detail42<2&&!omit.has('reflection'))
+  const sampling=gpu.start(ui.measure42)
   bay(s,ui,dt,speed,viewport,throttle||plan.plain||!high,motion)
+  if(sampling)gpu.finish()
+  ui.gpu42=gpu.ms
   // 실제 거리 길의 비는 장면 안에 그린다. 화면에 붙은 물방울 무늬는 다른 임무에서만 쓴다.
   document.body.classList.toggle('raining',s.weather==='rain'&&index!==2)
   return
@@ -522,7 +550,7 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  // 설정에서 화질을 바꾸면 바로 적용한다. 그림자와 테두리 다듬기, 먼 곳의 세밀함은 다음 실행부터 바뀐다.
  // 크기를 바꾸면 그림이 지워지므로 메뉴 뒤의 장면이 남도록 다음에 그릴 때 바꾼다.
  const setQuality=q=>{
-  quality=q;plan=plan35(q,wide);pace=governor35(high&&!plan.plain)
+  quality=q;plan=plan35(q,wide);adaptive=detail42();pace=governor35(high&&!plan.plain)
   throttle=false;resolutionStep=0;stale=true
  }
  // 제목 화면 뒤의 거리를 한 구역씩 만든다. 남은 것이 있으면 참을 준다.

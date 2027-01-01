@@ -15,7 +15,8 @@ export function makeSurfaces(t,high){
  textures=t
  const side=high?768:512
  let diffuse=sheet(side*4),normal=sheet(side*4)
- if(high)diffuse.anisotropy=normal.anisotropy=4
+ diffuse.anisotropy=high?4:2
+ if(high)normal.anisotropy=4
  normal.colorSpace=T.NoColorSpace
  for(let [i,k] of slots.entries()){
  for(let [atlas,src] of [[diffuse,t[k]],[normal,t[k+'N']]]){
@@ -27,7 +28,7 @@ export function makeSurfaces(t,high){
  else{g.setTransform(1,0,0,-1,0,2*y+side);g.drawImage(a,x-1,y-1,side+2,side+2);g.setTransform(1,0,0,1,0,0)}
  }}
  signs=sheet(2048)
- if(high)signs.anisotropy=4
+ signs.anisotropy=high?4:2
  marks=new T.MeshStandardMaterial({map:signs,roughness:.74,emissiveMap:signs,emissive:0x756951})
  marks.onBeforeCompile=s=>{
  s.uniforms.grid=lightCycle.power;s.uniforms.night=lightCycle.dusk
@@ -61,6 +62,11 @@ export function makeSurfaces(t,high){
   }
   float wetWidth=tile==10.?.46:tile==6.?.12:tile==1.?.27:tile==5.?.19:.07;
   roughnessFactor=clamp(roughnessFactor-wetWidth*rain-(tile==10.?.15:0.),.17,.91);
+  if(tile==10.){
+   float wear42=(1.-smoothstep(2.,12.,vViewPosition.z))*smoothstep(.11,.48,diffuseColor.g);
+   roughnessFactor=max(.21,roughnessFactor-.18*wear42);
+   diffuseColor.rgb*=vec3(.97,1.,1.06)+wear42*.13;
+  }
  }
  #endif
  `).replace('#include <normal_fragment_maps>',`
@@ -146,7 +152,10 @@ export function makeSurfaces(t,high){
  if(tile==7.){
   float grain26=sin(473.*anchor.y+sin(147.*anchor.z))*sin(286.*anchor.x+anchor.y*61.);
   roughnessFactor=clamp(roughnessFactor-.095+grain26*.061,.19,.84);
-  diffuseColor.rgb*=1.+grain26*.063;
+  float near32=1.-smoothstep(1.6,6.2,length(vViewPosition));
+  float seam42=1.-smoothstep(.035,.22,abs(fract(vMapUv.x*2.)-.5));
+  diffuseColor.rgb*=1.+near32*(grain26*.063+seam42*.079);
+  roughnessFactor=clamp(roughnessFactor-.058*near32*seam42,.2,.9);
  }
  if(tile>=14.){
   float rim26=smoothstep(.055,.082,abs(anchor.x))*(1.-smoothstep(.008,.054,abs(anchor.y-1.533)));
@@ -236,7 +245,8 @@ export function makeSurfaces(t,high){
   dye+=vec3(.074,.069,.049)*scuff*(.4+elbowMask);
   dye*=vec3(1.)-soak*vec3(.31,.27,.22);
  float thread=abs(fract(st.x*2.+.5)-.5);
- float tuck=(1.-smoothstep(.002,.011,thread))*step(.41,fract(st.y*54.));
+ float filter42=1.-smoothstep(.18,.7,fwidth(st.y)*54.);
+ float tuck=(1.-smoothstep(.002,.011,thread))*mix(.59,step(.41,fract(st.y*54.)),filter42);
  dye+=tuck*.048;
  // Triplanar-scale shading in bind space keeps the weave attached to limbs.
  float twill29=dot(anchor,vec3(638.,465.,-349.));

@@ -297,6 +297,16 @@ function facade(pens,q,e){
  const mx=(e.x+e.u)/2,mz=(e.z+e.v)/2,flip=-Math.sin(yaw)*e.nx+Math.cos(yaw)*e.nz>0?yaw:yaw+Math.PI
  for(const p of [pen,glass,sign,word])p.at(mx,q.door,mz,flip)
  const lift=q.shop?.45:0,shop=q.shop&&front,near=e.far<34&&!(e.seen&&!front)
+ // 한 채 안에서는 같은 색 처마와 배수관을 사용한다. 길에서 보이는 벽만 대상이다.
+ if(e.n>4&&e.far<86&&!q.gable){
+  const height=q.top-q.door,frame=[0x6a726d,0x786559,0x53626a,0x877862][q.id%4]
+  pen.panel(frame,0,height-.08,.065,e.n-.12,.24)
+  pen.panel(0xc2baa8,0,height+.08,.07,e.n-.12,.055)
+  if(!shop){
+   pen.panel(frame,0,.22,.04,e.n-.15,.44)
+   pen.panel(0x696967,-e.n*.5+.24,height*.5,.065,.102,height)
+  }
+ }
  if(q.kind===1||q.kind===2||q.kind===4){
   // 아파트와 학교는 층마다 길게 이어지는 창으로 그린다.
   const wide=q.kind===4?3.4:4.1,n=Math.max(1,Math.floor((e.n-1)/wide)),w=(e.n-1)/n
@@ -336,6 +346,17 @@ function facade(pens,q,e){
     pen.panel(0x3f4643,x,1.36,.035,w-.04,2.68)
     pane(glass,x,1.42,.055,w-.2,2.44,Math.floor(noise(q.id,j)*4))
     pen.panel(0x3f4643,x,2.0,.06,w-.2,.05)
+    if(near){
+     const frame=noise(q.id,8)>.5?0x9ba09a:0x48525a
+     pen.panel(frame,x,.24,.064,w-.2,.09)
+     pen.panel(frame,x,1.1,.065,.053,1.78)
+     if(j===Math.floor(bays/2)){
+      pen.panel(0xc4b9a8,x+.105,1.14,.075,.034,.39)
+      pen.panel(0xc4b9a8,x-.105,1.14,.075,.034,.39)
+      pen.panel(0xf7eee0,x-.29,1.64,.078,.31,.17)
+      pen.panel(0x924a39,x-.29,1.66,.08,.21,.043)
+     }
+    }
    }
   }
   // 뒤질 수 있는 가게는 가운데 셔터가 반쯤 들려 있고 안에서 불빛이 새어 나온다.
@@ -369,7 +390,12 @@ function facade(pens,q,e){
   }
   if(noise(q.id*7+f,j+e.n)>.86)continue
   const i=Math.floor(noise(q.id+f*3,j*5)*3.4)%4
-  if(!near){pane(glass,x,y,.04,1.5,1.3,i);continue}
+  if(!near){
+   if(e.far<86)pen.panel(0x514f47,x,y-.035,.026,1.66,1.49)
+   pane(glass,x,y,.048,1.5,1.3,i)
+   if(e.far<86)pen.panel(0xb0b6aa,x-.09,y,.076,.075,1.34)
+   continue
+  }
   pen.panel(0xc9c7bd,x,y,.03,1.62,1.42);pane(glass,x,y,.05,1.44,1.24,i)
   pen.panel(0xc9c7bd,x,y,.06,.05,1.24)
   if(!front)continue
@@ -402,6 +428,7 @@ function landmark(pens,q){
  }
  const band=(r,h0,h1,color,name='')=>r.forEach(([x,z],i)=>{const [a,b]=r[(i+1)%r.length],e=q.edges[i],flip=(b-z)*e.nx-(a-x)*e.nz>0,[l,m]=flip?[[a,b],[x,z]]:[[x,z],[a,b]];if(Math.hypot(a-x,b-z)>.05)pen.face([[l[0],y+h0,l[1]],[m[0],y+h0,m[1]],[m[0],y+h1,m[1]],[l[0],y+h1,l[1]]],color,name,3)})
  if(q.mark==='ship'){
+  band(cap(.24,0x786856,'stone',.014),.14,.24,0xb8a687,'stone')
   stamp(pen,'ship',ship35.x,y+.32,ship35.z,0,[0,0],[1.55,1.3,1.18])
   return band(cap(.34,0xa39f93,'stone'),-.4,.34,0x8d8a80,'stone')
  }
@@ -1284,6 +1311,11 @@ function fixture(pens,q){
   const c=[0xb4452f,0x3d6f86,0xc9a14a,0x4a7a57][q.seed%4]
   solid.box(0x7a6a52,0,.42,0,q.w*2,.84,q.h*2,'wood',1.4);solid.box(0xd6d0bd,0,.9,0,q.w*2+.1,.1,q.h*2+.1)
   for(let i=0;i<5;i++){const x=(i%2-.5)*.5,z=-1.1+i*.55;solid.box([0xb7a07a,0x8a5b3a,0x6f8b4a,0xc0683a][(i+q.seed)%4],x,1.02,z,.42,.16,.44,'wood',.6)}
+  // 좌판 앞면에는 가격표와 손잡이를 같은 표면 묶음으로 넣는다.
+  for(const d of [-1,1])for(const z of [-.78,0,.78]){
+   solid.panel(0xf0e5c9,z,.84,d*(q.h+.06),.29,.14)
+   solid.panel(0x984934,z,.85,d*(q.h+.063),.18,.032)
+  }
   solid.tube(steel,0,1.75,0,.03,.03,1.7,5,'',false)
   for(let i=0;i<8;i++){const t=i*Math.PI/4,t1=t+Math.PI/4,P=(r,k,h)=>solid.point(Math.cos(k)*r,h,Math.sin(k)*r),v=[P(1.7,t1,2.25),P(1.7,t,2.25),P(0,0,2.8),P(0,0,2.8)];solid.face(v,i%2?c:0xe4dcc8,'cloth',1.4,null,null,[0,.9,0]);solid.face([v[1],v[0],v[2],v[3]],i%2?c:0xe4dcc8,'cloth',1.4,[.5,.5,.5,.5])}
  }
@@ -1426,7 +1458,7 @@ export function* buildTown35(scene,high=true){
   work(40)
   return true
  }
- return {segments:[],layout32(){},stats,tiles,near,visit33(d,v,sky,stressed,ultra=false){
+ return {segments:[],layout32(){},stats,tiles,near,visit33(d,v,sky,stressed,ultra=false,busy=false){
   // 운동장에서는 길 거리가 크게 튀므로 정문 앞 거리로 고정한다.
   const s=stand(v),depth=tunnel35(v.x,v.z)
   water.on=s<turn+190
@@ -1467,8 +1499,9 @@ export function* buildTown35(scene,high=true){
   }
   rooms.veil(tiles.some(t=>t.inside===0&&t.p?.visible))
   if(next&&!job)begin(next)
-  if(job)work(best<60?4:best>=reach?(stressed?.42:.68):stressed?.9:1.65)
-  const release=jump?retired.length:retired.length>14?4:job?1:2
+  if(job)work(best<60?4:busy?(best>=reach?.28:.58):best>=reach?(stressed?.42:.68):stressed?.9:1.65)
+  // 도보·전투 도중에는 완성된 구역의 해제도 나눈다. 근거리 구역 생성은 미루지 않는다.
+  const release=jump?Math.min(8,retired.length):retired.length>32?5:busy?1:retired.length>14?4:job?1:2
   for(let i=0;i<release&&retired.length;i++)retired.pop().dispose()
   for(let i=0;i<boxes.length;i++)boxes[i].visible=!d.road33.found.includes(i)&&Math.abs(supplies35[i].s-s)<120
   road.roughness=.79-.53*sky.rain

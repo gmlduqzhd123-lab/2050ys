@@ -232,6 +232,9 @@ function casement(pen,glass,pane,x,y,w,h,i,bars=4){
  pen.panel(white,x,y,.03,w+.16,h+.16);pane(glass,x,y,.05,w,h,i)
  for(let k=1;k<bars;k++)pen.panel(white,x-w/2+w*k/bars,y,.06,.06,h)
  pen.panel(white,x,y+h*.24,.06,w,.07)
+ // 창턱 아래 짙은 띠와 윗면을 분리해 멀리서도 층을 읽을 수 있게 한다.
+ pen.panel(0x8e8780,x,y-h*.5-.115,.048,w+.18,.075)
+ pen.panel(0xe0dace,x,y-h*.5-.057,.082,w+.22,.048)
 }
 // 유리벽 한 줄. 하늘빛 유리를 흰 살이 나눈다.
 function curtain(pen,x,y0,y1,w,cols=4){

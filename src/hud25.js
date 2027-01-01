@@ -88,12 +88,17 @@ export function drawHud25(d,o,$,text,easy=true){
   el.classList.toggle('empty25',!!w.cap&&!k.clip[k.slot]||left===0)
  }
 }
-export function options25(o,b,pane,wild=false,touch=false,reading='',phone=false){
+export function options25(o,b,pane,wild=false,touch=false,reading='',phone=false,data=null,pick=null){
+ const advice=phone&&data?'<div class="advice42"><p>'+(pick?.note||'잠시 더 이동한 뒤 다시 열면 화질을 추천해 드려요.')+'</p>'+
+  (pick?.key?'<button data-action="tune42">'+pick.label+' 적용</button>':'')+
+  '<details><summary>최근 프레임 상세 정보</summary><p>게임 진행 '+data.parts[0]+'ms · 장면 '+data.parts[1]+'ms (거리 준비 '+data.parts[3]+'ms 포함) · 안내 '+data.parts[2]+'ms</p>'+
+  '<p>GPU '+(data.gpu!=null&&o.stats?data.gpu+'ms':o.stats?'측정값 없음':'성능 표시를 켜면 지원 기기에서 측정')+' · 100ms 이상 지연 '+data.freezes+'회 · 화면 버퍼 변경 '+data.buffers+'회</p>'+
+  (data.turn[0]?'<p>마지막 회전 직후 · 최장 프레임 '+data.turn[0]+'ms · 최장 계산 '+data.turn[1]+'ms</p>':'')+'</details></div>':''
  const camera=cameraOptions(o,phone)
  const performance='<section class="performance35" aria-label="그래픽 설정">'+picker35(o)+
   '<label class="meter35"><input type="checkbox" data-setting="stats" '+(o.stats?'checked':'')+'>게임 성능 표시</label>'+
   '<p id="qualityTip35" role="status">'+tip35(o.quality)+'</p>'+
-  (reading?'<small>직전 플레이　'+reading+'</small>':'')+'</section>'
+  (reading?'<small>직전 플레이　'+reading+'</small>':'')+advice+'</section>'
  const slider=(key,name,min,max)=>'<label>'+name+'<input type="range" min="'+min+'" max="'+max+'" data-setting="'+key+'" value="'+o[key]+'"></label>'
  const toggle=(key,name)=>'<label class="tick35"><input type="checkbox" data-setting="'+key+'" '+(o[key]?'checked':'')+'><span>'+name+'</span></label>'
  // 긴 설정을 끝까지 내리지 않아도 위에서 닫을 수 있다.

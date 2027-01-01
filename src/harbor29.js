@@ -24,6 +24,20 @@ function glazing(){
    c.fillStyle='#121b20aa';c.fillRect(0,0,256,28)
    c.fillStyle='#c8c3a2a1'
    if(i)for(let j=0;j<3+i*4;j++)c.fillRect(0,28+j*21,256,11)
+   // 창틀 안쪽 그림자, 해안 건너편의 층과 창, 유리 위 상점 조명. 초기화 때 한 번만 그린다.
+   for(let j=0;j<8;j++){
+    const x=j*34-5,top=331+Math.floor(41*Math.sin(i*5+j*3.3))
+    c.fillStyle=j%2?'#14232b8c':'#23343980';c.fillRect(x,top,32,512-top)
+    for(let k=0;k<5;k++){
+     c.fillStyle=(j+i+k)%6?'#b4ccd429':'#ffd29177'
+     c.fillRect(x+6,top+7+k*17,7,7);c.fillRect(x+19,top+7+k*17,7,7)
+    }
+   }
+   const depth=c.createLinearGradient(0,0,256,0)
+   depth.addColorStop(0,'#0f1d23d9');depth.addColorStop(.085,'#0d1e2811')
+   depth.addColorStop(.89,'#12252a00');depth.addColorStop(1,'#12181a92')
+   c.fillStyle=depth;c.fillRect(0,0,256,512)
+   if(i===2){c.fillStyle='#fff1b1b0';c.fillRect(27,78,202,5);c.fillRect(54,97,148,3)}
    c.fillStyle='#e4faff30'
    c.transform(1,0,-.38,1,0,0)
    c.fillRect(175,0,41,512);c.fillRect(225,0,6,512)
@@ -35,6 +49,7 @@ function glazing(){
    c.restore()
   }
  })
+ map.anisotropy=2
  windows=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0x505d63,roughness:.26})
  windows.onBeforeCompile=s=>{
   s.uniforms.dusk29=lightCycle.dusk;s.uniforms.grid29=lightCycle.power
@@ -110,7 +125,11 @@ export function asphalt29(road){
    float film29=smoothstep(.028,.21,grain29*.83+diffuseColor.g*.94);
    float tyre29=abs(abs(mod(st29.y,3.42)-1.71)-.77);
    float rut29=1.-smoothstep(.07,.31,tyre29+.1*grain29);
-   diffuseColor.rgb*=1.08-.18*rut29-wet29*.19*film29;
+   // 균열은 월드 좌표와 기존 골재 표본을 사용한다. 멀어지면 가는 선부터 없앤다.
+   float near42=1.-smoothstep(5.,19.,vViewPosition.z);
+   float line42=abs(fract(st29.x*.174+.033*sin(st29.y*4.8)+.14*grain29+.22*st29.y)-.5);
+   float crack42=(1.-smoothstep(.001,.006+fwidth(st29.x)*.08,line42))*near42*smoothstep(.062,.16,grain29);
+   diffuseColor.rgb*=1.08-.18*rut29-wet29*.19*film29-.28*crack42;
    roughnessFactor=clamp(roughnessFactor+.19-.37*film29*wet29-.09*rut29,.18,.92);
   `).replace('#include <opaque_fragment>',`
    vec3 ray29=reflect(-normalize(vViewPosition),normal);
@@ -119,7 +138,7 @@ export function asphalt29(road){
    float pools29=abs(fract((st29.x+1.9*ray29.x)/10.+.5)-.5);
    float trace29=exp(-pools29*17.)*smoothstep(-6.2,5.9,st29.y);
    vec3 spill29=mix(vec3(.92,.42,.139),vec3(.15,.59,.62),step(0.,sin(st29.x*.32)));
-   outgoingLight+=gloss29*(vec3(.067,.096,.13)*(.84-.42*dusk29)+grid29*spill29*trace29*(.11+.39*dusk29));
+   outgoingLight+=gloss29*(.86+.35*smoothstep(.04,.23,grain29))*(vec3(.067,.096,.13)*(.84-.42*dusk29)+grid29*spill29*trace29*(.11+.39*dusk29));
    #include <opaque_fragment>
   `)
  }

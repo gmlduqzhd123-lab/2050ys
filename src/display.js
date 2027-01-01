@@ -76,8 +76,9 @@ export function displayUI(touch,clearInput,desktop=!touch){
    if(desktop)button.setAttribute('aria-keyshortcuts',screenKey)
    button.setAttribute('aria-label',label)
    button.setAttribute('aria-pressed',String(full))
-   if(button.classList.contains('screenButton'))button.innerHTML=screenIcon(full,desktop)
-   else button.textContent=label
+   if(button.classList.contains('screenButton')){
+    if(button.dataset.icon42!==label){button.innerHTML=screenIcon(full,desktop);button.dataset.icon42=label}
+   }else if(button.textContent!==label)button.textContent=label
   }
   const rotate=document.querySelector('[data-action="landscape"]')
   if(rotate)rotate.hidden=!(portrait&&api.available()&&api.canRotate)
@@ -122,7 +123,13 @@ export function displayUI(touch,clearInput,desktop=!touch){
  document.addEventListener('fullscreenchange',changed)
  document.addEventListener('webkitfullscreenchange',changed)
  document.addEventListener('fullscreenerror',()=>tell('전체화면 전환이 제한된 창입니다. 기본 브라우저에서 열어 보세요.'))
- window.addEventListener('resize',sync)
+ // 높이만 달라질 때 전체화면 아이콘을 다시 만들 필요가 없다.
+ let portrait=innerHeight>innerWidth
+ window.addEventListener('resize',()=>{
+  const next=innerHeight>innerWidth
+  if(next===portrait)return
+  portrait=next;sync()
+ })
  window.addEventListener('pagehide',api.release)
  return {toggle,update,tour,restoreTip,active:api.active}
 }

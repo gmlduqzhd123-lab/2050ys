@@ -29,7 +29,7 @@ export function steps37(g,dx,dz,yaw,dt,reset=false){
  const distance=Math.hypot(dx,dz)
  if(reset||!(distance<1.2)){
   g.phase=g.side=g.forward=g.speed=g.back=g.run=g.weight=0
-  g.length=.32;g.strideScale=g.slow=g.velocity=g.brake=g.start=g.coast=g.load=g.pull=0;g.reset=true
+  g.length=.32;g.strideScale=g.slow=g.velocity=g.brake=g.start=g.coast=g.load=g.pull=g.transfer42=g.swing42=g.lateral42=0;g.reset=true
   return
  }
  if(!(dt>0))return
@@ -59,6 +59,11 @@ export function steps37(g,dx,dz,yaw,dt,reset=false){
  const push=Math.max(-1,Math.min(1,(v-g.speed)*g.forward*.42))
  g.load+=(push-g.load)*(1-Math.exp(-14*dt))
  g.pull+=(g.load-g.pull)*(1-Math.exp(-8*dt))
+ // 횡이동과 급반전에서는 어깨가 먼저 기울고 배낭은 약간 늦게 따라간다.
+ const shift=Math.max(-1,Math.min(1,(v*g.side-(g.lateral42||0))*.4))
+ g.lateral42=v*g.side
+ g.transfer42+=((shift*.6+g.side*Math.min(1,v*.25)*.4)-g.transfer42)*(1-Math.exp(-13*dt))
+ g.swing42+=(g.transfer42-g.swing42)*(1-Math.exp(-7*dt))
  g.velocity=v
  g.speed+=(v-g.speed)*k
  g.back=smooth(-g.forward,.06,.8)

@@ -87,7 +87,9 @@ export function groundStep37(p,root,state,dt,ground){
  // 골반 높이를 먼저 잡아 무릎이 완전히 펴지는 특이점을 피한다.
  const breathe=M.clamp(waist.position.y-.918,-.004,.004)*(1-w)
  const bend=air?air.load*.034+air.land*.051:0
- const compression=brake?.021*Math.sin(Math.PI*Math.min(1,brake/.22)):0
+ // 30 Hz에서 발을 다시 딛는 경계도 한 프레임에 꺼지지 않게 한다.
+ const sink=brake?.021*Math.sin(Math.PI*Math.min(1,brake/.22)):0
+ const compression=blend.sink42=reset||up?0:M.damp(blend.sink42||0,sink,29,dt)
  const base=.899+breathe-(.019+.037*run+.01*back)*w-bend-compression
  let height=base-(.009+.009*run)*Math.cos(phase*2)*w
  for(const leg of parts){
@@ -178,7 +180,9 @@ export function groundStep37(p,root,state,dt,ground){
  for(const leg of parts){
   const {world,slope,tilt}=leg.foot37
   local.copy(world).sub(r).applyQuaternion(baseInv)
-   .sub(waist.position).applyQuaternion(inv).sub(leg.hip.position)
+  const sole=leg.sole42
+  if(sole)sole.set(local.x,local.z-.024,1-M.smoothstep(leg.foot37.lift,.008,.134))
+  local.sub(waist.position).applyQuaternion(inv).sub(leg.hip.position)
   const legPose=solveLeg(-local.z,Math.hypot(local.x,local.y))
   const lateral=Math.atan2(local.x,Math.max(.25,-local.y))
   leg.hip.rotation.set(legPose.hip,0,lateral,'ZXY')

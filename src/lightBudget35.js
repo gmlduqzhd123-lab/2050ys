@@ -4,14 +4,14 @@ export function lightBudget35(sun,beam){
  const a=sun.shadow,b=beam.shadow
  a.autoUpdate=b.autoUpdate=false
  let lastSun=-10,lastBeam=-10,prev,lit=false,on=false,grade=-1
- return (renderer,d,t,detail,moving,turning,soft)=>{
+ return (renderer,d,t,detail,moving,turning,soft,mobile=false)=>{
   if(!renderer.shadowMap.enabled||!sun.castShadow)return
   const changed=prev!==d||t<lastSun||t<lastBeam
   const enabled=detail<3,torch=enabled&&beam.intensity>0
   const both=changed||grade!==detail||!a.map||!b.map||on!==enabled
-  const shade=detail===2?15:detail===1?20:30
+  const shade=mobile?(detail>=2?10:detail?15:20):detail===2?15:detail===1?20:30
   const interval=moving?1/shade:1/Math.min(shade,10)
-  const spot=turning?1/shade:1/(moving?Math.min(shade,20):6)
+  const spot=turning?1/shade:1/(moving?Math.min(shade,mobile?12:20):6)
   const solar=enabled&&t-lastSun>=interval-.001
   const cone=torch&&(!lit||t-lastBeam>=spot-.001)
   // 30 Hz 이하에서도 같은 쪽만 줄곧 갱신하지 않게 한다.

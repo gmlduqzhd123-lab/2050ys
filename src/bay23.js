@@ -39,7 +39,7 @@ import {fieldCamera} from './bodycam.js'
 import {worn18} from './models18.js'
 import {support} from './meeting28.js'
 import {sparks23} from './sparks23.js'
-import {poseRate35,poseDue35} from './poseBudget35.js'
+import {poseRate35,poseDue35,poseRate42,crowd42,simple42} from './poseBudget35.js'
 import {garage35,quietCar35,pristine35} from './models35.js'
 import {kind35,ride35,slim35} from './rides35.js'
 import {gait24,takeHold} from './life24.js'
@@ -334,6 +334,7 @@ export function* buildBay32(renderer,high,road=false){
  beamLight.shadow.normalBias=.019
  beamLight.shadow.bias=-.00032
  beamLight.shadow.camera.near=.34
+ const crowd=crowd42()
  const shadows=lightBudget35(scene.userData.light35.sun,beamLight)
  let shadowYaw=0,shadowPitch=0
  const flareLight=new T.PointLight(0xff6a3d,0,37,1.52)
@@ -460,6 +461,8 @@ export function* buildBay32(renderer,high,road=false){
    lastMarker36=undefined;aimTurn36=aimLift36=0;lastBay=d;lastSeat=i;wallView=false;convergence=visualRange(d,s.pitch,ui.help32);stride.x=NaN;armLength=null;reverse=widen=docking=assist27=0;chase=facing=v.yaw
    zoom=ui.distance23??2.5;offset25=d.left25?-1:1;focus25=0;aside35=0
   }
+  const many=ui.handheld42&&!riding&&hill&&crowd(d,t)
+  if(many)stressed=true
   marketDetails(v.x,v.z,d,t,stressed||!high,ui.reduced,pumping32(d));gate(d,dt)
   const indoor=!road&&(!!shopAt25(d.x,d.z)||arcade24(d.x,d.z,.1))
   zoom=T.MathUtils.damp(zoom,ui.distance23??2.5,12,dt)
@@ -484,7 +487,7 @@ export function* buildBay32(renderer,high,road=false){
   const yaw=chase+(riding?motion.glance(d.look):0),dx=Math.sin(yaw),dz=-Math.cos(yaw)
   // 경사 경계에서 발판이 바뀌어도 시선은 초당 회전 한도 안에서 따라간다.
   const incline=hill?Math.atan(grade35(loc.x,loc.z,yaw)):0
-  const tiltRate=ui.steadyView?.56:.95
+  const tiltRate=ui.still42?.25:ui.steadyView?.56:.95
   slope35+=T.MathUtils.clamp((incline-slope35)*(1-Math.exp(-6*dt)),-tiltRate*dt,tiltRate*dt)
   const guide28=d.rain26?.circuit28==='dock'
   berth.visible=water&&Math.abs(loc.x-dock)<(guide28?42:22)&&loc.z<(guide28?59:34)
@@ -712,7 +715,7 @@ export function* buildBay32(renderer,high,road=false){
     const search=hill&&!resting35(d)?d.search35:null,rummage=search?moment-search.at:0
     const reach=d.reach24||(search?search.scene?(scenesOf35(d)[search.scene]||scenes35[search.scene]).at:search.jam!==undefined?jams35[search.jam].at:search.spot?spots35[search.i]:trunks35[search.i]:null),progress=search?Math.min(.5,rummage/18)+.07*Math.sin(rummage*.8)*Math.min(1,rummage/9):reach?Math.max(0,moment-reach.start)/18:2
     const reach24=progress<1?{progress,target:new V(reach.x,.97+lift(reach.x,reach.z),reach.z+curve24(reach.x,reach.z))}:null
-    hero.pose(t,stride.ground.phase,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,evade34:d.road33?.evade?Math.sin(Math.PI*T.MathUtils.clamp((moment-d.road33.evade.at)/10,0,1)):0,kick34:weapon.cap&&d.shot24?Math.max(0,1-Math.abs(moment-d.shot24.at-1.6)/4)**2:0,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:stride.ground.side,reverse30:stride.reverse,walk37:stride.ground,hurt25:(d.run24?.health??100)<35,stair25:hill?0:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24,...(hill?{aimReady:false,ranged18:false,tool19:0,kick34:0}:null)})
+    hero.pose(t,stride.ground.phase,pace,d.cover25?.83:0,gaze,wave.visible?.9:0,jump,{air29:air,evade34:d.road33?.evade?Math.sin(Math.PI*T.MathUtils.clamp((moment-d.road33.evade.at)/10,0,1)):0,kick34:weapon.cap&&d.shot24?Math.max(0,1-Math.abs(moment-d.shot24.at-1.6)/4)**2:0,shadowDrop,carry27:d.run24?.winch===-1,lead25:navigating,side25:stride.ground.side,reverse30:stride.reverse,walk37:stride.ground,steady42:ui.reduced,hurt25:(d.run24?.health??100)<35,stair25:hill?0:step,air26:!!air||jump>.01||!!leaving,world:true,field19:true,twist:turn,tool19:weapon.id,aimReady:!!weapon.id,ranged18:!!weapon.cap,wet24:d.weather==='rain',reach24,...(hill?{aimReady:false,ranged18:false,tool19:0,kick34:0}:null)})
     if(fight35){
      const near=weapon.id&&d.foes.some(e=>!e.down&&!e.hide35&&e.target&&gap(loc,e)<9),left=(d.run24?.hurt||0)-moment
      const age=17-((d.ready||0)-moment)
@@ -762,10 +765,18 @@ export function* buildBay32(renderer,high,road=false){
    const range=gap(loc,e)
    if(range>42){if(enemies[n])enemies[n].rig.visible=false;continue}
    const o=prepareEnemy(n),walk=!e.down&&e.pace
-   o.rig.visible=true;o.lod(range,high,stressed&&range>17)
    const state=o.schedule35??={},behind=(e.x-loc.x)*dx+(e.z-loc.z)*dz<-10
+   const urgent=ui.handheld42&&(sight?.e===e||e.down>0&&e.down<23||d.clock-e.hit<9||
+    e.swing26&&d.clock-e.swing26.at<e.swing26.delay+10||e.move35&&range<12)
+   const lite=ui.handheld42&&!urgent&&simple42(range,o.skin.visible,behind,many,ui.detail42)
+   o.rig.visible=true;o.lod(urgent&&range<=17?Math.min(8,range):range,high,lite||stressed&&range>17)
    // 화면 뒤 먼 인물의 관절만 덜 자주 갱신한다. 피격·급습은 즉시 반영한다.
-   const rate=behind&&range>25&&stressed?5:poseRate35(range,stressed,behind)
+   if(ui.handheld42){
+    const casts=!!high&&(urgent||!behind&&range<(many?10:ui.detail42?12:18))
+    if(o.skin.castShadow!==casts)o.skin.castShadow=casts
+   }
+   const rate=ui.handheld42?poseRate42(range,behind,many?Math.max(1,ui.detail42):ui.detail42,urgent):
+    behind&&range>25&&stressed?5:poseRate35(range,stressed,behind)
    const due=poseDue35(state,e,n,t,rate,o.skin.visible,e.hit,e.move35?.at??e.swing26?.at,e.down,e.crawl35)
    // 쓰러져 정지한 배우는 다시 가까워져 모델 단계가 바뀔 때만 자세를 맞춘다.
    if(!due&&state.rest)continue
@@ -792,7 +803,7 @@ export function* buildBay32(renderer,high,road=false){
   const ground35=lens.height(step+base,d.cover25&&!riding,dt,ui.steadyView)
   let available=footDistance;turn35=0
   if(interior){
-   const heave=water?cab.heave:0
+   const heave=water&&!ui.still42?cab.heave:0
    const [eye,set]=cab?.eye||[cab?.height,cab?.z]
    cam.position.set(v.x,riding?eye-heave-set*Math.tan(slope35):1.61,v.z)
    if(riding)cam.position.addScaledVector(forward,-set).addScaledVector(new V(-forward.z,0,forward.x),cab.x)
@@ -826,7 +837,9 @@ export function* buildBay32(renderer,high,road=false){
    }else if(riding)cam.position.y+=reverse*.61
    if(!riding&&hold35>.01){
     const scale=ui.stable39?T.MathUtils.clamp((dist/footDistance-.18)/.77,0,1):1
-    const offset=ui.stable39?(aspect<1?.25:.36)*scale:(aspect<1?.4:.57)
+    // 고정 시점에서 무기를 든 팔과 표적이 겹치지 않도록 어깨 바깥으로 평행 이동한다.
+    // 적을 바꿀 때는 카메라를 움직이지 않는다. 벽이 가까우면 아래의 공간 검사로 줄인다.
+    const offset=ui.stable39?(aspect<1?.43:.69)*scale:(aspect<1?.4:.57)
     const shoulder=Math.min(offset,dist*.47)*offset25*hold35
     const space=clearFraction(ratio=>{
      const x=cam.position.x-dz*shoulder*ratio,z=cam.position.z+dx*shoulder*ratio
@@ -843,7 +856,7 @@ export function* buildBay32(renderer,high,road=false){
     // 바로 앞에서 덤비거나 붙잡은 감염자가 등에 가려 안 보이지 않게 옆으로 비켜 선다.
     const stable=ui.steadyView||ui.follow?.retreat||fixed30
     const near=d.held35?2.3:throwing?1.25:!stable&&d.foes.some(e=>front35(d,e,aside35>.3?3.5:2.8))?.8:0
-    aside35=ui.stable39?0:T.MathUtils.damp(aside35,near*(aspect<1?.8:1)*(ui.steadyView?.6:1),near?6.5:3.2,dt)
+    aside35=ui.still42||ui.stable39?0:T.MathUtils.damp(aside35,near*(aspect<1?.8:1)*(ui.steadyView?.6:1),near?6.5:3.2,dt)
     if(aside35>.01&&!wallView&&hero.rig.visible){
      const side=Math.min(aside35,dist*.8),into=dist-Math.sqrt(dist*dist-side*side),turn=side*T.MathUtils.clamp(offset25,-1,1),px=cam.position.x,pz=cam.position.z
      const mx=dx*into-dz*turn,mz=dz*into+dx*turn
@@ -853,7 +866,7 @@ export function* buildBay32(renderer,high,road=false){
     }
    }
   }
-  cam.position.y=Math.max(water?-.37:.33,cam.position.y)+ground35+cameraRise+jump*jump*(ui.stable39?0:ui.steadyView?.24:.5)
+  cam.position.y=Math.max(water?-.37:.33,cam.position.y)+ground35+cameraRise+jump*jump*(ui.still42||ui.stable39?0:ui.steadyView?.24:.5)
   if(hill&&!interior){
    // 오르내리는 땅과 터널 천장 사이에 렌즈를 둔다.
    const {x,z}=cam.position,floor=height35(x,z)
@@ -883,7 +896,7 @@ export function* buildBay32(renderer,high,road=false){
    cam.rotation.x-=.194*assist27
   }
   cam.aspect=aspect;cam.fov=(interior?72:riding?59:55)+(aspect<1?13:0)
-  if(riding&&!interior)cam.fov+=3*docking+(ui.steadyView?0:3*T.MathUtils.smoothstep(Math.abs(v.v),5,16))
+  if(riding&&!interior&&!ui.still42)cam.fov+=3*docking+(ui.steadyView?0:3*T.MathUtils.smoothstep(Math.abs(v.v),5,16))
   const armed=!riding&&!!weapon.id
   const shot=d.shot24,clock=shot?Math.max(0,moment-shot.at):90
   const blow=hill&&d.swing35&&d.swing35.id===weapon.id?d.swing35:null
@@ -988,7 +1001,10 @@ export function* buildBay32(renderer,high,road=false){
     cabinLight.intensity=18*T.MathUtils.smoothstep(u,-6,.5)*(1-T.MathUtils.smoothstep(Math.abs(v.z-q.z),4,7))
    }
    trail(v,ui.trail34,d)
-   cave=visit33(d,v,{...sky25,power:lightCycle.power.value},stressed,ui.ultra35)
+   const began=hill&&ui.workStart42?performance.now():0
+   const crowded=began&&(began-ui.workStart42>620/(ui.rate38||60)||ui.pressure35>0||ui.aim23||ui.sight36)
+   cave=visit33(d,v,{...sky25,power:lightCycle.power.value},stressed,ui.ultra35,!!crowded)
+   if(began)ui.stream42=performance.now()-began
    if(hill)scene.userData.base35=lift(loc.x,loc.z)-14
   }
   else live25(sky25,v,t,stressed,ui.reduced)
@@ -1009,11 +1025,12 @@ export function* buildBay32(renderer,high,road=false){
    beamLight.intensity*=1-(power?.75:.4)*k
    if(power){sky.color.lerp(tube35,k*.8);sky.groundColor.lerp(tube35,k*.45)}
   }
-  shower?.draw(cam,v,dx,dz,t,sky25.rain,sky25.sky,riding&&interior?3:1.2,!!ui.reduced,renderer.domElement.height,ui.ultra35?2:ui.pressure35||0)
+  shower?.draw(cam,v,dx,dz,t,sky25.rain,sky25.sky,riding&&interior?3:1.2,!!ui.reduced,renderer.domElement.height,ui.ultra35?2:ui.detail42?Math.min(2,ui.detail42-1):ui.pressure35||0)
   frames++
   const turning=Math.abs(shadowYaw-yaw)+Math.abs(shadowPitch-pitch)>.001
   const moving=turning||riding&&Math.abs(v.v)>.05||!riding&&(d.moving24||air||d.jump25)||d.foes.some(e=>!e.down&&e.pace&&gap(loc,e)<18)
-  shadows(renderer,d,t,ui.light35??(stressed?1:0),moving,turning,hill)
+  const shade=ui.light35??(stressed?1:0)
+  shadows(renderer,d,t,many?Math.max(1,shade):shade,moving,turning,hill,ui.handheld42&&hill)
   shadowYaw=yaw;shadowPitch=pitch
   renderer.toneMappingExposure=1.19-hall*.09
   if(interior&&riding&&!water&&cab.mirror){

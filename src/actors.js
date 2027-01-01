@@ -443,12 +443,32 @@ export function actor(kind,high=true,style=0){
  let cheap=group(rig),proxy=[],simple=dead?[0x514b38,0x643732,0x826034,0x3c5152,0x67533f,0x353e39,0x51402c,0x38403a][style]:0x594937
  let chest=group(cheap,0,.91,0)
  ball(chest,simple,0,.18,0,.232,.356,.151,8)
- ball(chest,0x574839,0,.633,-.067,.108,.142,.111,8)
+ ball(chest,dead?0x977560:0x574839,0,.633,-.067,.108,.142,.111,8)
+ if(dead){
+  // 원거리에서도 조끼와 띠, 장갑, 머리 윤곽을 근거리 복장과 맞춘다.
+  // 모든 부속은 기존 관절에 합치고 별도의 드로 호출을 추가하지 않는다.
+  const vest=[0x6c5b3f,0x953c2f,0xbd7226,0x417b77,0x998163,0x59695a,0x554333,0x424b48][style]
+  cyl(chest,vest,0,.16,0,.238,.195,.46,7)
+  cyl(chest,0x403e32,0,-.061,0,.2,.202,.06,7)
+  cyl(chest,0x786250,0,.503,-.04,.075,.094,.15,6)
+  ball(chest,style===2?0xc08029:0x3a302a,0,.703,-.053,.118,.094,.118,7)
+  box(chest,0x402f29,0,.633,-.164,.158,.036,.02)
+  for(const d of [-1,1]){
+   box(chest,style===3?0xcc5e26:0x4c4436,d*.104,.228,-.172,style===3?.091:.037,.42,.04).rotation.z=-d*.19
+   box(chest,0xbab39c,d*.13,.274,-.205,.092,.031,.015)
+  }
+  if(style===2||style===3)box(chest,0xc1b99f,0,.09,-.204,.315,.044,.026)
+ }
  batch(chest)
  for(let d of [-1,1]){
  let a=group(chest,d*.209,.375,0),leg=group(cheap,d*.1,.91,0)
  cyl(leg,0x303235,0,-.432,0,.094,.064,.88,6)
+ box(leg,0x25292b,0,-.847,-.036,.136,.118,.235)
  cyl(a,simple,0,-.312,0,.076,.046,.65,6)
+ if(dead){
+  cyl(a,0x48413a,0,-.628,-.014,.054,.049,.144,6)
+  cyl(a,style===3?0x8fbaaf:0x736449,0,-.31,0,.069,.06,.09,6)
+ }
  proxy.push({a,leg,d})
  }
  let simpleSkin=bindActor(cheap,group(cheap))
@@ -459,6 +479,21 @@ export function actor(kind,high=true,style=0){
  }
  const photo=hero?photoObject(parts[1].wrist,false,body):null
  const puppet={body,head,waist,parts,dead,hero,style,jaw,faceData,bag,kit,blend:{}}
+ // 기존 발밑 그림자 한 장에 두 신발의 실제 접지점을 합성한다.
+ if(hero){
+  for(const leg of parts)leg.sole42=new T.Vector3()
+  shade.material=shade.material.clone()
+  shade.material.onBeforeCompile=s=>{
+   s.uniforms.left42={value:parts[0].sole42};s.uniforms.right42={value:parts[1].sole42}
+   s.fragmentShader='uniform vec3 left42,right42;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    #include <map_fragment>
+    vec2 floor42=(vMapUv-.5)*vec2(1.2,-1.36)+vec2(0.,.05);
+    vec2 a42=(floor42-left42.xy)*vec2(7.4,4.1),b42=(floor42-right42.xy)*vec2(7.4,4.1);
+    float contact42=max((1.-smoothstep(.01,1.,dot(a42,a42)))*left42.z,(1.-smoothstep(.01,1.,dot(b42,b42)))*right42.z);
+    diffuseColor.a=mix(diffuseColor.a*.77,.92,contact42);
+   `)
+  }
+ }
  let previous=null,motion=0,pace=0,extend=0,turn=0
  function pose(t,step,speed,low,look,reach=0,vault=0,state={}){
  const dt=previous!==null&&t>=previous?clamp(t-previous,0,.12):.14;previous=t
@@ -473,8 +508,13 @@ export function actor(kind,high=true,style=0){
  let twitch=dead?Math.sin(t*8+style)*Math.max(0,Math.cos(t*3.25+style))**8:0
  let lean=-(dead?[.36,.54,.28,.44,.48,.32,.37,.54][style]:.04)-b*.57-run*.2-m*.077-.31*vault
  if(cheap.visible){
- chest.rotation.set(lean,-.09*walk*m,tilt*.48)
- for(let {a,leg,d} of proxy){leg.rotation.x=d*walk*.5*m;a.rotation.set(-d*walk*.29*m+(dead?.61:0),0,d*.19)}
+ const limp=dead?(state.limp18?.42:.12+style*.032):0
+ chest.rotation.set(lean,-.09*walk*m,tilt*.48+limp*walk*.14*m)
+ for(let {a,leg,d} of proxy){
+  const weak=d===(style%2?1:-1)
+  leg.rotation.x=d*walk*.5*m*(weak?1-limp:1)
+  a.rotation.set(-d*walk*.29*m+(dead?.61+tilt*d-.08*Math.sin(t*2.9+style+d):0)+extend*.68,0,d*.19)
+ }
  cheap.position.y=.024*Math.cos(phase*2)*m-.18*b;return
  }
  let frame=((phase/(pi*2))%1+1)%1*48,i=frame|0,j=(i+1)%48
@@ -640,6 +680,12 @@ export function actor(kind,high=true,style=0){
     head.rotation.x+=.09*gait.load
     bag.rotation.x+=.12*lag
     bag.position.z+=.023*gait.pull
+    const lean=state.steady42?0:gait.transfer42||0,drag=state.steady42?0:gait.swing42||0
+    body.rotation.z-=.088*lean
+    head.rotation.z+=.068*lean
+    bag.rotation.z+=.12*(lean-drag)
+    bag.position.x+=.024*drag
+    bag.position.y+=.003*breath*(1-m)-.011*Math.abs(lag)
    }
    if(!gait)for(const {d,hip,knee,ankle} of parts){
     const load=.5+.5*d*Math.cos(phase-.4)
@@ -690,9 +736,11 @@ export function actor(kind,high=true,style=0){
    }
   }
  }
+ if(hero&&!gait)for(const leg of parts)leg.sole42.z=0
  if(hero||dead)settle34(puppet,state,dt,m,phase,t)
  if(hero)balance32(puppet,state,m,run,phase,turn,dt)
  if(!dead&&(!state.air29||gait)&&state.talk==null&&state.world)footwork(puppet,rig,state,m,run,low,phase,dt,state.field19?pavement26:null)
+ if(hero&&state.air29?.arc>0)for(const leg of parts)leg.sole42.z=0
  if(!dead){
   const stress=state.hurt25?1:run*.68
   const breath28=stress*Math.sin(t*4.12+style)

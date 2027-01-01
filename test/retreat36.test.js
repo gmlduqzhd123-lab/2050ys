@@ -255,3 +255,16 @@ test('38.6 키보드·터치 각각 100회, 후진과 조준 사격을 동시에
   approx(d.yaw,yaw)
  }
 })
+
+test('42.5 표적 유지 강도는 유효한 표적의 우선순위만 바꾸고 사망과 수동 시점은 즉시 해제한다',()=>{
+ for(const keep of [0,1]){
+  const d=road(),o=opts(),t=tracker(),a=threat(d,3,7,.17)
+  const track=()=>t.update(d,o,0,false,false,1.78,false,keep)
+  assert.equal(track()?.e,a)
+  const b=threat(d,5,5.6,-.17)
+  const chosen=keep?a:b
+  assert.equal(track()?.e,chosen)
+  chosen.down=1;assert.notEqual(track()?.e,chosen)
+  t.manual(d);assert(!track())
+ }
+})

@@ -87,8 +87,8 @@ export function mountPads41(hud,opts){
   }
   for(const [el,k,x,y] of updates){el.style.scale=String(k);el.style.translate=x+'px '+y+'px'}
  }
- window.addEventListener('resize',()=>{held.clear();if(watching)schedule()})
- return {sync,refresh:()=>{if(watching)schedule()}}
+ window.addEventListener('resize',()=>{if(watching&&!held.size)schedule()})
+ return {sync,cancel(){held.clear();if(watching)schedule()},refresh:()=>{if(watching)schedule()}}
 }
 
 export function editPads41(o,commit){

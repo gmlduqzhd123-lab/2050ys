@@ -23,7 +23,8 @@ export function movementStick(){
    goal.z=Math.sign(goal.z)*Math.sqrt(strength*strength-goal.x*goal.x)
   }
   // Ignore roughly two pixels of radial wobble, but keep changes of direction.
-  if(last&&strength&&strength<1&&Math.abs(strength-last)<.06){
+  const margin=steady&&last>.66&&last<.92?.074:.06
+  if(last&&strength&&strength<1&&Math.abs(strength-last)<margin){
    goal.x*=last/strength;goal.z*=last/strength;strength=last
   }
   // 저속에서만 손끝의 작은 각도 변화를 더 걸러 낸다. 직전 채택 방향을
@@ -42,7 +43,8 @@ export function movementStick(){
   if(owner===null)return
   // No drift at rest and no delay on the first input or a deliberate reversal.
   const fine=goal.x*goal.x+goal.z*goal.z<.09&&pad.x*pad.x+pad.z*pad.z<.09
-  const gain=goal.x*pad.x+goal.z*pad.z<0?1:fine?.42:.62
+  const dot=goal.x*pad.x+goal.z*pad.z
+  const gain=dot<0?1:fine?.42:dot>.44&&dot<.87?.52:.62
   pad.x+=(goal.x-pad.x)*gain;pad.z+=(goal.z-pad.z)*gain
  }
  function release(id=owner){

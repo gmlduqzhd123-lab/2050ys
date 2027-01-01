@@ -392,6 +392,13 @@ export function foeFight35(o,n){
   const {fall,now,dt,time}=s,m=e.move35,calm=s.reduced?.5:1
   const blend=(k,on,up=16,down=8)=>w[k]=damp(w[k]||0,on?1:0,on?up:down,dt)
   const shiver=Math.sin(time*31+n)*calm
+  // 다친 쪽에 무게를 싣는 짧은 순간만 흉곽을 기울인다. 급습·피격 자세는 건드리지 않는다.
+  if(!e.down&&!m&&!e.swing26&&e.crawl35===undefined&&now-(e.hit??-99)>10){
+   const weight=Math.max(0,side*Math.cos((s.phase||0)+.31))*Math.min(1,s.pace||0)*calm
+   body.rotation.z+=side*weight*(e.leg?.12:.047)
+   head.rotation.z-=side*weight*.036
+   body.rotation.y+=Math.sin(time*1.7+n)*.031*(1-weight)
+  }
   const crawling=e.crawl35!==undefined
   if(e.down&&!crawling){
    for(const k in w)w[k]=0

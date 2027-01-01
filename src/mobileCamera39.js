@@ -25,6 +25,8 @@ export function touchLook39(threshold=8){
   if(id===undefined||e.pointerId!==id)return false
   let dx=e.clientX-x,dy=e.clientY-y
   const dist=Math.hypot(dx,dy)
+  // 정밀 조준 중 한 화소 안팎의 떨림은 누적해 의도한 이동만 반영한다.
+  if(active&&(aim||locked)&&dist<1.35)return true
   if(!active){
    if(dist<=threshold)return false
    const scale=1-threshold/dist

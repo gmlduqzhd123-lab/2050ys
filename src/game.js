@@ -1,3 +1,7 @@
+import {practice42} from './practice42.js'
+import {switch42,remember42,floatZone42} from './profile42.js'
+import {suggest42} from './detail42.js'
+import {sameGrip42} from './viewport42.js'
 import {stickName41,runLatch41} from './touch41.js'
 import {subject40,schoolRoute,shortRoute,freeWalk} from './wording40.js'
 import {book35,former35,away35} from './ending35.js'
@@ -108,6 +112,7 @@ const get=store20.get
 let storage=!privateTab,imported=null
 let temporaryCamera33=false,stale35=false
 function save(k,v){
+ if(k==='prefs'&&handheld35)remember42(v)
  if(k==='prefs'&&temporaryCamera33&&!v.picked33){v={...v};setMode30(v,'fixed')}
  const kept=store20.write(k,v)
  // 다른 창에서 더 나아간 기록은 남겨 두고, 걷고 있는 창에서 어느 쪽을 이을지 묻는다.
@@ -119,6 +124,7 @@ if(!modes[level])level="normal"
 let opts=Object.assign({...controlDefaults36(touch),map34:true,assist32:touch?70:0,vertical31:1,aim31:.48,hud31:100,stick25:100,rise25:0,alpha25:90,slow25:false,...cameraDefaults,type20:100,radioStop:false,coach:true,sub:100,opacity:70,buttons:100,inset:0,left:false,weather:"auto",time:"auto",lens:true,hearing:true,cinema:false,assist:false,mute:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'auto',guidance:true,read:false,voice:false,keys:{}},get('prefs',{})),record={wins:0,max:0,...get('best',{})}
 // 흔들림 줄이기를 켠 사람에게는 진동도 꺼 두고 시작한다. 설정에서 따로 켤 수 있다.
 opts.haptic35??=!opts.reduced
+if(handheld35)switch42(opts,innerWidth,innerHeight)
 // 난이도는 길 안내와 따로 고른다. 고른 적이 없으면 예전 느낌 그대로 한 번만 옮긴다.
 adopt35(opts,guidanceLevel34(opts))
 const easy35=()=>wild35(s.harbor23)?rule35(opts):guidanceLevel34(opts)==='friendly'
@@ -157,14 +163,15 @@ function syncView39(){
  if(handheld35)Object.assign(walkView,phoneProfile39(opts))
  ui.stable39=handheld35&&walkView.stable39
  ui.fixed30=walkView.backstep36||walkView.controls30==='fixed'||walkView.controls30==='travel'
- ui.steadyView=ui.stable39||opts.steadyView||opts.reduced
+ ui.still42=handheld35&&!!opts.still42
+ ui.steadyView=ui.still42||ui.stable39||opts.steadyView||opts.reduced
 }
 syncView39()
 const follow=travelCamera(walkView),tracker=tracker36(barrier27,pulseRay36)
 function sight36(d){
  const manual=!walking()||ui.aim23||aimed35||ui.throw35||spin35||drag||mouse29.turning()||cameraControls?.touching()||
   key('ControlLeft')||key('ControlRight')||key('BracketLeft')||key('BracketRight')
- return ui.sight36=tracker.update(d,opts,s.pitch,manual,strikeHeld,view.cam.aspect,s.bodyCam)
+ return ui.sight36=tracker.update(d,opts,s.pitch,manual,strikeHeld,view.cam.aspect,s.bodyCam,handheld35?(opts.lock42??50)/100:.5)
 }
 ui.follow=follow
 ui.choices31=choices
@@ -186,14 +193,26 @@ function stopRun41(){
  autoRun41.reset()
  $('stick').removeAttribute('data-run41')
 }
-function clearKeys(){hold=null;stopRun41();tracker.reset();ui.sight36=null;choices.reset();mouse29.cancel();follow.reset();cameraControls?.cancel();swipe39.cancel();attackLook39.cancel();throwLook39.cancel();vehicleLookTicks=0;strikeHeld=false;ui.throw35=false;queuedStrike=0;queued35=0;spin35=0;aimed35=false;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick.release();padRect35=null;drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
+const abortTouch42=[]
+function releaseTouch42(){
+ stickOwner41=null
+ for(const cancel of abortTouch42)cancel()
+ pads41?.cancel();clearKeys()
+}
+let floatRestore42=null
+function resetFloat42(){
+ if(floatRestore42===null)return
+ $('stick').style.translate=floatRestore42
+ floatRestore42=null
+}
+function clearKeys(){resetFloat42();hold=null;stopRun41();tracker.reset();ui.sight36=null;choices.reset();mouse29.cancel();follow.reset();cameraControls?.cancel();swipe39.cancel();attackLook39.cancel();throwLook39.cancel();vehicleLookTicks=0;strikeHeld=false;ui.throw35=false;queuedStrike=0;queued35=0;spin35=0;aimed35=false;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick.release();padRect35=null;drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
 function walking(){return ui.mode==='play'}
 function timed(){return ['play','act','map','inspect','choose','pass'].includes(ui.mode)&&!(opts.read&&ui.zoom)}
 const focusGuard=focusGuard30(
  ()=>timed()||ui.mode==='talk',
  pause,
  held=>{
-  if(held)clearKeys()
+  if(held)releaseTouch42()
   last=0;monitor35.pause()
   audio.volume(held?0:1)
  }
@@ -458,7 +477,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('41.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 너머 시점으로 전환':'1인칭 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','구도 조절 · 사진 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('42.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 너머 시점으로 전환':'1인칭 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','구도 조절 · 사진 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -908,6 +927,27 @@ function menuCommand20(key,id){
 function cmd(c){
  coastHud35.invalidate()
  if(loading)return
+ if(c==='practice42'&&handheld35&&['settings','controlPanel25'].includes(ui.mode)){
+  practice42(opts,value=>{
+   opts.touchSens39=value
+   const input=layer.querySelector('[data-setting="touchSens39"]')
+   if(input){input.value=value;cameraValue(input)}
+   syncView39();save('prefs',opts)
+   const status=layer.querySelector('.layoutNote41')
+   if(status)status.textContent='시점 감도 '+value+'배를 적용했습니다.'
+  })
+  return
+ }
+ if(c==='tune42'&&handheld35&&ui.mode==='controlPanel25'){
+  const pick=suggest42(monitor35.read(),opts.quality,ui.lastRate42)
+  const select=layer.querySelector('[data-setting="quality"]')
+  if(pick?.key&&select){
+   select.value=pick.key
+   select.dispatchEvent(new Event('input',{bubbles:true}))
+   select.focus({preventScroll:true})
+  }
+  return
+ }
  if(c==='pads41'&&handheld35&&['settings','controlPanel25'].includes(ui.mode)){
   editPads41(opts,layout=>{
    opts.pads41=layout
@@ -1309,6 +1349,7 @@ function struck23(d,struck){
  }else if(/충전 중/.test(struck))audio.note(0,.13,.11,0,540)
  else audio.note(168,.22,.13,0,48)
  const wild=wild35(d),kill=/처치/.test(struck),touched=/처치|명중|부상/.test(struck)
+ if(touched&&!kill)feedback42(9)
  if(wild&&kill){
   if(d.clock-felled35>4||d.clock<felled35){felled35=d.clock;feelSound35(audio.note,{type:'kill'})}
   buzz({type:'kill'})
@@ -1321,6 +1362,9 @@ function struck23(d,struck){
 const pulse35=score35()
 let felled35=0,queued35=0,spin35=0,aimed35=false,tapped35=-1e9
 const slipped35=new WeakMap()
+function feedback42(pattern){
+ if(handheld35&&opts.feedback42)navigator.vibrate?.(pattern)
+}
 function buzz(e){
  const beat=touch&&opts.haptic35!==false&&buzz35(e)
  if(beat)navigator.vibrate?.(beat)
@@ -1501,7 +1545,7 @@ function coastCommand(c){
  if(c==='cover25'&&d.seat<0){d.cover25=!!cover25(d)&&!d.cover25;menuOpen('play');say(d.cover25?'엄폐 · 소음 감소':cover25(d)?'엄폐 해제':'방호벽 가까이에서 엄폐하세요.',1.2);return}
  if(c==='controls25'){
   const data=monitor35.read()
-  menuOpen('controlPanel25',options25(opts,button,pane,wild35(d),touch,data?frameText35(data,viewEl.width,viewEl.height):'',handheld35))
+  menuOpen('controlPanel25',options25(opts,button,pane,wild35(d),touch,data?frameText35(data,viewEl.width,viewEl.height):'',handheld35,data,suggest42(data,opts.quality,ui.lastRate42)))
   return
  }
  if(c==='eco35'){
@@ -1744,11 +1788,13 @@ function tick(){
   }
   const beforeX=d.x,beforeZ=d.z
   const photo=!!d.signal32?.photo
+  const reload42=d.kit?.reload,clip42=reload42&&d.kit.clip[d.kit.slot]
   const loadingShell=d.kit?.slot===3&&d.kit.reload?d.kit.clip[3]:null
   const checkpoint=d.road33?.stage
   const was=before35(d)
   const rate=v?1:retreatScale36(follow,x,up)
   const msg=coastTick(d,x*rate,up*rate,key('Space'),s.weather==='rain',v?d.yaw:follow.basis,easy35())
+  if(reload42&&!d.kit?.reload&&d.kit?.clip[d.kit.slot]>clip42)feedback42([12,42,16])
   if(autoRun41.active){
    autoRun41.progress(Math.hypot(d.x-beforeX,d.z-beforeZ))
    if(!autoRun41.active||d.seat>=0||d.held35||d.run24?.hurt>d.clock||d.road33?.arrived)stopRun41()
@@ -2821,6 +2867,15 @@ function syncInput31(){
  const camera=layer.querySelector('.cameraPrefs25')
  if(camera)syncMode30(camera,opts)
 }
+function refreshTouch42(){
+ follow.reset();tracker.reset();labelStick();applyPrefs()
+ if(!['settings','controlPanel25'].includes(ui.mode))return
+ const top=layer.querySelector('.pane')?.scrollTop||0
+ if(ui.mode==='settings')menuOpen('settings',settingsPanel(opts,true))
+ else coastCommand('controls25')
+ const el=layer.querySelector('[data-setting=profile42]')
+ if(el){el.focus({preventScroll:true});el.closest('.pane').scrollTop=top}
+}
 function applyPrefs(){
  syncView39()
  pads41?.sync()
@@ -2906,6 +2961,13 @@ document.addEventListener('input',e=>{
  if(!k)return
  const panel=e.target.closest('.cameraPrefs25')
  if(panel){cameraValue(e.target);panel.querySelector('[role="status"]').textContent=''}
+ if(k==='profile42'&&handheld35){
+  opts.profile42=e.target.value
+  switch42(opts,innerWidth,innerHeight)
+  save('prefs',opts);refreshTouch42()
+  return
+ }
+ if(k==='lock42')e.target.parentElement.querySelector('output').value=e.target.value+'%'
  if(k==='hud31')e.target.parentElement.querySelector('output').value=e.target.value+'%'
  if(k==='guide34')opts.coach=true
  if(k==='layout31'){
@@ -2919,6 +2981,7 @@ document.addEventListener('input',e=>{
   syncMode30(panel,opts);follow.reset()
  }else if(k==='quality'){
   quality35(opts,e.target.value)
+  layer.querySelector('.advice42')?.remove()
   monitor35.reset()
   if($('qualityTip35'))text('qualityTip35',tip35(opts.quality)+(opts.quality==='tablet'?'':' 일부 세부 묘사는 다음 실행부터 바뀝니다.'))
   // 화살표 키로 고르면 지나온 화질이 차례로 들어온다. 목록에 오기 전에 쓰던 화질을 기억한다.
@@ -3081,7 +3144,7 @@ $('develop').addEventListener('click',e=>{if(!e.detail)activate()})
 addEventListener('blur',focusGuard.blur)
 addEventListener('focus',()=>{if(!document.hidden)focusGuard.focus()})
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){focusGuard.hidden();audio.stop()}
+ if(document.hidden){releaseTouch42();focusGuard.hidden();audio.stop()}
  else if(s.harbor23&&store20.stale(slot26(s.harbor23)))stale35=true
  last=prevFrame=0
 })
@@ -3096,6 +3159,19 @@ addEventListener('pageshow',e=>{
 cameraControls=cameraInput(viewEl,ui,opts,walking,()=>{if(!school)save('prefs',opts)},zoom=>{if(zoom!==ui.zoom)cmd('zoom')})
 viewEl.onpointerdown=e=>{
  if(!walking()||focusGuard.held)return
+ if(e.pointerType==='touch'&&handheld35&&opts.float42&&s.harbor23?.seat<0&&!ui.photo&&
+    stickOwner41===null&&!cameraControls.touching()&&e.clientY>innerHeight*.51){
+  const r=joy.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2
+  if(r.width&&floatZone42(e.clientX,e.clientY,innerWidth,innerHeight,cx>innerWidth/2)){
+   const offsets=joy.style.translate.split(' ').map(v=>parseFloat(v)||0)
+   floatRestore42=joy.style.translate
+   joy.style.translate=(offsets[0]+e.clientX-cx)+'px '+((offsets[1]||0)+e.clientY-cy)+'px'
+   tapped35=e.timeStamp
+   joy.onpointerdown(e)
+   if(stickOwner41!==e.pointerId)resetFloat42()
+   return
+  }
+ }
  // 게임 화면에서 시작한 조작만 버튼을 놓을 때까지 추적한다.
  viewEl.setPointerCapture(e.pointerId)
  view.motion.takeYaw(s)
@@ -3189,7 +3265,7 @@ joy.onpointermove=e=>{
  stickInput(e)
 }
 joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
- if(e.pointerId===stickOwner41)stickOwner41=null
+ if(e.pointerId===stickOwner41){stickOwner41=null;resetFloat42()}
  if(!stick.release(e.pointerId))return
  if(autoRun41.release(e.type==='pointerup'&&walking()&&!!opts.autoRun41))joy.dataset.run41='자동 달리기 · 눌러서 정지'
  else delete joy.dataset.run41
@@ -3202,26 +3278,36 @@ joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
  // 겨누느라 올린 시선은 놓을 때 되돌린다. 그대로 두면 총이 하늘을 향한다.
  const rest=()=>{if(from)s.pitch=level;from=null;throwLook39.cancel()}
  el.onpointerdown=e=>{
-  if(!walking()||!s.harbor23)return
-  e.preventDefault();el.setPointerCapture?.(e.pointerId);ui.throw35=true;from={x:e.clientX,y:e.clientY};level=s.pitch
+  if(!walking()||!s.harbor23||from&&ui.throw35)return
+  e.preventDefault();el.setPointerCapture?.(e.pointerId);ui.throw35=true;from={id:e.pointerId,x:e.clientX,y:e.clientY};level=s.pitch
   if(handheld35&&e.pointerType==='touch')throwLook39.begin(e)
  }
  el.onpointermove=e=>{
-  if(!from||!s.harbor23||!ui.throw35)return
+  if(from?.id!==e.pointerId||!s.harbor23||!ui.throw35)return
   if(handheld35&&e.pointerType==='touch'){
    throwLook39.move(e,walkView,ui.aim23,rotateTouch39)
    return
   }
-  follow.manual();s.harbor23.yaw+=(e.clientX-from.x)*.006*opts.sens;s.pitch=clamp(s.pitch-(e.clientY-from.y)*.005*(opts.invert?-1:1),-.61,.61);from={x:e.clientX,y:e.clientY}
+  follow.manual();s.harbor23.yaw+=(e.clientX-from.x)*.006*opts.sens;s.pitch=clamp(s.pitch-(e.clientY-from.y)*.005*(opts.invert?-1:1),-.61,.61);from={id:e.pointerId,x:e.clientX,y:e.clientY}
  }
- el.onpointerup=()=>{if(from&&ui.throw35)cmd('throw35');rest();ui.throw35=false}
- el.onpointercancel=()=>{rest();ui.throw35=false}
+ el.onpointerup=e=>{if(from?.id!==e.pointerId)return;if(ui.throw35)cmd('throw35');rest();ui.throw35=false}
+ el.onpointercancel=el.onlostpointercapture=e=>{if(from?.id===e.pointerId){rest();ui.throw35=false}}
+ abortTouch42.push(()=>{if(ui.throw35)rest();from=null})
  el.addEventListener('click',e=>{if(!e.detail)cmd('throw35')})
  // 물건 단추는 짧게 누르면 쓰고 길게 누르면 다음 물건으로 바꾼다.
- const aid=$('aid35');let since=0,timer
- aid.onpointerdown=e=>{e.preventDefault();since=e.timeStamp;clearTimeout(timer);timer=setTimeout(()=>{if(!walking()||spare35(s.harbor23,1).length<2)return;since=0;cmd('turnAid35')},420)}
- aid.onpointerup=()=>{clearTimeout(timer);if(since)cmd('aid35');since=0}
- aid.onpointercancel=aid.onpointerleave=()=>{clearTimeout(timer);since=0}
+ const aid=$('aid35');let aidOwner=null,timer,short
+ function stopAid(){clearTimeout(timer);aidOwner=null;short=false}
+ abortTouch42.push(stopAid)
+ aid.onpointerdown=e=>{
+  if(aidOwner!==null||!walking())return
+  e.preventDefault();aidOwner=e.pointerId;short=true
+  timer=setTimeout(()=>{
+   if(!walking()||!s.harbor23||spare35(s.harbor23,1).length<2)return
+   short=false;cmd('turnAid35')
+  },420)
+ }
+ aid.onpointerup=e=>{if(e.pointerId!==aidOwner)return;const use=short;stopAid();if(use&&walking())cmd('aid35')}
+ aid.onpointercancel=aid.onpointerleave=e=>{if(e.pointerId===aidOwner)stopAid()}
  aid.addEventListener('click',e=>{if(!e.detail)cmd('aid35')})
  // 공격은 손가락이 닿는 순간 나간다. 누른 채 밀면 그만큼 시선이 돌고, 기관단총은 이어서 쏜다.
  const wave=$('wave23')
@@ -3251,13 +3337,14 @@ joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
  // 조사와 장전은 뗄 때 움직인다. 엄지가 조금 미끄러져도 누른 것으로 본다.
  for(const [id,run] of [['use23','actNow'],['load25','reload24']]){
   const el=$(id);let from=null,done=-1e9
-  el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&walking()){from={id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture?.(e.pointerId)}})
+  abortTouch42.push(()=>{from=null})
+  el.addEventListener('pointerdown',e=>{if(!from&&e.pointerType==='touch'&&walking()){from={id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture?.(e.pointerId)}})
   el.addEventListener('pointerup',e=>{
    if(e.pointerId!==from?.id)return
    const slid=Math.hypot(e.clientX-from.x,e.clientY-from.y);from=null
    if(slid<60&&walking()&&!el.hidden){done=e.timeStamp;cmd(run)}
   })
-  el.addEventListener('pointercancel',()=>from=null)
+  for(const type of ['pointercancel','lostpointercapture'])el.addEventListener(type,e=>{if(e.pointerId===from?.id)from=null})
   // 단추가 사라지거나 카드가 열린 자리에 같은 손가락의 클릭이 한 번 더 들어가지 않게 한다.
   el.addEventListener('touchend',e=>{if(e.cancelable&&e.timeStamp-done<700)e.preventDefault()})
   el.addEventListener('click',e=>{if(e.detail&&e.timeStamp-done<700)e.stopPropagation()})
@@ -3340,6 +3427,11 @@ function loop(now){
  if(measure35)monitor35.start(now,s.harbor23||s,ui.rate38)
  ui.pressure35=measure35?monitor35.level:0
  ui.cpu35=measure35&&monitor35.cpu
+ ui.measure42=measure35&&!!opts.stats
+ ui.now42=now;ui.handheld42=handheld35
+ if(measure35)ui.lastRate42=ui.rate38
+ ui.workStart42=handheld35&&measure35?start35:0
+ ui.stream42=0
  if(ui.mode==='home'&&!loading&&!ready35(now)){viewEl.classList.add('veil35');requestAnimationFrame(loop);return}
  if(ui.mode==='wheel25'&&opts.slow25&&s.harbor23){
   const h=s.harbor23
@@ -3378,7 +3470,11 @@ function loop(now){
  if(restorePending){recoverFooting(s);restorePending=false}
  const after35=measure35?performance.now():0
  hudUpdate()
- if(measure35&&walking())monitor35.end(start35,before35,after35,performance.now())
+ if(measure35&&walking()){
+  const end=performance.now()
+  ui.cost42=end-start35
+  monitor35.end(start35,before35,after35,end,ui)
+ }
  const meter=$('stats'),show=!!opts.stats&&walking()
  if(meter.hidden===show)meter.hidden=!show
  if(show&&monitor35.due(now))meter.textContent=frameText35(monitor35.read(),viewEl.width,viewEl.height)
@@ -3393,11 +3489,17 @@ function fail(message){
 }
 viewEl.addEventListener('webglcontextlost',e=>{e.preventDefault();suspend();preparing27=null;$('loading').hidden=true;loading=true;fail('3D 화면이 멈췄습니다. 다시 불러온 뒤 이어하기를 선택하세요.')})
 viewEl.addEventListener('webglcontextrestored',()=>location.reload())
+let gripW42=innerWidth,gripH42=innerHeight,mapFrame42=0
 window.addEventListener('resize',()=>{
- stickOwner41=null
- clearKeys()
- refreshMap41?.()
- if(ui.studio)ui.studio.dirty=true
+ const reflow=!handheld35||!sameGrip42(gripW42,gripH42,innerWidth,innerHeight)
+ if(reflow)releaseTouch42()
+ if((gripW42>gripH42)!==(innerWidth>innerHeight))monitor35.rotate(performance.now())
+ gripW42=innerWidth;gripH42=innerHeight
+ if(reflow&&handheld35&&opts.profiles42&&!document.querySelector('dialog[open]')&&stickOwner41===null&&switch42(opts,innerWidth,innerHeight))refreshTouch42()
+ if(!mapFrame42)mapFrame42=requestAnimationFrame(()=>{
+  mapFrame42=0;refreshMap41?.()
+  if(ui.studio)ui.studio.dirty=true
+ })
 })
 let swiped=false
 photo.addEventListener('touchmove',e=>{if(e.touches.length===2&&!ui.zoom&&!swiped){cmd('zoom');swiped=true}},{passive:true})
@@ -3406,7 +3508,7 @@ layer.addEventListener('pointerover',e=>{ui.focus=e.target.closest('button')?.da
 layer.addEventListener('focusin',e=>{ui.focus=e.target.dataset.action||''})
 async function boot(){
  drawTools()
- display=displayUI(touch,clearKeys,!handheld35)
+ display=displayUI(touch,()=>{if(!handheld35)clearKeys()},!handheld35)
  applyPrefs()
  let c=document.createElement('canvas');c.width=c.height=180;let ctx=c.getContext('2d');let buf=ctx.createImageData(180,180)
  for(let i=0;i<buf.data.length;i+=4){let a=Math.random()*255;buf.data.set([a,a,a,255],i)}
@@ -3460,7 +3562,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='41.6.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='42.6.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

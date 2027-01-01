@@ -1393,7 +1393,7 @@ body:has(#upgrade15:not([hidden])) #layer.home .entry21{padding-bottom:85px}
 #hud.bay23 #wave23[data-charge35]:not([data-charge35=''])::after{content:attr(data-charge35);content:attr(data-charge35) / '';font-size:8px;line-height:1;letter-spacing:0;white-space:nowrap}
 @media(max-height:430px) and (orientation:landscape){#layer .pane:has(.level35):has(.ends35) p{margin:2px 0 4px}#layer .pane:has(.ends35) .level35{margin:0 0 4px;padding:0 10px}}
 /* 34.23.0 일시 정지는 한 화면에, 설정은 위에서도 닫는다 */
-.pane button.close35{position:sticky;top:0;float:right;z-index:3;display:block;width:max-content;min-width:0;max-width:none;min-height:44px;margin:-50px 0 0 12px;padding:0 16px;border:1px solid #edc58c88;border-radius:22px;background:#0d1b1ef2;color:#ffdb9e;font-weight:700}
+.pane button.close35{position:relative;float:right;z-index:3;display:block;width:max-content;min-width:0;max-width:none;min-height:44px;margin:-50px 0 0 12px;padding:0 16px;border:1px solid #edc58c88;border-radius:22px;background:#0d1b1ef2;color:#ffdb9e;font-weight:700}
 .controls25 label.tick35{justify-content:flex-start;gap:10px;cursor:pointer}
 .controls25 label.tick35 span{margin:0;text-align:left}
 .controls25 label.tick35 input{flex:none;margin:0}
@@ -1536,3 +1536,37 @@ body.quiet35 #coastKills31,body.quiet35 #arms34,body.quiet35 #throw35{display:no
  .touch #hud.bay23 #deck23 #radar34 #dist34{padding:2px 1px 0}
  .touch #hud.bay23 #deck23 #radar34 #left35{margin:0;padding:0 1px 2px}
 }
+
+/* 작은 화면과 가로로 돌린 휴대폰에서도 연습과 감도 조절을 함께 표시한다. */
+#layer .phoneTools41 .profile42,#layer .phoneTools41 .lock42{display:flex;flex-wrap:wrap;justify-content:space-between}
+#layer .profile42 select{width:auto;min-width:130px;max-width:100%;min-height:44px}
+#layer .phoneTools41 .lock42 input{flex:1 1 80px;min-width:72px;width:auto;max-width:300px}
+#layer .lock42 output{min-width:44px;text-align:end}
+#layer .phoneTools41 .try42,#layer .advice42 button{min-height:46px;width:100%;margin:0 0 8px;border-radius:7px;background:#f6d19a;color:#132725;font-weight:800;font-size:15px;padding:8px 12px}
+#layer .advice42{grid-column:1/-1;color:#d5e7e1;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#layer .advice42 summary{display:flex;align-items:center;min-height:44px;text-decoration:underline;color:#c4ece2;cursor:pointer}
+#practice42{position:fixed;inset:0;box-sizing:border-box;width:min(100%,900px);height:min(100%,550px);max-width:100%;max-height:100%;margin:auto;padding:max(8px,var(--top41)) max(10px,var(--right41)) max(8px,var(--base41)) max(10px,var(--left41));background:#0c2022;color:#f7f5e9;border:1px solid #476363;border-radius:12px;font-size:15px;overflow:auto;overscroll-behavior:contain}
+#practice42[open]{display:grid;grid-template-rows:auto minmax(154px,1fr) auto;gap:8px}
+#practice42::backdrop{background:#041114e8}
+#practice42 header,#practice42 footer,#practice42 label{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+#practice42 header{line-height:1.45;gap:3px 16px}
+#practice42 strong{color:#ffdb9f}
+#practice42 label{gap:8px;flex:1 1 245px;min-height:44px}
+#practice42 output{min-width:53px}
+#practice42 input{accent-color:#ffd694;width:clamp(105px,31vw,250px);height:40px}
+#practice42 button{margin:0;min-height:44px;min-width:54px;padding:8px 15px;border-radius:9px;background:#193a3b;color:#f4faf6;border:1px solid #71928d;font:inherit;font-weight:bold;touch-action:none}
+#practice42 button[value=save],#practice42 .fire42{background:#ffdb9f;color:#102023;border-color:#ffe6bf}
+#practice42 button:active{filter:brightness(1.35)}
+.range42{position:relative;isolation:isolate;overflow:hidden;border:1px solid #506969;border-radius:9px;touch-action:none;user-select:none;background:linear-gradient(0deg,#041e21a8,transparent 68%),repeating-linear-gradient(0deg,#c4efde0d 0 1px,transparent 1px 42px),repeating-linear-gradient(90deg,#c4efde0d 0 1px,transparent 1px 42px),#1d4245}
+.range42 :is(.foot42,.target42,.cross42){position:absolute;translate:-50% -50%;pointer-events:none}
+.target42{width:50px;height:50px;border-radius:50%;background:radial-gradient(#ffb56c 0 15%,#352928 16% 37%,#ffb56c 38% 49%,#613723 50%);border:3px solid #ffb56c}
+.cross42{width:24px;height:24px;z-index:1;filter:drop-shadow(0 1px 2px #102023);background:linear-gradient(#fff,#fff) center / 2px 100% no-repeat,linear-gradient(#fff,#fff) center / 100% 2px no-repeat}
+.foot42{width:17px;height:24px;border-radius:60% 40% 45% 55%;background:#95f9dc;box-shadow:19px 7px 0 #95f9dc;scale:.63}
+.pads42{position:absolute;inset:auto 3% 7%;display:flex;align-items:flex-end;gap:8px;pointer-events:none}
+.pads42>*{pointer-events:auto}
+.pads42.flip42{flex-direction:row-reverse}
+.joy42{margin-right:auto;display:grid;place-items:center;width:clamp(76px,21vmin,114px);aspect-ratio:1;border-radius:50%;border:1px solid #bcd9cd;background:#0d1d2099;touch-action:none}
+.flip42 .joy42{margin-left:auto;margin-right:0}
+.joy42 i{border-radius:50%;width:42%;aspect-ratio:1;background:#eef7e8bd}
+#practice42 .pads42 button{display:grid;place-items:center;text-align:center;width:clamp(54px,16vmin,76px);aspect-ratio:1;border-radius:50%;padding:0}
+@media(max-width:500px){#practice42 header{flex-direction:column;font-size:14px}#practice42 footer{gap:5px}}
