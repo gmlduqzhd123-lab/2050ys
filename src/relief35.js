@@ -1,8 +1,10 @@
+import {court43,drinks43} from './court43.js'
+import {current43} from './campus43.js'
 import {interiorNotice} from './wording40.js'
 // 본관 안의 임시 구호소. 전기를 살리고 주파수표를 찾아 구조 방송을 보낸다.
 // 싸움은 없다. 방의 나눔과 물건 자리는 rooms35.js의 지어낸 배치를 쓴다.
 import {rooms35,tasks35,finds35,entry35,roomAt35,way35,empty35,nextTask35} from './rooms35.js'
-import {indoors35,wing35,place35,inFrame35,gatePath35,campus35,clear35} from './street35.js'
+import {inGym43,courtPoint43,halls35,indoors35,wing35,place35,inFrame35,gatePath35,campus35,clear35} from './street35.js'
 const halls=['hall1','hall2','stairs']
 export const places35Inside=rooms35.length-halls.length
 export const visited35=q=>q?q.seen.filter(i=>!halls.includes(rooms35[i].id)).length:0
@@ -14,13 +16,19 @@ export function roomIn35(d){
 }
 // 감염자 없이 걷는 길. 무기를 들지 않고 던지지도 않는다.
 export const stroll35=d=>d?.road33?.stroll35===true
-export const calm35=d=>!!roomIn35(d)||stroll35(d)
+export const calm35=d=>!!roomIn35(d)||stroll35(d)||!!(d.road33?.map&&d.seat<0&&inGym43(d.x,d.z))
 // 손이 닿는 거리의 할 일. 벽 너머 물건은 집지 못하게 같은 방에서만 된다.
 export function reliefAction35(d){
  const a=d.road33,room=a.arrived?roomIn35(d):null
+ if(!room&&a.arrived&&d.seat<0){
+  const p=inGym43(d.x,d.z)
+  if(p&&drinks43(...p))return d.stamina25<100||d.run24.health<100?['water43','급수대에서 쉬기']:['wait','한려관 급수대','체력과 기력이 가득 찼어요.']
+ }
  if(!room)return null
  const [x,y]=local(d.x,d.z),q=a.inside,near=(p,r)=>p.room===room.id&&Math.hypot(p.a-x,p.b-y)<r
- const task=tasks35.find(t=>!q?.[t.id]&&near(t,1.7))
+ const active=current43(a)
+ if(active&&near(active,1.91))return ['campus43',active.verb,active.id]
+ const task=!active&&tasks35.find(t=>!q?.[t.id]&&near(t,1.7))
  if(task){
   if(task.id==='cast'&&!q?.power)return ['wait','방송 장비 확인','전기가 없습니다. 1층 전기실의 비상 발전기를 먼저 켜세요.']
   if(task.id==='cast'&&!q?.sheet)return ['wait','방송 장비 확인','구조 주파수표가 필요합니다. 2층 도서실에서 찾아보세요.']
@@ -30,10 +38,16 @@ export function reliefAction35(d){
  return find?['find35',find.name+' 살펴보기',find.id]:null
 }
 export function useRelief35(d,action,id){
+ if(action==='water43'){
+  if(reliefAction35(d)?.[0]!=='water43')return ''
+  d.stamina25=d.run24.health=100
+  return '한려관에서 물을 마시고 체력과 기력을 회복했습니다.'
+ }
  const a=d.road33,q=a.inside??=empty35()
  if(action==='find35'){
-  const f=finds35.find(f=>f.id===id),k=d.run24,{give}=f
+  const f=finds35.find(f=>f.id===id),k=d.run24
   if(!f||q.taken.includes(id))return ''
+  const {give}=f
   if(give.med)k.med=Math.min(5,k.med+give.med)
   if(give.food)k.food=Math.min(5,k.food+give.food)
   if(give.health)k.health=Math.min(100,k.health+give.health)
@@ -65,6 +79,12 @@ const open=(p,q,body=.39)=>{const l=Math.hypot(q.x-p.x,q.z-p.z),n=Math.ceil(l/.4
 const seen={x:1e9,z:1e9,node:0,held:-1}
 // 곧장 걸어갈 수 있는 길목 가운데 현관까지 가장 짧은 것부터 이어 간다.
 function yardWay(p){
+ const g=courtPoint43(p.x,p.z)
+ // 문 안쪽과 바깥쪽에서 각각 긴 벽에 수직으로 들어서도록 한다.
+ if(g&&(inGym43(p.x,p.z)||Math.abs(g[0]-court43.door)<court43.half&&g[1]>court43.h&&g[1]<court43.canopy+.35)){
+  const between=b=>place35(halls35.hall.box,court43.door,b),out=between(14.45)
+  return [...(g[1]<6.65?[between(6.69)]:[]),out,...yardWay(out)]
+ }
  const moved=Math.hypot(p.x-seen.x,p.z-seen.z)
  if(moved>.25){
   const list=yard.map((q,i)=>[q.left+Math.hypot(q.x-p.x,q.z-p.z),i]).sort((a,b)=>a[0]-b[0])
@@ -83,7 +103,7 @@ function yardWay(p){
 const arrows='↑↗→↘↓↙←↖'
 // 다음 할 일까지 문과 계단을 지나는 길. 다 마쳤으면 null이다.
 export function planInside35(d,way){
- const a=d.road33,task=nextTask35(a.inside),v=d.cars[d.seat]||d
+ const a=d.road33,task=current43(a)||nextTask35(a.inside),v=d.cars[d.seat]||d
  if(!task)return null
  const p={x:v.x,z:v.z},[x,y]=local(p.x,p.z),out=campus35(p.x,p.z)<.3,path=out&&way?[...way]:[p]
  if(out){const g=gatePath35.road.at(9.6);path.push({x:g.x,z:g.z})}
@@ -103,6 +123,7 @@ export function goalInside35(d,plan=planInside35(d)){
   return '구조 방송 완료 · '+(met<all?'생존자에게 인사하기 '+met+'/'+all:'학교 탐험')+' · 찾은 아이템 '+q.taken.length+'/'+finds35.length
  }
  // 아직 들어가 보지 않았으면 현관부터, 마당에 나와 있으면 현관까지의 거리를 알린다.
+ if(current43(a))return (a.campus43.step+1)+'/10 · '+plan.arrow+' '+plan.title
  if(!a.inside)return '도착 · '+plan.arrow+' '+plan.title
  return plan.arrow+' '+plan.task.goal+' · '+Math.max(1,Math.round(plan.remaining))+' m'
 }

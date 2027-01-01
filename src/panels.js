@@ -1,3 +1,4 @@
+import {audioPanel43} from './listen43.js'
 import {stickName41,viewZone41,phoneTools41} from './touch41.js'
 import {cameraOptions} from './cameraOptions25.js'
 import {screenKey} from './display.js'
@@ -39,12 +40,12 @@ export const displayKeys=key31
 const picture=(k)=>window.files?.[k]||'assets/'+k+'.webp'
 export function menu(load,mode='normal',front='',notice='',keys={keys:{}},touch=false,roadSave=null,farSave=null,best35=null){
  const old=load?.current,road=roadSave?.road33||roadSave?.return34?.road33
- const first='감염자를 피해 이순신광장에서 여수한려초등학교까지 가세요.'
- const far=farSave?.road33
+ const far=farSave?.road33,op=far?.campus43,ongoing=op?.step<10
+ const first=ongoing?'학교에서 끊긴 신호를 찾아 구조 작전을 마치세요.':'감염자를 피해 이순신광장에서 여수한려초등학교까지 가세요.'
  // 첫 단추는 실제 거리로 가는 길이다. 줄인 도심 경로는 기록과 함께 아래 단추에 남긴다.
- // 방송까지 마쳤으면 다시 출발하는 단추가 앞에 온다.
- const over=far?.inside?.cast,quick=best35?.time?'최고 '+minutes35(best35.time):keys.level35?'학교까지 약 4 km · '+names35[rank35(keys)]:'여수한려초까지 약 4 km'
- const journey=over?button('route35','<i></i>광장에서 다시 시작',quick,'play resume'):far?button('resume35',far.arrived?'학교 둘러보기':schoolRoute+' 이어하기',far.arrived?'여수한려초등학교':'학교 '+remain35(farSave),'play resume'):button('route35','<i></i>새 게임',quick,'play')
+ // 새 작전에서는 방송 후에도 구호품 배분과 마지막 답장이 남아 있다.
+ const over=far?.inside?.cast&&!ongoing,quick=best35?.time?'최고 '+minutes35(best35.time):keys.level35?'학교까지 약 4 km · '+names35[rank35(keys)]:'여수한려초까지 약 4 km'
+ const journey=ongoing?button('resume35','구조 작전 이어하기','한려초 · '+(op.step+1)+'/10단계','play resume'):over?button('route35','<i></i>광장에서 다시 시작',quick,'play resume'):far?button('resume35',far.arrived?'학교 둘러보기':schoolRoute+' 이어하기',far.arrived?'여수한려초등학교':'학교 '+remain35(farSave),'play resume'):button('route35','<i></i>새 게임',quick,'play')
  const stick=touch?stickName41(keys):''
  const keysHint=touch?(stick==='이동 스틱'?'스틱':stick)+'으로 이동 · '+viewZone41(keys)+' 밀어 보기':hint31(keys)
  return '<div class="ys-top"><button type="button" data-ys-install><span class="ys-wide">앱 </span>설치</button><button type="button" data-qr aria-label="QR 코드로 접속">QR 코드</button></div><section class="entry21" aria-label="게임 시작"><div class="brand">YEOSU &nbsp; / &nbsp; 2050. 08. 12</div><h1><b>2050</b>뒤틀린 여수</h1><p class="story">'+first+'</p><p class="hint21">'+keysHint+'</p>'+
@@ -52,7 +53,7 @@ export function menu(load,mode='normal',front='',notice='',keys={keys:{}},touch=
  (over?button('resume35','학교 둘러보기','','restart33'):far?button('route35','광장에서 다시 시작','','restart33'):'')+
  button('stroll35','감염자 없이 걷기','','restart33 stroll35')+
  button('route33',shortRoute,roadSave?.return34?'해상 보급 중':road?road.arrived?'도착함':'이어하기 '+road.stage+'/8':'8개 구간','restart33 trial35')+
- '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20',adventure)+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 42.6.0<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
+ '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20',adventure)+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 43.6.0<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
 }
 export function levels(selected){
  return pane('하멜등대 탈출에 적용','난이도 선택',Object.entries(modes).map(([k,[n,time,d]])=>button('mode:'+k,(k===selected?'✓ ':'')+n,duration(time||Infinity))+'<p>'+d+'</p>').join('')+ret)
@@ -140,8 +141,9 @@ export function help(settings,touch=false){
  return pane('플레이 방법','여수한려초등학교까지',start+'<p>기본 설정에서는 '+(touch?'스틱을 아래로 당기면':settings.layout31==='standard'?'S를 누르면':'↓를 누르면')+' 앞을 보며 물러납니다. 앞에서 다가오는 감염자에게 청록색 조준점이 뜨면 물러나면서도 공격할 수 있습니다. 일시 정지의 카메라 설정에서 바꿀 수 있습니다.</p>'+group(schoolRoute+' 안내',help35(touch,settings))+group('기본 조작',basic)+group('전투와 장비',fight)+group('탐험과 조사',explore)+group('자동차와 선박',vehicles)+group('고급 조작과 임무 공략',more)+button('againGuide31','한 줄 안내 다시 보기','플레이하며 표시')+'<p role="status" id="guideNote31"></p>'+ret)
 }
 export function settingsPanel(o,phone=false){
- let toggles=[['radioStop','무전기에 다가가면 0.5초간 자동 정지'],['coach','상황별 한 줄 안내'],['mute','소리 끄기'],['tap','한 번 눌러 필름 공격'],['continuous','승선이 중단되면 명단 확인부터 다시 시작'],['voice','기기에 설치된 한국어 음성 사용'],['invert','위아래 시점 조작 반전'],['toggle','Shift 한 번으로 걷기 켜기·끄기'],['reduced','화면 흔들림과 번개 섬광 제거'],['lens','높은 화질에서 접촉 그림자와 빛 번짐'],['stats','평균 FPS · 하위 1% · 렌더링 해상도 표시'],['read','사진 확대 중 시간 정지'],['guidance','길 안내 표시'],['hearing','감염자 방향을 화면에 표시'],['cinema',phone?'시네마틱 모드':'시네마틱 모드 · H로 전환'],['assist','사진 구도 자동 보정'],['left','왼손으로 공격 · 오른손으로 이동'],['swap','조사 버튼을 이동 스틱 쪽에 배치'],['tight','전투 버튼을 화면 아래쪽에 모으기']]
- return pane('환경 설정','화면과 조작',chooser35(o,schoolRoute+' 난이도')+cameraOptions(o,phone)+
+ let toggles=[['radioStop','무전기에 다가가면 0.5초간 자동 정지'],['coach','상황별 한 줄 안내'],['mute','소리 끄기'],['tap','한 번 눌러 필름 공격'],['continuous','승선이 중단되면 명단 확인부터 다시 시작'],['invert','위아래 시점 조작 반전'],['toggle','Shift 한 번으로 걷기 켜기·끄기'],['reduced','화면 흔들림과 번개 섬광 제거'],['lens','높은 화질에서 접촉 그림자와 빛 번짐'],['stats','평균 FPS · 하위 1% · 렌더링 해상도 표시'],['read','사진 확대 중 시간 정지'],['guidance','길 안내 표시'],['hearing','감염자 방향을 화면에 표시'],['cinema',phone?'시네마틱 모드':'시네마틱 모드 · H로 전환'],['assist','사진 구도 자동 보정'],['left','왼손으로 공격 · 오른손으로 이동'],['swap','조사 버튼을 이동 스틱 쪽에 배치'],['tight','전투 버튼을 화면 아래쪽에 모으기']]
+ if(!phone)toggles.unshift(['hints43','버튼에 단축키 표시 · Tab을 길게 눌러 조작법 보기'])
+ return pane('환경 설정','화면과 조작',chooser35(o,schoolRoute+' 난이도')+audioPanel43(o,button)+cameraOptions(o,phone)+
  toggles.filter(([k])=>!phone||k!=='toggle').map(([k,n])=>'<label>'+n+'<input data-setting="'+k+'" type="checkbox" '+(o[k]?'checked':'')+'></label>').join('')+
  [['type20','메뉴 글자 크기',100,140],['sub','자막 크기',85,150],['opacity','자막 배경 불투명도',25,100],['buttons','터치 버튼 크기',85,120],['inset','터치 여백',0,40]].map(([k,n,min,max])=>'<label>'+n+'<input type="range" min="'+min+'" max="'+max+'" data-setting="'+k+'" value="'+o[k]+'"></label>').join('')+'<label>날씨 · 새 게임<select data-setting="weather">'+['auto','sun','mist','rain','storm'].map((k,i)=>'<option value="'+k+'" '+(o.weather===k?'selected':'')+'>'+['매번 다르게','노을','바다 안개','비','폭우'][i]+'</option>').join('')+'</select></label>'+
  '<label>시간대<select data-setting="time">'+['auto','sunset','night'].map((k,i)=>'<option value="'+k+'" '+(o.time===k?'selected':'')+'>'+['시간과 구조 인원에 따라 변화','노을 고정','밤바다 고정'][i]+'</option>').join('')+'</select></label>'+

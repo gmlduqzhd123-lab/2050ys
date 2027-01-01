@@ -40,6 +40,8 @@ import {worn18} from './models18.js'
 import {support} from './meeting28.js'
 import {sparks23} from './sparks23.js'
 import {poseRate35,poseDue35,poseRate42,crowd42,simple42} from './poseBudget35.js'
+import {hangar43} from './skyline43.js'
+import {lots43,onLot43} from './mobility43.js'
 import {garage35,quietCar35,pristine35} from './models35.js'
 import {kind35,ride35,slim35} from './rides35.js'
 import {gait24,takeHold} from './life24.js'
@@ -313,6 +315,18 @@ export function* buildBay32(renderer,high,road=false){
  const mirror=reverseView24(renderer,scene)
  const live25=road?flat:weather25(scene,segments)
  const garage=hill?yield* garage35(scene):null
+ const hangar=hill?yield* hangar43(scene,renderer):null
+ // 같은 차종이 먼 주차장에도 있을 수 있다. 정차 복제본은 지오메트리와 재질을 공유한다.
+ const lots=garage?lots43.map(p=>{
+  const stock=garage[p.model34]
+  const body=group(scene),near=stock.parked.clone(),far=stock.quiet.clone()
+  near.visible=far.visible=true
+  body.add(near,far)
+  body.position.set(p.x,height35(p.x,p.z),p.z)
+  body.rotation.set(Math.atan(grade35(p.x,p.z,p.yaw)),-p.yaw,Math.atan(grade35(p.x,p.z,p.yaw+Math.PI/2)),'YXZ')
+  body.updateMatrix();body.matrixAutoUpdate=false;body.visible=false
+  return {p,body,near,far}
+ }):[]
  const models=[],count=hill?0:road?3:fleet.length
  for(let i=0;i<count;i++){
   yield `${road?"차량":"차량과 선박"}을 준비하고 있습니다.  ${i+1} / ${count}`
@@ -444,8 +458,13 @@ export function* buildBay32(renderer,high,road=false){
  const drawBay=(s,ui,dt,speed,{width,height},stressed,motion)=>{
   const aspect=width/height
   const d=s.harbor23,i=d.seat,water=i>=3,riding=i>=0,source=position23(d)
+  if(hangar&&d.flight43?.active){
+   lastBay=null
+   return hangar.draw(d,s,ui,motion,dt,aspect,stressed)
+  }
   const point=motion.pose(source)
   const loc=riding?{...source,...point}:{x:point.x,z:point.z,yaw:motion.yaw(d.yaw)}
+  hangar?.park(d,loc,stressed)
   const v=position24(loc),pitch=motion.pitch(s.pitch)
   const moment=motion.time(d.clock),t=moment/30
   if(cache34){cache34.visible=!!d.return34&&!d.lift34;cache34.position.y=-.92+.085*Math.sin(t*2.11);cache34.rotation.x=.035*Math.cos(t*1.75)}
@@ -497,7 +516,14 @@ export function* buildBay32(renderer,high,road=false){
   const exit=d.exit25,leaving=!riding&&exit&&d.clock-exit.at<18&&gap(d,exit)<.8&&!ui.reduced
   let cab
   const entry=!water&&riding&&d.entry24&&!ui.reduced?T.MathUtils.clamp((moment-d.entry24.at)/21,0,1):1
-  if(garage)for(const k in garage)garage[k].root.visible=garage[k].still.visible=garage[k].parked.visible=false
+  for(const {p,body,near,far} of lots){
+   const r2=(p.x-loc.x)**2+(p.z-loc.z)**2
+   body.visible=r2<(stressed?92**2:147**2)&&onLot43(d,p)
+   if(!body.visible)continue
+   const edge=(stressed?21:29)+(far.visible?-2:2)
+   far.visible=r2>edge*edge;near.visible=!far.visible
+  }
+  if(garage)for(const k in garage)garage[k].root.visible=garage[k].still.visible=garage[k].parked.visible=garage[k].quiet.visible=false
   for(let j=0;j<(garage?3:models.length);j++){
    const parked=d.cars[j],model=garage?garage[kind35(parked,j)]:models[j],{root,update,still}=model
    const dx=loc.x-parked.x,dz=loc.z-parked.z,r2=dx*dx+dz*dz
@@ -521,7 +547,9 @@ export function* buildBay32(renderer,high,road=false){
    if(still){
     const idle=i!==j&&!(leaving&&exit.i===j)
     model.far=idle&&quietCar35(car,r2,model.far,stressed)
-    const parkedBody=model.far?still:idle&&pristine35(car,d.weather==='rain')?model.parked:null
+    const edge=(stressed?30:43)+(model.distant?-3:3)
+    model.distant=model.far&&r2>edge*edge
+    const parkedBody=model.distant?model.quiet:model.far?still:idle&&pristine35(car,d.weather==='rain')?model.parked:null
     if(parkedBody){
      root.visible=false;parkedBody.visible=true
      parkedBody.position.set(car.x,car.y35,car.z);parkedBody.rotation.set(car.lean35,-car.yaw,car.roll35,'YXZ')
@@ -1003,7 +1031,7 @@ export function* buildBay32(renderer,high,road=false){
    trail(v,ui.trail34,d)
    const began=hill&&ui.workStart42?performance.now():0
    const crowded=began&&(began-ui.workStart42>620/(ui.rate38||60)||ui.pressure35>0||ui.aim23||ui.sight36)
-   cave=visit33(d,v,{...sky25,power:lightCycle.power.value},stressed,ui.ultra35,!!crowded)
+   cave=visit33(d,v,{...sky25,power:lightCycle.power.value,reduced:ui.reduced},stressed,ui.ultra35,!!crowded)
    if(began)ui.stream42=performance.now()-began
    if(hill)scene.userData.base35=lift(loc.x,loc.z)-14
   }
@@ -1053,6 +1081,7 @@ export function* buildBay32(renderer,high,road=false){
  // Older WebGL drivers can still compile at the first real render.
  drawBay.warm=function*(){
   renderer.compileAsync?.(scene,cam).catch(()=>{})
+  hangar?.warm()
   yield '감염자의 모습을 준비하고 있습니다.'
   // Some drivers link only on first draw. Exercise the close and faded
   // actor passes under the load screen, without shading the full viewport.

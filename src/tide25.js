@@ -172,7 +172,7 @@ function things35(d,play,side,v){
  if(d.search35&&(t-d.search35.at)%7===2&&!resting35(d))note(0,.11,.06,0,620+(t%3)*240)
  if(d.found35===t){note(740,.1,.05,0,740,0,2400);note(990,.16,.05,.08,990,0,2400)}
 }
-export function hear25(d,note,danger){
+export function hear25(d,note,danger,accent){
  const t=d.clock,v=d.cars[d.seat]||d,yaw=v.yaw+(d.look||0)
  const roof=d.road33&&roof34(v)
  const tunnel=roof==='tunnel',school=roof==='school'
@@ -192,6 +192,7 @@ export function hear25(d,note,danger){
  const beat=d.road33?.map==='yeosu'?footfall37(d):t%10===0&&d.seat<0&&d.moving24&&!d.field25?.roof?t%20?1:-1:0
  if(beat){
   const pan=beat*.21
+  accent?.('step',d.cover25?.08:school?.135:dock?.24:.17,pan)
   const wild=d.road33?.map==='yeosu'?1.7:1
   note(0,.106,(d.cover25?.025:.071)*wild,0,dock?515:tunnel?1120:market||school?1500:shop?920:d.weather==='rain'?2020:784,pan)
   note(dock?153:82,.123,.038*wild,.01,46,pan)
@@ -204,6 +205,7 @@ export function hear25(d,note,danger){
   if(close.length){
    const e=close[Math.floor(t/45)%close.length],x=e.x-v.x,z=e.z-v.z
    const strength=1-Math.hypot(x,z)/17,pan=Math.sin(Math.atan2(x,-z)-yaw)
+   if(t%135===0&&!school)accent?.('growl',.41*strength,pan)
    note(111,.49,.136*strength,0,52,pan);note(0,.52,.168*strength,.12,710,pan)
    if(d.road33?.map)note(0,.5,.12*strength,.1,1500,pan)
   }

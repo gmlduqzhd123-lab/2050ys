@@ -48,6 +48,20 @@
  <div id="cue"></div>
  <i id="target31" hidden aria-hidden="true"></i>
  <button type="button" id="next31" data-action="next31" hidden>대상 전환</button>
+ <section id="flight43" aria-label="비행 계기와 조종" hidden>
+  <button type="button" data-action="map" id="airMap43" aria-label="비행 지도와 목적지 선택"><canvas width="304" height="216" id="skyMap43"></canvas><span id="nav43"></span></button>
+  <div id="flightTip43" role="status"></div>
+  <div id="instruments43"><span id="airSpeed43"></span><span id="height43"></span><span id="tank43"></span><span id="hull43"></span></div>
+  <div id="airSide43">
+   <button data-action="perspective" aria-label="헬기 시점 전환">시점</button>
+   <button data-action="light" aria-label="착륙등 켜기 또는 끄기">조명</button>
+   <button id="yawL43" aria-label="왼쪽으로 선회">↶</button>
+   <button id="yawR43" aria-label="오른쪽으로 선회">↷</button>
+   <button id="down43">하강</button>
+   <button id="up43">상승</button>
+  </div>
+  <div id="airMain43"><button data-action="auto43" id="autopilot43">자동 운항</button><button id="land43" data-action="actNow">하차</button></div>
+ </section>
  <div id="deck23" hidden>
   <span id="aimStatus36" role="status"></span>
   <button type="button" id="radar34" data-action="map" aria-label="미니맵 · 전체 경로 열기"><canvas id="map34" width="320" height="232" aria-hidden="true"></canvas><strong id="dist34"></strong><em id="left35" hidden></em></button>

@@ -4,7 +4,8 @@ import {fuse} from './fuse.js'
 import {auto23,paint35,wheel23,glass23} from './motors23.js'
 import {pilotHands,dashboard24} from './cockpit24.js'
 import {bike34} from './rides34.js'
-import {rides35} from './rides35.js'
+import {rides35,catalog43} from './rides35.js'
+import {silhouette43} from './parking43.js'
 const iron='metal:484c4d',trim='metal:b9bfc0:.28',rubber=0x232727,grey=0x8d9697,red='lit:ff482c',white='lit:fff3bd',dark='leather:26262b'
 
 // 택시와 경찰차는 승용차 뼈대에 색과 지붕 위 물건만 다르게 단다.
@@ -163,7 +164,9 @@ function bus35(scene){
  }
 }
 
+import {specialModels43} from './roadsters43.js'
 const makers={
+ ...specialModels43,
  mini:s=>auto23(s,0),suv:s=>auto23(s,1),truck:s=>auto23(s,2),bike:s=>bike34(s),medic:s=>auto23(s,1,true),
  moto:s=>bike34(s,true),cycle:cycle35,kick:kick35,bus:bus35,
  taxi:s=>auto23(s,0,false,{...looks.taxi,half:rides35.taxi.half,top:rides35.taxi.top,addon:looks.taxi.top,roof:1.58,front:-.62,back:.98,rear:.44}),
@@ -235,7 +238,11 @@ export function* garage35(scene){
  for(const [i,kind] of kinds.entries()){
   yield `차량을 준비하고 있습니다.  ${i+1} / ${kinds.length}`
   const root=group(scene),update=makers[kind](root)
-  all[kind]={root,update,...still35(scene,root,update)}
+  const shapes=still35(scene,root,update)
+  // 가까운 차체와 먼 주차장의 배경 차량 모두 종류별로 한 벌씩만 준비한다.
+  const quiet=silhouette43(shapes.parked,catalog43[kind].radius<.8?.045:.06)
+  quiet.visible=false;scene.add(quiet)
+  all[kind]={root,update,quiet,...shapes}
  }
  return all
 }

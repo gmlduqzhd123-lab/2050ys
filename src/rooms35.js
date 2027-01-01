@@ -1,5 +1,5 @@
 // 본관 안. 방의 나눔, 가구, 임무는 모두 게임을 위해 지어낸 것이고 실제 도면이 아니다.
-// 계단참의 창가 책상만 학교에서 찍은 영상을 참고했다.
+// 계단참 영상과 제공받은 학교 사진을 참고해 교실·도서실·복도에 가구를 배치했다.
 // a는 본관 긴 벽을 따라 동쪽, b는 운동장 쪽 바깥이며 단위는 m다. 긴 벽의 바깥 면이 b=0이다.
 // 걷는 규칙, 높이, 그리기, 안내도가 모두 이 파일의 같은 숫자를 쓴다.
 export const FLOOR35=3.3,SILL35=.06,CEIL35=2.86
@@ -108,7 +108,7 @@ const show=(where,look,a,b,more)=>put(where,look,a,b,0,0,0,{ghost:true,...more})
  // 구호 교실: 책상을 치우고 간이침대를 놓았다.
  for(const [i,a] of [-12.2,-10.3,-8.4,-6.5].entries())put('shelter','cot',a,-1.45,.4,.95,.42,{seed:i})
  put('shelter','relief',-8.9,-6.72,1.2,.36,.95);put('shelter','stack',-12.75,-4.4,.45,.9,1.5);put('shelter','boxes',-4.98,-3.7,.42,.42,1,{seed:1})
- // 교실: 칠판을 보고 앉는 책상 열두 개와 뒤쪽 사물함.
+ // 교실: 전자칠판을 보고 앉는 책상 열한 개와 뒤쪽 사물함.
  for(let i=0;i<4;i++)for(let j=0;j<3;j++)if(i!==3||j!==0)put('class','pupil',-1.35+i*1.32,-5.45+j*1.8,.26,.34,.72,{seed:i*3+j})
  put('class','teacher',-3.3,-1.35,.34,.6,.8);put('class','lockers',4.1,-3.2,.24,1.9,1.05)
  // 음악실: 피아노와 보면대, 장구.
@@ -126,12 +126,14 @@ const show=(where,look,a,b,more)=>put(where,look,a,b,0,0,0,{ghost:true,...more})
  // 도서실: 책장 사이로 걸을 수 있고 창가에 읽는 자리가 있다.
  for(const [i,a] of [38.5,40.4,42.3].entries())put('library','books',a,-7.35,.26,1.3,1.75,{seed:i})
  put('library','books',44.42,-5.2,.2,2.9,2,{seed:7,wall:true});put('library','desk',37,-3.5,.36,.95,.78,{seed:2,yaw:0,side:true})
- for(const [i,a] of [38.6,41.9].entries())put('library','table',a,-2.1,1,.72,.74,{seed:i,read:true})
+ put('library','table',38.6,-2.1,1,.72,.74,{seed:0,read:true})
+ put('library','reading43',41.53,-1.29,1.71,.91,.84,{late:true})
  // 계단참 전시 공간의 창가 책상.
  put('stairs','exhibit',20.02,-.63,1.66,.24,.74)
  // 복도.
- for(const [a,look,w,h,tall] of [[-37.4,'bench',.8,.2,.46],[-27,'bench',.8,.2,.46],[-7.6,'bench',.8,.2,.46],[8.4,'bench',.8,.2,.46],[-23.9,'water',.24,.22,1.1],[1.6,'boxes',.4,.4,.9]])put('hall1',look,a,look==='boxes'?-9.52:-9.73,w,h,tall,{yaw:0,seed:6})
- put('hall1','shutter',-44.2,-8.65,.12,1.28,2.6);put('hall2','bench',30.4,-9.73,.8,.2,.46);put('hall2','plant',22.9,-9.62,.24,.24,1.1)
+ for(const [a,look,w,h,tall] of [[-37.4,'bench',.8,.2,.46],[-27,'bench',.8,.2,.46],[8.4,'bench',.8,.2,.46],[-23.9,'water',.24,.22,1.1],[1.6,'boxes',.4,.4,.9]])put('hall1',look,a,look==='boxes'?-9.52:-9.73,w,h,tall,{yaw:0,seed:6})
+ put('hall1','corner43',-7.6,-9.73,1.42,.215,1.52,{late:true})
+ put('hall1','corner43',-44.18,-8.65,.214,1.28,1.52,{late:true,yaw:-Math.PI/2});put('hall2','bench',30.4,-9.73,.8,.2,.46);put('hall2','plant',22.9,-9.62,.24,.24,1.1)
 }
 // 임무와 수색 자리. at은 서는 곳, look은 바라보는 물건이다.
 export const tasks35=[

@@ -153,6 +153,7 @@ export function flare(p,x,y,z,w,color=0xffcf99){
  m.position.set(x,y,z);m.scale.setScalar(w);p.add(m);return m
 }
 let black
+export const softShadow43=material=>material===black
 export function shadow(p,x,y,z,w,d){
  smokeTexture??=gradient(false)
  black??=new T.MeshBasicMaterial({map:smokeTexture,transparent:true,depthWrite:false})

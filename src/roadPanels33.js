@@ -1,3 +1,8 @@
+import {log43} from './campusPanel43.js'
+import {current43} from './campus43.js'
+import {station43} from './listen43.js'
+import {pads43,range43} from './airspace43.js'
+import {lots43,onLot43,needTitle43} from './mobility43.js'
 import {interiorNotice} from './wording40.js'
 import {dispatch34,variantName34} from './fleet34.js'
 import {condition34} from './field34.js'
@@ -15,6 +20,7 @@ import {names25} from './scavenge25.js'
 import {throws35,stock35,quick35} from './items35.js'
 import {offer35,thanks35,price35,bag35Max} from './needs35.js'
 import {ride35} from './rides35.js'
+import {dispatchLog43} from './dispatch43.js'
 import {radioLog35} from './radio35.js'
 import {palmLabel35,rule35} from './level35.js'
 
@@ -34,7 +40,7 @@ const card35=(d,won=[])=>'<div class="score35">'+lines35(d).map(([k,name,value])
 const fresh35=(won=[])=>{const got=won.filter(k=>k.startsWith('stamp:')).map(k=>stamps35.find(q=>q[0]===k.slice(6))?.[1]).filter(Boolean);return got.length?'<p class="fresh35">도전 과제 달성 · '+got.join(' · ')+'</p>':''}
 const gift35=d=>thanks35(d)&&'<p>'+thanks35(d)+'</p>'
 export function result35(d,won){
- return '<p>이순신광장에서 여수한려초등학교까지 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 왔습니다. '+style35(d)+'</p>'+card35(d,won)+fresh35(won)+'<p>전기실의 비상 발전기를 켜고 2층에서 구조 방송을 보내세요. 교문과 본관 현관이 열려 있어 운동장과 건물 안을 둘러볼 수 있습니다. '+(thanks35(d)&&thanks35(d)+' ')+interiorNotice+'</p>'
+ return '<p>이순신광장에서 여수한려초등학교까지 약&nbsp;'+(course35.length/1000).toFixed(1)+'&nbsp;km를 왔습니다. '+style35(d)+'</p>'+card35(d,won)+fresh35(won)+'<p>운동장 건너 본관 현관이 열려 있습니다. 비상 발전기를 켜고 2층에서 구조 방송을 보내세요. 정문 옆 한려관의 급수대에서 체력과 기력을 회복할 수 있습니다. '+(thanks35(d)&&thanks35(d)+' ')+interiorNotice+'</p>'
 }
 // 구조 방송 장면. 방송 문장이 한 줄씩 나간 뒤에 결과가 나온다. 건너뛸 수 있다.
 export const airLines35=['여기는 여수한려초등학교, 본관 방송실입니다.','학교에 전기가 들어왔고, 물과 쉴 곳이 있습니다.','이 방송이 들리는 분은 정문으로 오세요. 문을 열어 두겠습니다.','…… 응답이 들어옵니다. "방송 들었습니다. 지금 갑니다."']
@@ -48,17 +54,28 @@ export function relief35Panel(d,won){
 }
 // 본관 안내도. 게임에서 쓰는 가상 배치이며 실제 건물의 도면이 아니다.
 export function floors35Plan(d){
- const a=d.road33,q=a.inside,here=roomIn35(d),spot=here&&inFrame35(wing35,d.x,d.z),task=nextTask35(q),level=r=>rooms35.find(e=>e.id===r.room).floor,up=spot&&spot[0]>20.025?1:0
+ const a=d.road33,q=a.inside,here=roomIn35(d),spot=here&&inFrame35(wing35,d.x,d.z),task=current43(a)||nextTask35(q),level=r=>rooms35.find(e=>e.id===r.room).floor,up=spot&&spot[0]>20.025?1:0
  const text=(r,x,y)=>{const words=r.name.replace(/^[12]층 |중앙 /,'').split(' '),thin=r.a1-r.a0<5&&words.length>1,size=r.a1-r.a0<5?1.45:2;return (thin?words:[words.join(' ')]).map((t,i)=>`<text x="${x.toFixed(2)}" y="${(y+.6+(thin?(i-.5)*1.7:0)).toFixed(2)}" style="font-size:${size}px">${t}</text>`).join('')}
  const room=(r,f)=>{const hall=r.id.startsWith('hall')||r.id==='stairs',on=here===r&&(r.id!=='stairs'||up===f);return `<rect x="${r.a0}" y="${r.b0}" width="${(r.a1-r.a0).toFixed(2)}" height="${(r.b1-r.b0).toFixed(2)}" fill="${on?'#3f8f86':hall?'#54706b':'#35554f'}" stroke="#a9c4bb" stroke-width=".16"/>${text(r,(r.a0+r.a1)/2,(r.b0+r.b1)/2+(r.id==='power'?1.6:0))}`}
  const mark=(t,fill,r)=>`<circle cx="${t.a}" cy="${t.b}" r="${r}" fill="${fill}" stroke="#0a2634" stroke-width=".18"/>`
  const plan=(f,box,name)=>`<figure><figcaption>${name}</figcaption><svg role="img" aria-label="${name} 가상 안내도${here&&up===f?', 지금 있는 곳 '+here.name:''}" viewBox="${box}">${rooms35.filter(r=>r.floor===f||r.id==='stairs').map(r=>room(r,f)).join('')}
   ${doors35.filter(r=>level(r)===f).map(r=>`<rect x="${(r.turned?r.a-.2:r.a-r.wide/2).toFixed(2)}" y="${(r.turned?r.b-r.wide/2:r.b-.2).toFixed(2)}" width="${r.turned?.4:r.wide}" height="${r.turned?r.wide:.4}" fill="#f2dfa8"/>`).join('')}${f?'':`<path d="M${entry35.a-1.2} 1.2L${entry35.a} -.3 ${entry35.a+1.2} 1.2Z" fill="#81ffe2"/>`}
-  ${finds35.filter(t=>level(t)===f&&!q?.taken.includes(t.id)).map(t=>mark(t,'#7bf4bb',.55)).join('')}${tasks35.filter(t=>level(t)===f&&!q?.[t.id]).map(t=>mark(t,t===task?'#ffd080':'#9aa8a2',t===task?1:.7)).join('')}
+  ${finds35.filter(t=>level(t)===f&&!q?.taken.includes(t.id)).map(t=>mark(t,'#7bf4bb',.55)).join('')}${(current43(a)?[task]:tasks35).filter(t=>level(t)===f&&(current43(a)||!q?.[t.id])).map(t=>mark(t,t===task?'#ffd080':'#9aa8a2',t===task?1:.7)).join('')}
   ${spot&&up===f?`<g transform="translate(${spot[0].toFixed(2)} ${spot[1].toFixed(2)}) rotate(${((d.yaw-wing35.yaw)*180/Math.PI).toFixed(0)})"><circle r="1.4" fill="#0a2634" stroke="#fff" stroke-width=".22"/><path fill="#62deff" d="M0 -1.1L.8 .8 0 .4 -.8 .8Z"/></g>`:''}</svg></figure>`
  return `<div class="inner35">${plan(0,'-45.2 -18 68.2 19.6','본관 1층')}${plan(1,'17.2 -11.6 28.2 13.2','본관 2층')}</div>
-  <div class="tasks35"><strong>게임 속 본관 안내도</strong><ol>${tasks35.map(t=>`<li${t===task?' aria-current="step"':''}>${q?.[t.id]?'✓ ':''}${t.goal}</li>`).join('')}</ol><p>둘러본 곳 ${visited35(q)}/${places35Inside} · 찾은 아이템 ${q?.taken.length||0}/${finds35.length}</p>
-  <p>▲ 현관　<span style="color:#ffd080">●</span> 다음 할 일　<span style="color:#7bf4bb">●</span> 쓸 만한 아이템. ${interiorNotice}</p></div>`
+  <div class="tasks35"><strong>게임 속 본관 안내도</strong>${a.campus43?log43(a):`<ol>${tasks35.map(t=>`<li${t===task?' aria-current="step"':''}>${q?.[t.id]?'✓ ':''}${t.goal}</li>`).join('')}</ol>`}<p>둘러본 곳 ${visited35(q)}/${places35Inside} · 찾은 아이템 ${q?.taken.length||0}/${finds35.length}</p>
+  <p>▲ 현관　<span style="color:#ffd080">●</span> 다음 할 일　<span style="color:#7bf4bb">●</span> 쓸 만한 아이템. 정문 곁 한려관의 민트색 점은 급수대입니다. ${interiorNotice}</p></div>`
+}
+function nextLot43(d,s){
+ if(!d.road33.lots43||d.road33.arrived)return ''
+ const items=lots43.filter(q=>onLot43(d,q)&&q.s>=s-5)
+ const lines=[true,false].map(open=>{
+  const q=items.find(p=>!!p.spec.open===open)
+  if(!q)return ''
+  const distance=Math.round(q.s-s)
+  return '<span style="color:'+(open?'#91ebff':'#ffd381')+'">'+(open?'▯ ':'◆ ')+q.spec.name+'</span> '+(distance<6?'바로 옆':distance+' m 앞')+' · '+q.spec.kmh+' km/h'+(q.need?' · '+needTitle43[q.need]+' 1개':'')
+ }).filter(Boolean)
+ return lines.length?'<p><strong>왼쪽 길가에서 탈 수 있어요</strong><br>'+lines.join('<br>')+'</p>':''
 }
 function map35(d){
  const a=d.road33,p=d.cars[d.seat]||d,[x0,x1,z0,z1]=boxes35,{s}=where35(p.x,p.z),{route}=course35
@@ -70,13 +87,17 @@ function map35(d){
  return (a.arrived?floors35Plan(d):'')+`<div class="road33 hill35"><svg role="img" aria-label="이순신광장에서 여수한려초등학교까지의 실제 거리 경로, 내 위치" viewBox="${[x0,z0,x1-x0,z1-z0+90].map(Math.round).join(' ')}">
   ${ground35}
   <polyline points="${passed}" fill="none" stroke="#81ffe2" stroke-width="13" stroke-dasharray="26 20"/><polyline points="${rest}" fill="none" stroke="#ffd080" stroke-width="15"/>
+  ${lots43.filter(q=>!q.spec.open&&onLot43(d,q)).map(q=>'<path transform="translate('+Math.round(q.x)+' '+Math.round(q.z)+')" fill="#ffd381" stroke="#322315" stroke-width="8" d="M0 -47L37 0L0 47L-37 0Z"/>').join('')}
   ${route.map((q,i)=>`<circle cx="${q.x.toFixed(0)}" cy="${q.z.toFixed(0)}" r="${i===a.stage+1?36:24}" fill="${i<=a.stage?'#ffc480':i===a.stage+1?'#fff':'#82908d'}"/>`).join('')}
   ${d.cars.slice(0,3).map((q,i)=>i===d.seat?'':`<path transform="translate(${q.x.toFixed(0)} ${q.z.toFixed(0)}) rotate(${(q.yaw*180/Math.PI).toFixed(0)})" d="M-22 -38H22V38H-22Z" fill="#fff4dc" stroke="#173f48" stroke-width="6"/>`).join('')}
   ${jams35.map((q,k)=>cleared35Jam(d,k)?'':`<g transform="translate(${at35(q.s,0).x.toFixed(0)} ${at35(q.s,0).z.toFixed(0)})"><circle r="40" fill="#3a1d12" stroke="#ff9a6b" stroke-width="9"/><path d="M-17 -17L17 17M17 -17L-17 17" stroke="#ff9a6b" stroke-width="11" stroke-linecap="round"/></g>`).join('')}
   ${course35.supplies.map((q,i)=>a.found.includes(i)?'':`<rect x="${(q.x-19).toFixed(0)}" y="${(q.z-19).toFixed(0)}" width="38" height="38" fill="#7bf4bb"/>`).join('')}
   <g transform="translate(${p.x.toFixed(0)} ${p.z.toFixed(0)}) rotate(${(p.yaw*180/Math.PI).toFixed(0)})"><circle r="66" fill="#0a2634" stroke="#fff" stroke-width="9"/><path fill="#62deff" d="M0 -52L39 39 0 19 -39 39Z"/></g>
+  ${a.lots43?pads43.map(q=>'<g transform="translate('+q.x+' '+q.z+')"><circle r="37" fill="#183944" stroke="#8cffe6" stroke-width="6"/><path d="M-12 -18V18M12 -18V18M-12 0H12" stroke="#e0fff4" stroke-width="9"/></g>').join(''):''}
   ${places.map(([t,x,z,at])=>`<text x="${x}" y="${z}" style="text-anchor:${at}">${t}</text>`).join('')}</svg>
   <div><strong>${goal33(d)}</strong><p>학교 정문까지 약 ${(left35Way(d)/1000).toFixed(1)} km</p><ol>${list}</ol></div></div>
+  ${nextLot43(d,s)}
+  ${a.lots43?'<p><strong>헬기 탑승장</strong>　'+pads43.slice().sort((a,b)=>range43(a,p)-range43(b,p)).slice(0,2).map(q=>q.name+' '+Math.round(range43(q.gate,p))+' m').join(' · ')+'<br>H 표시에서 탑승하세요. 비행 지도에서 6개 착륙장을 고를 수 있습니다.</p>':''}
   <p>▲ 내 위치　<span style="color:#7bf4bb">■ 보급함</span>　▯ 차량　<span style="color:#ff9a6b">✕ 차량 통행이 막힌 곳</span>　금색 선을 따라가세요. ✕가 있는 곳도 걸어서 지나갈 수 있습니다. 장애물을 치우면 표시가 사라집니다. 지도는 북쪽이 위입니다. 쓰러지면 조금 뒤쪽에서 다시 시작합니다. 멀리 두고 온 차량은 앞쪽 길가로 이동합니다.</p>
   <p>길이와 굽이, 건물 윤곽은 실제 자료를, 학교 겉모습은 실제 사진을 참고했습니다. 학교 계단과 계단참의 색과 전시 공간은 실제 영상을 참고했고 전시한 글과 그림은 새로 지었습니다. 다른 건물의 층수와 색, 상점 이름, 학교 안의 다른 방과 임시 구호소는 게임용으로 새롭게 구성했습니다.</p>
   <p>지도 자료 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 기여자</a> (ODbL)</p>`
@@ -154,10 +175,10 @@ export function roadPanel33(d,b,map,o={},touch=false,tab=0){
   const car=d.cars[i],base=i?'SUV':'경차'
   return b('fleet34:'+i,(i?d.road33.map?'터미널 앞':'서시장':'광장')+' · '+variantName34(car,base),car.model34?base+'로 변경':i?'구급차로 변경 · 정차 중 응급 처치 1회':'오토바이로 변경 · 빠른 가속')
  }).join('')+'</div>':''
- if(map)return controls+(d.road33.map&&d.road33.arrived?b('result35','임무 결과 보기'):'')+(d.road33.map?radioLog35(d.road33)+map35(d):map33(d))+'<div id="mapTools41" tabindex="-1">'+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'장비와 보급품은 유지하고 차량은 두고 갑니다.')+'</div></div>'
+ if(map)return controls+(d.road33.map&&d.road33.arrived?b('result35','임무 결과 보기'):'')+(d.road33.map?radioLog35(d.road33)+dispatchLog43(d.road33,b)+map35(d):map33(d))+'<div id="mapTools41" tabindex="-1">'+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'장비와 보급품은 유지하고 차량은 두고 갑니다.')+'</div></div>'
  const medicine=b('aid24:med','붕대 사용','체력 '+a.health+' · 붕대 '+a.med)+b('aid24:food','식량 먹기','보유 '+a.food)
  const ride=v&&d.road33.map?ride35(v,d.seat):null,load=ride?ride.load:v?.model34==='bike'?1:d.seat===2?5:2
- if(v)return controls+(d.road33.map?share35(d,b):'')+(ride?'<p>'+ride.name+' · '+ride.note+(ride.open?'. 감염자가 붙으면 탄 사람이 다칩니다.':'.')+'</p>':'')+(v.model34==='medic'&&!v.treated34?b('medic34','구급차 응급 처치','정차 후 체력 전부 회복 · 1회'):'')+(load?b('stow23','연료통 싣기','적재 '+v.cargo+' / '+load)+b('cargo23','연료통 꺼내기','보관 '+v.cargo):'')+(ride?.fuel===0?'':b('fuel23',ride?.power35?'배터리 바꾸기':'연료 보충',Math.ceil(v.fuel)+'% · '+(ride?.power35?'예비 배터리 '+d.items.battery:'연료통 '+d.items.fuel)))+b('repair23','차량 수리',v.hp+'% · 수리 키트 '+d.items.repair)+medicine+(d.road33.map?['tools','aid','can','water'].filter(key=>d.field25.pack[key]>0).map(key=>b('item25:'+key,names25[key]+' '+d.field25.pack[key],uses35[key])).join(''):'')
+ if(v)return controls+(d.road33.map?station43(o)+share35(d,b):'')+(ride?'<p>'+ride.name+' · '+ride.note+(ride.open?'. 감염자가 붙으면 탄 사람이 다칩니다.':'.')+'</p>':'')+(v.model34==='medic'&&!v.treated34?b('medic34','구급차 응급 처치','정차 후 체력 전부 회복 · 1회'):'')+(load?b('stow23','연료통 싣기','적재 '+v.cargo+' / '+load)+b('cargo23','연료통 꺼내기','보관 '+v.cargo):'')+(ride?.fuel===0?'':b('fuel23',ride?.power35?'배터리 바꾸기':'연료 보충',Math.ceil(v.fuel)+'% · '+(ride?.power35?'예비 배터리 '+d.items.battery:'연료통 '+d.items.fuel)))+b('repair23','차량 수리',v.hp+'% · 수리 키트 '+d.items.repair)+medicine+(d.road33.map?['tools','aid','can','water'].filter(key=>d.field25.pack[key]>0).map(key=>b('item25:'+key,names25[key]+' '+d.field25.pack[key],uses35[key])).join(''):'')
  if(d.road33.map)return controls+bag35(d,b,o,touch,tab,medicine)
  return controls+'<h3>무기</h3><div class="routes18">'+arms24.slice(0,6).map((w,i)=>b('kit24:'+i,(i===k.slot?'✓ ':'')+w.name,(w.cap?k.clip[i]+' / '+k.reserve[i]:'근접')+(i?' · 내구도 '+condition34(d,i)+'%':' · 무제한'))).join('')+'</div>'+
   (condition34(d)<100?b('service34','장착 무기 정비','수리 키트 '+d.items.repair+'개 · 25% 이하에서 공격 간격 증가'):'')+

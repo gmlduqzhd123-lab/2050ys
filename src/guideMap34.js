@@ -1,9 +1,14 @@
+import {gardens43,promenade43} from './garden43.js'
+import {court43,tables43} from './court43.js'
+import {current43} from './campus43.js'
+import {pads43} from './airspace43.js'
+import {lots43,onLot43} from './mobility43.js'
 import {shops34,interior34,buoy34} from './services34.js'
 import {route33,blocks33,course33} from './route33.js'
 import {plan35,remain35} from './route35.js'
 import {roomIn35} from './relief35.js'
 import {rooms35,doors35,finds35,nextTask35} from './rooms35.js'
-import {trace35,side35,west35,alleys35,houses35,plazas35,rotary35,portal35,sidePortal35,westPortal35,blocks35,where35,split35,asphalt35,yard35,school35,wing35,inFrame35} from './street35.js'
+import {trace35,side35,west35,alleys35,houses35,plazas35,rotary35,portal35,sidePortal35,westPortal35,blocks35,at35,where35,split35,asphalt35,yard35,school35,wing35,halls35,inGym43,inFrame35} from './street35.js'
 import {islands,docks,position23,nearestDock,towns,supplies23,gap,seaWork,openSight27} from './drive23.js'
 import {curve24} from './shore24.js'
 import {trunks35,zones35} from './items35.js'
@@ -85,6 +90,20 @@ export function hillMap(p){
  c.setTransform(2,0,0,2,2*w.ox,2*w.oz);c.fillStyle='#1c3a2f';c.fillRect(p.x-half,p.z-half,WINDOW,WINDOW)
  c.lineJoin='round'
  if(p.z>-1300&&p.x>-600){c.fillStyle='#1c4a5c';c.beginPath();for(const [x,z] of [[190,-840],[150,-906],[-17,-935],[-119,-955],[-274,-963],[-278,-840]])c.lineTo(x,z);c.fill()}
+ // 본래 막힌 담장이던 구간을 지상과 같은 경계로 그린다. 두 마당 사이의 골목은 그대로 둔다.
+ for(const {a,b,play} of gardens43){
+  const p=at35((a+b)/2,-24)
+  if(!near(p.x,p.z,24))continue
+  c.fillStyle=play?'#457853':'#4b716c';c.beginPath()
+  for(const [s,u]of [[a,-8],[a,-38.4],[b,-38.4],[b,-8]]){
+   const q=at35(s,u);c.lineTo(q.x,q.z)
+  }
+  c.closePath();c.fill()
+  const route=[]
+  for(let i=0;i<=12;i++){const s=a+(b-a)*i/12;route.push(at35(s,promenade43(a,s)))}
+  stroke(c,route,'#aa7762',2.9)
+  if(!play)stroke(c,[at35(3774.35,-23.5),at35(3774.35,-32.6)],'#88bed2',2.8)
+ }
  // 학교 마당과 운동장, 안쪽 길.
  if(near(school35.pitch[0][0],school35.pitch[0][1],150)){
   const area=(ring,fill)=>{c.fillStyle=fill;c.beginPath();ring.forEach(([x,z],k)=>k?c.lineTo(x,z):c.moveTo(x,z));c.fill()},road=(list,w)=>stroke(c,list.map(([x,z])=>({x,z})),'#5d7a70',w)
@@ -109,12 +128,12 @@ export function hillMap(p){
  for(const q of rotary35)if(near(q.x,q.z,30)){c.lineWidth=q.road-q.island;c.strokeStyle='#56726f';c.beginPath();c.arc(q.x,q.z,(q.road+q.island)*.5,0,Math.PI*2);c.stroke();dot(c,q.x,q.z,q.island,'#2f5a41')}
  const tube=part.filter(q=>q.s>=P0-2&&q.s<=P1+2)
  if(tube.length>1){stroke(c,tube,'#10201c',11);stroke(c,tube,'#7f9a92',11,[2,3]);stroke(c,tube,'#2c4640',8)}
- for(const q of blocks35)if(near(q.x,q.z)&&['van','bus','barrier','crate','stall'].includes(q.kind)){c.save();c.translate(q.x,q.z);c.rotate(q.yaw);c.fillStyle='#223137';c.fillRect(-q.w,-q.h,q.w*2,q.h*2);c.restore()}
+ for(const q of blocks35)if(near(q.x,q.z)&&['van','bus','barrier','crate','stall','garden43'].includes(q.kind)){c.save();c.translate(q.x,q.z);c.rotate(q.yaw);c.fillStyle='#223137';c.fillRect(-q.w,-q.h,q.w*2,q.h*2);c.restore()}
  return w
 }
 // 본관 안에서는 지금 있는 층의 방과 문을 그린다. 게임에서 지어낸 배치다.
 function floorMap(c,d,up,k){
- const q=d.road33.inside,task=nextTask35(q),on=r=>r.floor===up||r.id==='stairs',at=id=>rooms35.find(r=>r.id===id)
+ const q=d.road33.inside,task=current43(d.road33)||nextTask35(q),on=r=>r.floor===up||r.id==='stairs',at=id=>rooms35.find(r=>r.id===id)
  c.save();c.translate(wing35.x,wing35.z);c.rotate(wing35.yaw)
  c.fillStyle='#14292a';c.fillRect(-46,-18,92,18.4);c.lineWidth=.24;c.strokeStyle='#b9d2c9'
  for(const r of rooms35)if(on(r)){c.fillStyle=r.id.startsWith('hall')||r.id==='stairs'?'#5a7a74':'#3a5d57';c.fillRect(r.a0,r.b0,r.a1-r.a0,r.b1-r.b0);c.strokeRect(r.a0,r.b0,r.a1-r.a0,r.b1-r.b0)}
@@ -171,9 +190,9 @@ export function miniMap34($,text){
   last=d;clock=d.clock;prevSeat=i;stage=level
   plan=road?streetPlan34(d):null
   if(!show||!c)return plan
-  const room=d.road33?.map?roomIn35(d):null,k=room?3.3:road?(i>=0?.91:1.55):i>=3?.55:i>=0?.85:1.42
+  const room=d.road33?.map?roomIn35(d):null,gym=d.road33?.map&&i<0&&inGym43(p.x,p.z),k=room||gym?3.3:road?(i>=0?.91:1.55):i>=3?.55:i>=0?.85:1.42
   const y=q=>q.z+(road?0:curve24(q.x,q.z)),a=p.yaw+(d.look||0)
-  const title=road?plan.title:d.return34?(d.lift34?'도심 복귀':'부표 '+Math.ceil(gap(p,buoy34))+' m'):i>=3?'해상 · '+d.done.length+'/3':towns[nearestDock(p)]
+  const title=gym?'한려관 · 급수대':road?plan.title:d.return34?(d.lift34?'도심 복귀':'부표 '+Math.ceil(gap(p,buoy34))+' m'):i>=3?'해상 · '+d.done.length+'/3':towns[nearestDock(p)]
   text('dist34',title)
   // 다음 경유지 아래에 학교까지 남은 거리를 늘 보여 준다.
   const left=road&&d.road33.map==='yeosu'&&!d.road33.arrived,row=$('left35')
@@ -188,6 +207,14 @@ export function miniMap34($,text){
    const w=80/k,h=58/k,x=p.x-w,z=p.z-h
    c.drawImage(base.bitmap,2*(x+base.ox),2*(z+base.oz),4*w,4*h,x,z,2*w,2*h)
   }else c.drawImage(base.bitmap,-base.ox,-base.oz,base.bitmap.width/2,base.bitmap.height/2)
+  if(gym){
+   const q=halls35.hall.box,{w,h,door,half,edge}=court43
+   c.save();c.translate(q.x,q.z);c.rotate(q.yaw)
+   c.fillStyle='#517269';c.fillRect(-w,-h,w*2,h*2);c.fillRect(door-half,h,half*2,edge-h)
+   c.fillStyle='#1d393c'
+   for(const [x,z,a,b] of tables43)c.fillRect(x-a,z-b,2*a,2*b)
+   dot(c,-8.3,6.4,4/k,mint);c.restore()
+  }
   if(room)floorMap(c,d,room.id==='stairs'?+(inFrame35(wing35,p.x,p.z)[0]>20.025):room.floor,k)
   if(road){
    c.lineJoin='round'
@@ -229,6 +256,21 @@ export function miniMap34($,text){
     if(d.road33.arrived)for(const q of people35(d))if(q.far<90)dot(c,q.x,q.z,3.2/k,'#bfe9ff')
    }
    for(const q of d.areas35||[])if(gap(q,p)<70){c.fillStyle=q.key==='fire'?'#ff8a3c88':q.key==='flash'?'#ff5a4866':'#cfd8d488';c.beginPath();c.arc(q.x,q.z,q.key==='flash'?5:zones35[q.key].radius,0,7);c.fill()}
+  }
+  if(d.road33?.lots43){
+   // 북쪽이 고정된 지도에서 H도 바로 선다. 화면 밖 표시는 그리거나 글꼴을 조합하지 않는다.
+   const rx=88/k,rz=66/k
+   for(const {gate:q}of pads43)if(Math.abs(q.x-p.x)<rx&&Math.abs(q.z-p.z)<rz){
+    dot(c,q.x,q.z,7.6/k,'#123342')
+    c.fillStyle='#9affd7'
+    for(const x of [-4,2])c.fillRect(q.x+x/k,q.z-4.5/k,2/k,9/k)
+    c.fillRect(q.x-2/k,q.z-1/k,4/k,2/k)
+   }
+   for(const q of lots43)if(Math.abs(q.x-p.x)<rx&&Math.abs(q.z-p.z)<rz&&onLot43(d,q)){
+    c.fillStyle=q.spec.open?'#91ebff':'#ffd381'
+    const w=(q.spec.open?2.1:4.4)/k
+    c.fillRect(q.x-w,q.z-3/k,w*2,6/k)
+   }
   }
   d.cars.forEach((v,j)=>{
    if(j===i||road&&j>=3||gap(v,p)>(road?46:135))return

@@ -814,7 +814,7 @@ html:fullscreen,html:-webkit-full-screen{background:#090e11}
 #layer .pack16 .display14 .inspect23 button:not(.plain){width:44px;min-height:44px;justify-content:center;padding:3px;font-size:19px;border:1px solid #637a77;border-radius:7px}
 #model14{touch-action:none;cursor:grab;background:radial-gradient(ellipse,#648e915c,transparent 70%)}
 #model14:focus-visible{outline:2px solid #d3fcea;outline-offset:2px}
-#hud.bay23>:not(#horizon,#touch,#deck23,#notices,#stats,#next31,#target31),#hud.bay23 #support,#hud.bay23 #notices>:not(#rotateTip),#hud.bay23 #watch{display:none!important}
+#hud.bay23>:not(#horizon,#touch,#deck23,#flight43,#notices,#stats,#next31,#target31),#hud.bay23 #support,#hud.bay23 #notices>:not(#rotateTip),#hud.bay23 #watch{display:none!important}
 #hud.bay23 #horizon{opacity:1;visibility:visible;display:flex}
 #hud.bay23 #area{max-width:42vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #deck23{position:absolute;inset:0;pointer-events:none;color:#fff7e8;font-size:15px;line-height:1.43;letter-spacing:-.02em;text-shadow:0 1px 4px #030708}
@@ -1570,3 +1570,217 @@ body.quiet35 #coastKills31,body.quiet35 #arms34,body.quiet35 #throw35{display:no
 .joy42 i{border-radius:50%;width:42%;aspect-ratio:1;background:#eef7e8bd}
 #practice42 .pads42 button{display:grid;place-items:center;text-align:center;width:clamp(54px,16vmin,76px);aspect-ratio:1;border-radius:50%;padding:0}
 @media(max-width:500px){#practice42 header{flex-direction:column;font-size:14px}#practice42 footer{gap:5px}}
+
+/* 43.0 · 키캡은 동작을 가로채거나 버튼의 실제 이름을 바꾸지 않는다. */
+body:not(.shortcuts43) #hud kbd,body:not(.shortcuts43) #tourBar20 .screenButton kbd{display:none!important}
+.shortcuts43 #hud [data-key43]::after,.shortcuts43 #layer .pane button[data-key43]::after,.shortcuts43 #layer .ring25 [data-key43]::after{
+ content:attr(data-key43);display:inline-block;box-sizing:border-box;pointer-events:none;vertical-align:middle;
+ margin-inline-start:6px;padding:0 4px;border:1px solid #efe5ca63;border-radius:4px;
+ font:700 11px/15px system-ui,sans-serif;letter-spacing:.01em;color:#ffe4ad;background:#0a171ff0;text-shadow:none;white-space:nowrap
+}
+.shortcuts43 #hud #tools :is(#bagBtn,#pauseBtn)[data-key43]{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
+.shortcuts43 #hud #tools [data-key43] svg{width:19px;height:19px}
+.shortcuts43 #hud #tools [data-key43]::after{font:700 12px/13px Arial,sans-serif;border:0;background:none;margin:0;color:inherit;padding:0}
+.shortcuts43 #hud #deck23 #radar34::after{position:absolute;left:6px;top:6px;margin:0;background:#071916e8}
+.shortcuts43 #hud #pilot23 button[data-key43],.shortcuts43 #hud #deck23 #load25[data-key43]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:2px 4px;min-height:46px}
+.shortcuts43 #hud :is(#pilot23 button,#load25,#torch,#rear,#cycle)[data-key43]::after{display:block;margin:1px auto 0}
+.shortcuts43 #hud #deck23 #weapon25[data-key43]{min-width:156px}
+.shortcuts43 #layer .pane button[data-key43]::after{float:right;color:#ffdd9f}
+#keys43{position:absolute;z-index:23;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(760px,92vw);box-sizing:border-box;
+ border:1px solid #ccb17e70;border-radius:13px;background:#09171bef;color:#fbf8f1;box-shadow:0 12px 48px #0007;
+ padding:clamp(10px,2vh,20px) clamp(12px,2vw,24px);pointer-events:none;word-break:keep-all;text-align:left}
+#keys43 header{display:flex;align-items:center;justify-content:space-between;color:#ffda99;font-size:clamp(16px,2.6vh,22px);font-weight:750}
+#keys43 small{font-size:12px;color:#c3d6d2;font-weight:500}
+#keys43 ul{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:0 20px;margin:10px 0 0;padding:0}
+#keys43 li{display:flex;align-items:center;gap:8px;border-top:1px solid #aac9c225;font-size:clamp(12px,1.8vh,15px);min-height:clamp(25px,5vh,42px)}
+#keys43 kbd{display:inline-grid;place-items:center;font:700 12px/1.2 system-ui;color:#f8dfb9;border:1px solid #cce4d75c;border-radius:4px;padding:3px 5px;min-width:24px}
+@media(max-width:720px) and (orientation:portrait){#keys43 ul{grid-template-columns:repeat(2,1fr);gap:0 8px}#keys43 li{min-height:clamp(24px,5vh,38px)}}
+@media(max-height:430px){#keys43 li{min-height:23px;font-size:11px}#keys43 kbd{font-size:10px;padding:2px}#keys43 ul{gap:0 8px}}
+
+/* 43.3 비행 중에는 지상 장비 대신 고도·기체 상태와 조종기만 남긴다. */
+#flight43{position:absolute;inset:0;pointer-events:none;color:#fff8e7;--pad43:max(14px,env(safe-area-inset-bottom));--edge43:max(14px,env(safe-area-inset-right));--control43:58px}
+#flight43 button,#flightTip43,#instruments43{background:rgba(7,25,30,.87);border:1px solid #bcdfd459;border-radius:12px;box-shadow:0 3px 12px #0002;color:#fff4df;font-size:clamp(14px,1vw,17px);line-height:1.27;letter-spacing:-.02em;touch-action:none;text-align:center}
+#flight43 button{display:flex;align-items:center;justify-content:center;gap:3px;font-weight:800}
+#flight43 button.held43,#flight43 button:active{background:#39bfa7;color:#041c23}
+#flight43 button:disabled{opacity:.6}
+#flight43 button:focus-visible{outline:3px solid #ffc96a;outline-offset:2px}
+#airMap43{position:absolute;left:max(15px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));flex-direction:column;width:clamp(136px,14vw,186px);overflow:hidden}
+#skyMap43{width:100%;height:auto;display:block;pointer-events:none;position:static}
+#nav43{font-variant-numeric:tabular-nums;padding:2px 4px 6px;color:#ffda98;word-break:keep-all}
+#flightTip43{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:min(44vw,540px);padding:9px 14px;width:max-content;word-break:keep-all;font-weight:700}
+#instruments43{position:absolute;bottom:var(--pad43);left:max(15px,env(safe-area-inset-left));display:flex;gap:14px;padding:9px 14px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+#height43{color:#90ffe8}#instruments43.warn :is(#tank43,#hull43){color:#ffad8e}
+#airSide43{position:absolute;right:var(--edge43);bottom:var(--pad43);display:grid;grid-template-columns:repeat(2,var(--control43));grid-auto-rows:var(--control43);gap:8px}
+#airSide43 button{flex-direction:column}
+#airSide43 :is(#yawL43,#yawR43){font-size:24px;line-height:1}
+#airSide43 #up43{background:#ffda9c;color:#191d1f}
+#airMain43{display:flex;gap:8px;position:absolute;bottom:var(--pad43);left:50%;transform:translateX(-50%)}
+#airMain43 button{min-height:49px;padding:6px 14px;white-space:nowrap}
+#airMain43 #autopilot43{border-color:#9defd3;color:#acffe1}
+.airList43{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(222px,100%),1fr));gap:8px;margin:18px 0 0}
+.airList43 button{height:100%;margin:0;border-radius:9px;padding:14px 12px}
+.touch.lefty #airSide43{right:auto;left:max(12px,env(safe-area-inset-left))}
+@media(max-width:975px),(max-height:500px){
+ #flight43{--pad43:max(9px,env(safe-area-inset-bottom));--edge43:max(9px,env(safe-area-inset-right));--control43:clamp(44px,12vh,54px)}
+ #airMap43{width:clamp(104px,14vw,135px);left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top))}
+ #nav43{font-size:12px}
+ #flightTip43{font-size:13px;left:47%;max-width:40vw;padding:6px 9px;top:max(8px,env(safe-area-inset-top))}
+ #instruments43{font-size:13px;display:grid;grid-template-columns:auto auto;gap:2px 10px;padding:5px 9px}
+ #airSide43{gap:6px}
+ #airMain43 button{min-height:44px;padding:6px 10px}
+}
+@media(pointer:coarse),(max-height:480px){
+ #instruments43{bottom:auto;top:max(54px,calc(env(safe-area-inset-top) + 46px));left:47%;transform:translateX(-50%);font-size:12px;padding:4px 9px;display:flex;gap:9px}
+}
+@media(max-width:630px){
+ #flightTip43{top:67px;left:auto;right:max(8px,env(safe-area-inset-right));max-width:calc(100vw - 132px);transform:none}
+ #instruments43{top:142px;left:max(9px,env(safe-area-inset-left));transform:none;display:grid}
+ #airSide43{bottom:calc(var(--pad43) + 59px)}
+ #airMain43{left:auto;right:var(--edge43);transform:none}
+ .touch.lefty #airMain43{right:auto;left:max(8px,env(safe-area-inset-left))}
+}
+@media(max-width:650px) and (max-height:450px){
+ #flightTip43{top:8px;right:162px;max-width:calc(100vw - 287px)}
+ #instruments43{top:72px;left:48%;transform:translateX(-50%);display:flex;gap:7px}
+ #airSide43{bottom:var(--pad43)}
+ #airMain43{left:50%;right:auto;transform:translateX(-50%)}
+ .touch.lefty #airMain43{left:50%}
+}
+
+#layer .pane .airList43 button:not(.plain){flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:13px 14px;margin:0;line-height:1.35;word-break:keep-all;border:1px solid #91c4c249}
+#layer .pane .airList43 button:not(.primary){background:#1c373c88}
+#layer .pane .airList43 em{display:block;max-width:none}
+#flight43 #nav43{white-space:pre-line}
+@media(max-width:700px){.airList43{grid-template-columns:repeat(2,minmax(0,1fr))}#layer .pane .airList43 button:not(.plain){padding:10px}}
+@media(max-width:360px){.airList43{grid-template-columns:1fr}}
+
+/* 음악과 무전. 조작 설정을 펼치지 않아도 듣기와 멈춤을 쓸 수 있다. */
+.pane .sounds43{margin:12px 0;border:1px solid #c7ddcf38;border-radius:10px;background:#08151980;padding:0 14px;line-height:1.5}
+.sounds43 summary{color:#ffdb9b;cursor:pointer;padding:13px 0;font-weight:720}
+.pane .fader43,.pane .station43{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:46px}
+.pane .station43 select{max-width:100%;flex:0 1 222px;min-height:42px}
+.pane .fader43 input{flex:1 1 90px;max-width:290px;min-width:84px;min-height:38px}
+.pane .fader43 output{color:#a9e7d6;font-variant-numeric:tabular-nums}
+.pane .try43{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.pane .try43 button{flex:1 0 auto;min-width:72px;width:auto;padding:10px;min-height:44px;font-size:1em}
+.pane #notice43{min-height:1.55em;color:#9ce5d8;font-size:1em;margin:5px 0}
+.calls43 section{margin:6px 0}
+.calls43 #notice43{position:sticky;top:0;background:#102026;z-index:1}
+.calls43 button{width:100%;line-height:1.5;text-align:left;white-space:normal;word-break:keep-all}
+.calls43 em{display:block;font-style:normal;color:#c3d6d6}
+
+.pane label.binding43,.pane label.audioToggle43{cursor:pointer;display:flex;justify-content:flex-start;gap:10px;min-height:44px}
+.pane .binding43 input,.pane .audioToggle43 input{margin:0;flex:none}
+.binding43 kbd{font:inherit;border:1px solid #9aa18c;display:inline-block;line-height:1.4;border-radius:4px;padding:0 5px}
+.pane .controls25 select[data-setting=guide34]{width:122px;max-width:70%;min-width:112px}
+.pane .calls43 #notice43:empty{display:none}
+
+/* 한려초의 마지막 무전. 지도와 같은 청록, 상아색을 쓰며 빛과 번호를 함께 표시한다. */
+#layer.campus43{background:#050c111f}
+#layer .pane.task43{--safe43:#99ecd6;--lamp43:#ffd18b;--line43:#8ec4c048;width:min(690px,95vw);max-height:94dvh;
+ padding:clamp(16px,3vh,30px) clamp(16px,3.2vw,34px);border:1px solid var(--line43);border-top:3px solid #ffcd8c;
+ background:radial-gradient(ellipse at 95% 5%,#24545d70,transparent 52%),linear-gradient(145deg,#10272bf9,#071316fc);
+ box-shadow:0 18px 80px #0009;color:#f1f4ed;line-height:1.48;word-break:keep-all;overflow-wrap:anywhere}
+.pane.task43 .over{letter-spacing:.08em;font-size:.9em}
+.pane.task43 h2{margin:3px 0 12px;font-size:clamp(23px,4.6vh,34px);letter-spacing:-.045em}
+.stages43{display:flex;gap:4px;margin:11px 0 15px}
+.stages43 i{display:block;height:4px;flex:1;background:#284649;border-radius:2px}
+.stages43 .done{background:#85deca}
+.stages43 .next{background:#ffc677;box-shadow:0 0 9px #ffbf6b54}
+.task43 .question43{font-weight:650;font-size:1.09em;line-height:1.52;color:#faf9ee;margin-bottom:12px}
+.tiles43,.lamps43{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.tiles43.two43{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tiles43 .used43,.pane.task43 .tiles43 button:not(.plain),.pane.task43 .guide43 button:not(.plain){
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+ min-height:66px;line-height:1.34;background:#214149;border:1px solid var(--line43);
+ border-radius:8px;padding:11px 7px;gap:6px;font-weight:750;color:#faf9ef;font-size:1em;text-wrap:balance}
+.pane.task43 .tiles43 button em{font-size:.85em;color:#c4d9d9}
+.tiles43 button svg{display:block;width:40px;height:40px;color:var(--safe43)}
+.tiles43 .used43{background:#0b191b;color:#b1cdc9;font-size:.9em}
+.pane.task43 .tiles43.digits43 button:not(.plain){min-height:49px;font-variant-numeric:tabular-nums;font-size:1.18em;padding:6px}
+.pane.task43 :is(.tiles43,.guide43) button:is(:hover,:focus-visible,:active){background:#356573;border-color:#fbe4aa}
+.pane.task43 :is(.tiles43,.guide43) button.suggest43{box-shadow:inset 0 0 0 2px var(--lamp43);color:var(--lamp43)}
+.task43 .label43,.task43 .lamps43,.task43 .waves43{margin:0 0 14px}
+.task43 .label43{background:#071b1eac;border-left:3px solid var(--safe43);padding:12px 16px}
+.label43 small{display:block;color:var(--safe43);margin-bottom:5px}
+.label43 strong{font-weight:500}
+.lamps43 i{display:grid;place-items:center;text-align:center;min-height:42px;font-style:normal;background:#081416c0;font-weight:600;border-radius:6px;padding:7px;color:#bdc6bc}
+.lamps43 .done{color:var(--safe43)}
+.lamps43 .next{color:var(--lamp43);box-shadow:inset 0 -2px var(--lamp43)}
+.lamps43:has(i:last-child:nth-child(2)){grid-template-columns:repeat(2,1fr)}
+.waves43{height:clamp(60px,14vh,115px);background-color:#061719;background-image:linear-gradient(90deg,#304c4a47 1px, transparent 1px),linear-gradient(#304c4a47 1px, transparent 1px);background-size:18px 16px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:1.4%}
+.waves43 i{width:.7%;background:var(--lamp43);border-radius:3px}
+.waves43.lock i{background:var(--safe43);box-shadow:0 0 10px #80d7bd58}
+.task43 .signal43,.task43 .guide43{display:flex;align-items:center;justify-content:center}
+.task43 .signal43{gap:clamp(12px,5vw,40px)}
+.task43 .guide43{flex-direction:column;gap:8px}
+.task43 .guide43 b{color:var(--lamp43)}
+.task43 .guide43 small{text-align:center;color:#cdded7}
+.guide43>div{display:grid;gap:6px;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px)}
+.pane.task43 .guide43 button:not(.plain){font-size:1.4em;padding:0;min-height:46px}
+.sky0{grid-area:1/2}.sky1{grid-area:2/2}.sky2{grid-area:2/1}.sky3{grid-area:2/3}
+.sky43{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:#0b1b1d;padding:6px;width:min(275px,43vw,38vh);border:1px solid var(--line43);border-radius:10px}
+.sky43 i{display:grid;place-items:center;aspect-ratio:1;border-radius:4px;line-height:1;background:#203a40;font-style:normal;color:#c7d6d7;font-weight:600}
+.sky43 .here{background:#87dbc5;color:#0c2326;font-size:1.3em}
+.sky43 .done{color:#87dbc5}.sky43 .next{background:var(--lamp43);color:#20221d}
+.task43 .feedback43{color:var(--safe43);min-height:1.5em;margin:12px 0;font-size:.95em}
+.task43 .feedback43.bad{color:#ffcf99}
+.task43 .bottom43{display:flex;justify-content:space-between;gap:15px;border-top:1px solid var(--line43)}
+.pane.task43 .bottom43 button{justify-content:center;border:0;width:auto;font-size:.92em;min-height:44px;padding:9px;color:#ebeeec}
+.task43 .bottom43 button:first-child{color:var(--lamp43)}
+.brief43 p,.log43,.archive43 p{font-size:.93em;line-height:1.5}
+.archive43 strong,.log43 strong{color:#a4e5d7}
+.pane .archive43,.pane .log43 details{margin:0 0 8px;padding:0 12px;background:#091b1e9c;border:1px solid #b0d8d135;border-radius:7px}
+.archive43 summary,.log43 summary{padding:11px 0;cursor:pointer;min-height:44px}
+.endSignal43 small{color:#aee3dd}.endSignal43 h3{font-size:1.55em;color:#fdda9e;margin:6px 0}
+.metrics43,.collection43{display:flex;flex-wrap:wrap;gap:7px}
+.collection43 span,.metrics43 span{font-size:.9em;border-radius:5px;background:#203338;padding:6px 9px;color:#c0d0ce}
+.collection43 .found{color:#a1efd8;background:#20433e}
+.replay43{margin-top:12px;border-top:1px solid #465e60}
+.replay43 summary{min-height:46px;padding:12px 0;color:#b6e7de;font-weight:700;cursor:pointer}
+.replay43 p{font-size:.93em;line-height:1.55;margin:0 0 8px}
+.replay43 button{width:100%;min-height:46px}
+@media(max-width:540px){
+ .tiles43,.lamps43{gap:6px}
+ .pane.task43 .tiles43 button:not(.plain){padding:10px 4px}
+ .pane.task43 .signal43{flex-direction:column}
+ .task43 .sky43{width:min(200px,56vw,36vh)}
+ .task43 .guide43{gap:4px}
+ .pane .calls43 section button{display:block}.calls43 em{text-align:left;margin-top:3px}
+}
+@media(max-height:515px) and (min-width:541px){
+ #layer.campus43{padding:5px}
+ #layer .pane.task43{max-height:97dvh;padding:9px 22px}
+ .pane.task43 .over{display:inline-block;margin-right:13px;font-size:.83em}
+ .pane.task43 h2{display:inline-block;font-size:20px;margin:0}
+ .task43 .stages43,.task43 .question43,.task43 .feedback43{margin:5px 0}
+ .task43 .question43{font-size:1em}
+ .task43 .tiles43{gap:5px}
+ .task43 .label43,.task43 .lamps43,.task43 .waves43{margin:5px 0 8px}
+ .task43 .label43{padding:6px 13px}.label43 small{display:inline;margin-right:12px}
+ .pane.task43 .tiles43 button:not(.plain){min-height:48px;padding:6px;gap:3px}
+ .pane.task43 .tiles43.digits43 button:not(.plain){min-height:42px;font-size:1em}
+ .task43 .sky43{width:min(43vh,190px)}
+ .task43 .waves43{height:44px}
+ .task43 :is(.feedback43,.question43){font-size:15px}
+ .task43 .guide43{gap:4px}
+ .task43 .tiles43 svg{width:27px;height:27px}
+}
+@media (orientation:landscape) and (max-height:480px){
+ .task43 .feedback43:empty{margin:0;display:none}
+ .task43 .bottom43{margin-top:7px}
+ .task43 .tiles43.endings43{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .task43 .tiles43.endings43 .used43{min-height:52px;padding:6px}
+ .task43 .archive43{margin:4px 0}
+ .task43 .archive43 summary{min-height:42px}
+ .task43 .tiles43.endings43 .used43:last-child{grid-column:auto}
+}
+@media (orientation:landscape) and (max-height:350px){
+ .pane.task43 .tiles43.endings43 button em{display:none}
+ .pane.task43 .lamps43 i{min-height:27px;padding:3px}
+ #layer .pane.task43{padding:6px 14px}
+ .task43 .stages43,.task43 .question43{margin:3px 0}
+ .pane.task43 .tiles43 button:not(.plain){font-size:15px}
+ .task43 .bottom43{margin-top:4px}
+ .task43 .tiles43.endings43 .used43{min-height:45px;font-size:13px}
+}

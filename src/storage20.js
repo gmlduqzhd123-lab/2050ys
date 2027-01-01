@@ -1,3 +1,4 @@
+import {stations43} from './listen43.js'
 import {profileKeys42} from './profile42.js'
 import {validPads41} from './padLayout41.js'
 import {kinds35} from './pace35.js'
@@ -53,9 +54,9 @@ export function readMain(slot){
  const list=Array.isArray(slot.points)?slot.points:[slot.safe]
  return {current,points:list.slice(0,3).map(v=>read20(v)).filter(Boolean)}
 }
-const limits={lock42:[0,100],touchSens39:[.35,2.1],touchAim39:[.2,1],strength36:[0,100],assist32:[0,100],hud31:[85,135],vertical31:[.25,2],aim31:[.2,1],turnSpeed:[60,140],lookDelay:[.5,4],stick25:[80,135],alpha25:[50,100],rise25:[0,65],distance23:[.8,6],sub:[85,150],type20:[100,140],sens:[.35,2.1],inset:[0,40],buttons:[85,120],opacity:[25,100]}
-const choices={profile42:['auto','phone','tablet'],phoneMode39:['fixed','soft','travel','classic'],level35:['easy','normal','hard'],guide34:['friendly','normal','survival'],layout31:['standard','keyboard','legacy'],controls30:['fixed','soft','classic','travel'],weather:['auto','sun','mist','rain','storm'],time:['auto','sunset','night'],quality:kinds35,before35:kinds35.filter(k=>k!=='eco')}
-const flags='float42 still42 feedback42 autoRun41 fineAim41 switch36 autoAim36 backstep36 map34 haptic35 picked33 autoFollow combatHold turnBack followVehicle steadyView slow25 input29 mouseLook radioStop coach mute tap continuous voice invert toggle reduced lens stats read guidance hearing cinema assist left swap tight'.split(' ')
+const limits={music43:[0,100],effects43:[0,100],radio43:[0,100],lock42:[0,100],touchSens39:[.35,2.1],touchAim39:[.2,1],strength36:[0,100],assist32:[0,100],hud31:[85,135],vertical31:[.25,2],aim31:[.2,1],turnSpeed:[60,140],lookDelay:[.5,4],stick25:[80,135],alpha25:[50,100],rise25:[0,65],distance23:[.8,6],sub:[85,150],type20:[100,140],sens:[.35,2.1],inset:[0,40],buttons:[85,120],opacity:[25,100]}
+const choices={station43:stations43.map(x=>x[0]),profile42:['auto','phone','tablet'],phoneMode39:['fixed','soft','travel','classic'],level35:['easy','normal','hard'],guide34:['friendly','normal','survival'],layout31:['standard','keyboard','legacy'],controls30:['fixed','soft','classic','travel'],weather:['auto','sun','mist','rain','storm'],time:['auto','sunset','night'],quality:kinds35,before35:kinds35.filter(k=>k!=='eco')}
+const flags='teacher43 hints43 float42 still42 feedback42 autoRun41 fineAim41 switch36 autoAim36 backstep36 map34 haptic35 picked33 autoFollow combatHold turnBack followVehicle steadyView slow25 input29 mouseLook radioStop coach mute tap continuous voice invert toggle reduced lens stats read guidance hearing cinema assist left swap tight'.split(' ')
 export function validPrefs(v){
  if(!object(v)||('pads41' in v&&!validPads41(v.pads41)))return false
  if('profiles42' in v){
@@ -71,7 +72,7 @@ export function validPrefs(v){
 const unique=v=>Array.isArray(v)&&new Set(v).size===v.length
 const count=n=>Number.isSafeInteger(n)&&n>=0
 function validRecord(v){
- return (!('road35' in v)||validBest35(v.road35))&&['wins','kills','max'].every(f=>!(f in v)||count(v[f]))&&(!('max' in v)||v.max<=3)
+ return (!('endings43' in v)||unique(v.endings43)&&v.endings43.every(i=>count(i)&&i<5))&&(!('road35' in v)||validBest35(v.road35))&&['wins','kills','max'].every(f=>!(f in v)||count(v[f]))&&(!('max' in v)||v.max<=3)
   &&['awards','album','outcomes','ends','missions','calls'].every(f=>!(f in v)||unique(v[f])&&v[f].every(x=>typeof x==='string'||count(x)))
   &&(!v.album||v.album.every(c=>/^(?:[A-F]|memory[0-8])$/.test(c)))
   &&(!('times' in v)||object(v.times)&&Object.values(v.times).every(t=>Number.isFinite(t)&&t>=0))
@@ -126,7 +127,9 @@ function settle35(d,old){
  if(d?.road33?.map!=='yeosu'||!Array.isArray(d.cars)||!d.cars.every(object))return d
  // 교문 말뚝 안쪽에 차가 갇히지 않도록 차는 길 쪽으로 뺀다. 오토바이는 드나들 수 있다.
  const caught=(v,i,x,z)=>i<3&&!slim35(v)&&campus35(x,z)>0
- if(valid20('road35',d)&&!d.cars.some((v,i)=>caught(v,i,v.x,v.z)))return d
+ // valid20은 이전 버전에서 없던 장애물을 무시한다. 도보 기록은 읽을 때도 현재 충돌로 확인한다.
+ if(valid20('road35',d)&&!d.cars.some((v,i)=>caught(v,i,v.x,v.z))&&
+  (d.seat>=0||d.flight43?.active||d.jump25||d.high29||walkable(d,d.x,d.z)))return d
  const copy={...d,cars:d.cars.map(v=>({...v}))},near=(p,ok,most=3)=>{
   if(!Number.isFinite(p.x)||!Number.isFinite(p.z)||ok(p.x,p.z))return
   for(let r=.15;r<most;r+=.15)for(let a=0;a<6.28;a+=.4){const x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(ok(x,z)){p.x=x;p.z=z;return}}

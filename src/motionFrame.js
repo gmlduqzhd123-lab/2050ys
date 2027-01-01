@@ -30,6 +30,7 @@ export function motionFrames(){
   speed=pace;phase=footPhase(s);hop=s.hop||0
   input.yaw=(d||s).yaw;input.pitch=s.pitch;input.look=d?.look||0
   remember(d?d.cars[d.seat]||d:s.room||s)
+  if(d?.flight43?.active)remember(d.flight43)
   for(const p of d?d.foes:population(s))remember(p)
  }
  // Only interpolate the rotation applied by a simulation tick. Pointer
@@ -47,7 +48,9 @@ export function motionFrames(){
  function pose(p){
   if(weight===1)return p
   const a=cache.get(p)
-  if(!a||a.seq!==sequence||(p.x-a.x)**2+(p.z-a.z)**2>2.25)return p
+  // 시속 162 km를 넘으면 1틱에 1.5m 이상 진행한다. 정상 고속 주행을 위치 이동으로 오인하지 않는다.
+  const stride=p.spin!=null?Math.abs(p.v)*fixedStep:p.rpm!=null?Math.hypot(p.vx,p.vz)*fixedStep:0
+  if(!a||a.seq!==sequence||(p.x-a.x)**2+(p.z-a.z)**2>Math.max(2.25,(stride+.09)**2))return p
   const o=a.out
   o.x=mix(a.x,p.x,weight);o.z=mix(a.z,p.z,weight)
   o.y=a.y==null||p.y==null?p.y:mix(a.y,p.y,weight)

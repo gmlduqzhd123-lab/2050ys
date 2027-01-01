@@ -1,6 +1,6 @@
 import {where35} from './street35.js'
 import {start35} from './route35.js'
-import {rides35,kind35} from './rides35.js'
+import {catalog43 as rides35,kind35} from './rides35.js'
 export const dispatch34=d=>!!d.road33&&!d.road33.lockedFleet&&d.seat===-1&&!d.road33.stage&&!d.air29&&!d.high29&&!d.jump25&&!d.road33.evade&&(d.road33.map?where35(d.x,d.z).s<start35+20:d.z>=-6)
 export const variantName34=(car,base)=>rides35[car?.model34]?.name||base
 export function assignFleet34(d,i){

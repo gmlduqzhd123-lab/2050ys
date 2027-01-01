@@ -2,6 +2,7 @@
 // 길 모양은 OpenStreetMap 자료에서 왔으므로 출처를 그림 안에 적는다.
 import {main35} from './street35.js'
 import {lines35,style35} from './ending35.js'
+import {epilogues43} from './campus43.js'
 import {stroll35} from './relief35.js'
 
 export const cardSize35=[1080,1350]
@@ -12,7 +13,7 @@ export function cardData35(d){
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  return {
   title:'2050 뒤틀린 여수',
-  head:stroll35(d)?'감염자 없이 걸은 길':a.inside?.cast?'구조 방송 완료':'여수한려초등학교 도착',
+  head:a.campus43?.step===10?epilogues43[a.campus43.choice][0]:stroll35(d)?'감염자 없이 걸은 길':a.inside?.cast?'구조 방송 완료':'여수한려초등학교 도착',
   from:'이순신광장',to:'여수한려초등학교',
   style:style35(d),
   lines:lines35(d).filter(([k])=>!stroll35(d)||!['kills','falls','level','events','people'].includes(k)).map(([,name,value])=>[name,value]),

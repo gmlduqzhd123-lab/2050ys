@@ -1,5 +1,5 @@
 import {T} from './art.js'
-import {at35,clearance35,height35,huts35,indoors35,place35,portal35,tunnel35,wing35} from './street35.js'
+import {at35,clearance35,height35,huts35,indoors35,inGym43,place35,portal35,tunnel35,wing35} from './street35.js'
 import {entry35} from './rooms35.js'
 // 실제 거리 길에만 쓰는 비. 빗줄기는 그래픽 장치가 옮기므로 화면마다 셈해서 올리는 자료가 없다.
 // 바닥에 튀는 물방울만 몇 개씩 자리를 바꾼다. 저장이나 규칙에는 아무것도 남기지 않는다.
@@ -90,7 +90,7 @@ export function shower35(scene,high){
   roof.value.set(0,0,0)
   for(let i=0;i<huts35.length;i++)if(Math.abs(huts35[i].x-p.x)+Math.abs(huts35[i].z-p.z)<34)roof.value.set(huts35[i].x,huts35[i].z,EAVE)
   // 본관 안에서는 비가 보이지 않는다. 터널은 입구를 경계로 줄기마다 가린다.
-  const leap=p.distanceTo(last)>3,open35=indoors35(v.x,v.z)?0:1
+  const leap=p.distanceTo(last)>3,open35=indoors35(v.x,v.z)||inGym43(v.x,v.z)?0:1
   cover=leap?open35:cover+(open35-cover)*Math.min(1,dt*7)
   const power=Math.min(1,rain*8)*Math.min(1,.35+rain*.75)*cover*(deep>20?0:1),on=power>.02
   // 셰이더가 처음 비가 올 때 만들어지며 멈추지 않게 처음 두 장은 보이지 않는 채로 그려 둔다.
@@ -118,7 +118,7 @@ export function shower35(scene,high){
   for(let i=0;i<k.instanceCount;i++){
    const j=i*4,age=now.value-b[j+3];if(age>=0&&age<LIFE||age<0&&age>-LIFE)continue
    const r=2.6+9.4*chance()**1.4,a=yaw+(chance()*2-1)*half,x=p.x+Math.sin(a)*r,z=p.z-Math.cos(a)*r
-   const open=clearance35(x,z)>.05&&(x-mouth.value.x)*mouth.value.z+(z-mouth.value.y)*mouth.value.w<=0&&!indoors35(x,z)&&!(roof.value.z&&Math.hypot(x-roof.value.x,z-roof.value.y)<EAVE)
+   const open=clearance35(x,z)>.05&&(x-mouth.value.x)*mouth.value.z+(z-mouth.value.y)*mouth.value.w<=0&&!indoors35(x,z)&&!inGym43(x,z)&&!(roof.value.z&&Math.hypot(x-roof.value.x,z-roof.value.y)<EAVE)
    b[j]=x;b[j+1]=open?height35(x,z)+.018:-999;b[j+2]=z;b[j+3]=now.value+chance()*LIFE*.9;moved=true
   }
   if(moved)spots.needsUpdate=true

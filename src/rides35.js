@@ -1,3 +1,5 @@
+import {specials43} from './mobility43.js'
+import {pavement43} from './traffic43.js'
 import {where35,at35,clearance35,asphalt35,right35,begin35,places35,portal35,rotary35,trial35,campus35,supplies35,stops35,jams35At} from './street35.js'
 import {pick35} from './level35.js'
 import {seedOf35,remember35,shuffle35,roll35} from './deal35.js'
@@ -11,16 +13,18 @@ export const rides35={
  medic:{name:'구급차',note:'멈춰서 한 번 치료할 수 있습니다',hum:[62,4.6,0.25],half:2.2,radius:1,top:15,power:3.55,dry:13,wet:9.74,turn:.048,answer:[.192,.168],slow:0,fuel:.00308,bump:[3,.75],noise:[6,1.48],shell:.85,load:2,mass:1.08},
  moto:{name:'배달 오토바이',note:'좁은 틈을 지나고 배달통이 있습니다',hum:[98,6.2,0.22],half:1.22,radius:.51,top:15.5,power:5.7,dry:13.4,wet:8.4,turn:.057,answer:[.24,.22],base:1.13,slow:.52,fuel:.0014,noise:[5,.95],shell:1.3,load:2,open:true},
  taxi:{name:'택시',note:'소리가 작고 빠릅니다',hum:[196,11,0.07],half:2.08,radius:1,top:18,power:5.2,dry:13.8,wet:9.4,turn:.051,answer:[.215,.185],slow:.1,fuel:.0026,noise:[4.5,.66],shell:1,load:2,roof:1.58},
- police:{name:'경찰차',note:'가장 빠르고 사이렌을 켤 수 있습니다',hum:[70,5,0.25],half:2.08,radius:1,top:19,power:4.9,dry:14,wet:9.8,turn:.05,answer:[.21,.185],slow:.05,fuel:.0032,bump:[3,.78],noise:[6,1.45],shell:.7,load:2,roof:1.58},
+ police:{name:'경찰차',note:'사이렌으로 감염자를 유인합니다',hum:[70,5,0.25],half:2.08,radius:1,top:19,power:4.9,dry:14,wet:9.8,turn:.05,answer:[.21,.185],slow:.05,fuel:.0032,bump:[3,.78],noise:[6,1.45],shell:.7,load:2,roof:1.58},
  cycle:{name:'공영자전거',note:'조용하고 연료가 들지 않습니다',hum:[0,0,0],half:.92,radius:.36,top:7.6,power:2.7,dry:6.6,wet:4.6,turn:.06,answer:[.26,.24],base:1.1,slow:.6,fuel:0,noise:[3,.14],shell:1.4,load:0,open:true,bump:[5,.45]},
  kick:{name:'전동 킥보드',note:'소음이 적고 배터리로 달립니다',hum:[262,17,0.06],half:.62,radius:.34,top:7,power:3.4,dry:7.2,wet:4.4,turn:.066,answer:[.28,.24],base:1.1,slow:.6,fuel:.0075,noise:[3,.3],shell:1.6,load:0,open:true,bump:[6,.4],power35:true},
  bus:{name:'마을버스',note:'느리지만 가장 튼튼합니다',hum:[41,3.6,0.27],half:3.3,radius:1.15,top:11.5,power:2.4,dry:8.8,wet:6.2,turn:.031,answer:[.13,.12],slow:.25,fuel:.0046,noise:[7,1.9],shell:.4,load:5,mass:1.1,bump:[1,.92],steps:[-1,-.5,0,.5,1]}
 }
+for(const [kind,limit] of Object.entries(pavement43))rides35[kind].top=limit
+export const catalog43={...rides35,...specials43}
 const basic=['mini','suv','truck']
 export const kind35=(v,i)=>v?.model34||basic[i]
-export const ride35=(v,i)=>rides35[kind35(v,i)]
+export const ride35=(v,i)=>catalog43[kind35(v,i)]
 // 두 바퀴 탈것은 폭이 좁아 말뚝 사이와 골목을 지나지만, 탄 사람이 그대로 맞는다.
-export const slim35=v=>!!rides35[v?.model34]?.open
+export const slim35=v=>!!catalog43[v?.model34]?.open
 // 새로 생긴 탈것과, 세워 둔 자리에 따라 바뀐 기본 차에만 쓴다.
 export const added35=['mini','suv','truck','moto','taxi','police','cycle','kick','bus']
 
@@ -96,7 +100,7 @@ export function park35(d,clear){
    if(q.s<s+175||q.s>s+760)continue
    const kind=kept?kind35(v,i):q.kind
    if(others.some(j=>kind35(d.cars[j],j)===kind||gap(d.cars[j],q)<24)||d.foes.some(e=>gap(e,q)<3.6))continue
-   const at=kind===q.kind?q:beside(q.s,rides35[kind]),old=v.model34
+   const at=kind===q.kind?q:beside(q.s,catalog43[kind]),old=v.model34
    if(kind===basic[i])delete v.model34;else v.model34=kind
    if(!clear(d,i,at.x,at.z,at.yaw)){if(old)v.model34=old;else delete v.model34;continue}
    for(const k of ['used35','siren35','graze35','damage25'])delete v[k]
@@ -230,7 +234,7 @@ export function validRides35(d){
  if(d.road33?.map!=='yeosu')return [h,d.clung35,d.bang35].every(v=>v===undefined)&&d.cars.every(v=>v.used35===undefined&&v.siren35===undefined)&&d.foes.every(e=>e.cling35===undefined)
  if(d.cars.slice(3).some(v=>v.used35!==undefined||v.siren35!==undefined||v.model34!==undefined))return false
  if(h!==undefined&&!(h&&d.seat>=0&&h.car===d.seat&&Number.isInteger(h.by)&&num(h.by,0,7)&&[1,-1].includes(h.side)&&num(h.along,-4,4)&&num(h.at,0,d.clock)&&num(h.shake,0,199)&&(h.pace===undefined||num(h.pace,0,99))))return false
- return land.every((v,i)=>(v.model34===undefined||Object.hasOwn(rides35,v.model34))&&v.cargo<=Math.max(ride35(v,i).load,v.model34?0:5)&&
+ return land.every((v,i)=>(v.model34===undefined||Object.hasOwn(catalog43,v.model34))&&v.cargo<=Math.max(ride35(v,i).load,v.model34?0:5)&&
   (v.used35===undefined||v.used35===true)&&(v.siren35===undefined||v.model34==='police'&&num(v.siren35,0,d.clock+siren35))&&
   (v.treated34===undefined||v.treated34===true&&(v.model34==='medic'||!!aboard35[v.model34])))
 }

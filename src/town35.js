@@ -1,3 +1,7 @@
+import {ferries43} from './airspace43.js'
+import {quayEdge43,terminal43,berth43,arch43,stall43} from './waterfront43.js'
+import {jets43} from './waterjets43.js'
+import {gardenScene43} from './yeomun43.js'
 import {crate35} from './loot35.js'
 import {box35} from './items35.js'
 import {T,group,mesh,flare,canvas,mat,label,box as block} from './art.js'
@@ -6,7 +10,7 @@ import {glass35,asphalt29} from './harbor29.js'
 import {abandoned,barricade} from './town33.js'
 import {turtle} from './world.js'
 import {Pen35,tint35} from './pen35.js'
-import {clearance35,main35,side35,west35,portal35,sidePortal35,westPortal35,places35,rotary35,plazas35,gatePath35,ship35,stage35,begin35,finish35,fork35,merge35,split35,alleys35,houses35,left35,right35,asphalt35,gap35At,north35,south35,shore35,sea35,inStream35,stream35,cuts35,cut35,facade35,at35,where35,field35,ground35,height35,terrain35,tunnel35,vault35,tube35,kerb35,blocks35,poles35,supplies35,grade35,campus35,pitch35,halls35,huts35,slide35At,post35} from './street35.js'
+import {clearance35,main35,side35,west35,portal35,sidePortal35,westPortal35,places35,rotary35,plazas35,gatePath35,ship35,stage35,begin35,finish35,fork35,merge35,split35,alleys35,houses35,left35,right35,asphalt35,gap35At,north35,south35,shore35,sea35,inStream35,stream35,cuts35,cut35,footprint35,at35,where35,field35,ground35,height35,terrain35,tunnel35,vault35,tube35,kerb35,blocks35,poles35,supplies35,grade35,campus35,pitch35,halls35,huts35,slide35At,post35} from './street35.js'
 import {drawSchool35,pieces35,from35} from './school35.js'
 import {drawProp35,drawHut35,drawSlide35} from './props35.js'
 import {fronts35} from './spots35.js'
@@ -133,7 +137,10 @@ const posts=[
  R(R2.s-52,5.4,[['↖  여서로 · 문수동'],['한재터널로터리','B']]),R(R2.s+52,9.9,[['여서로','B'],['↑  여문1로 · 문수로']]),R(bend-48,9.9,[['→  여문1로'],['여수한려초등학교  0.8km']]),
  R(bend+44,6.9,[['여문1로','B'],['여수한려초등학교  700m']]),R(gate-262,6.9,[['여문문화의 거리','B'],['여수한려초등학교  250m']]),R(gate-160,6.9,[['↑  문수로','B']]),R(gate-52,6.9,[['학교 앞 천천히'],['여수한려초등학교 정문','B']])
 ]
-const plain={view:plate('전망 쉼터','#5b4632','#fbeccb'),check:plate('검문소 · 서행','#1f4c86'),power:plate('비상 전원','#8f2f22','#fff1dc'),gate:plate('여수한려초등학교','#e9e2cc','#2a3b35'),school:plate('여수한려초등학교 ','#2c5c4c','#f6f2df'),market:plate('서 시 장','#a53a2a','#fff0cf'),shut:plate('통행금지','#8f2f22','#fff1dc'),city:plate('광장 동쪽 통행금지','#8f2f22','#fff1dc'),far:plate('문수동 방면 통행금지','#8f2f22','#fff1dc'),tube:plate('한재터널','#26332f','#e9dfbf'),closed:plate('하행선 폐쇄','#8f2f22','#fff1dc'),tunnel:plate('터널','#d9b13b','#22282a'),lamp:plate('전조등 켜기',B,'#f4f4ea'),plaza:plate('이순신광장','#28493f'),safe:plate('안전지대 · 걸어서 정문으로','#174f45','#d9fff0'),kids:plate('어린이보호구역','#d9b13b','#22282a'),hall:plate('한    려    관','#eeece3','#b23a55',true),wall:plate('여 수 한 려 초 등 학 교','#eee9da','#1c4aa0',true),locked:plate('건물 안 출입 통제','#8f2f22','#fff1dc'),open:plate('본관 1층으로 오세요','#2c5c4c','#f6f2df'),relief:plate('임시 구호소','#1f6a78','#f0fbf6'),water:plate('급수','#1f4c86','#f2f4e8'),foot:plate('차는 정문 밖에 세우세요','#d9b13b','#22282a')}
+const plain={
+ ferry43:plate('여수연안여객선터미널','#d5d3c6','#1c3043',true),
+ park43:plate('여 문 공 원','#723e31','#fffde9'),walk43:plate('여문문화의 거리','#25384c','#fbe6ba'),
+ motto43:plate('정·꿈·끼를 키우는 행복한학교','#ebece8','#4b5661',true),view:plate('전망 쉼터','#5b4632','#fbeccb'),check:plate('검문소 · 서행','#1f4c86'),power:plate('비상 전원','#8f2f22','#fff1dc'),gate:plate('여수한려초등학교','#e9e2cc','#2a3b35'),school:plate('여수한려초등학교 ','#2c5c4c','#f6f2df'),market:plate('←  서시장 전통시장','#204d92','#ffeabb'),shut:plate('통행금지','#8f2f22','#fff1dc'),city:plate('광장 동쪽 통행금지','#8f2f22','#fff1dc'),far:plate('문수동 방면 통행금지','#8f2f22','#fff1dc'),tube:plate('한재터널','#26332f','#e9dfbf'),closed:plate('하행선 폐쇄','#8f2f22','#fff1dc'),tunnel:plate('터널','#d9b13b','#22282a'),lamp:plate('전조등 켜기',B,'#f4f4ea'),plaza:plate('이순신광장','#28493f'),safe:plate('안전지대 · 걸어서 정문으로','#174f45','#d9fff0'),kids:plate('어린이보호구역','#d9b13b','#22282a'),hall:plate('한    려    관','#eeece3','#b23a55',true),wall:plate('여 수 한 려 초 등 학 교','#eee9da','#1c4aa0',true),gym43:plate('한려관 · 쉼터와 급수대','#15645a','#fff6d2'),open:plate('본관 1층으로 오세요','#2c5c4c','#f6f2df'),relief:plate('임시 구호소','#1f6a78','#f0fbf6'),water:plate('급수','#1f4c86','#f2f4e8'),foot:plate('차는 정문 밖에 세우세요','#d9b13b','#22282a')}
 const exits=[];for(let m=30;m<=100;m+=10)for(const a of ['→','←'])exits.push(plate(a+' 비상구 '+m+'m','#0f6b45','#e8ffee'))
 const COLS=5,ROWS=27,CW=409,CH=60,SW=81,SH=408
 if(plates.length>COLS*ROWS||stacks.length>25)throw Error('간판 자리가 모자랍니다')
@@ -164,6 +171,26 @@ function drawSigns(high){
    const x=i%COLS*CW,y=Math.floor(i/COLS)*CH
    g.fillStyle=bg;g.fillRect(x,y,CW,CH);g.strokeStyle=c;g.lineWidth=2;if(!bare)g.strokeRect(x+5,y+5,CW-10,CH-10)
    if(rim&&!bare)g.drawImage(rim,x,y)
+   if(t==='여수연안여객선터미널'){
+    g.font='900 32px "Malgun Gothic",sans-serif'
+    g.fillStyle='#ffffed';g.fillText(t,x+CW/2-1,y+19,CW-18)
+    g.fillStyle=c;g.fillText(t,x+CW/2,y+21,CW-18)
+    g.font='bold 16px Arial';g.fillStyle='#79551a';g.fillText('YEOSU COASTAL FERRY TERMINAL',x+CW/2,y+46,CW-16)
+    return
+   }
+   if(t==='정·꿈·끼를 키우는 행복한학교'){
+    g.font='900 32px "Malgun Gothic",sans-serif'
+    const groups=[['정','#227d66'],['·꿈·','#b23733'],['끼','#245fa9'],['를 키우는 행복한학교','#41536b']]
+    let at=x+21
+    g.textAlign='left'
+    for(const [str,ink]of groups){
+     const w=[...str].reduce((m,ch)=>m+(ch===' '?8:ch==='·'?9:27),0)
+     g.fillStyle='#898a87';g.fillText(str,at+1,y+34,w)
+     g.fillStyle=ink;g.fillText(str,at,y+32,w);at+=w+1
+    }
+    g.textAlign='center'
+    return
+   }
    g.font='900 '+(bare?52:42)+'px "Malgun Gothic",sans-serif';g.fillStyle=c;if(bare){g.lineWidth=2.4;g.strokeText(t.trim(),x+CW/2,y+CH/2+2,CW-20)}g.fillText(t.trim(),x+CW/2,y+CH/2+2,CW-(bare?20:34));worn(x,y,CW,CH,bare?24:260)
   })
   stacks.forEach(([t,bg,c],i)=>{
@@ -224,7 +251,7 @@ const bankAt=[1,-1].map(d=>{
 for(const q of alleys35){const p=q.road.at(Math.min(3,q.road.length*.5),0),w=where35(p.x,p.z);q.road.seg[0].s0=w.s;q.sign=Math.sign(w.u)}
 function open(s,d){
  const e=d>0?right35(s):left35(s);let n=99
- for(const k of [-4,0,4])for(const out of [.4,4,8,12]){const p=at35(clamp(s+k,0,main35.length),d*(e+out));n=Math.min(n,out+facade35(p.x,p.z))}
+ for(const k of [-4,0,4])for(const out of [.4,4,8,12]){const p=at35(clamp(s+k,0,main35.length),d*(e+out));n=Math.min(n,out+footprint35(p.x,p.z))}
  return n>16?99:n
 }
 const bank35=(s,d)=>town(s)||s>P0-.5&&s<P1+.5?0:d<0&&(s>fork35-2&&s<P0||s>P1&&s<merge35+2)?0:bankAt[d>0?0:1](s)
@@ -235,13 +262,7 @@ function rest(x,z){
  return terrain35(x,z)+(field35(x,z)<-.3&&out>.4?bank35(s,d)*(1-ease(out,16,40)):0)
 }
 const district=(s,u)=>s<turn-20?'port':s<bridge[0]-40?'old':s<cross[1]+10?'market':s<R2.s?'hill':'mun'
-function storeys({id,kind,area,s,u}){
- const r=noise(id,3)
- if(kind)return [0,15,5,2,4,1][kind]
- if(s>cross[1]+30&&s<R2.s-20)return area<95?1+(r>.62):area<190?2+(r>.55):area<420?3+(r>.5):4+(r>.4)
- const [low,high]=s<turn?[2,4]:s<R1.s+20?[3,5]:s<cross[1]+30?u<0&&s>bridge[1]?[2,3]:[2,4]:s<bend?[2,5]:[3,6]
- return clamp(low+Math.floor(r*(high-low+.99)),1,area<55?2:area<120?Math.max(2,high-2):high)
-}
+import {floors43 as storeys} from './airspace43.js'
 // 건물은 가까이 갔을 때 한 채씩 정하고 기억해 둔다.
 const known=new Map()
 // 가게 이름. 구역마다 길을 따라 차례를 매겨, 같은 이름이 가까이에서 되풀이되지 않게 한다.
@@ -450,6 +471,7 @@ function landmark(pens,q){
 // 옥탑이 지붕 밖으로 나가지 않는지 네 귀를 살핀다.
 const attic=({box,ring})=>[[-1,-1],[-1,1],[1,-1],[1,1]].every(([i,j])=>{const u=box.w*.38+i*1.4,v=-box.h*.2+j*1.6,c=Math.cos(box.yaw),s=Math.sin(box.yaw);return inside(ring,box.x+u*c-v*s,box.z+u*s+v*c)})
 function house(pens,q){
+ if(q.id===144){quayEdge43(pens.solid);return terminal43(pens,q,board,plain)}
  if(q.mark)return landmark(pens,q)
  const pen=pens.solid,bottom=q.low-1.2,parapet=q.gable?0:q.kind===1?1.4:.8,top=q.top+parapet,far=Math.min(...q.edges.map(e=>e.far))
  for(const e of q.edges){
@@ -723,7 +745,7 @@ const nearZebra=(a,b)=>zebras.some(v=>b>v-3.4&&a<v+3.4)
 // 그 자리에서 바깥으로 곧장 나가면 건물에 닿는가. 옆에 선 건물은 틈을 막아 주지 못한다.
 function backed(x,z,X,Z,far=1.3){
  const n=Math.hypot(X-x,Z-z)||1
- for(let t=0;t<=far;t+=.2)if(facade35(x+(X-x)/n*t,z+(Z-z)/n*t)<.1)return true
+ for(let t=0;t<=far;t+=.2)if(footprint35(x+(X-x)/n*t,z+(Z-z)/n*t)<.1)return true
  return false
 }
 // 로터리 둘레는 길과 샛길이 비스듬히 만나 가장자리 선이 접힌다.
@@ -763,7 +785,7 @@ function outline(q){
    const [a,b]=dots[i-1],[c,e]=dots[i],m=Math.hypot(c-a,e-b)||1,x=(a+c)/2,z=(b+e)/2,ox=(b-e)/m,oz=(c-a)/m;let kind='rail'
    if(!ringed(x,z)||Math.hypot(x-q.x,z-q.z)<q.road-2||ends.some(({o,p})=>Math.hypot(x-p.x,z-p.z)<o.half+1&&Math.abs(Math.sin(p.yaw)*(x-p.x)-Math.cos(p.yaw)*(z-p.z))<.7))kind=''
    else if(backed(x,z,x+ox,z+oz))kind='face'
-   else for(let t=1.5;t<9;t+=.5)if(facade35(x+ox*t,z+oz*t)<.1){kind='yard';break}
+   else for(let t=1.5;t<9;t+=.5)if(footprint35(x+ox*t,z+oz*t)<.1){kind='yard';break}
    part.push(kind)
   }
   // 몇 걸음마다 담과 방호책이 번갈아 나오지 않게 짧은 토막은 담으로 맞춘다.
@@ -785,7 +807,7 @@ function edgeKind(s,d){
  if(s>bridge[0]-1&&s<bridge[1]+1)return 'bridge'
  if(d<0&&s>quay[0]&&shore35(s)>0)return 'quay'
  const q=at35(s,d*e)
- if(facade35(q.x,q.z)<1.25&&backed(q.x,q.z,p.x,p.z))return 'face'
+ if(footprint35(q.x,q.z)<1.25&&backed(q.x,q.z,p.x,p.z))return 'face'
  if(bank35(s,d)>.3)return 'bank'
  const n=open(s,d)
  if(town(s))return n<9?'yard':s>R2.s&&s<bend?'hedge':'rail'
@@ -810,7 +832,7 @@ function rim(q){
   for(let j=0;j<m;j++){
    const x=a+(c-a)*j/m,z=b+(e-b)*j/m,X=a+(c-a)*(j+1)/m,Z=b+(e-b)*(j+1)/m,mx=(x+X)/2,mz=(z+Z)/2
    const f=field35(mx+ox,mz+oz),g=field35(mx-ox,mz-oz),face=g>f?-1:1
-   if(Math.max(f,g)<.02||Math.min(f,g)>.02||facade35(mx,mz)<.9&&backed(mx,mz,mx-ox*face,mz-oz*face)||ringed(mx,mz)){last=null;continue}
+   if(Math.max(f,g)<.02||Math.min(f,g)>.02||footprint35(mx,mz)<.9&&backed(mx,mz,mx-ox*face,mz-oz*face)||ringed(mx,mz)){last=null;continue}
    if(last&&last.face===face&&k<5){last.b=[X,Z];k++;continue}
    list.push(last={a:[x,z],b:[X,Z],face,s:where35(mx,mz).s});k=1
   }
@@ -820,7 +842,7 @@ function rim(q){
 const stubs=alleys35.map(q=>{const p=q.road.at(Math.min(3,q.road.length*.5),0);return {q,s:where35(p.x,p.z).s}}),stubAt=new Map()
 for(const v of stubs){const k=Math.floor(v.s/TILE);if(!stubAt.has(k))stubAt.set(k,[]);stubAt.get(k).push(v)}
 const lot=(k,list,at)=>{const m=new Map();for(const v of list){const i=Math.floor(at(v)/TILE);if(!m.has(i))m.set(i,[]);m.get(i).push(v)}return m}
-const poleAt=lot(0,poles35.map((p,i)=>({...p,i})),p=>p.s),blockAt=lot(0,blocks35.filter(q=>!['pole','tree','supply','hut','hutseat'].includes(q.kind)),q=>clamp(where35(q.x,q.z).s,begin35,finish35)),postAt=lot(0,posts,p=>p.s)
+const poleAt=lot(0,poles35.map((p,i)=>({...p,i})),p=>p.s),blockAt=lot(0,blocks35.filter(q=>!['pole','tree','supply','hut','hutseat','garden43'].includes(q.kind)),q=>clamp(where35(q.x,q.z).s,begin35,finish35)),postAt=lot(0,posts,p=>p.s)
 const nextPole=new Map();{const last={};for(let i=poles35.length-1;i>=0;i--){const p=poles35[i];if(p.kind!=='pole')continue;nextPole.set(i,last[p.side]);last[p.side]=p}}
 
 function lamp(pen,p,y){
@@ -891,7 +913,7 @@ function* corner(pens,[sa,sb]){
    if(!cut(p.at(a-d*.4),q.at(b-d*.4)))wall(solid,p.at(a),q.at(b),kerb35,kerb35,d,0xa9a79d,'',1.5,.85)
    const o=p.at((e+f)/2-d*.45),g=q.at((e+f)/2-d*.45),x=(o[0]+g[0])/2,z=(o[2]+g[2])/2,w=where35(x,z)
    if(field35(x,z)>.02)continue
-   const m=p.at((e+f)/2),t=q.at((e+f)/2);if(facade35(x,z)<1.1&&backed((m[0]+t[0])/2,(m[2]+t[2])/2,x,z))continue
+   const m=p.at((e+f)/2),t=q.at((e+f)/2);if(footprint35(x,z)<1.1&&backed((m[0]+t[0])/2,(m[2]+t[2])/2,x,z))continue
    guard(solid,p.at(e),q.at(f),open(w.s,d)<9?'yard':'rail',d,0,0,w.s)
   }
   yield
@@ -1004,6 +1026,7 @@ function* build(k,pens,high){
  yield* carriage(pens,west,west35,westPortal35,mergeSide,merge35,P1,a,b,1)
  yield* squares(pens,a,b)
  for(const {q,s} of stubAt.get(k)||[])if(q.kind!=='gate'){crossing(pens,q,s);yield}
+ if(a<3823&&b>3762)yield* gardenScene43(pens,{board,plain,tree,bush,strip,main},a,b,high)
  if(b>quay[0]&&a<quay[1]+4)harbour(pens,a,b)
  if(bridge[0]>=a&&bridge[0]<b)river(pens)
  yield
@@ -1219,6 +1242,7 @@ function crossing(pens,q,s){
 // 바닷가 주차장의 구획선과 안벽에 묶인 배.
 function harbour(pens,a,b){
  const {solid}=pens
+ for(const q of ferries43)if(a<=q.s&&q.s<b)berth43(solid,q,sea35)
  for(let s=quay[0]+52,i=0;s<quay[1]-30;s+=2.7,i++)if(s>=a&&s<b)for(const u of [-9.5,-19.5])if(shore35(s)>-u+7)strip(solid,main,s,s+.12,u-5.2,u,-.004,0xc2c0b2)
  for(let s=quay[0]+24,i=0;s<quay[1]-10;s+=17+8*noise(i,3),i++)if(s>=a&&s<b&&noise(i,9)>.2){const e=shore35(s);if(!e)continue;const p=at35(s,-e-2.9);boat(solid,p.x,sea35,p.z,p.yaw-Math.PI/2+(noise(i)-.5)*.12,i)}
 }
@@ -1307,17 +1331,7 @@ function fixture(pens,q){
   for(const h of [.08,2.52])for(const f of [-1,1])solid.box(0x51514b,0,h,f*1.27,6.04,.16,.08)
  }
  if(q.kind==='stall'){
-  // 시장 좌판과 파라솔.
-  const c=[0xb4452f,0x3d6f86,0xc9a14a,0x4a7a57][q.seed%4]
-  solid.box(0x7a6a52,0,.42,0,q.w*2,.84,q.h*2,'wood',1.4);solid.box(0xd6d0bd,0,.9,0,q.w*2+.1,.1,q.h*2+.1)
-  for(let i=0;i<5;i++){const x=(i%2-.5)*.5,z=-1.1+i*.55;solid.box([0xb7a07a,0x8a5b3a,0x6f8b4a,0xc0683a][(i+q.seed)%4],x,1.02,z,.42,.16,.44,'wood',.6)}
-  // 좌판 앞면에는 가격표와 손잡이를 같은 표면 묶음으로 넣는다.
-  for(const d of [-1,1])for(const z of [-.78,0,.78]){
-   solid.panel(0xf0e5c9,z,.84,d*(q.h+.06),.29,.14)
-   solid.panel(0x984934,z,.85,d*(q.h+.063),.18,.032)
-  }
-  solid.tube(steel,0,1.75,0,.03,.03,1.7,5,'',false)
-  for(let i=0;i<8;i++){const t=i*Math.PI/4,t1=t+Math.PI/4,P=(r,k,h)=>solid.point(Math.cos(k)*r,h,Math.sin(k)*r),v=[P(1.7,t1,2.25),P(1.7,t,2.25),P(0,0,2.8),P(0,0,2.8)];solid.face(v,i%2?c:0xe4dcc8,'cloth',1.4,null,null,[0,.9,0]);solid.face([v[1],v[0],v[2],v[3]],i%2?c:0xe4dcc8,'cloth',1.4,[.5,.5,.5,.5])}
+  stall43(solid,q)
  }
 }
 // 길의 양 끝을 막은 줄과 시장 어귀의 간판, 교문 앞 안내.
@@ -1333,8 +1347,7 @@ function ends(pens,a,b){
  for(const [s,u,key,w] of [[bridge[1]+30,-1,plain.market,5.4]])if(s>=a&&s<b){
   const l=left35(s),p=at35(s,-(l+asphalt35(s,-1))/2),y=height35(p.x,p.z),half=(l-asphalt35(s,-1))/2+.1
   for(const o of [solid,sign])o.at(p.x,y,p.z,p.yaw)
-  for(const x of [-half+.1,half-.1])solid.tube(0x9a4334,x,2.4,0,.11,.1,4.8,8);solid.box(0xa53a2a,0,4.75,0,half*2+.3,1.05,.3)
-  board(sign,key,0,4.75,.17,half*2,.92)
+  arch43(solid,sign,half,key,board)
  }
  for(const [s,u,key,w,h] of [[P0-70,5.5,plain.tunnel,.95,.5],[P0-70,5.5,plain.lamp,1.3,.44],[gate-70,6.8,plain.kids,2.2,.5],[gate-12,6.8,plain.safe,3,.52]])if(s>=a&&s<b){
   const p=at35(s,u),y=height35(p.x,p.z),low=key===plain.lamp?2.24:2.74;for(const o of [solid,sign])o.at(p.x,y,p.z,p.yaw)
@@ -1446,7 +1459,7 @@ export function* buildTown35(scene,high=true){
  })
  const bulbs=[0,1].map(()=>{const l=new T.PointLight(0xffa04a,0,21,1.35);scene.add(l);return l})
  const spots=lamps35.filter(q=>q.on).map(q=>({...q,glow:flare(scene,q.x,q.y-.12,q.z,1.9,0xffac5a)}))
- const rooms=insideLight35(scene)
+ const rooms=insideLight35(scene),jets=jets43(scene)
  let last=null
  const water=scene.userData.sea35={x:-150,y:sea35,z:-551,on:true}
  const stand=v=>campus35(v.x,v.z)>0?gate:where35(v.x,v.z).s,round=(t,s)=>t.b>s-70&&t.a<s+95
@@ -1462,13 +1475,15 @@ export function* buildTown35(scene,high=true){
   // 운동장에서는 길 거리가 크게 튀므로 정문 앞 거리로 고정한다.
   const s=stand(v),depth=tunnel35(v.x,v.z)
   water.on=s<turn+190
+  jets(s,d.clock,sky.reduced,stressed||ultra)
   // 입구의 밝은 막이 다 덮은 뒤에만 그 너머를 끈다.
   const seen=(a,b)=>!depth||!(b<=P0-6&&s-P0>66||a>=P1+6&&P1-s>66)
   const reach=ultra?115:stressed?150:196
   // 빠르게 달릴 때 도로가 보이기 전에 다음 구간의 버퍼를 나눠 만든다.
   const jump=last===null||Math.abs(s-last)>40
-  const preload=reach+Math.min(48,Math.abs(v.v||0)*2.5)
-  const keep=preload>reach?250:226
+  const velocity=Math.abs(v.v||0),preload=reach+Math.min(152,velocity*2.5)
+  const keep=preload>reach?Math.max(250,preload+32):226
+  const approaching=velocity>19?Math.sign((s-last)||v.v):0
   if(jump)for(const t of tiles)if(round(t,s))complete(t)
   last=s
   rooms.look(d,v)
@@ -1480,10 +1495,13 @@ export function* buildTown35(scene,high=true){
    const far=s<t.a?t.a-s:s>t.b?s-t.b:0,extra=typeof t.k==='number'?0:80
    const want=t.a<s+reach+extra&&t.b>s-reach||s<P0&&s>P0-430&&ridge(t)
    const ahead=extra?preload:Math.max(reach+(stressed?32:24),preload)
-   const prepare=want||t.a<s+ahead+extra&&t.b>s-ahead
+   const prepare=want||t.a<s+(approaching<0?48+reach:ahead)+extra&&t.b>s-(approaching>0?48+reach:ahead)
    // 보행 중에는 여러 구간의 GPU 버퍼를 한 프레임에 전부 반환하지 않는다.
    if(!prepare&&t.p&&far>keep+extra&&(jump||!released)){gone(t);released=true}
-   else if(prepare&&!t.p&&far<best){best=far;next=t}
+   else if(prepare&&!t.p){
+    const priority=far+(approaching&&Math.sign(t.a-s)===-approaching&&far>60?40:0)
+    if(priority<best){best=priority;next=t}
+   }
    if(t.p){
     t.p.visible=want&&seen(t.a,t.b)&&(t.inside===undefined||rooms.shown(t.floor,t.inside))
     const distant=typeof t.k==='number'&&distant35(far,t.far,stressed)

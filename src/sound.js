@@ -1,5 +1,7 @@
 import {relativeSound} from './listening.js'
-let loops=[],layers=null
+import {mixer43} from './mixer43.js'
+import {audioDefaults43} from './listen43.js'
+let loops=[],layers=null,field,mix
 const sent=new Map()
 let delay,send,heartbeat=0,stepsAt=0,rainAt=0,ctx,master,shore,sea,wind,noise,opts,voice
 export function sound(settings){
@@ -7,7 +9,9 @@ export function sound(settings){
  if(!window.AudioContext)return
  if(!ctx){
  ctx=new AudioContext()
- master=ctx.createGain();master.connect(ctx.destination);delay=ctx.createDelay();delay.delayTime.value=.117;send=ctx.createGain();send.gain.value=.08;delay.connect(send);send.connect(master);send.connect(delay);shore=ctx.createGain();shore.connect(master)
+ master=ctx.createGain();master.connect(ctx.destination);field=ctx.createGain();field.connect(master);mix=mixer43(ctx,master)
+ window.addEventListener?.('online',mix.connected)
+ delay=ctx.createDelay();delay.delayTime.value=.117;send=ctx.createGain();send.gain.value=.08;delay.connect(send);send.connect(field);send.connect(delay);shore=ctx.createGain();shore.connect(field)
  noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
  const a=noise.getChannelData(0)
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
@@ -21,7 +25,7 @@ export function sound(settings){
  loops.push({filter,gain,mix,hz:n,loud:gain.gain.value,sway:mix.gain.value})
  }
  }
- ctx.resume().catch(()=>{});rest35();volume(1)
+ ctx.resume().catch(()=>{});mix.cut();levels43(settings);rest35();volume(1)
 }
 export function volume(v){if(ctx&&v&&!opts.mute&&ctx.state!=='running')ctx.resume().catch(()=>{});if(ctx)master.gain.setTargetAtTime(opts.mute?0:v*.78,ctx.currentTime,.08)}
 // 음높이가 있는 소리는 350Hz 위가 깎인다. 높은 소리를 그대로 내려면 cut에 밝기를 준다.
@@ -32,7 +36,7 @@ export function note(hz,length=.4,loud=.08,offset=0,end=hz,pan=0,cut=0){
  if(hz){o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(end,at+length);if(cut)f.frequency.value=cut}
  else{o.buffer=noise;f.type='lowpass';f.frequency.value=end||510}
  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(loud,at+Math.min(.085,length*.23));g.gain.exponentialRampToValueAtTime(.00001,at+length)
- let p=ctx.createStereoPanner();p.pan.value=pan;o.connect(f).connect(g).connect(p).connect(master);p.connect(delay);o.start(at);o.stop(at+length)
+ let p=ctx.createStereoPanner();p.pan.value=pan;o.connect(f).connect(g).connect(p).connect(field);p.connect(delay);o.start(at);o.stop(at+length)
 }
 // 실제 거리 길에서만 쓰는 이어지는 소리. 마디는 처음 한 번만 만들고 그 뒤로는 크기와 밝기만
 // 옮긴다. 값이 2% 넘게 달라졌을 때만 보내므로 걷는 동안 새로 만드는 것이 없다.
@@ -48,7 +52,7 @@ function shower35(){
  return b
 }
 function build35(){
- const bus=ctx.createGain(),rainy=shower35();bus.connect(master)
+ const bus=ctx.createGain(),rainy=shower35();bus.connect(field)
  const pass=(type,hz,q)=>{const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=hz;if(q)f.Q.value=q;return f}
  const layer=(sources,...filters)=>{const g=ctx.createGain();g.gain.value=0;for(const o of sources){o.connect(filters[0]);o.start()}filters.reduce((q,f)=>q.connect(f)).connect(g).connect(bus);return g}
  const fall=rate=>{const o=ctx.createBufferSource();o.buffer=rainy;o.loop=true;o.playbackRate.value=rate;return o}
@@ -80,10 +84,29 @@ export function voiceover(text){
  let v=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith('ko'))
  if(!v)return
  speechSynthesis.cancel()
- let u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=.91;u.pitch=.88;u.volume=.86;speechSynthesis.speak(u)
+ if(!opts.radio43&&opts.radio43!==undefined)return
+ let u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=.91;u.pitch=.88;u.volume=(opts.radio43??86)/100;speechSynthesis.speak(u)
 }
-export const hush=()=>window.speechSynthesis?.cancel()
-export function stop(){if(window.speechSynthesis)window.speechSynthesis.cancel();volume(0);if(layers)for(const k of ['rain','roof','tense'])glide(layers[k].gain,0,.12)}
+export function hush(){mix?.hush();window.speechSynthesis?.cancel()}
+export function levels43(o){
+ if(!mix)return
+ opts=o;mix.tune(o)
+ field.gain.value=(o.effects43??audioDefaults43.effects43)/audioDefaults43.effects43
+}
+export function direct43(d,o,speed,push,tense,ride){
+ return !o.mute&&d.road33?.map==='yeosu'&&mix?.update(d,o,speed,push,tense,ride)
+}
+export const speak43=id=>mix?.speak(id)
+export const effect43=(key,gain,pan)=>mix?.accent(key,gain,pan)
+export const cancel43=()=>mix?.cancel()
+export async function preview43(o,key,id,onEnd){
+ if(!window.AudioContext)return '이 기기에서는 자막을 이용해 주세요.'
+ if(!ctx){sound(o);master.gain.value=0;volume(0)}
+ else if(ctx.state!=='running')ctx.resume().catch(()=>{})
+ levels43(o)
+ return mix.preview(key,id,onEnd)
+}
+export function stop(){mix?.cut();if(window.speechSynthesis)window.speechSynthesis.cancel();volume(0);if(layers)for(const k of ['rain','roof','tense'])glide(layers[k].gain,0,.12)}
 export function horn(){
  for(let f of [98,147,195.6,294.2])note(f,3.8,.086,0,f*.984)
 }

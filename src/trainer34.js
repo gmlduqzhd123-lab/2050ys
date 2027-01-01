@@ -150,7 +150,7 @@ export function trainer34(){
    const at=d.cars[d.seat]||d,far=road&&Math.hypot(road.x-at.x,road.z-at.z)
    if(friendly&&!vehicle&&level>=2&&Math.abs(plan.theta)<1.94&&far>2&&clearance35(at.x+(road.x-at.x)*2/far,at.z+(road.z-at.z)*2/far)>=.37)guide.trail=road
    if(caption||vehicle)return guide
-   if(action==='relief35'||action==='find35')guide.text=press+reliefAction35(d)?.[1]
+   if(action==='relief35'||action==='find35'||action==='campus43')guide.text=press+reliefAction35(d)?.[1]
    else if(friendly&&level)guide.text=plan.arrow+' '+(guide.trail?'바닥의 화살표를 따라가세요':plan.title+' 방향으로 이동하세요')
    return guide
   }
@@ -185,7 +185,7 @@ export function trainer34(){
   else if(scene&&!turning&&!skip&&!behind)guide.text=scene
   else if(!vehicle&&action==='box')guide.text=touch?'보급함 열기를 누르세요':act+' · 보급품을 챙기세요'
   else if(!vehicle&&action==='trunk')guide.text=touch?'차량 수색을 누르고 잠시 기다리세요':act+' · 차량 수색 후 잠시 기다리세요'
-  else if(action==='board'&&friendly&&!l.rides)guide.text=touch?'탑승을 누르거나 걸어가도 됩니다':act+' · 탑승 또는 도보로 진행'
+  else if((action==='board'||action==='lot43')&&friendly&&!l.rides)guide.text=touch?'탑승을 누르거나 걸어가도 됩니다':act+' · 탑승 또는 도보로 진행'
   else if(friendly&&level===4&&!skip){
    guide.help=true;guide.text=touch?'막히면 길 안내를 누르세요':'길이 막혔나요? '+key31(o,'KeyM')+' · 길 안내'
   }
