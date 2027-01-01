@@ -3,3 +3,6 @@
 *.css text eol=lf
 *.js text eol=lf
 src/cache-worker.txt text eol=lf
+# 단일 HTML에 포함되는 두 라이선스 문서의 줄바꿈도 빌드마다 유지한다.
+assets/black-OFL.txt text eol=lf
+assets/three-license.txt text eol=lf

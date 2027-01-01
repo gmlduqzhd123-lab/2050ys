@@ -3,7 +3,8 @@ import {icons19} from './gear19.js'
 const paths={
  expand:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>',
  shrink:'<path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/>',
- rotate:'<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M18 15v2M5 7a8 8 0 0 1 13-2l1 2m0-4v4h-4"/>',
+ // 첫 세로 화면에서 별도 곡선 그리기 작업이 생기지 않게 기기와 화살표를 한 경로로 그린다.
+ rotate:'<path d="M5 11h14l2 2v6l-2 2H5l-2-2v-6z M18 15v2 M5 7l2-2.5L10 3l3-.3 3 1L19 7m0-4v4h-4"/>',
  pin:'<path d="M5 10a7 7 0 1 1 14 0c0 4-7 11-7 11S5 14 5 10Z"/><circle cx="12" cy="10" r="2.4"/>',
  bag:'<path d="M8.5 5.5V4c0-2.5 7-2.5 7 0v1.5"/><rect x="4" y="5" width="16" height="17" rx="5"/><path d="M8 22v-7q0-1 1-1h6q1 0 1 1v7M9 9h6M9 17h6"/>',
  pause:'<path stroke-width="3.4" d="M8 5v14M16 5v14"/>',
