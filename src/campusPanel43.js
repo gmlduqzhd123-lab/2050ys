@@ -7,8 +7,8 @@ export const intro43=(d,b)=>{
  if(c?.step===10)return b('campusEnd43','마지막 무전 · '+epilogues43[c.choice][0],'결말과 발견한 기록 다시 보기','primary')
  if(c)return b('resume','구조 작전 계속하기 · '+(c.step+1)+'/10',current43(a).goal,'primary')
  if(d.seat>=0||d.flight43?.active)return '<p>내린 뒤 임무 결과에서 마지막 무전을 시작할 수 있습니다.</p>'
- return '<div class="brief43">'+b('campusStart43',campaign43,'구조 작전 시작 · 10단계와 다섯 가지 결말','primary')+
-  '<p>교실과 도서실에서 끊긴 신호를 찾으세요. 전투는 없습니다. 해결한 단계부터 이어 할 수 있어요.</p></div>'
+ return '<div class="brief43">'+b('campusStart43',campaign43,'구조 작전 시작 · 10단계 · 결말 5개','primary')+
+  '<p>교실과 도서실에서 끊긴 신호를 찾으세요. 전투는 없어요. 중간에 멈춰도 하던 단계부터 이어 할 수 있어요.</p></div>'
 }
 const clock43=(n)=>Math.floor(n/1800)+'분 '+(Math.floor(n/30)%60)+'초'
 function stars43(step){

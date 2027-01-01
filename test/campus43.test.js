@@ -143,3 +143,30 @@ test('43.6 방송 직후에도 작전 이어하기를 우선 표시하고 결말
  assert.match(end43(d,button,'',[2,3]),/발견한 결말 2\/5/)
  assert.equal(a.cast35,done.road33.cast35)
 })
+
+test('43.6.2 도착 직후 도보·탑승 상태와 저장된 단계에 맞는 선택지만 표시한다',()=>{
+ const d=gate(),saved=copy(d)
+ for(const alt of [{seat:0},{flight43:{active:true}}]){
+  const v={...copy(d),...alt}
+  assert.doesNotMatch(intro43(v,button),/data-action="campusStart43"/)
+  assert.match(intro43(v,button),/내린 뒤/)
+  assert.equal(newCampus43(v),false)
+ }
+ const first=intro43(d,button)
+ assert.equal((first.match(/data-action="campusStart43"/g)||[]).length,1)
+ assert(first.includes('구조 작전 시작 · 10단계 · 결말 '+epilogues43.length+'개'))
+ assert.match(first,/하던 단계부터/)
+ assert.deepEqual(copy(d),saved)
+ assert(newCampus43(d))
+ walk(d)
+ attempt(d,1)
+ const resumed=copy(d)
+ assert(valid20('road35',resumed))
+ const again=intro43(resumed,button)
+ assert.match(again,/data-action="resume"/)
+ assert.match(again,/구조 작전 계속하기 · 2\/10/)
+ assert(again.includes(current43(d.road33).goal))
+ assert.doesNotMatch(again,/data-action="campusStart43"/)
+ assert.equal(newCampus43(resumed),false)
+ assert.deepEqual(resumed.road33.campus43,d.road33.campus43)
+})

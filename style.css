@@ -1729,6 +1729,10 @@ body:not(.shortcuts43) #hud kbd,body:not(.shortcuts43) #tourBar20 .screenButton 
 .pane.task43 .bottom43 button{justify-content:center;border:0;width:auto;font-size:.92em;min-height:44px;padding:9px;color:#ebeeec}
 .task43 .bottom43 button:first-child{color:var(--lamp43)}
 .brief43 p,.log43,.archive43 p{font-size:.93em;line-height:1.5}
+/* 정문 도착 직후 잘못 누르지 않게 잠긴 동안에도 제목과 설명의 대비를 지킨다. */
+#layer .pane button.primary:disabled em{color:inherit}
+#layer .brief43 button.primary,#layer .ends35 button.primary{transition:none}
+#layer .brief43 button.primary{flex-wrap:wrap;row-gap:3px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
 .archive43 strong,.log43 strong{color:#a4e5d7}
 .pane .archive43,.pane .log43 details{margin:0 0 8px;padding:0 12px;background:#091b1e9c;border:1px solid #b0d8d135;border-radius:7px}
 .archive43 summary,.log43 summary{padding:11px 0;cursor:pointer;min-height:44px}
