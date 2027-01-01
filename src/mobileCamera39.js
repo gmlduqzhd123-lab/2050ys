@@ -15,8 +15,9 @@ export function phoneProfile39(o){
 // 빈도와 관계없이 시간당 회전량을 제한하고, 남은 이동량을 다음 프레임에 넘기지 않는다.
 export function touchLook39(threshold=8){
  const rate=105*Math.PI/180/1000
- let id,x,y,last,active,budget
- function begin(e){
+ let id,x,y,last,active,budget,locked
+ function begin(e,precise=false){
+  locked=precise
   id=e.pointerId;x=e.clientX;y=e.clientY;last=e.timeStamp;active=false;budget=0
  }
  function cancel(){id=undefined;active=false}
@@ -35,7 +36,7 @@ export function touchLook39(threshold=8){
   budget=Math.min(rate*1000/30,budget+rate*elapsed)
   const pixels=Math.hypot(dx,dy)
   if(pixels>0&&budget>0){
-   const amount=Math.min(budget,pixels*.0064*prefs.sens*(aim?prefs.aim31:1))
+   const amount=Math.min(budget,pixels*.0064*prefs.sens*(aim||locked?prefs.aim31:1))
    budget-=amount
    rotate(dx*amount/pixels,dy*amount/pixels)
   }

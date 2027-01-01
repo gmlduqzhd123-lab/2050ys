@@ -137,7 +137,7 @@ const plain={view:plate('전망 쉼터','#5b4632','#fbeccb'),check:plate('검문
 const exits=[];for(let m=30;m<=100;m+=10)for(const a of ['→','←'])exits.push(plate(a+' 비상구 '+m+'m','#0f6b45','#e8ffee'))
 const COLS=5,ROWS=27,CW=409,CH=60,SW=81,SH=408
 if(plates.length>COLS*ROWS||stacks.length>25)throw Error('간판 자리가 모자랍니다')
-function drawSigns(){
+function drawSigns(high){
  return canvas(2048,2048,g=>{
   g.textAlign='center';g.textBaseline='middle'
   const speck=(g,x,y,w,h,n)=>{for(let i=0;i<n;i++){g.fillStyle='rgba(20,18,16,'+noise(x+i,y)*.42+')';g.fillRect(x+noise(i,x)*w,y+noise(i,y+3)*h,noise(i,7)*9,noise(i,9)*3)}}
@@ -149,9 +149,21 @@ function drawSigns(){
    if(!sheets.has(key))sheets.set(key,canvas(w,h,g=>{g.translate(-x,-y);speck(g,x,y,w,h,n)}).image)
    g.drawImage(sheets.get(key),x,y)
   }
+  // 간판의 윗단 반사와 아랫단 음영을 만들 때 한 번만 그린다.
+  const rim=high?canvas(CW,CH,g=>{
+   const light=g.createLinearGradient(0,0,0,CH)
+   light.addColorStop(0,'#ffffff58');light.addColorStop(.12,'#ffffff13')
+   light.addColorStop(.55,'#14120900');light.addColorStop(1,'#100e0970')
+   g.fillStyle=light;g.fillRect(0,0,CW,CH)
+   for(const x of [10,CW-11])for(const y of [10,CH-12]){
+    g.fillStyle='#0807059c';g.fillRect(x,y,3,4)
+    g.fillStyle='#e7e3c7d0';g.fillRect(x,y,3,2)
+   }
+  }).image:null
   plates.forEach(([t,bg,c,bare],i)=>{
    const x=i%COLS*CW,y=Math.floor(i/COLS)*CH
    g.fillStyle=bg;g.fillRect(x,y,CW,CH);g.strokeStyle=c;g.lineWidth=2;if(!bare)g.strokeRect(x+5,y+5,CW-10,CH-10)
+   if(rim&&!bare)g.drawImage(rim,x,y)
    g.font='900 '+(bare?52:42)+'px "Malgun Gothic",sans-serif';g.fillStyle=c;if(bare){g.lineWidth=2.4;g.strokeText(t.trim(),x+CW/2,y+CH/2+2,CW-20)}g.fillText(t.trim(),x+CW/2,y+CH/2+2,CW-(bare?20:34));worn(x,y,CW,CH,bare?24:260)
   })
   stacks.forEach(([t,bg,c],i)=>{
@@ -1329,7 +1341,7 @@ export function* buildTown35(scene,high=true){
  // 잎 카드는 뒷면도 위에서 빛을 받은 것처럼 밝힌다.
  leaves.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;')}
  for(const zone of Object.keys(names)){lineUp(zone);yield '거리의 간판을 준비하고 있습니다.'}
- const panes=glass35(),texts=signs35(drawSigns())
+ const panes=glass35(),texts=signs35(drawSigns(high))
  yield '거리의 간판을 준비하고 있습니다.'
  const texts2=signs35(insideSigns35()),pens={solid:new Pen35(49152,true),glass:new Pen35(8192),road:new Pen35(1024),leaf:new Pen35(8192),sign:new Pen35(512),word:new Pen35(256),lit:new Pen35(256)}
  const glow=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.62,depthWrite:false,toneMapped:false})

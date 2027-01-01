@@ -1,3 +1,4 @@
+import {stickName41} from './touch41.js'
 import {gateHint35} from './ending35.js'
 import {arms24,spent24} from './arsenal24.js'
 import {names25} from './scavenge25.js'
@@ -192,13 +193,13 @@ export function trainer34(){
   else if(behind)guide.text=plan.arrow+(wild&&plan.goal>plan.s&&where35(road.x,road.z).s<plan.s-.5?' 막힌 곳입니다 · 조금 물러난 뒤 옆길로 가세요':' 이전 경유지로 돌아가세요')
   else if(turning&&level<2)guide.text=turn
   else if(friendly&&!aim&&(Math.abs(plan.theta)>.84||plan.theta&&Math.abs(plan.raw||0)>.84))guide.text=plan.arrow+' '+(plan.theta<0?'왼쪽':'오른쪽')+' 길로 이동하세요'
-  else if(!vehicle&&friendly&&!l.moved&&level<2)guide.text=level?(touch?'왼쪽 둥근 스틱을 위로 밀어 보세요':(o.layout31==='standard'?'W':'↑')+' 키를 누르고 앞으로 가세요'):(touch?'왼쪽 스틱으로 이동하세요':move31(o)+' 이동 · '+look31(o)+' 시점')
+  else if(!vehicle&&friendly&&!l.moved&&level<2)guide.text=level?(touch?stickName41(o)+'을 위로 미세요':(o.layout31==='standard'?'W':'↑')+' 키를 누르고 앞으로 가세요'):(touch?stickName41(o)+'을 밀어 보세요':move31(o)+' 이동 · '+look31(o)+' 시점')
   else if(level>=2&&friendly)guide.text=plan.arrow+(level===3&&!vehicle?' 바닥의 화살표를 따라가세요':' '+plan.title+' 방향으로 이동하세요')
   else if(turn&&!at&&plan.remaining<(vehicle?38:14))guide.text=turn
   else if(turn&&!at&&friendly&&!aim)guide.text=plan.arrow+' 다음 교차로까지 직진하세요'
   else if(friendly&&level===1)guide.text=plan.arrow+' '+plan.title+' 방향으로 계속 이동하세요'
   else if(vehicle&&p.model34==='medic'&&!p.treated34&&d.run24.health<70)guide.text='정차 후 '+pack+' · 구급차 응급 처치'
-  else if(friendly&&vehicle)guide.text=touch?'왼쪽 스틱 운전 · 제동으로 정차':move31(o)+' 운전 · Space 제동'
+  else if(friendly&&vehicle)guide.text=touch?stickName41(o,false)+'으로 운전 · 제동으로 정차':move31(o)+' 운전 · Space 제동'
   else if(friendly&&!aim)guide.text=plan.arrow+' '+(at&&plan.s>=at[1]?'계속 직진하세요':(course.legs||legs)[stage])
   return guide
  }

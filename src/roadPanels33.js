@@ -147,13 +147,14 @@ function bag35(d,b,o,touch,tab=0,medicine=''){
 }
 export function roadPanel33(d,b,map,o={},touch=false,tab=0){
  const a=d.run24,k=d.kit,v=d.cars[d.seat]
- const controls='<div class="bayTabs25">'+b('resume','게임으로 돌아가기','','primary')+b(map?'bag':'map',map?'가방과 정비':'경로 지도')+'</div>'
+ const controls='<div class="bayTabs25">'+b('resume',touch?'계속하기':'게임으로 돌아가기','','primary')+b(map?'bag':'map',map?'가방과 정비':'경로 지도')+
+  (touch&&map?b('mapTools41',dispatch34(d)?'차량·복귀 ↓':'안내·복귀 ↓'):'')+'</div>'
  const sailing=d.road33.map?'':d.road33.sailed?'<p>✓ 해상 보급 완료</p>':canSail34(d)?b('sail34','선택 임무 · 해상 보급','현재 위치 저장 → 광장 부두에서 출항 → 부표에서 연료와 탄약 인양'):'<p>'+(d.seat>=0?'차량에서 내린 뒤':d.road33.evade?'추격에서 벗어난 뒤':'지상으로 돌아온 뒤')+' 지도에서 해상 보급을 시작하세요.</p>'
  const garage=dispatch34(d)?'<div class="routes18">'+[0,1].map(i=>{
   const car=d.cars[i],base=i?'SUV':'경차'
   return b('fleet34:'+i,(i?d.road33.map?'터미널 앞':'서시장':'광장')+' · '+variantName34(car,base),car.model34?base+'로 변경':i?'구급차로 변경 · 정차 중 응급 처치 1회':'오토바이로 변경 · 빠른 가속')
  }).join('')+'</div>':''
- if(map)return controls+(d.road33.map&&d.road33.arrived?b('result35','임무 결과 보기'):'')+(d.road33.map?radioLog35(d.road33)+map35(d):map33(d))+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'장비와 보급품은 유지하고 차량은 두고 갑니다.')+'</div>'
+ if(map)return controls+(d.road33.map&&d.road33.arrived?b('result35','임무 결과 보기'):'')+(d.road33.map?radioLog35(d.road33)+map35(d):map33(d))+'<div id="mapTools41" tabindex="-1">'+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'장비와 보급품은 유지하고 차량은 두고 갑니다.')+'</div></div>'
  const medicine=b('aid24:med','붕대 사용','체력 '+a.health+' · 붕대 '+a.med)+b('aid24:food','식량 먹기','보유 '+a.food)
  const ride=v&&d.road33.map?ride35(v,d.seat):null,load=ride?ride.load:v?.model34==='bike'?1:d.seat===2?5:2
  if(v)return controls+(d.road33.map?share35(d,b):'')+(ride?'<p>'+ride.name+' · '+ride.note+(ride.open?'. 감염자가 붙으면 탄 사람이 다칩니다.':'.')+'</p>':'')+(v.model34==='medic'&&!v.treated34?b('medic34','구급차 응급 처치','정차 후 체력 전부 회복 · 1회'):'')+(load?b('stow23','연료통 싣기','적재 '+v.cargo+' / '+load)+b('cargo23','연료통 꺼내기','보관 '+v.cargo):'')+(ride?.fuel===0?'':b('fuel23',ride?.power35?'배터리 바꾸기':'연료 보충',Math.ceil(v.fuel)+'% · '+(ride?.power35?'예비 배터리 '+d.items.battery:'연료통 '+d.items.fuel)))+b('repair23','차량 수리',v.hp+'% · 수리 키트 '+d.items.repair)+medicine+(d.road33.map?['tools','aid','can','water'].filter(key=>d.field25.pack[key]>0).map(key=>b('item25:'+key,names25[key]+' '+d.field25.pack[key],uses35[key])).join(''):'')

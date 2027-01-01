@@ -15,6 +15,7 @@ export function makeSurfaces(t,high){
  textures=t
  const side=high?768:512
  let diffuse=sheet(side*4),normal=sheet(side*4)
+ if(high)diffuse.anisotropy=normal.anisotropy=4
  normal.colorSpace=T.NoColorSpace
  for(let [i,k] of slots.entries()){
  for(let [atlas,src] of [[diffuse,t[k]],[normal,t[k+'N']]]){
@@ -26,6 +27,7 @@ export function makeSurfaces(t,high){
  else{g.setTransform(1,0,0,-1,0,2*y+side);g.drawImage(a,x-1,y-1,side+2,side+2);g.setTransform(1,0,0,1,0,0)}
  }}
  signs=sheet(2048)
+ if(high)signs.anisotropy=4
  marks=new T.MeshStandardMaterial({map:signs,roughness:.74,emissiveMap:signs,emissive:0x756951})
  marks.onBeforeCompile=s=>{
  s.uniforms.grid=lightCycle.power;s.uniforms.night=lightCycle.dusk

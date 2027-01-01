@@ -1,8 +1,9 @@
 // 화면을 얼마나 크게, 초당 몇 장 그릴지 정한다. 그리는 코드와 떨어져 있어 시험에서 그대로 돌려 볼 수 있다.
-export const kinds35=['auto','high','balanced','performance','mobile','low','eco','ultra']
-const names={auto:'자동 조절',high:'고품질',balanced:'균형',performance:'성능 우선',mobile:'모바일 안정 모드',low:'저사양',eco:'절전',ultra:'초저사양'}
+export const kinds35=['auto','tablet','high','balanced','performance','mobile','low','eco','ultra']
+const names={auto:'자동 조절',tablet:'태블릿 고화질',high:'고품질',balanced:'균형',performance:'성능 우선',mobile:'모바일 안정 모드',low:'저사양',eco:'절전',ultra:'초저사양'}
 const tips={
- auto:'휴대폰 화면에 맞춰 프레임 속도를 조절하고, 끊김이 이어지면 30 FPS로 맞춥니다.',
+ auto:'화면 크기에 맞춰 해상도를 조절합니다. 터치 기기에서 끊김이 이어지면 30 FPS로 맞춥니다.',
+ tablet:'큰 화면에 맞춰 선명하게 표시하고 끊기면 부하를 줄입니다. 세밀한 거리와 옷감은 새로고침 후 적용됩니다.',
  high:'가까운 인물과 거리의 세부 묘사를 우선합니다.',
  balanced:'그림자와 먼 거리의 묘사를 줄여 화면을 가볍게 합니다.',
  performance:'60 FPS를 목표로 이동과 조작 반응을 우선합니다.',
@@ -25,15 +26,23 @@ export const eco35=o=>quality35(o,o.quality==='eco'?o.before35||'auto':'eco')
 
 // wide 는 손가락으로 쓰는 기기가 아닌 컴퓨터를 뜻한다.
 export function plan35(quality,wide){
+ if(quality==='tablet')return {ratio:1.65,long:1920,steps:[1,.84,.68,.55],plain:false}
  if(quality==='performance')return {ratio:1.42,long:wide?1536:1152,steps:[.94,.83,.73,.64],plain:true}
  if(quality==='mobile')return {ratio:1.52,long:1280,steps:[.92,.81,.72,.63],plain:true}
  if(quality==='ultra')return {ratio:1,long:920,steps:[.85,.75,.68,.61],plain:true}
  const small=quality==='low'||quality==='eco'
  if(small)return {ratio:1.17,long:quality==='eco'?1080:1280,steps:[.86,.78,.7,.62],plain:true,dense:!wide}
  if(quality==='balanced')return {ratio:1.65,long:1536,steps:[.85,.76,.68,.62],plain:true}
- return wide||quality==='high'?{ratio:1.65,long:1920,steps:[1,.88,.76,.64],plain:false}:{ratio:1.65,long:1280,steps:[.86,.78,.7,.62],plain:false}
+ return wide||quality==='high'?{ratio:1.65,long:1920,steps:[1,.88,.76,.64],plain:false}:{ratio:1.65,long:1280,steps:[.86,.78,.7,.62],plain:false,roomy:true}
 }
-export function ratio35(plan,step,w,h,dpr){
+// 자동 설정은 넓은 터치 화면에서만 선명도를 올리고, 부하가 커지면 기존 모바일 예산으로 복귀한다.
+const large41={ratio:1.5,long:1536,steps:[.92,.78,.64,.52]}
+// 사양 정보를 제공하지 않거나 절약 모드인 기기는 기존 예산을 쓴다. 사용자가 직접 선택한 화질에는 관여하지 않는다.
+export function roomy41(device){
+ return device?.hardwareConcurrency>=8&&device.deviceMemory>=8&&!device.connection?.saveData
+}
+export function ratio35(plan,step,w,h,dpr,allowLarge=false){
+ if(plan.roomy&&allowLarge&&Math.min(w,h)>=600)plan=large41
  // 화소가 촘촘한 휴대폰에서는 저사양도 절전과 같은 크기로 그린다.
  const long=plan.dense&&dpr>1.17?Math.min(1080,plan.long):plan.long
  return Math.min(dpr,plan.ratio,long/Math.max(w,h))*plan.steps[step]

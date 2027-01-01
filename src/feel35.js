@@ -1,3 +1,4 @@
+import {stickName41,viewZone41} from './touch41.js'
 import {key31} from './input31.js'
 import {wild35,warn35} from './assault35.js'
 import {where35} from './street35.js'
@@ -61,7 +62,7 @@ export function help35(touch,opts={}){
  const row=(name,text)=>'<div><dt>'+name+'</dt><dd>'+text+'</dd></div>'
  return '<dl class="help35">'+
   row('가는 길','금색 화살표와 바닥의 안내선을 따라 여수한려초등학교 정문까지 갑니다. 경유지를 지날 때마다 저장됩니다.')+
-  row('움직이기',touch?'왼쪽 스틱으로 움직이고 화면 오른쪽을 밀어 둘러봅니다. 회피 버튼으로 공격을 피합니다.':(opts.layout31==='keyboard'?'이동은 방향키, 시점 회전은 J와 K를 사용합니다.':'이동 키로 움직이고 마우스 왼쪽 버튼을 누른 채 드래그해 둘러봅니다.')+' '+key31(opts,'KeyZ')+' 키로 공격을 피합니다.')+
+  row('움직이기',touch?stickName41(opts)+'으로 움직이고 '+viewZone41(opts)+'을 밀어 둘러봅니다. 회피 버튼으로 공격을 피합니다.':(opts.layout31==='keyboard'?'이동은 방향키, 시점 회전은 J와 K를 사용합니다.':'이동 키로 움직이고 마우스 왼쪽 버튼을 누른 채 드래그해 둘러봅니다.')+' '+key31(opts,'KeyZ')+' 키로 공격을 피합니다.')+
   row('파동 장갑','탄약 없이 쓰는 기본 무기입니다. 쉬움에서는 충전 없이 사용하고, 보통과 어려움에서는 6발마다 자동 충전됩니다. 권총 탄약이 떨어지면 파동 장갑으로 자동 전환됩니다.')+
   row('무기 고르기',touch?'무기 버튼을 짧게 누르면 다음 무기로 바뀌고, 길게 누르면 선택 창이 열립니다.':'숫자 키로 바꾸거나 무기 버튼을 눌러 고릅니다.')+
   row('아이템','초록색 보급함, 버려진 차량의 트렁크, 가게 입구를 수색하세요. 가방이 차서 남는 아이템은 학교에 전할 구호품이 됩니다.')+

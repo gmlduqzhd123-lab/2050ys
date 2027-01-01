@@ -1,3 +1,4 @@
+import {stickName41,runLatch41} from './touch41.js'
 import {subject40,schoolRoute,shortRoute,freeWalk} from './wording40.js'
 import {book35,former35,away35} from './ending35.js'
 import {cardData35,drawCard35} from './card35.js'
@@ -39,6 +40,7 @@ import {fixedStep,frameDelta} from './motionFrame.js'
 import {frameBudget35,frameText35} from './frameBudget35.js'
 import {quality35,eco35,gate35,rate35,tip35,mobilePace37,displayRate38} from './pace35.js'
 import {cameraInput} from './camera23.js'
+import {mountPads41,editPads41} from './padLayout41.js'
 import {phoneProfile39,touchLook39} from './mobileCamera39.js'
 import {displayUI,pauseDisplay,screenButton,screenShortcut} from './display.js'
 import {annexName,goals20,today20,need20,weather20,improve20,meets20,best20,mod20,useSide20} from './survival20.js'
@@ -147,6 +149,8 @@ const standard31=()=>opts.layout31==='standard'&&!school
 const guide34=trainer34(),call35=radio35()
 const drawMap34=miniMap34($,text)
 const coastHud35=hudClock35()
+const pads41=handheld35?mountPads41(hud,opts):null
+const autoRun41=runLatch41()
 const swipe39=touchLook39(),attackLook39=touchLook39(16),throwLook39=touchLook39()
 const walkView=handheld35?Object.create(opts):opts
 function syncView39(){
@@ -176,8 +180,13 @@ function say(line,seconds=3.9,read=false){
  caption=line;captionTime=seconds
  if(read)audio.voiceover(line)
 }
+let hold=null,stickOwner41=null,refreshMap41
 let strikeHeld=false,queuedStrike=0,pressAt=null,vehicleLookTicks=0
-function clearKeys(){tracker.reset();ui.sight36=null;choices.reset();mouse29.cancel();follow.reset();cameraControls?.cancel();swipe39.cancel();attackLook39.cancel();throwLook39.cancel();vehicleLookTicks=0;strikeHeld=false;ui.throw35=false;queuedStrike=0;queued35=0;spin35=0;aimed35=false;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick.release();padRect35=null;drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
+function stopRun41(){
+ autoRun41.reset()
+ $('stick').removeAttribute('data-run41')
+}
+function clearKeys(){hold=null;stopRun41();tracker.reset();ui.sight36=null;choices.reset();mouse29.cancel();follow.reset();cameraControls?.cancel();swipe39.cancel();attackLook39.cancel();throwLook39.cancel();vehicleLookTicks=0;strikeHeld=false;ui.throw35=false;queuedStrike=0;queued35=0;spin35=0;aimed35=false;pressAt=null;delete $('stick').dataset.gait;s.exposure=null;held={};stick.release();padRect35=null;drag=null;walkLock=false;$('stick').firstElementChild.style.transform=''}
 function walking(){return ui.mode==='play'}
 function timed(){return ['play','act','map','inspect','choose','pass'].includes(ui.mode)&&!(opts.read&&ui.zoom)}
 const focusGuard=focusGuard30(
@@ -333,7 +342,7 @@ let groupId='',albumState={q:'',scope:'all',order:'route'}
 const menuPositions=new Map()
 function rememberMenu(){
  const mode=ui.mode,root=layer.querySelector(mode==='home'?'.entry21':'.pane')
- if(!root||!['home','group20','settings','album','chapters'].includes(mode))return
+ if(!root||!['home','group20','settings','album','chapters','bayChart','bayBag25'].includes(mode))return
  const action=document.activeElement?.dataset?.action
  menuPositions.set(mode,{top:root.scrollTop,action})
 }
@@ -383,8 +392,25 @@ function menuOpen(mode,html){
  if(upgrade)upgrade.hidden=!['home','pause','end'].includes(mode)
  if(mode==='map')mapSignature='';if(mode!=='play'){clearKeys();photoSet(false)}
  layer.hidden=mode==='play';hud.hidden=!['play'].includes(mode)
+ if(mode==='play')pads41?.refresh()
  layer.className=mode==='map'?'mapView':mode;layer.innerHTML=html||''
  display?.update(mode)
+ refreshMap41=null
+ if(mode==='bayChart'&&touch){
+  const btn=layer.querySelector('[data-action="mapTools41"]'),pane=layer.querySelector('.pane')
+  if(btn&&pane){
+   const initial=btn.textContent
+   const setLabel=()=>{
+    const max=pane.scrollHeight-pane.clientHeight
+    btn.hidden=max<3
+    const label=pane.scrollTop>0&&pane.scrollTop>=max-3?'경로 ↑':initial
+    if(btn.textContent!==label)btn.textContent=label
+   }
+   refreshMap41=setLabel
+   pane.addEventListener('scroll',setLabel,{passive:true})
+   setLabel()
+  }
+ }
  if(mode==='bag'&&s.bagTab===1)mountGear()
  if(!timed()&&mode!=='talk'&&mode!=='end')audio.stop()
  if(walking()){audio.volume(1);hint=0;prompt='';$('cue').innerHTML=''}
@@ -432,7 +458,7 @@ function pause(){
  if(school){if(walking())cmd('mapClass20');return}
  if(ui.mode==='end'||ui.mode==='home')return
  suspend();action=null;backStack=[]
- menuOpen('pause',pane('40.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 너머 시점으로 전환':'1인칭 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','구도 조절 · 사진 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
+ menuOpen('pause',pane('41.6.0　 /　 '+stamp(s),'일시 정지','<p>'+(s.expedition18?sectors[s.expedition18.c].name+'　·　구조 '+s.expedition18.crew.length:sites[goal(s)][4]+' 방면　·　동행 '+s.team.length)+'명</p>'+button('resume','계속하기','ESC','primary')+zoomMenu()+pauseDisplay()+button('perspective',s.bodyCam?'어깨 너머 시점으로 전환':'1인칭 시점으로 전환',displayKeys(opts,'KeyB'))+(!s.hide?button('studio','여수 사진관','구도 조절 · 사진 저장'):'')+button('help','플레이 방법')+button('settings','환경 설정')+(s.daily20?button('runDaily20','오늘의 수색 다시 시작'):s.expedition18?button('again18','이 구역 다시 시작','입장 시점으로 복귀'):s.drill?button('retry','전투 연습 다시 시작'):safe?button('retry','안전 지점부터','기록 '+stamp(safe))+button('backups','이전 구역 선택'):'')+button('home','제목 화면으로',s.daily20?'도전 종료':s.expedition18&&storage?'수색 위치 저장':chapterRun?'연습 종료':s.started&&storage?'진행 저장':'연습 종료')))
 }
 let restorePending=false
 // A new scene uploads textures and submits its first real frame before the
@@ -882,6 +908,16 @@ function menuCommand20(key,id){
 function cmd(c){
  coastHud35.invalidate()
  if(loading)return
+ if(c==='pads41'&&handheld35&&['settings','controlPanel25'].includes(ui.mode)){
+  editPads41(opts,layout=>{
+   opts.pads41=layout
+   applyPrefs()
+   save('prefs',opts)
+   const status=layer.querySelector('.layoutNote41')
+   if(status)status.textContent=privateTab||!storage?'현재 탭에 적용했습니다.':'이 기기에 조작 배치를 저장했습니다.'
+  })
+  return
+ }
  if(c==='againGuide31'&&ui.mode==='help'){
   learned31={};save('tutorial20',learned31);opts.coach=true;opts.guide34='friendly';save('prefs',opts);save('intro16',false)
   text('guideNote31','플레이 중에 상황별 안내가 다시 표시됩니다.');return
@@ -1392,7 +1428,7 @@ function coastCommand(c){
   else if(far&&!resume&&(a||get('best')?.road35?.n))say('이번에는 감염자 위치와 사건 발생 장소가 바뀌었습니다',3)
   note35=told35?'난이도 '+names35[rank35(opts)]+' · 파동 장갑은 6발마다 자동 충전됩니다. 일시 정지에서 바꿀 수 있습니다.':''
   if(note35)say(note35,7)
-  else if(!road||resume)say(resume?'이전 위치에서 임무 재개':signal?'광장 무전 · 사진 속 시장에서 인양 장치를 찾아주세요':rain?'무전 2건 · 지도에서 시장 기록 장면 확인':night?'무전 수신 · 시장 아치 안에 인양 장치':touch?'스틱으로 이동 · 오른쪽 화면을 밀어 둘러보기':displayKeys(opts,'KeyS')+' 탑승 · '+move31(opts)+' 이동 · '+displayKeys(opts,'KeyM')+' 지도 · I 정비',3)
+  else if(!road||resume)say(resume?'이전 위치에서 임무 재개':signal?'광장 무전 · 사진 속 시장에서 인양 장치를 찾아주세요':rain?'무전 2건 · 지도에서 시장 기록 장면 확인':night?'무전 수신 · 시장 아치 안에 인양 장치':touch?stickName41(opts,false)+'으로 이동 · 빈 화면을 밀어 둘러보기':displayKeys(opts,'KeyS')+' 탑승 · '+move31(opts)+' 이동 · '+displayKeys(opts,'KeyM')+' 지도 · I 정비',3)
   return
  }
  if(!d)return
@@ -1405,6 +1441,16 @@ function coastCommand(c){
   speed=0;menuOpen('play');suspend()
   say(sailing?(touch?'스틱을 위로 밀고 부표 앞에서 제동하세요':move31(opts)+' 운항 · 부표 앞에서 Space로 제동'):d.lift34?'도심 복귀 · 연료, 수리 키트와 탄약 지급':'저장한 위치로 돌아왔습니다.',3)
   if(view?.renderer?.isWebGLRenderer===true)startFrame27(s)
+  return
+ }
+ if(ui.mode==='bayChart'&&c==='mapTools41'){
+  const tools=$('mapTools41'),pane=layer.querySelector('.pane')
+  if(tools&&pane){
+   const tabs=layer.querySelector('.bayTabs25'),btn=tabs.querySelector('[data-action="mapTools41"]')
+   const atEnd=pane.scrollTop>0&&pane.scrollHeight-pane.clientHeight-pane.scrollTop<3
+   if(atEnd){pane.scrollTop=0;btn.focus({preventScroll:true})}
+   else{pane.scrollTop=pane.scrollHeight;tools.focus({preventScroll:true})}
+  }
   return
  }
  if(ui.mode==='bayChart'&&c.startsWith('fleet34:')){
@@ -1469,10 +1515,13 @@ function coastCommand(c){
  if(c==='close'||c==='resume'){menuOpen('play');return}
  if(c==='map'||c==='bag'){
   const map=c==='map',mode=map?'bayChart':'bayBag25'
+  const swapPanels=ui.mode==='bayChart'||ui.mode==='bayBag25'
+  if(!swapPanels){menuPositions.delete('bayChart');menuPositions.delete('bayBag25')}
   if(ui.mode===mode){menuOpen('play');return}
   suspend()
   if(d.road33){
    menuOpen(mode,pane(course33(d).route[d.road33.stage].name+'　/　'+d.road33.stage+'/'+course33(d).last,map?course33(d).title:'가방과 정비',roadPanel33(d,button,map,opts,touch,ui.bag35)))
+   if(swapPanels)restoreMenu(mode)
    return
   }
   menuOpen(mode,pane('해상 임무 '+d.done.length+'/3　·　'+area32(d,nearestDock(position23(d)),towns),map?'해안 지도':d.seat<0?'가방과 무기':'정비와 적재함',deck23(d,button,map,opts,touch)))
@@ -1611,7 +1660,7 @@ function coastCommand(c){
   if(!album&&d.road33?.photo){audio.note(710,.14,.09);coastCommand('map');return}
   if(!photo&&d.signal32?.photo){audio.note(710,.14,.09);coastCommand('map');return}
   if(d.field25.roof!==wasRoof){d.yaw=0;s.pitch=0}
-  if(before<0&&d.seat>=0&&!d.road33?.map)msg=variantName34(d.cars[d.seat],fleet[d.seat][0])+' 탑승 · '+(touch?'왼쪽 스틱으로 이동':movementKeys31(opts)+'로 이동')
+  if(before<0&&d.seat>=0&&!d.road33?.map)msg=variantName34(d.cars[d.seat],fleet[d.seat][0])+' 탑승 · '+(touch?stickName41(opts,false)+'으로 이동':movementKeys31(opts)+'로 이동')
   if(d.run24&&before!==d.seat&&d.run24.winch!==-2&&!d.finish)msg+=' · 인양 장치 '+(d.seat<0?'가방 회수':'적재')
   if(!finished&&d.finish){
    suspend();audio.success()
@@ -1661,7 +1710,14 @@ function tick(){
   if(automatic&&mouse29.beginBurst(performance.now()))triggerPulse(true)
  }
  const horizontal=key('ArrowRight')-key('ArrowLeft'),forward=key('ArrowUp')-key('ArrowDown')
- const lateral=horizontal+stick.x,fw=forward-stick.z
+ if(handheld35&&opts.autoRun41){
+  const d=s.harbor23
+  if(!walking()||horizontal||forward||!d?.road33?.map||d.seat>=0||d.held35||d.search35||d.field25?.optic||d.field25?.roof||d.run24?.hurt>d.clock||spin35){
+   if(autoRun41.active||$('stick').hasAttribute('data-run41'))stopRun41()
+   else autoRun41.reset()
+  }else if(autoRun41.tick(performance.now())&&!$('stick').dataset.run41)$('stick').dataset.run41='놓으면 자동 달리기'
+ }
+ const lateral=horizontal+stick.x,fw=autoRun41.active?1:forward-stick.z
  if(s.harbor23){
   const d=s.harbor23,v=d.cars[d.seat],turn=key('BracketRight')-key('BracketLeft')
   if(stale35){twoTabs35(d);return}
@@ -1693,6 +1749,10 @@ function tick(){
   const was=before35(d)
   const rate=v?1:retreatScale36(follow,x,up)
   const msg=coastTick(d,x*rate,up*rate,key('Space'),s.weather==='rain',v?d.yaw:follow.basis,easy35())
+  if(autoRun41.active){
+   autoRun41.progress(Math.hypot(d.x-beforeX,d.z-beforeZ))
+   if(!autoRun41.active||d.seat>=0||d.held35||d.run24?.hurt>d.clock||d.road33?.arrived)stopRun41()
+  }
   if(feel35(d,was,msg))return
   if(d.road33?.map&&s.weather!==d.weather)s.weather=d.weather
   if(d.swing35?.done===d.clock)struck23(d,d.swing35.note)
@@ -1967,7 +2027,10 @@ function hudUpdate(){
    if(kind==='cut'){if(opts.voice)audio.hush()}
    else{crackle35(audio.note,kind);if(call)audio.voiceover('학교 무전. '+call)}
   }
-  text('line23',call||(tip?tip.text:line))
+  // 조준 중에는 평소 이동 요령을 접되 위험·상호작용·무전은 유지한다.
+  const fighting41=handheld35&&d.seat<0&&(strikeHeld||d.shot24?.at>d.clock-18||ui.sight36?.e&&!ui.sight36.e.down)
+  const routine41=tip&&!tip.now&&!tip.jam&&!tip.help&&!line&&!o.action&&!cue&&/스틱|계속 이동하세요|직진하세요/.test(tip.text)
+  text('line23',call||(fighting41&&routine41?'':tip?tip.text:line))
   $('line23').classList.toggle('call35',!!call)
   const siren=d.seat>=0&&d.cars[d.seat].model34==='police'
   text('wave23',siren?d.cars[d.seat].siren35?'사이렌 끔':'사이렌':d.kit?.slot||wild35(d)?'공격':'파동')
@@ -2673,7 +2736,7 @@ function roomAction(){
  let r=s.room,[code]=roomPrompt()
  if(code==='scan'){collect('memory'+r.trip);menuOpen('memory',pane('복원 완료',places[r.trip],'<img class="memory" alt="기록 사진" src="'+(window.files?.['memory'+r.trip]||'assets/memory'+r.trip+'.webp')+'"><p>'+verses[r.trip]+'</p>'+button('close','계속 걷기')+button('album','기억 목록')));return}
  if(code==='leave'){home();cmd('album');return}
- if(code==='approach'){align();say(touch?'왼쪽 스틱을 위로 밀어 등불에 다가가세요.':movementKeys31(opts)+'로 등불에 다가가세요.');return}
+ if(code==='approach'){align();say(touch?stickName41(opts,false)+'을 위로 밀어 등불에 다가가세요.':movementKeys31(opts)+'로 등불에 다가가세요.');return}
  if(code==='through'){
   const unit=r.unit==='A'?'M':'A'
   s.room={...r,unit,x:0,z:3.31};s.yaw=s.facing=0;s.pitch=-.13;clearKeys();audio.note(128,.31,.21,0,41)
@@ -2760,6 +2823,7 @@ function syncInput31(){
 }
 function applyPrefs(){
  syncView39()
+ pads41?.sync()
  padRect35=null
  let root=document.body
  for(let [k,v] of Object.entries({font20:(opts.type20||100)/100,subs:opts.sub/100,veil:opts.opacity/100,size:opts.buttons/100,margin:opts.inset+'px'}))root.style.setProperty('--'+k,v)
@@ -2856,7 +2920,7 @@ document.addEventListener('input',e=>{
  }else if(k==='quality'){
   quality35(opts,e.target.value)
   monitor35.reset()
-  if($('qualityTip35'))text('qualityTip35',tip35(opts.quality)+' 일부 세부 묘사는 다음 실행부터 바뀝니다.')
+  if($('qualityTip35'))text('qualityTip35',tip35(opts.quality)+(opts.quality==='tablet'?'':' 일부 세부 묘사는 다음 실행부터 바뀝니다.'))
   // 화살표 키로 고르면 지나온 화질이 차례로 들어온다. 목록에 오기 전에 쓰던 화질을 기억한다.
   if(opts.quality==='eco'&&from35&&from35!=='eco')opts.before35=from35
  }
@@ -3039,7 +3103,7 @@ viewEl.onpointerdown=e=>{
  // 손가락으로 두드린 뒤 브라우저가 덧붙이는 마우스 입력이 한 번 더 쏘지 않게 한다.
  e.preventDefault();tapped35=e.timeStamp
  if(cameraControls.down(e)){pressAt=null;drag=null;swipe39.cancel();return}
- if(!drag){drag=e;pressAt=e.button===0?e:null;if(handheld35)swipe39.begin(e)}
+ if(!drag){drag=e;pressAt=e.button===0?e:null;if(handheld35)swipe39.begin(e,opts.fineAim41!==false&&!!ui.sight36?.e&&!ui.sight36.e.down)}
 }
 viewEl.onpointermove=e=>{
  if(!walking()||focusGuard.held||cameraControls.move(e))return
@@ -3100,8 +3164,13 @@ function stickInput(e){
  // 화면 회전·전체 화면·설정 변경 시에는 이전 좌표를 버린다.
  const r=padRect35??=joy.getBoundingClientRect(),radius=r.width*.41
  if(!radius)return
+ if(e.type==='pointerdown')joy.dataset.label41=(r.left+r.width/2>innerWidth/2?'right':'left')+(r.top<30?' below':'')
  const aim=stick.move(e.pointerId,(e.clientX-r.x-r.width/2)/radius,(e.clientY-r.y-r.height/2)/radius,ui.stable39&&!(s.harbor23?.seat>=0))
  if(!aim)return
+ if(handheld35&&opts.autoRun41&&s.harbor23?.road33?.map&&s.harbor23.seat<0){
+  autoRun41.move((e.clientX-r.x-r.width/2)/radius,(e.clientY-r.y-r.height/2)/radius,performance.now())
+  if(joy.dataset.run41&&!autoRun41.tick(performance.now()))delete joy.dataset.run41
+ }
  const gait=s.crouch?'낮은 자세':s.tired?'숨 고르기':stick.running?'달리기':'걷기'
  if(joy.dataset.gait!==gait)joy.dataset.gait=gait
  const style=joy.firstElementChild.style,offset='translate('+aim.x*radius+'px, '+aim.z*radius+'px)'
@@ -3110,16 +3179,20 @@ function stickInput(e){
 joy.onpointerdown=e=>{
  if(!walking()||!stick.begin(e.pointerId))return
  e.preventDefault()
- padRect35=null;joy.setPointerCapture(e.pointerId);stickInput(e)
+ stickOwner41=e.pointerId
+ stopRun41();padRect35=null;joy.setPointerCapture(e.pointerId);stickInput(e)
 }
 joy.onpointermove=e=>{
- if(!joy.hasPointerCapture(e.pointerId))return
+ if(e.pointerId!==stickOwner41||!joy.hasPointerCapture(e.pointerId))return
  // 줍거나 탄 뒤에도 떼지 않은 엄지로 이어서 움직인다. 뒤지는 동안에는 움직이면 멈추므로 기다린다.
  if(s.harbor23&&walking()&&!s.harbor23.search35)stick.begin(e.pointerId)
  stickInput(e)
 }
 joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
+ if(e.pointerId===stickOwner41)stickOwner41=null
  if(!stick.release(e.pointerId))return
+ if(autoRun41.release(e.type==='pointerup'&&walking()&&!!opts.autoRun41))joy.dataset.run41='자동 달리기 · 눌러서 정지'
+ else delete joy.dataset.run41
  padRect35=null
  delete joy.dataset.gait;joy.firstElementChild.style.transform=''
 }
@@ -3151,9 +3224,9 @@ joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
  aid.onpointercancel=aid.onpointerleave=()=>{clearTimeout(timer);since=0}
  aid.addEventListener('click',e=>{if(!e.detail)cmd('aid35')})
  // 공격은 손가락이 닿는 순간 나간다. 누른 채 밀면 그만큼 시선이 돌고, 기관단총은 이어서 쏜다.
- const wave=$('wave23');let hold=null
+ const wave=$('wave23')
  wave.addEventListener('pointerdown',e=>{
-  if(e.button!==0||!walking()||!s.harbor23)return
+  if(hold||e.button!==0||!walking()||!s.harbor23)return
   e.preventDefault();wave.setPointerCapture?.(e.pointerId)
   if(handheld35&&e.pointerType==='touch')attackLook39.begin(e)
   hold={id:e.pointerId,x:e.clientX,y:e.clientY,slid:false}
@@ -3174,7 +3247,7 @@ joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
  for(const type of ['pointerup','pointercancel','lostpointercapture'])wave.addEventListener(type,e=>{if(e.pointerId===hold?.id){attackLook39.cancel();hold=null;strikeHeld=aimed35=false}})
  wave.addEventListener('click',e=>{if(e.detail)e.stopPropagation()})
  // 누르는 사이 단추가 옮겨져도 같은 손가락이 옆 단추까지 누르지 않게 한다.
- wave.addEventListener('touchend',e=>e.preventDefault())
+ wave.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()})
  // 조사와 장전은 뗄 때 움직인다. 엄지가 조금 미끄러져도 누른 것으로 본다.
  for(const [id,run] of [['use23','actNow'],['load25','reload24']]){
   const el=$(id);let from=null,done=-1e9
@@ -3186,7 +3259,7 @@ joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{
   })
   el.addEventListener('pointercancel',()=>from=null)
   // 단추가 사라지거나 카드가 열린 자리에 같은 손가락의 클릭이 한 번 더 들어가지 않게 한다.
-  el.addEventListener('touchend',e=>{if(e.timeStamp-done<700)e.preventDefault()})
+  el.addEventListener('touchend',e=>{if(e.cancelable&&e.timeStamp-done<700)e.preventDefault()})
   el.addEventListener('click',e=>{if(e.detail&&e.timeStamp-done<700)e.stopPropagation()})
  }
 }
@@ -3253,7 +3326,7 @@ function loop(now){
   }
   requestAnimationFrame(loop);return
  }
- const auto37=handheld35&&opts.quality==='auto'
+ const auto37=handheld35&&(opts.quality==='auto'||opts.quality==='tablet')
  const autoPlay=auto37&&ui.mode==='play'
  const hz=refresh38(now,autoPlay&&!document.hidden&&!focusGuard.held)
  ui.stable37=autoPlay&&limit37===30
@@ -3320,7 +3393,12 @@ function fail(message){
 }
 viewEl.addEventListener('webglcontextlost',e=>{e.preventDefault();suspend();preparing27=null;$('loading').hidden=true;loading=true;fail('3D 화면이 멈췄습니다. 다시 불러온 뒤 이어하기를 선택하세요.')})
 viewEl.addEventListener('webglcontextrestored',()=>location.reload())
-window.addEventListener('resize',()=>{clearKeys();if(ui.studio)ui.studio.dirty=true})
+window.addEventListener('resize',()=>{
+ stickOwner41=null
+ clearKeys()
+ refreshMap41?.()
+ if(ui.studio)ui.studio.dirty=true
+})
 let swiped=false
 photo.addEventListener('touchmove',e=>{if(e.touches.length===2&&!ui.zoom&&!swiped){cmd('zoom');swiped=true}},{passive:true})
 photo.addEventListener('touchend',()=>swiped=false)
@@ -3333,7 +3411,7 @@ async function boot(){
  let c=document.createElement('canvas');c.width=c.height=180;let ctx=c.getContext('2d');let buf=ctx.createImageData(180,180)
  for(let i=0;i<buf.data.length;i+=4){let a=Math.random()*255;buf.data.set([a,a,a,255],i)}
  ctx.putImageData(buf,0,0);$('grain').style.backgroundImage='url('+c.toDataURL()+')'
- let high=opts.quality==='high'||opts.quality==='balanced'||(opts.quality==='auto'&&!touch)
+ let high=opts.quality==='tablet'||opts.quality==='high'||opts.quality==='balanced'||(opts.quality==='auto'&&!touch)
  document.fonts.load('36px harbor').catch(()=>{})
  view=await init(viewEl,high,x=>{const n=Math.round(x*93);$('track').firstElementChild.style.width=n+'%';$('track').setAttribute('aria-valuenow',n);if(x>.85)text('loadstatus','구항과 외곽 열두 장소를 연결하는 중')},opts.quality,!touch)
  if(window.speechSynthesis)window.speechSynthesis.getVoices()
@@ -3382,7 +3460,7 @@ if(!window.files&&'serviceWorker' in navigator&&location.protocol!=='file:'){
  })
  workers.addEventListener('message',e=>{
   if(e.source!==workers.controller||!e.data?.release)return
-  if(e.data.release!=='40.6.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
+  if(e.data.release!=='41.6.0'&&/^\d+\.\d+\.\d+$/.test(e.data.release))notifyUpdate(e.data.release)
   else $('upgrade15')?.remove()
  })
  addEventListener('load',async()=>{

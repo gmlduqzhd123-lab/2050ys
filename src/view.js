@@ -37,7 +37,7 @@ import {motionFrames,followLimit} from './motionFrame.js'
 import {homeOf,remaining} from './journey.js'
 import {textures,T,V,skySea,loadTextures,group,pi} from './art.js'
 import {actor} from './actors.js'
-import {governor35,plan35,ratio35,lite35,stable35} from './pace35.js'
+import {governor35,plan35,ratio35,roomy41,lite35,stable35} from './pace35.js'
 import {world} from './world.js'
 import {blocked,surface,approach,sites,targets,center,dist,clamp,delta,angle,sight} from './rules.js'
 export async function init(canvas,high,onLoad,quality='auto',wide=high){
@@ -97,7 +97,7 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
  function resize(){
  const w=viewport.width=innerWidth,h=viewport.height=innerHeight
  cam.aspect=w/h;cam.updateProjectionMatrix()
- const pixelRatio=ratio35(plan,resolutionStep,w,h,devicePixelRatio)
+ const pixelRatio=ratio35(plan,resolutionStep,w,h,devicePixelRatio,plan.roomy&&roomy41(navigator))
  // Avoid clearing and reallocating the canvas twice on a quality change.
  if(canvas.width!==Math.floor(w*pixelRatio)||canvas.height!==Math.floor(h*pixelRatio)||renderer.getPixelRatio()!==pixelRatio)
   renderer.setDrawingBufferSize(w,h,pixelRatio)

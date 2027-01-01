@@ -175,7 +175,7 @@ test('34.18 화면에 필요한 칸이 모두 있고 진동 설정은 저장된�
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
  for(const id of ['sting35','arc35','omen35','about35','left35'])assert.equal(html.split('id="'+id+'"').length,2,id)
  // 뒤돌기는 읽어 주는 기능과 키보드로도 눌리고, 조사 단추의 손짓이 그 자리에 열린 카드까지 누르지 않는다.
- const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');assert.match(html,/id="about35" data-action="about35"/);assert.match(html,/id="omen35" aria-hidden="true"/);assert.match(game,/'touchend',e=>\{if\(e\.timeStamp-done<700\)e\.preventDefault\(\)/)
+ const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');assert.match(html,/id="about35" data-action="about35"/);assert.match(html,/id="omen35" aria-hidden="true"/);assert.match(game,/'touchend',e=>\{if\(e\.cancelable&&e\.timeStamp-done<700\)e\.preventDefault\(\)/)
  assert.match(css,/#confirm25\{translate:var\(--aim30/);assert(validPrefs({haptic35:false}));assert(!validPrefs({haptic35:'x'}))
  const d=field();for(let t=0;t<200;t++)coastTick(d,0,1,false,false);assert(validCoast(d)&&clearance35(d.x,d.z)>0&&where35(d.x,d.z).s>begin35)
 })

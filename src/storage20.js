@@ -1,3 +1,4 @@
+import {validPads41} from './padLayout41.js'
 import {kinds35} from './pace35.js'
 import {validBest35} from './ending35.js'
 import {canSail34} from './services34.js'
@@ -53,9 +54,9 @@ export function readMain(slot){
 }
 const limits={touchSens39:[.35,2.1],touchAim39:[.2,1],strength36:[0,100],assist32:[0,100],hud31:[85,135],vertical31:[.25,2],aim31:[.2,1],turnSpeed:[60,140],lookDelay:[.5,4],stick25:[80,135],alpha25:[50,100],rise25:[0,65],distance23:[.8,6],sub:[85,150],type20:[100,140],sens:[.35,2.1],inset:[0,40],buttons:[85,120],opacity:[25,100]}
 const choices={phoneMode39:['fixed','soft','travel','classic'],level35:['easy','normal','hard'],guide34:['friendly','normal','survival'],layout31:['standard','keyboard','legacy'],controls30:['fixed','soft','classic','travel'],weather:['auto','sun','mist','rain','storm'],time:['auto','sunset','night'],quality:kinds35,before35:kinds35.filter(k=>k!=='eco')}
-const flags='switch36 autoAim36 backstep36 map34 haptic35 picked33 autoFollow combatHold turnBack followVehicle steadyView slow25 input29 mouseLook radioStop coach mute tap continuous voice invert toggle reduced lens stats read guidance hearing cinema assist left swap tight'.split(' ')
+const flags='autoRun41 fineAim41 switch36 autoAim36 backstep36 map34 haptic35 picked33 autoFollow combatHold turnBack followVehicle steadyView slow25 input29 mouseLook radioStop coach mute tap continuous voice invert toggle reduced lens stats read guidance hearing cinema assist left swap tight'.split(' ')
 export function validPrefs(v){
- if(!object(v))return false
+ if(!object(v)||('pads41' in v&&!validPads41(v.pads41)))return false
  for(const name of ['keys','standardKeys31','legacyKeys31','keyboardKeys31'])if(name in v&&(!object(v[name])||!Object.entries(v[name]).every(([k,c])=>/^Key[A-Z]$/.test(k)&&/^Key[A-Z]$/.test(c))))return false
  return Object.entries(limits).every(([key,[min,max]])=>!(key in v)||Number.isFinite(v[key])&&v[key]>=min&&v[key]<=max)
   &&Object.entries(choices).every(([key,options])=>!(key in v)||options.includes(v[key]))

@@ -1,3 +1,4 @@
+import {stickName41} from './touch41.js'
 import {variantName34} from './fleet34.js'
 import {buoy34} from './services34.js'
 import {title32,photo32} from './signal32.js'
@@ -70,5 +71,5 @@ export function sailingMenu(b,resume,touch,night,rain,opts,signal){
  b('night24','하멜등대 야간 구조','시장 인양 장치로 두 명 구조 · 바로 출항하면 한 명',night?'':'primary')+
  (resume?b('resume23','이어하기',resume.done.length+'/3 · '+(fleet[resume.seat]?.[0]||'도보'),'primary'):'')+
  b('start23','해안도로에서 시작','경차 · SUV · 소형 화물차')+b('boat23','선착장에서 시작','어선 · 모터보트 · 구조정')+
- '<p>'+(touch?'왼쪽 스틱으로 이동하고 오른쪽 화면을 밀어 시선을 돌리세요. 탑승하려면 차량이나 선박 옆에서 탑승 버튼을 누르세요. 멈춘 뒤에는 하차 또는 정박 · 하선 버튼으로 내리세요.':hint31(opts)+' · '+key31(opts,'KeyS')+' 승하차 · Space 점프 또는 제동 · Tab 무기 · '+key31(opts,'KeyE')+' 재장전')+'</p><small>본편과 따로 저장됩니다. 게임을 위해 재구성한 여수 해안입니다.</small>'+b('group20:exp','다른 임무로')
+ '<p>'+(touch?stickName41(opts,false)+'으로 이동하고 빈 화면을 밀어 시선을 돌리세요. 탑승하려면 차량이나 선박 옆에서 탑승 버튼을 누르세요. 멈춘 뒤에는 하차 또는 정박 · 하선 버튼으로 내리세요.':hint31(opts)+' · '+key31(opts,'KeyS')+' 승하차 · Space 점프 또는 제동 · Tab 무기 · '+key31(opts,'KeyE')+' 재장전')+'</p><small>본편과 따로 저장됩니다. 게임을 위해 재구성한 여수 해안입니다.</small>'+b('group20:exp','다른 임무로')
 }
