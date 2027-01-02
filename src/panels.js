@@ -53,7 +53,7 @@ export function menu(load,mode='normal',front='',notice='',keys={keys:{}},touch=
  (over?button('resume35','학교 둘러보기','','restart33'):far?button('route35','광장에서 다시 시작','','restart33'):'')+
  button('stroll35','감염자 없이 걷기','','restart33 stroll35')+
  button('route33',shortRoute,roadSave?.return34?'해상 보급 중':road?road.arrived?'도착함':'이어하기 '+road.stage+'/8':'8개 구간','restart33 trial35')+
- '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20',adventure)+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 43.6.2<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
+ '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20',adventure)+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 43.6.3<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
 }
 export function levels(selected){
  return pane('하멜등대 탈출에 적용','난이도 선택',Object.entries(modes).map(([k,[n,time,d]])=>button('mode:'+k,(k===selected?'✓ ':'')+n,duration(time||Infinity))+'<p>'+d+'</p>').join('')+ret)

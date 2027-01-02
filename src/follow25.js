@@ -207,9 +207,9 @@ export function stickVector(x,z,held){
 }
 
 // Follow the physical hull, never feed this visual lead into steering.
-export function chaseYaw(current,v,dt,sea,assist){
+export function chaseYaw(current,v,dt,sea,assist,fast=0){
  const lead=assist?clamp(v.v/(sea?8:10),0,1)*v.steer*(sea?.13:.23):0
- const gap=delta(v.yaw+lead*.62,current)
- const cap=(sea?1.54:2.22)*dt
- return current+clamp(gap*(1-Math.exp(-(sea?6:8)*dt)),-cap,cap)
+ const gap=delta(v.yaw+lead*.62*(1-fast),current)
+ const cap=(sea?1.54:2.22)*(1-.23*fast)*dt
+ return current+clamp(gap*(1-Math.exp(-(sea?6:8)*(1-.24*fast)*dt)),-cap,cap)
 }

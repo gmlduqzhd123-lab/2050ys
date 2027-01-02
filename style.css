@@ -395,6 +395,11 @@ body.wearable #hud:before{content:"";position:absolute;inset:0;box-shadow:inset 
 #tools{gap:8px}
 #tools button{width:44px;height:44px;border-color:#ffffff38;background:#0c1419ac}
 #tools button:active{color:var(--gold)}
+/* 화면이 좁거나 이동 스틱을 누른 상태에서도 시점 단추는 같은 자리에 둔다. */
+.touch #hud #tools [data-action=perspective]{flex:none;padding:0;touch-action:none;white-space:nowrap;font:700 14px/1 "Malgun Gothic",sans-serif;letter-spacing:-.04em;background:#0c1b22dc}
+.touch #hud #tools [data-action=perspective][aria-pressed=true],.touch #flight43 [data-action=perspective][aria-pressed=true]{background:#ffda9c;color:#132022;border-color:#ffe6bb;text-shadow:none}
+.touch #hud #tools [data-action=perspective]:focus-visible{outline:3px solid #ffc96a;outline-offset:2px}
+.touch #hud #pauseBtn{touch-action:none}
 #watch{position:relative;text-align:right;white-space:nowrap}
 #clock{font:700 18px/1.1 Arial;letter-spacing:.025em;font-variant-numeric:tabular-nums}
 #watch.urgent #clock{color:#ff977e;text-shadow:0 1px 4px #210100,0 1px 14px #740903}
@@ -1484,6 +1489,7 @@ body.quiet35 #coastKills31,body.quiet35 #arms34,body.quiet35 #throw35{display:no
 @media(max-width:495px){#editor41 label{width:100%}#editor41 input{width:45vw}}
 /* 41.3 · 확대 설정을 미니맵과 생존 정보에도 적용한다. */
 .touch #hud.bay23{
+ --map-edge43:max(var(--edge25),env(safe-area-inset-left));
  --num41:clamp(13px,calc(15px * var(--hud31,1)),18px);
  --dist41:clamp(13px,calc(14px * var(--hud31,1)),16px);
  --read31:clamp(.9,var(--hud31,1),1.28)
@@ -1497,29 +1503,53 @@ body.quiet35 #coastKills31,body.quiet35 #arms34,body.quiet35 #throw35{display:no
 @media(max-width:599px),(max-height:520px){
  .touch #hud.bay23{--num41:clamp(13px,calc(14px * var(--hud31,1)),17px);--dist41:clamp(12px,calc(13px * var(--hud31,1)),15px)}
  .touch #hud.bay23 #deck23 #coastKills31{font-size:clamp(14px,calc(16px * var(--hud31,1)),18px)}
- .touch #hud.bay23 #deck23 #radar34{width:clamp(102px,12vw,108px)}
+ .touch #hud.bay23{--map41:clamp(102px,12vw,108px)}
+ .touch #hud.bay23 #deck23 #radar34{width:var(--map41)}
  .touch #hud.bay23 #deck23 #arms34 :is(#weapon25,#load25){padding-inline:5px}
 }
 @media(max-width:375px){
- .touch #hud.bay23 #deck23 #radar34{left:max(7px,env(safe-area-inset-left));width:102px}
+ .touch #hud.bay23{--map-edge43:max(7px,env(safe-area-inset-left))}
+ .touch #hud.bay23 #deck23 #radar34{left:var(--map-edge43)}
  .touch #hud.bay23 #deck23 #vitals25{left:max(7px,env(safe-area-inset-left));right:auto}
  .touch.lefty #hud.bay23 #deck23 #vitals25{left:auto;right:max(7px,env(safe-area-inset-right))}
 }
 @media(min-width:600px) and (min-height:560px){
- .touch #hud.bay23 #deck23 #radar34{width:clamp(112px,14vw,164px)}
+ .touch #hud.bay23{--map41:clamp(112px,14vw,164px)}
+ .touch #hud.bay23 #deck23 #radar34{width:var(--map41)}
  .touch #hud.bay23 #deck23 #quick35 button{font-size:clamp(14px,calc(14px * var(--hud31,1)),17px)}
  .touch #hud.bay23 #deck23 #directions31 #line23{font-size:clamp(15px,calc(16px * var(--read31)),20px)}
 }
-/* 41.4 · 이동 중 안내를 미니맵과 도구 사이에 놓는다. */
-@media(orientation:landscape) and (max-height:500px) and (min-width:490px){
- .touch #hud.bay23.town34.mini34 #deck23:not(.pilot25) #directions31{
-  --from41:calc(max(var(--edge25),env(safe-area-inset-left)) + var(--map41,clamp(102px,12vw,108px)) + 8px);
-  left:var(--from41);right:calc(max(12px,env(safe-area-inset-right)) + 154px);top:var(--top);bottom:auto;width:auto;transform:none;align-items:center
+/* 세로 화면과 폭이 좁은 가로 화면에서는 도구 아래에 안내를 놓는다.
+   여유가 있으면 미니맵과 시점·가방·전체화면·일시 정지 사이를 쓴다. */
+@media(max-width:735px),(orientation:landscape) and (max-height:500px){
+ .touch #hud.bay23.mini34 #deck23 #directions31,
+ .touch #hud.bay23.mini34 #deck23:has(#use23:not([hidden])) #directions31{
+  left:calc(var(--map-edge43) + var(--map41,112px) + 8px);
+  right:calc(var(--pad) + var(--tools43,0px));top:calc(var(--top) + var(--row43,51px));
+  bottom:auto;width:auto;max-width:none;transform:none;align-items:var(--align43,end)
  }
- .touch #hud.bay23.town34.mini34 #deck23:not(.pilot25) #directions31 #line23{
+}
+@media(orientation:landscape) and (max-height:500px){
+ .touch #hud.bay23:not(.mini34) #deck23.pilot25 #directions31{
+  left:calc(var(--pad) + 120px);right:calc(var(--pad) + var(--tools43,0px));
+  top:calc(var(--top) + var(--row43,51px));width:auto;max-width:none;transform:none;align-items:center
+ }
+ .touch #hud.bay23.mini34 #deck23:not(.pilot25) #directions31 #line23{
   position:static;transform:none;width:fit-content;max-width:100%;padding:5px 8px;text-align:center;line-height:1.24;font-size:clamp(13px,calc(14px * var(--hud31)),16px);text-wrap:balance
  }
  .touch #hud.bay23.town34.mini34 #deck23 #directions31 #line23.call35::before{display:inline;margin-right:6px}
+}
+@media(orientation:landscape) and (max-height:500px) and (min-width:550px){
+ .touch #hud.bay23{--tools43:204px;--row43:0px;--align43:center}
+ .touch #hud.bay23:not(.mini34) #deck23:not(.pilot25) #directions31 #target23{
+  margin-right:52px;max-width:min(41vw,calc(100vw - 354px - 2 * var(--pad)))
+ }
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:549px){
+ .touch #hud.bay23:not(.mini34) #deck23:not(.pilot25) #directions31{
+  top:calc(var(--top) + 51px);left:var(--pad);right:var(--pad);width:auto;transform:none
+ }
+ .touch #hud.bay23:not(.mini34) #deck23:not(.pilot25) #directions31 :is(#target23,#line23){position:static;max-width:100%}
 }
 #mapTools41{scroll-margin-top:58px}
 #layer .bayTabs25 [data-action=mapTools41]{color:#b2f4dc;background:#183a38}

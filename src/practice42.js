@@ -1,11 +1,11 @@
 import {movementStick} from './stick317.js'
-import {phoneProfile39,touchLook39} from './mobileCamera39.js'
+import {phoneProfile39,freeLook43} from './mobileCamera39.js'
 
 // 실제 터치 방향 필터와 시점 감도를 쓴다. 장면이나 저장 슬롯은 열지 않는다.
 export function practice42(o,commit){
  if(document.querySelector('dialog[open]'))return
  const dialog=document.createElement('dialog')
- const prefs=phoneProfile39(o),look=touchLook39(),stick=movementStick()
+ const prefs={...phoneProfile39(o),reduced:o.reduced},look=freeLook43(),stick=movementStick()
  dialog.id='practice42'
  dialog.setAttribute('aria-labelledby','tryTitle42')
  dialog.innerHTML=`<header><strong id="tryTitle42">터치 연습</strong><span role="status">빈 화면을 밀어 원 안에 조준하세요.</span></header>
@@ -32,7 +32,9 @@ export function practice42(o,commit){
  }
  field.onpointermove=e=>{if(e.pointerId===aim)look.move(e,prefs,false,turn)}
  field.onpointercancel=field.onlostpointercapture=field.onpointerup=e=>{
-  if(e.pointerId===aim){aim=null;look.cancel()}
+  if(e.pointerId!==aim)return
+  if(e.type==='pointerup')look.move(e,prefs,false,turn)
+  aim=null;look.cancel()
  }
  function frame(now){
   const dt=Math.min(.05,(now-time)/1000);time=now

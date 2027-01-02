@@ -85,8 +85,14 @@ export function cameraInput(el,ui,opts,active,save,photo){
   },
   up(e){
    if(e.pointerType==='mouse')mouseX=e.clientX
-   if(pointers.delete(e.pointerId))anchor()
    if(aimId===e.pointerId){aimId=null;ui.aim23=false}
+   if(!pointers.delete(e.pointerId))return
+   anchor()
+   // 확대 후 한 손가락이 남으면 현재 자리에서 새 드래그를 시작할 수 있다.
+   if(pointers.size===1&&e.type==='pointerup'&&!ui.photo){
+    const [pointerId,p]=pointers.entries().next().value
+    return {pointerId,clientX:p.x,clientY:p.y,timeStamp:e.timeStamp}
+   }
   },
   cancel(){mouseX=null;ui.aim23=false;aimId=null;pinch=null;pointers.clear();flush()},
   key(c){set(c==='Digit0'?2.5:stepZoom23(ui.distance23,c==='Minus'?100:-100))}

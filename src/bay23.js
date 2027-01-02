@@ -15,6 +15,7 @@ import {T,V,group,mesh,box,cyl,ball,beam,label,batch,flare,skySea,sleepScene} fr
 import {cameraBudget35} from './cameraBudget35.js'
 import {motionLead} from './performance.js'
 import {chaseYaw} from './follow25.js'
+import {travelGain43} from './touchRide43.js'
 import {delta} from './rules.js'
 import {clearFraction} from './clearance.js'
 import {bodyDistance,frameWeight,roomFov,clearPlayerView,warmGhost33} from './camera23.js'
@@ -502,7 +503,10 @@ export function* buildBay32(renderer,high,road=false){
   const fixed30=!riding&&ui.fixed30
   if(fixed30)chase=loc.yaw
   else if(!riding||interior)chase=v.yaw
-  else if(ui.followVehicle&&!ui.hold25)chase=chaseYaw(chase,v,dt,water,!ui.reduced&&!ui.steadyView&&!nearPier)
+  else if(ui.followVehicle&&!ui.hold25){
+   const fast=ui.handheld42?travelGain43(v.v,water):0
+   chase=chaseYaw(chase,v,dt,water,!ui.reduced&&!ui.steadyView&&!nearPier,fast)
+  }
   const yaw=chase+(riding?motion.glance(d.look):0),dx=Math.sin(yaw),dz=-Math.cos(yaw)
   // 경사 경계에서 발판이 바뀌어도 시선은 초당 회전 한도 안에서 따라간다.
   const incline=hill?Math.atan(grade35(loc.x,loc.z,yaw)):0

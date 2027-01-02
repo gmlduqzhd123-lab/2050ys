@@ -31,12 +31,13 @@ export function phoneTools41(o){
  '<label class="profile42">조작 설정<select data-setting="profile42">'+
  [['auto','자동 · '+active],['phone','휴대폰'],['tablet','태블릿']].map(([k,t])=>'<option value="'+k+'" '+((o.profile42||'auto')===k?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
  '<p>버튼 배치와 감도는 이 브라우저에서 휴대폰과 태블릿별로 기억합니다.</p>'+
+ '<p>빈 화면을 짧게 밀면 조금씩, 길게 밀면 크게 돌아봅니다. 탈것이 빨라지면 시점과 조향이 덜 민감해집니다.</p>'+
  '<button class="try42" data-action="practice42">이동·조준 연습하기</button>'+
  '<button data-action="pads41">도심 도보 버튼 배치·크기 편집</button><p class="layoutNote41" role="status">가로·세로 화면과 왼손 배치는 따로 저장됩니다. 움직이거나 크기를 바꾼 버튼에 적용됩니다.</p>'+
  '<label><input type="checkbox" data-setting="autoRun41" '+(o.autoRun41?'checked':'')+'>도보 자동 달리기</label>'+
  '<p>도심에서 스틱 위쪽 테두리 너머로 밀어 잠깐 유지하세요. 표시가 뜨면 손을 떼고, 멈출 때는 스틱을 다시 누르세요.</p>'+
  '<label><input type="checkbox" data-setting="fineAim41" '+(o.fineAim41===false?'':'checked')+'>자동 조준 중 시점 감도 낮추기</label>'+
- '<p>표적을 잡은 상태에서 화면을 밀면 조준 감도를 적용합니다. 직접 공격할 때의 감도는 카메라 설정에서 조절하세요.</p>'+
+ '<p>표적을 조준할 때는 천천히 움직이고, 길게 밀면 다시 주위를 둘러봅니다. 공격 중 감도는 카메라 설정에서 조절하세요.</p>'+
  '<label class="lock42">같은 표적 유지<input data-setting="lock42" aria-label="같은 표적 유지" type="range" min="0" max="100" step="5" value="'+(o.lock42??50)+'"><output>'+(o.lock42??50)+'%</output></label>'+
  '<p>높일수록 지금 겨눈 적을 우선합니다. 가려지거나 쓰러지면 조준이 풀립니다.</p>'+
  check('float42','손을 댄 곳에서 이동 시작')+'<p>스틱이 있는 쪽의 아래 빈 공간을 누르고 밀어 보세요. 손을 떼면 원래 자리로 돌아갑니다.</p>'+
