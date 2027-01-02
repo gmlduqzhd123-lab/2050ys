@@ -1,16 +1,14 @@
 import {mission44,percent44} from './weather44.js'
-import {seconds44,noClock44,wind44} from './storm44.js'
-import {target44} from './guide44.js'
+import {seconds44,noClock44,wind44,urgentLights44} from './storm44.js'
 import {gardens43,promenade43} from './garden43.js'
 import {court43,tables43} from './court43.js'
-import {current43} from './campus43.js'
 import {pads43} from './airspace43.js'
 import {lots43,onLot43} from './mobility43.js'
 import {shops34,interior34,buoy34} from './services34.js'
 import {route33,blocks33,course33} from './route33.js'
 import {plan35,remain35} from './route35.js'
-import {roomIn35} from './relief35.js'
-import {rooms35,doors35,finds35,nextTask35} from './rooms35.js'
+import {roomIn35,nextSchool35} from './relief35.js'
+import {rooms35,doors35,finds35} from './rooms35.js'
 import {trace35,side35,west35,alleys35,houses35,plazas35,rotary35,portal35,sidePortal35,westPortal35,blocks35,at35,where35,split35,asphalt35,yard35,school35,wing35,halls35,inGym43,inFrame35} from './street35.js'
 import {islands,docks,position23,nearestDock,towns,supplies23,gap,seaWork,openSight27} from './drive23.js'
 import {curve24} from './shore24.js'
@@ -136,7 +134,7 @@ export function hillMap(p){
 }
 // 본관 안에서는 지금 있는 층의 방과 문을 그린다. 게임에서 지어낸 배치다.
 function floorMap(c,d,up,k){
- const q=d.road33.inside,task=target44(d.road33)||current43(d.road33)||nextTask35(q),on=r=>r.floor===up||r.id==='stairs',at=id=>rooms35.find(r=>r.id===id)
+ const q=d.road33.inside,task=nextSchool35(d.road33),on=r=>r.floor===up||r.id==='stairs',at=id=>rooms35.find(r=>r.id===id)
  c.save();c.translate(wing35.x,wing35.z);c.rotate(wing35.yaw)
  c.fillStyle='#14292a';c.fillRect(-46,-18,92,18.4);c.lineWidth=.24;c.strokeStyle='#b9d2c9'
  for(const r of rooms35)if(on(r)){c.fillStyle=r.id.startsWith('hall')||r.id==='stairs'?'#5a7a74':'#3a5d57';c.fillRect(r.a0,r.b0,r.a1-r.a0,r.b1-r.b0);c.strokeRect(r.a0,r.b0,r.a1-r.a0,r.b1-r.b0)}
@@ -169,17 +167,24 @@ function baseMap(road){
  }
  return {bitmap,ox,oz}
 }
+// 마지막 10초에는 목표 줄로 시간을 옮기고 미니맵에는 바람 방향을 남긴다.
+export function lightsLabel44(c){
+ if(urgentLights44(c))return wind44(c)
+ return (noClock44(c)?wind44(c):seconds44(c)+'초')+' · '+c.part+'/3'
+}
 export function miniMap34($,text){
  const c=$('map34').getContext('2d'),bases=[]
  let north
- let last,clock,prevSeat,plan,stage,visible,px,pz,yaw,jam,inside,found,arrived
+ let last,clock,prevSeat,plan,stage,visible,px,pz,yaw,jam,inside,found,arrived,task
  return (d,o)=>{
   const road=!!d.road33,p=position23(d),i=d.seat,level=d.road33?.stage
   const button=$('radar34')
   const show=o.map34!==false&&!d.field25?.optic&&!d.field25?.roof
   if(button.hidden===show)button.hidden=!show
   const angle=p.yaw+(d.look||0),route=d.road33
-  const reset=last!==d||visible!==show||i!==prevSeat||level!==stage||jam!==route?.jam35||
+  // 한 장 안에서도 목표가 여러 번 바뀐다. 정지한 채 조사를 마쳐도 이전 위치를 가리키지 않는다.
+  const next=nextSchool35(route)
+  const reset=last!==d||visible!==show||i!==prevSeat||level!==stage||task!==next||jam!==route?.jam35||
    inside!==route?.inside?.cast||found!==route?.found?.length||arrived!==route?.arrived
   if(!reset&&d.clock>=clock){
    if(d.clock-clock<3)return plan
@@ -189,22 +194,22 @@ export function miniMap34($,text){
   }
   px=p.x;pz=p.z;yaw=angle;jam=route?.jam35;inside=route?.inside?.cast
   found=route?.found?.length;arrived=route?.arrived
-  visible=show
+  visible=show;task=next
   last=d;clock=d.clock;prevSeat=i;stage=level
   plan=road?streetPlan34(d):null
   if(!show||!c)return plan
   const room=d.road33?.map?roomIn35(d):null,gym=d.road33?.map&&i<0&&inGym43(p.x,p.z),k=room||gym?3.3:road?(i>=0?.91:1.55):i>=3?.55:i>=0?.85:1.42
   const y=q=>q.z+(road?0:curve24(q.x,q.z)),a=p.yaw+(d.look||0)
-  const title=gym&&!target44(d.road33)?'한려관 · 급수대':road?plan.title:d.return34?(d.lift34?'도심 복귀':'부표 '+Math.ceil(gap(p,buoy34))+' m'):i>=3?'해상 · '+d.done.length+'/3':towns[nearestDock(p)]
-  text('dist34',title)
+  const title=gym&&!plan?.task?'한려관 · 급수대':road?plan.title:d.return34?(d.lift34?'도심 복귀':'부표 '+Math.ceil(gap(p,buoy34))+' m'):i>=3?'해상 · '+d.done.length+'/3':towns[nearestDock(p)]
+  text('dist34',title.replace(/(\d) m$/,'$1\u00a0m'))
   // 다음 경유지 아래에 학교까지 남은 거리를 늘 보여 준다.
   const signal=mission44(d.road33),extra=signal&&signal.step>0&&signal.step<9
   const left=!!extra||road&&d.road33.map==='yeosu'&&!d.road33.arrived,row=$('left35')
   if(row){
    if(row.hidden===left)row.hidden=!left
-   if(left)text('left35',!extra?'학교 '+remain35(d):signal.step===8?
-    (noClock44(signal)?wind44(signal):seconds44(signal)+'초')+' · '+signal.part+'/3':
-    (signal.step+1)+'/10 · '+(d.lights?'전지 ':'충전 ')+percent44(signal)+'%')
+   if(left)text('left35',!extra?'한려초 '+remain35(d):signal.step===8?
+    lightsLabel44(signal):
+    (signal.step+1)+'/10　'+(d.lights?'전지 ':'충전 ')+percent44(signal)+'%')
   }
   const label='미니맵 · '+title+' · 전체 경로 열기'
   if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label)

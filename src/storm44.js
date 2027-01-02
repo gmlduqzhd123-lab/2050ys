@@ -8,6 +8,8 @@ export const meter44=c=>100-Math.min(Math.abs(c.dial-aerial44(c)),8-Math.abs(c.d
 export const wind44=c=>c.wind?'서풍':'북풍'
 export const noClock44=c=>c.free||c.assist
 export const seconds44=c=>Math.ceil(c.remaining/30)
+// 마지막 10초에는 주 목표에서만 시간을 센다.
+export const urgentLights44=c=>c?.step===8&&!noClock44(c)&&c.remaining<=300
 export const expired44=c=>c?.step===8&&!noClock44(c)&&c.remaining===0
 export const moved44=c=>c.supply==='road'&&c.ride>=14
 export const ready44=c=>c?.step===9&&c.phase>=lowered44

@@ -25,5 +25,5 @@ export function visitHome44(far,button,controls,cover,publicPage,guest){
   '<p>세 팀을 기다리던 밤, 네 번째 무전이 왔다.<br>불이 꺼진 학교에서 마지막 배에 답하라.</p>'+
   '<div>'+options+'</div><small>'+controls+'</small>'+
   '<aside>본편 기록은 그대로 · 새로고침하면 처음부터</aside>'+leave+'</div>'+
-  '<footer>여수한려초등학교　 /　 44.6.0</footer></section>'
+  '<footer>여수한려초등학교　 /　 44.7.0</footer></section>'
 }

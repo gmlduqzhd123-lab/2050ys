@@ -1247,12 +1247,13 @@ body:not(.touch) #hud:not(.bay23) #actions{bottom:calc(var(--low) + 84px)}
 #hud.bay23 #deck23 #radar34{display:block;position:absolute;top:var(--top);left:max(var(--edge25),env(safe-area-inset-left));width:clamp(106px,14vw,164px);padding:0;overflow:hidden;z-index:4;border:1px solid #a0c9b974;background:#0b1d20f2;text-align:center;pointer-events:auto;box-shadow:0 3px 14px #030d1280;contain:layout paint}
 #radar34 canvas{display:block;position:static;width:100%;height:auto;pointer-events:none;aspect-ratio:160/116}
 #radar34 strong{display:block;max-width:100%;overflow-wrap:anywhere;padding:5px 2px;font-size:clamp(12px,1.15vw,16px);color:#ffde9f;line-height:1.25;font-variant-numeric:tabular-nums}
-#hud.bay23.mini34 #location,#hud.bay23.mini34 #pilot23 button[data-action=map],#hud.bay23.town34.mini34 #target23{display:none}
+#hud.bay23.mini34 #location,#hud.bay23.mini34 #pilot23 button[data-action=map],#hud.bay23.town34.mini34 #target23:not(.guided44){display:none}
 #hud.bay23.mini34 #deck23.pilot25 #meters23{inset:auto auto var(--base25) max(var(--edge25),env(safe-area-inset-left));max-width:30vw;transform:none;font-size:14px}
 .touch.lefty #hud.bay23.mini34 #deck23.pilot25 #meters23{inset:auto max(var(--edge25),env(safe-area-inset-right)) var(--base25) auto}
 #meters23.warn25{color:#ff9578}
 #hud.bay23.mini34 #deck23 #directions31{top:var(--top);left:50%;width:44%;max-width:none;align-items:center;transform:translateX(-50%);pointer-events:none}
-#hud.bay23.town34.mini34 #deck23 #directions31{top:auto;bottom:calc(var(--base25) + 12px);width:min(43%,650px)}
+#hud.bay23.town34.mini34 #deck23 #directions31{width:min(43%,650px)}
+#hud.bay23.town34.mini34 #deck23 #directions31:where(:not(:has(.guided44))){top:auto;bottom:calc(var(--base25) + 12px)}
 #hud.bay23.mini34 #deck23 #directions31 #line23{position:static;max-width:100%;margin:0;transform:none;text-align:center;color:#ffedcd;background:#091b20ed;font-weight:650;border-radius:7px;line-height:1.38;overflow-wrap:anywhere}
 #hud.bay23.town34.mini34 #deck23:has(#use23:not([hidden])) #directions31{bottom:auto;top:var(--top)}
 #hud.bay23.town34 #coastKills31{opacity:.85}
@@ -1927,3 +1928,45 @@ body:not(.shortcuts43) #hud kbd,body:not(.shortcuts43) #tourBar20 .screenButton 
  #layer .arrival44 p{margin-bottom:7px}
  #layer .arrival44 small{margin-top:6px}
 }
+
+/* 이동과 조사를 잇는 한 줄. 조작 영역을 차지하지 않고 원래 목표 자리를 쓴다. */
+#deck23 #target23 span{background:none;border:none;border-radius:0;padding:0}
+#hud.bay23.town34:not(.mini34) #location{flex:0 1 auto;margin-right:auto}
+@media(min-width:736px){
+ #hud.bay23.town34:not(.mini34) #location{max-width:25vw}
+}
+#hud.bay23.town34 #deck23 #directions31 #target23.guided44{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:.64em;
+ order:-1;pointer-events:none;background:rgba(5,23,28,.91);color:#effff9;
+ font-size:clamp(14px,calc(16px * var(--read31)),21px);font-weight:700;
+ padding:6px 12px;line-height:1.36;letter-spacing:-.025em;
+ box-shadow:inset 0 0 0 1px #9bd6ca38,0 2px 5px #0417203d;text-wrap:balance
+}
+#target23.guided44 #task44{display:flex;align-items:center;max-width:100%}
+#target23.guided44 #task44:has(#order44:empty){display:none}
+#target23.guided44 #bearing44:not(:empty){
+ display:inline-block;min-width:1.25em;margin-right:.34em;color:#ffdc96;line-height:1.16;
+ font-size:1.08em;text-align:center;vertical-align:baseline
+}
+#target23.guided44.ready44 #bearing44:not(:empty){
+ color:#102322;background:#ffdf9e;text-shadow:none;border-radius:4px;font-size:.98em
+}
+#target23.guided44 #range44{display:inline-block;max-width:100%;color:#b9eede;font-size:.94em;font-weight:650}
+#target23.guided44 #range44:empty{display:none}
+@media(orientation:portrait) and (max-width:480px){
+ .touch #hud.bay23.town34.mini34 #notices{top:calc(var(--top) + 160px)}
+ .touch #hud.bay23.town34:has(#line23:not(:empty),#help34:not([hidden])) #rotateTip{display:none}
+}
+#hud.bay23.town34 #radar34 #dist34{text-wrap:balance}
+#hud.bay23.town34 #radar34 #left35{white-space:normal;text-wrap:balance}
+#target23.guided44.urgent44 #range44{color:#ffce80;font-weight:850}
+#layer .set35 #guideNote44{font-size:14px;line-height:1.55;color:#cee9e0;word-break:keep-all;overflow-wrap:anywhere;margin:8px 0}
+@media(max-height:520px),(max-width:735px){
+ #hud.bay23.town34 #deck23 #directions31 #target23.guided44{
+  font-size:clamp(13px,calc(14px * var(--read31)),17px);line-height:1.27;padding:5px 8px
+ }
+}
+
+#layer .nextMove44{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 14px;margin:10px 0;
+ border-left:3px solid #f0c17e;padding:2px 12px;color:#d7eee9;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+#layer .nextMove44 strong{color:#ffdc9c;font-size:1.04em}

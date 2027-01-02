@@ -62,6 +62,7 @@ function pest35(d,v,o,touch){
 }
 export function trainer34(){
  let last,clock,stage,seat,x,z,yaw,stuck=0,near=false
+ let task,approached=0,remaining=0,showLegUntil=0
  // 위쪽 안내는 한 줄을 적어도 1.5초 보여 주고, 위험 표시는 깜박이지 않게 잠깐 붙들어 둔다.
  let shown='',since=0,cue=null,until=0,tell='',told=0,tired=0,again=0,urged=0,palmed=false
  const taught={},teach=(d,text,span=75)=>{tell=text;told=d.clock+span}
@@ -79,6 +80,8 @@ export function trainer34(){
   return {...plan,theta:wrap(way*Math.PI/4),raw:plan.theta,arrow:marks35[way]}
  }
  const guide=(d,plan,o,touch,aim,action,caption)=>{
+  // 조사 직후에는 같은 장이라도 새 목적지로 즉시 방향과 안내를 맞춘다.
+  if(task!==plan?.task){last=null;task=plan?.task}
   if(!wild35(d))return read(d,plan,o,touch,aim,action,caption)
   if(d!==last||d.clock<since){way=off=0;ticked=d.clock;if(Number.isFinite(plan?.theta))way=Math.round(plan.theta*4/Math.PI)&7;shown='';since=told=until=again=0;cue=null;if(d!==last&&d.clock<90&&!d.road33.arrived)teach(d,'목표 · 여수한려초등학교까지 약 4 km',90)}
   // 차에 타거나 내리면 앞의 안내를 붙들지 않는다.
@@ -104,7 +107,8 @@ export function trainer34(){
   const course=course33(d),home='정문',haven=haven33(p.x,p.z)
   const reset=d!==last||stage!==a.stage||seat!==d.seat||clock>d.clock
   if(reset){
-   last=d;stage=a.stage;seat=d.seat;clock=d.clock;stuck=0;near=false
+   last=d;stage=a.stage;seat=d.seat;clock=d.clock;stuck=0;near=false;approached=d.clock;remaining=plan?.remaining
+   showLegUntil=d.clock+(a.stage?210:390)
    x=p.x;z=p.z;yaw=p.yaw
   }
   const elapsed=d.clock-clock
@@ -124,7 +128,7 @@ export function trainer34(){
   if(a.found.length)l.looted=true
   if(vehicle)l.rides=true
   const mode=guidanceLevel34(o),friendly=mode==='friendly',road=plan?.path[1]
-  const guide={text:caption||'',trail:null,help:false,level:0,cue:null}
+  const guide={text:caption||'',trail:null,help:false,level:0,cue:null,arrow:plan?.arrow,haven,onFoot:!vehicle}
   // 붙잡혔을 때의 표시는 어느 안내 단계에서나 보인다.
   const wild=wild35(d),omen=wild&&(mode!=='survival'||d.held35)?cue35(d,o,touch):null
   if(omen){
@@ -146,6 +150,16 @@ export function trainer34(){
    // 도착한 뒤에는 남은 임무 쪽만 짧게 알려 준다.
    const press=touch?'버튼을 눌러 ':key31(o,'KeyS')+' · ',level=stuck>=900?3:stuck>=300?2:stuck>=150?1:0
    guide.level=level
+   // 멈춤뿐 아니라 제자리에서 돌거나 먼 길로 돌아갈 때도 짧게 도움을 준다.
+   // 메뉴에서 흐르지 않는 임무 시계 기준으로, 같은 길에서는 두 번까지만 알려 준다.
+   if(task&&friendly){
+    if(near||aim||vehicle||action==='signal44'||action==='campus43'||action==='relief35'||action==='wait'||
+       plan.remaining<=remaining-1.4){
+     approached=d.clock;remaining=plan.remaining
+    }
+    const idle=d.clock-approached
+    guide.delay=idle>=240&&idle<390?1:idle>=600&&idle<750?2:0
+   }
    // 첫 화살표를 그릴 자리가 있을 때만 바닥 화살표를 쓴다.
    const at=d.cars[d.seat]||d,far=road&&Math.hypot(road.x-at.x,road.z-at.z)
    if(friendly&&!vehicle&&level>=2&&Math.abs(plan.theta)<1.94&&far>2&&clearance35(at.x+(road.x-at.x)*2/far,at.z+(road.z-at.z)*2/far)>=.37)guide.trail=road
@@ -170,6 +184,7 @@ export function trainer34(){
   const call=near&&(!wild||!air||d.foes.some(e=>!e.down&&Math.hypot(p.x-e.x,p.z-e.z)<6))
   // 바로 해야 하는 일은 앞의 안내가 남아 있어도 곧장 바꾼다.
   guide.now=haven||turning&&level<2||!vehicle&&(arms24[k.slot].cap&&k.clip[k.slot]===0&&!(wild&&spent24(d))||d.run24.health<55&&!!d.run24.med&&!near||call&&!l.attacked&&urged<4)
+  guide.arriving=haven
   if(haven)guide.text=vehicle?(Math.abs(p.v)>.6?(touch?'제동을 눌러 멈추세요':'Space로 차를 멈추세요'):(touch?'하차를 누르세요':act+' · 차에서 내리세요')):'안전지대 · '+home+'까지 걸어가세요'
   else if(vehicle&&p.fuel<12)guide.text=pack+' · '+(a.map&&ride35(p,d.seat).power35?'예비 배터리로 바꾸세요':'연료를 보충하세요')
   else if(!vehicle&&arms24[k.slot].cap&&k.clip[k.slot]===0&&!(wild&&spent24(d)))guide.text=k.reload?'재장전 중':k.reserve[k.slot]?(touch?'장전 버튼을 누르세요':key31(o,'KeyE')+' · 재장전하세요'):pack+' · 다른 무기로 바꾸세요'
@@ -200,8 +215,12 @@ export function trainer34(){
   else if(turn&&!at&&friendly&&!aim)guide.text=plan.arrow+' 다음 교차로까지 직진하세요'
   else if(friendly&&level===1)guide.text=plan.arrow+' '+plan.title+' 방향으로 계속 이동하세요'
   else if(vehicle&&p.model34==='medic'&&!p.treated34&&d.run24.health<70)guide.text='정차 후 '+pack+' · 구급차 응급 처치'
-  else if(friendly&&vehicle)guide.text=touch?stickName41(o,false)+'으로 운전 · 제동으로 정차':move31(o)+' 운전 · Space 제동'
-  else if(friendly&&!aim)guide.text=plan.arrow+' '+(at&&plan.s>=at[1]?'계속 직진하세요':(course.legs||legs)[stage])
+  else if(friendly&&(vehicle||!aim)){
+   // 경유지에 들어설 때만 운전·직진 요령을 덧붙인다. 길을 벗어나거나 막히면 위의 안내가 우선이다.
+   guide.cruising=d.clock>=showLegUntil
+   if(vehicle)guide.text=touch?stickName41(o,false)+'으로 운전 · 제동으로 정차':move31(o)+' 운전 · Space 제동'
+   else guide.text=plan.arrow+' '+(at&&plan.s>=at[1]?'계속 직진하세요':(course.legs||legs)[stage])
+  }
   return guide
  }
 }

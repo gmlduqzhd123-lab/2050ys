@@ -1,6 +1,6 @@
 import {takeInside44} from './collection44.js'
 import {mission44} from './weather44.js'
-import {act44,plan44,goal44} from './guide44.js'
+import {act44,plan44,goal44,target44} from './guide44.js'
 import {court43,drinks43} from './court43.js'
 import {current43} from './campus43.js'
 import {interiorNotice} from './wording40.js'
@@ -96,6 +96,8 @@ function yardWay(p){
  return path.map(({x,z})=>({x,z}))
 }
 const arrows='↑↗→↘↓↙←↖'
+// 두 학교 이야기를 전환해도 지도·일시 정지·보행 안내는 같은 순서로 현재 할 일을 찾는다.
+export const nextSchool35=a=>a?.map&&a.arrived?target44(a)||current43(a)||nextTask35(a.inside):null
 // 다음 할 일까지 문과 계단을 지나는 길. 다 마쳤으면 null이다.
 export function planInside35(d,way){
  if(mission44(d.road33))return plan44(d,way)

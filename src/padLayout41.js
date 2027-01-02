@@ -41,7 +41,7 @@ function edges41(w,h){
 }
 export function mountPads41(hud,opts){
  const buttons=ids.map(id=>document.getElementById(id))
- const rest=Array.from(hud.querySelectorAll('#tools,#radar34,#vitals25,#coastKills31,#next31,#pilot23 button,#use23,#help34,#line23')).filter(e=>!buttons.includes(e))
+ const rest=Array.from(hud.querySelectorAll('#tools,#radar34,#vitals25,#coastKills31,#next31,#pilot23 button,#use23,#help34,#line23,#target23')).filter(e=>!buttons.includes(e))
  let pending,watching=false
  // 조작하는 동안 탄 수나 도움말이 바뀌어도 손가락 아래에서 버튼이 움직이지 않게 한다.
  const held=new Set()
