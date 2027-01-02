@@ -1,4 +1,7 @@
-import {blind43,boards43,corner43,plants43,pupil43,readerDesks43,reading43,tv43} from './study43.js'
+import {target44} from './guide44.js'
+import {mission44,lighting44} from './weather44.js'
+import {alcove44,bench44,classroom44,showcase44,woodland44} from './carpentry44.js'
+import {bean,blind43,boards43,corner43,plants43,pupil43,readerDesks43,reading43,tv43} from './study43.js'
 import {current43} from './campus43.js'
 import {T,canvas} from './art.js'
 import {tint35} from './pen35.js'
@@ -34,6 +37,7 @@ slot('plan',512,480,320,200);slot('menu',832,480,192,200)
 slot('books0',0,640,512,96);slot('books1',0,736,512,96);slot('books2',0,832,512,96)
 for(let i=0;i<4;i++)slot('art'+i,512+i*128,680,128,152)
 slot('clock',512,832,96,96);slot('gauge',608,832,192,96);slot('mixer',800,832,224,96);slot('cross',0,928,96,96);slot('sheet',96,928,96,96);slot('keys',192,928,256,48)
+slot('woodland',452,931,568,90)
 // 계단참 전시 공간에 붙이는 것.
 slot('peg',0,1024,240,240);for(let i=0;i<6;i++)slot('page'+i,244+i*100,1024,96,136)
 slot('scene0',846,1024,176,128);slot('scene1',846,1154,176,128);slot('memo0',244,1164,200,130);slot('memo1',448,1164,200,130);slot('title0',652,1164,190,130)
@@ -65,6 +69,7 @@ export const insideSigns35=()=>canvas(W,H,g=>{
  const tones=['#7d3a34','#2f5a6b','#8a7a3a','#4a5f3e','#6b4a6a','#c2b28d','#3a4650','#a5653a','#d8cfb8']
  for(let r=0;r<3;r++){rect('#2a211a',0,640+r*96,512,96);for(let x=2,i=0;x<506;i++){const w=8+noise(i,r)*11,h=62+noise(i,r+4)*28;g.fillStyle=noise(i,r+9)>.95?'#2a211a':tones[Math.floor(noise(i*3,r)*9)];g.fillRect(x,640+r*96+94-h,w-1.4,h);g.fillStyle='rgba(255,245,215,.55)';g.fillRect(x+2,640+r*96+94-h+12,w-5.4,5);x+=w}}
  // 벽 그림: 바다, 해, 산, 손 씻기 안내.
+ woodland44(g,452,931)
  const art=(i,sky,f)=>{const x=512+i*128;rect('#f5f1e4',x,680,128,152);rect(sky,x+8,688,112,136);f(x+8,688)}
  art(0,'#a9d5e4',(x,y)=>{rect('#2f7fa3',x,y+80,112,56);g.fillStyle='#c0482f';g.beginPath();g.moveTo(x+30,y+84);g.lineTo(x+84,y+84);g.lineTo(x+72,y+100);g.lineTo(x+40,y+100);g.fill();rect('#fff6e0',x+54,y+40,4,44);g.fillStyle='#fff6e0';g.beginPath();g.moveTo(x+60,y+42);g.lineTo(x+86,y+78);g.lineTo(x+60,y+78);g.fill()})
  art(1,'#f6cf7e',(x,y)=>{g.fillStyle='#e2622f';g.beginPath();g.arc(x+56,y+58,26,0,7);g.fill();rect('#4f8a4f',x,y+98,112,38)})
@@ -116,7 +121,7 @@ const spot=(dir,k,u,y,d=0)=>dir==='s'?[u,y,k-d]:dir==='n'?[u,y,k+d]:dir==='e'?[k
 // 구멍을 비우고 벽을 칠한다. 아래는 색 띠, 위는 흰 벽이고 바닥과 천장 가까이는 조금 어둡다.
 const cornice=(pen,dir,k,a,b,y1)=>{const o=-.045,p=y1-.075;flat(pen,[spot(dir,k,a,p,o),spot(dir,k,b,p,o),spot(dir,k,b,y1+.02,o),spot(dir,k,a,y1+.02,o)],facing[dir],0xe9e6dc);flat(pen,[spot(dir,k,a,p,o),spot(dir,k,b,p,o),spot(dir,k,b,p,.01),spot(dir,k,a,p,.01)],DOWN,0xcfccc0)}
 function side(pen,dir,k,u0,u1,y0,y1,holes=[],low=band,high=white){
- const cuts=[...new Set([u0,u1,...holes.flatMap(h=>[h[0],h[1]])])].filter(u=>u>=u0-1e-6&&u<=u1+1e-6).sort((a,b)=>a-b),tone=y=>.78+.22*Math.min(1,(y-y0)/.9)-.12*Math.max(0,1-(y1-y)/.7)
+ const cuts=[...new Set([u0,u1,...holes.flatMap(h=>[h[0],h[1]])])].filter(u=>u>=u0-1e-6&&u<=u1+1e-6).sort((a,b)=>a-b),tone=y=>.51+.49*Math.min(1,(y-y0)/.94)-.28*Math.max(0,1-(y1-y)/.82)
  for(let i=1;i<cuts.length;i++){
   const a=cuts[i-1],b=cuts[i],m=(a+b)/2;if(b-a<1e-4)continue
   const inside=holes.filter(h=>m>h[0]&&m<h[1])
@@ -125,7 +130,8 @@ function side(pen,dir,k,u0,u1,y0,y1,holes=[],low=band,high=white){
   const trim=low===band?0:.05,marks=[...new Set([y0,y1,y0+FOOT,y0+LINE,y0+LINE+trim,y1-.7])].concat([...inside.flatMap(h=>[h[2],h[3]])]).filter(y=>y>=y0&&y<=y1).sort((p,q)=>p-q)
   for(let j=1;j<marks.length;j++){
    const p=marks[j-1],q=marks[j],c=(p+q)/2;if(q-p<1e-4||inside.some(h=>c>h[2]&&c<h[3]))continue
-   const t=[tone(p),tone(p),tone(q),tone(q)]
+   const shade=u=>.67+.33*Math.min(1,Math.min(u-u0,u1-u)/.62)
+   const t=[tone(p)*shade(a),tone(p)*shade(b),tone(q)*shade(b),tone(q)*shade(a)]
    flat(pen,[spot(dir,k,a,p),spot(dir,k,b,p),spot(dir,k,b,q),spot(dir,k,a,q)],facing[dir],c<y0+FOOT?skirt:c<y0+LINE?low:c<y0+LINE+trim?0x8a7350:high,'',2,t)
   }
  }
@@ -147,7 +153,7 @@ function floor(pen,a0,a1,b0,b1,y,style,id){
  const [size,p,q]=style,n=Math.max(1,Math.round((a1-a0)/size)),m=Math.max(1,Math.round((b1-b0)/size))
  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const x=a0+(a1-a0)*i/n,z=b0+(b1-b0)*j/m,X=a0+(a1-a0)*(i+1)/n,Z=b0+(b1-b0)*(j+1)/m;flat(pen,[[x,y,Z],[X,y,Z],[X,y,z],[x,y,z]],UP,(i+j)%2?p:q)}
 }
-const ceiling=(pen,a0,a1,b0,b1,y)=>flat(pen,[[a0,y,b0],[a1,y,b0],[a1,y,b1],[a0,y,b1]],DOWN,[1.42,1.4,1.33],'',2,[.94,.94,1,1])
+const ceiling=(pen,a0,a1,b0,b1,y)=>flat(pen,[[a0,y,b0],[a1,y,b0],[a1,y,b1],[a0,y,b1]],DOWN,[.94,.92,.86],'',2,[.78,.8,.95,.89])
 // 천장 전등 자리. 그림과 빛이 같은 자리를 쓴다.
 export const lamps35In=rooms35.flatMap(q=>{
  if(q.id==='stairs')return [[S.a0+2.1,F+SILL35+CEIL35,-5.2,1],[S.a0+2.1,F+SILL35+CEIL35,-1.9,1]]
@@ -272,6 +278,7 @@ function* gallery(pens,y,hole){
  for(const s of [-1,1]){const a=q.a+s*q.w/2,w=q.w-.02;pen.box(0xf2c88e,a,t-.015,z,w,.03,q.h*2,'wood',1.6,true);pen.box(0x8d939a,a,t-.2,z-q.h+.07,w-.16,.32,.02);for(const e of [-1,1]){pen.box(dark,a+e*(w/2-.1),y+q.tall/2,z,.05,q.tall-.08,.05);pen.box(dark,a+e*(w/2-.1),y+.08,z,.05,.04,q.h*2-.06);for(const g of [-1,1])pen.box(0x23282a,a+e*(w/2-.1),y+.03,z+g*(q.h-.06),.035,.06,.06)}}
  for(let i=0;i<11;i++){const a=q.a+q.w-.17-i*.2,b=z-q.h+.025,h=t+.006+(i%2)*.005,p=sign.point(a+.105,h,b),r=sign.point(a-.105,h,b),u=sign.point(a-.105,h,b+.285),v=sign.point(a+.105,h,b+.285);if(i===6||i===7)continue;sign.face([p,r,u,v],paper,'',1,null,[[cover[0],cover[1]],[cover[2],cover[1]],[cover[2],cover[3]],[cover[0],cover[3]]])}
  for(let i=0;i<9;i++){const a=q.a+q.w-.2-i*.355,b=z+q.h-.1;plate(pens,'draw'+(i*2+1)%3,'n',a,t+.135,b-.011,.2,.2,paper);pen.box(0xf4f4f0,a,t+.135,b,.205,.205,.018);pen.box(0xc99a62,a,t+.022,b-.02,.2,.016,.05);for(const e of [-1,1])pen.box(0xc99a62,a+e*.06,t+.1,b+.03,.014,.2,.014)}
+ showcase44(pen,t)
  // 하늘색 띠에 꽂힌 야간등.
  pen.box(0xe9ecef,S.a1-.02,y+.8,-1.12,.04,.15,.11);pen.box(0xf3f7ff,S.a1-.045,y+.8,-1.12,.02,.085,.075,'lit')
 }
@@ -315,6 +322,9 @@ function furnish(pens,q){
  const legs=(x,z,h,t=.05,c=steel)=>{for(const i of [-1,1])for(const j of [-1,1])pen.box(c,i*x,h/2,j*z,t,h,t)},pic=(key,x,y,z,w,h)=>{const [a,b,c,e]=plates[key];sign.panel(0xffffff,x,y,z,w,h,'',1,[[a,b],[c,b],[c,e],[a,e]])}
  // 옆이나 뒤를 보는 그림은 판을 돌려 붙인다.
  const turned=(t,f)=>{for(const o of [pen,sign])o.at(p.x,y0,p.z,M.yaw+q.yaw+t);f();for(const o of [pen,sign])o.at(p.x,y0,p.z,M.yaw+q.yaw)}
+ if(look==='alcove44')return alcove44(pen,bean)
+ if(look==='bench44')return bench44(pen,w)
+ if(look==='lockers44')return // 교실 게시판과 함께 그린다.
  if(look==='corner43')return corner43(pen,q)
  if(look==='reading43')return reading43(pen)
  if(look==='pupil')return pupil43(pen,seed,tall)
@@ -324,8 +334,8 @@ function furnish(pens,q){
   if(seed===2){pen.box(0xfbf7e6,.02,tall+.03,-.2,.32,.05,.24);turned(0,()=>{const [a,b,c,e]=plates.sheet;sign.face([sign.point(-.13,tall+.06,-.09),sign.point(.17,tall+.06,-.09),sign.point(.17,tall+.06,-.31),sign.point(-.13,tall+.06,-.31)],0xffffff,'',1,null,[[a,b],[c,b],[c,e],[a,e]])});pen.tube(0x2c5c4c,-.05,tall+.16,.55,.07,.02,.3,8);pen.tube(0xe8dcae,-.05,tall+.36,.55,.17,.09,.16,10)}
   else{pen.box(0xe9e6da,.3,tall+.02,0,.3,.03,.22);pen.box(dark,-.35,tall+.16,.02,.42,.28,.04);pen.box(dark,-.35,tall+.01,.02,.18,.03,.16)}
  }else if(look==='shoes'||look==='lockers'){
-  const c=look==='shoes'?wood:0x86a7a0,n=Math.round(d/.42),m=look==='shoes'?4:2;pen.box(c,0,tall/2,0,w,tall,d,look==='shoes'?'wood':'',1.6)
-  turned(Math.PI/2,()=>{for(let i=0;i<n;i++)for(let j=0;j<m;j++){const x=(i+.5-n/2)*d/n,h=(tall-.12)/m,y=.06+(j+.5)*h;pen.panel(look==='shoes'?0x4a3826:[0x9fc0b8,0xb9d2c6][(i+j)%2],x,y,w/2+.006,d/n-.05,h-.05);if(look==='shoes'&&noise(i*3+seed,j)>.45)pen.box([0xe9e6da,0x4d7391,0xb0402f][Math.floor(noise(i,j+5)*3)],x,y-h/2+.08,w/2+.01,.2,.08,.06);if(look==='lockers')pen.panel(dark,x+.1,y,w/2+.012,.03,.09)}})
+  const c=look==='shoes'?wood:0xad8556,n=Math.round(d/.42),m=look==='shoes'?4:2;pen.box(c,0,tall/2,0,w,tall,d,look==='shoes'?'wood':'',1.6)
+  turned(Math.PI/2,()=>{for(let i=0;i<n;i++)for(let j=0;j<m;j++){const x=(i+.5-n/2)*d/n,h=(tall-.12)/m,y=.06+(j+.5)*h;pen.panel(look==='shoes'?0x4a3826:[0xe3c08d,0xd2a874][(i+j)%2],x,y,w/2+.006,d/n-.05,h-.05);if(look==='shoes'&&noise(i*3+seed,j)>.45)pen.box([0xe9e6da,0x4d7391,0xb0402f][Math.floor(noise(i,j+5)*3)],x,y-h/2+.08,w/2+.01,.2,.08,.06);if(look==='lockers')pen.panel(dark,x+.1,y,w/2+.012,.03,.09)}})
   pen.box(0xd9d4c4,0,tall+.02,0,w+.04,.04,d+.04)
  }else if(look==='bench'){pen.box(wood,0,tall-.03,0,w,.06,d,'wood',1.4,true);const long=w>d;for(const e of [-1,1])pen.box(0x4c5654,long?e*(w/2-.2):0,tall/2-.03,long?0:e*(d/2-.2),long?.07:w-.06,tall-.06,long?d-.06:.07)
  }else if(look==='plant'){pen.tube(0xa5653a,0,.2,0,.17,.22,.4,10);for(let i=0;i<9;i++){const a=i*.7,r=.1+.13*noise(i,3),h=.62+.42*noise(i,7);pen.tube([0x4f7d46,0x3f6b3a,0x5d8a4d][i%3],Math.cos(a)*r,h,Math.sin(a)*r,.03,.12,.34,5)}
@@ -377,7 +387,7 @@ function furnish(pens,q){
 function walls(pens,id){
  const pen=pens.solid,y=SILL35,framed=(key,dir,k,u,h,w,t)=>{const a=dir==='e'||dir==='w'?k:u,b=dir==='e'||dir==='w'?u:k,d=dir==='e'||dir==='s'?1:-1;dir==='e'||dir==='w'?pen.box(0x8e6a42,a+d*.012,h,b,.04,t+.12,w+.12):pen.box(0x8e6a42,a,h,b+d*.012,w+.12,t+.12,.04);dir==='e'||dir==='w'?plate(pens,key,dir,a+d*.04,h,b,w,t):plate(pens,key,dir,a,h,b+d*.04,w,t)}
  if(id==='lobby'){framed('fiction','e',-22.15,-2.2,1.72+y,1.72,.43);framed('plan','w',-13.45,-1.55,1.72+y,1.28,.8);framed('relief','n',-7.15-.2,-14.6,1.8+y,1.7,.42);plate(pens,'clock','w',-13.47,2.4+y,-3,.42,.42)}
- if(id==='class'){tv43(pen,y);plate(pens,'class','e',-4.224,1.672+y,-3.58,2.052,1.149);plate(pens,'clock','e',-4.308,2.22+y,-6.57,.346,.346)}
+ if(id==='class'){classroom44(pen,y);tv43(pen,y);plate(pens,'class','e',-4.224,1.672+y,-3.58,2.052,1.149);plate(pens,'clock','e',-4.308,2.22+y,-6.57,.346,.346)}
  if(id==='shelter'){framed('relief','w',-4.55,-3.6,1.95+y,1.9,.47);for(let i=0;i<3;i++)plate(pens,'art'+i,'e',-13.22,1.7+y,-2-i*.9,.62,.74)}
  if(id==='music')framed('music','w',13.25,-3.4,2.16+y,2.1,.62)
  if(id==='cafe'){framed('menu','w',-31.25,-3.4,1.75+y,.86,.9);plate(pens,'art3','e',-44.36,2.3+y,-6.6,.62,.74);plate(pens,'clock','w',-31.28,2.35+y,-5.2,.42,.42)}
@@ -385,7 +395,11 @@ function walls(pens,id){
  if(id==='science')framed('science','e',26.8,-2.6,1.75+F+y,2.9,.9)
  if(id==='studio'){plate(pens,'방송 중','s',24.3,2.55+F+y,-7.12,.9,.2);for(let i=0;i<5;i++)for(let j=0;j<3;j++)for(const [k,d] of [[22.35,1],[26.6,-1]])pen.box((i+j)%2?0x5b5750:0x67635a,k+d*.02,1.3+F+y+j*.5,-1.3-i*1.2,.04,.44,1.1)}
  if(id==='library'){plate(pens,'art0','e',35.73,1.9+F+y,-2.3,.62,.74);plate(pens,'art2','e',35.73,1.9+F+y,-1.4,.62,.74)}
- if(id==='class')for(let i=0;i<4;i++)plate(pens,'art'+(i+1)%4,'w',4.33,1.85+y,-1.6-i*1.05,.62,.74)
+ if(id==='class'){
+  // 허리 높이의 작은 전시물은 새로 그린 바다 그림을 쓴다.
+  plate(pens,'woodland','w',4.287,1.714+y,-3.184,4.82,.674)
+  for(let i=0;i<12;i++)plate(pens,'page'+(i*5)%6,'w',4.145,y+1.098,-1.53-i*.304,.221,.291)
+ }
 }
 const segment={west:[-44.4,-31.15],mid:[-31.15,-13.35],east:[-13.35,4.45],far:[4.45,19.95]},hall1=rooms35[0],hall2=rooms35.find(q=>q.id==='hall2')
 function* piece(raw,ids,run,more){
@@ -425,15 +439,19 @@ export function insideLight35(scene){
  const marker=new T.Mesh(new T.RingGeometry(.064,.103,4),new T.MeshBasicMaterial({color:0xffbf55,toneMapped:false,side:T.DoubleSide,depthWrite:false}))
  marker.visible=false;scene.add(marker)
  let power=null,near=99,p=null,a=0,b=9,gym=null,target=null
- const now={k:0,power:false},spots=[new T.Vector3(),new T.Vector3()];let placed=false
+ const now={k:0,power:false,grid:null},spots=[new T.Vector3(),new T.Vector3()];let placed=false,lightKey=-1
+ const cut=new T.Color(0x303c42),reserve=new T.Color(0xd99554)
+ const lines=lamps35In.map(([x,,z],i)=>{const id=roomAt35(x,z)?.id;return id==='library'||id==='science'||id==='studio'?'radio':id==='lobby'||id==='stairs'||id?.startsWith('hall')?'hall':i%5===0?'safe':'other'})
  return {now,
   look(d,v){
    [a,b]=local(v.x,v.z);p=indoors35(v.x,v.z);near=Math.hypot(v.x-DOOR.x,v.z-DOOR.z)
    gym=p?null:inGym43(v.x,v.z)
-   now.power=!!d.road33.inside?.power
+   const c=mission44(d.road33),id=p&&roomAt35(a,b)?.id,zone=gym?'gym':id==='lobby'||id==='stairs'||id?.startsWith('hall')?'hall':['studio','science','library'].includes(id)?'radio':'other'
+   now.grid=lighting44(c,zone)
+   now.power=now.grid===null?!!d.road33.inside?.power:c.step>=9||c.grid==='hall'&&c.step>=2
    marker.visible=false
    if(p&&d.road33.arrived){
-    const point=current43(d.road33)||nextTask35(d.road33.inside),room=point&&roomAt35(a,b)
+    const point=c?target44(d.road33):current43(d.road33)||nextTask35(d.road33.inside),room=point&&roomAt35(a,b)
     if(room?.id===point?.room&&point&&Math.hypot(point.a-a,point.b-b)<7){
      if(target!==point){
       const w=place35(M,point.a,point.b)
@@ -445,7 +463,15 @@ export function insideLight35(scene){
    }
    // 문턱을 넘으며 몇 걸음에 걸쳐 어두워진다.
    const t=p?Math.max(0,Math.min(1,(-b-.05)/2.6)):gym?Math.min(1,(11.12-gym[1])/2.4):0;now.k=t*t*(3-2*t)
-   if(power!==now.power){power=now.power;for(let i=0;i<lamps35In.length;i++)tubes.setColorAt(i,power?on:i%4===1?weak:off);tubes.instanceColor.needsUpdate=true}
+   const key=now.grid===null?-1:c.step>=9?4:c.step===1?0:c.grid==='hall'?1:c.grid==='radio'?2:3
+   if(power!==now.power||key!==lightKey){
+    power=now.power;lightKey=key
+    for(let i=0;i<lamps35In.length;i++){
+     const zone=lines[i],lit=key===4||key===1&&zone==='hall'||key===2&&zone==='radio'
+     tubes.setColorAt(i,key<0?power?on:i%4===1?weak:off:lit?on:zone==='safe'||i%6===2?reserve:cut)
+    }
+    tubes.instanceColor.needsUpdate=true
+   }
   },
   // 계단이 든 구역은 2층 복도에서도 보인다.
   shown:(floor,i)=>p?floor?a>14:i===3||a<24.5:!floor&&near<58&&b>-.3,
@@ -457,14 +483,14 @@ export function insideLight35(scene){
     for(let i=0;i<2;i++){
      const w=place35(halls35.hall.box,i?x*.34:x,i?z*.19:z),v=bulbs[i]
      v.position.set(w.x,level35+(z>7?2.43:i?4.71:3.28),w.z)
-     v.color.setHex(0xfff3df);v.intensity=(i?29:18)*(power?1:.53)
+     v.color.setHex(now.grid!=null&&now.grid<.55?0x98b8cf:0xfff3df);v.intensity=(i?29:18)*(now.grid===null?(power?1:.53):.11+.89*now.grid)
     }
     placed=false;return
    }
    if(!p&&near>16){placed=false;return}
    const room=p&&roomAt35(a,b,.3)||rooms35[1],hall=room.id.startsWith('hall'),y=B+(p?floor35(a,b):SILL35)+(room.id==='stairs'?ceiling35(a,b):CEIL35)-1.05
    const x0=p?a:entry35.a+2.4,z0=p?b:-3.6,x1=hall?Math.max(room.a0+2,Math.min(room.a1-2,a+(a>(room.a0+room.a1)/2?-7:7))):(room.a0+room.a1)/2,z1=(room.b0+room.b1)/2
-   for(const [i,[m,n]] of [[x0,z0],[x1,z1]].entries()){const w=place35(M,m,n);placed?spots[i].lerp(tip.set(w.x,y,w.z),.12):spots[i].set(w.x,y,w.z);bulbs[i].position.copy(spots[i]);bulbs[i].color.setHex(power?0xfff0d8:0xffc98a);bulbs[i].intensity=(power?i?7:8:i?3:4)*(p?1:.8)}
+   for(const [i,[m,n]] of [[x0,z0],[x1,z1]].entries()){const w=place35(M,m,n);placed?spots[i].lerp(tip.set(w.x,y,w.z),.12):spots[i].set(w.x,y,w.z);bulbs[i].position.copy(spots[i]);bulbs[i].color.setHex(power?0xfff0d8:0xffc98a);bulbs[i].intensity=(now.grid===null?(power?i?6:6.8:i?3:4):.36+now.grid*(i?5.8:6.2))*(p?1:.48)}
    placed=true
   },
   leave(bulbs){for(const q of bulbs)q.color.setHex(0xffa04a)}

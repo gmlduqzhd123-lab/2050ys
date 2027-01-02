@@ -1,3 +1,4 @@
+import {skies44} from './weather44.js'
 import {where35,portal35,places35,rotary35,campus35} from './street35.js'
 // 실제 거리 길의 구역별 하늘. 광장은 맑고 고갯길에는 비가 오고, 터널을 나서면
 // 노을이 지고 학교 앞에서는 해가 넘어간다. 걷는 자리만으로 정하므로 저장할 것이 없다.
@@ -23,7 +24,7 @@ export function mood35(d){
  return m
 }
 // 규칙에 쓰는 날씨. 경계에서 오락가락하지 않게 그칠 때와 내릴 때의 기준이 다르다.
-export function weather35(d){if(follows35(d))d.weather=mood35(d).rain>(d.weather==='rain'?.25:.42)?'rain':'sun'}
+export function weather35(d){if(follows35(d))d.weather=skies44(d,mood35(d)).rain>(d.weather==='rain'?.25:.42)?'rain':'sun'}
 // 메뉴에서 시간대나 날씨를 직접 바꾸면 그때부터는 고른 대로 둔다.
 export const follows35=d=>d.road33?.map==='yeosu'&&d.road33.sky35!==false
 // 구역별 하늘이 없던 때의 기록에서 밤이나 비를 골라 두었으면 고른 대로 둔다.

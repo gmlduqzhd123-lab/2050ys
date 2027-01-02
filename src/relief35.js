@@ -1,3 +1,6 @@
+import {takeInside44} from './collection44.js'
+import {mission44} from './weather44.js'
+import {act44,plan44,goal44} from './guide44.js'
 import {court43,drinks43} from './court43.js'
 import {current43} from './campus43.js'
 import {interiorNotice} from './wording40.js'
@@ -20,15 +23,17 @@ export const calm35=d=>!!roomIn35(d)||stroll35(d)||!!(d.road33?.map&&d.seat<0&&i
 // 손이 닿는 거리의 할 일. 벽 너머 물건은 집지 못하게 같은 방에서만 된다.
 export function reliefAction35(d){
  const a=d.road33,room=a.arrived?roomIn35(d):null
+ const signal=mission44(a)
+ if(signal){const request=act44(d);if(request)return request}
  if(!room&&a.arrived&&d.seat<0){
   const p=inGym43(d.x,d.z)
   if(p&&drinks43(...p))return d.stamina25<100||d.run24.health<100?['water43','급수대에서 쉬기']:['wait','한려관 급수대','체력과 기력이 가득 찼어요.']
  }
  if(!room)return null
  const [x,y]=local(d.x,d.z),q=a.inside,near=(p,r)=>p.room===room.id&&Math.hypot(p.a-x,p.b-y)<r
- const active=current43(a)
+ const active=signal?null:current43(a)
  if(active&&near(active,1.91))return ['campus43',active.verb,active.id]
- const task=!active&&tasks35.find(t=>!q?.[t.id]&&near(t,1.7))
+ const task=!signal&&!active&&tasks35.find(t=>!q?.[t.id]&&near(t,1.7))
  if(task){
   if(task.id==='cast'&&!q?.power)return ['wait','방송 장비 확인','전기가 없습니다. 1층 전기실의 비상 발전기를 먼저 켜세요.']
   if(task.id==='cast'&&!q?.sheet)return ['wait','방송 장비 확인','구조 주파수표가 필요합니다. 2층 도서실에서 찾아보세요.']
@@ -44,17 +49,7 @@ export function useRelief35(d,action,id){
   return '한려관에서 물을 마시고 체력과 기력을 회복했습니다.'
  }
  const a=d.road33,q=a.inside??=empty35()
- if(action==='find35'){
-  const f=finds35.find(f=>f.id===id),k=d.run24
-  if(!f||q.taken.includes(id))return ''
-  const {give}=f
-  if(give.med)k.med=Math.min(5,k.med+give.med)
-  if(give.food)k.food=Math.min(5,k.food+give.food)
-  if(give.health)k.health=Math.min(100,k.health+give.health)
-  for(const key of ['repair','battery'])if(give[key])d.items[key]=Math.min(100,d.items[key]+give[key])
-  q.taken.push(id)
-  return f.name+' · '+f.loot+(q.taken.length===finds35.length?' · 학교의 아이템을 모두 찾았습니다':'')
- }
+ if(action==='find35')return takeInside44(d,id)
  if(q[id]||id==='cast'&&!(q.power&&q.sheet))return ''
  q[id]=true
  return {power:'비상 발전기 가동 · 본관에 불이 들어왔습니다',sheet:'구조 주파수표 확보 · '+(q.power?'2층 방송실로 가세요':'1층 전기실의 발전기를 켜세요'),cast:'구조 방송 송출 · 여수한려초등학교 안전지대'}[id]
@@ -103,6 +98,7 @@ function yardWay(p){
 const arrows='↑↗→↘↓↙←↖'
 // 다음 할 일까지 문과 계단을 지나는 길. 다 마쳤으면 null이다.
 export function planInside35(d,way){
+ if(mission44(d.road33))return plan44(d,way)
  const a=d.road33,task=current43(a)||nextTask35(a.inside),v=d.cars[d.seat]||d
  if(!task)return null
  const p={x:v.x,z:v.z},[x,y]=local(p.x,p.z),out=campus35(p.x,p.z)<.3,path=out&&way?[...way]:[p]
@@ -123,6 +119,7 @@ export function goalInside35(d,plan=planInside35(d)){
   return '구조 방송 완료 · '+(met<all?'생존자에게 인사하기 '+met+'/'+all:'학교 탐험')+' · 찾은 아이템 '+q.taken.length+'/'+finds35.length
  }
  // 아직 들어가 보지 않았으면 현관부터, 마당에 나와 있으면 현관까지의 거리를 알린다.
+ if(mission44(a))return goal44(d,plan)
  if(current43(a))return (a.campus43.step+1)+'/10 · '+plan.arrow+' '+plan.title
  if(!a.inside)return '도착 · '+plan.arrow+' '+plan.title
  return plan.arrow+' '+plan.task.goal+' · '+Math.max(1,Math.round(plan.remaining))+' m'

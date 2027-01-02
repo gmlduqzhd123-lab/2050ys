@@ -1,3 +1,4 @@
+import {campusLabel44} from './guide44.js'
 import {audioPanel43} from './listen43.js'
 import {phoneTools41} from './touch41.js'
 import {guidanceLevel34} from './trainer34.js'
@@ -41,7 +42,8 @@ export function drawHud25(d,o,$,text,easy=true){
  const foot=d.seat<0,k=d.kit,w=arms24[k?.slot||0],a=d.run24
  const hud=$('deck23'),v=$('vitals25'),hit=$('hurt25')
  hud.classList.toggle('pilot25',!foot)
- text('area',d.road33?course33(d).route[d.road33.stage].name:foot?area32(d,nearestDock(d),towns):o.where)
+ const school=o.goal!==null&&campusLabel44(d)
+ text('area',school||(d.road33?course33(d).route[d.road33.stage].name:foot?area32(d,nearestDock(d),towns):o.where))
  if(o.goal!==null)text('target23',o.goal)
  const total=d.foes.reduce((n,e)=>n+(e.down||e.crawl35!==undefined?1:0),d.road33?.kills||0)
  hidden35($('coastKills31'),!foot||!!(d.field25.roof||d.field25.optic)||(!total&&!a))

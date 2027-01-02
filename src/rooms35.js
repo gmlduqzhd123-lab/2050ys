@@ -110,6 +110,7 @@ const show=(where,look,a,b,more)=>put(where,look,a,b,0,0,0,{ghost:true,...more})
  put('shelter','relief',-8.9,-6.72,1.2,.36,.95);put('shelter','stack',-12.75,-4.4,.45,.9,1.5);put('shelter','boxes',-4.98,-3.7,.42,.42,1,{seed:1})
  // 교실: 전자칠판을 보고 앉는 책상 열한 개와 뒤쪽 사물함.
  for(let i=0;i<4;i++)for(let j=0;j<3;j++)if(i!==3||j!==0)put('class','pupil',-1.35+i*1.32,-5.45+j*1.8,.26,.34,.72,{seed:i*3+j})
+ put('class','lockers44',4.131,-6.235,.205,.52,1.2,{late:true})
  put('class','teacher',-3.3,-1.35,.34,.6,.8);put('class','lockers',4.1,-3.2,.24,1.9,1.05)
  // 음악실: 피아노와 보면대, 장구.
  put('music','piano',9.2,-.72,.76,.33,1.2);put('music','stool',9.2,-1.5,.35,.17,.49);for(const [i,[a,b]] of [[7.2,-3.4],[8.5,-3.7],[9.9,-3.7],[11.2,-3.4],[7.2,-5],[8.5,-5.3],[9.9,-5.3],[11.2,-5]].entries())put('music','chair',a,b,.22,.22,.8,{seed:i,yaw:(9.2-a)*.12})
@@ -125,13 +126,17 @@ const show=(where,look,a,b,more)=>put(where,look,a,b,0,0,0,{ghost:true,...more})
  put('science','cabinet',35.23,-3.4,.25,1.6,1.8,{seed:1});put('science','teacher',27.7,-2.6,.34,.8,.9,{seed:1})
  // 도서실: 책장 사이로 걸을 수 있고 창가에 읽는 자리가 있다.
  for(const [i,a] of [38.5,40.4,42.3].entries())put('library','books',a,-7.35,.26,1.3,1.75,{seed:i})
- put('library','books',44.42,-5.2,.2,2.9,2,{seed:7,wall:true});put('library','desk',37,-3.5,.36,.95,.78,{seed:2,yaw:0,side:true})
+ put('library','books',44.42,-7.5,.2,.6,2,{seed:7,wall:true})
+ put('library','alcove44',44.04,-5.08,.59,1.79,2.72,{late:true,yaw:Math.PI/2})
+ put('library','desk',37,-3.5,.36,.95,.78,{seed:2,yaw:0,side:true})
  put('library','table',38.6,-2.1,1,.72,.74,{seed:0,read:true})
  put('library','reading43',41.53,-1.29,1.71,.91,.84,{late:true})
  // 계단참 전시 공간의 창가 책상.
  put('stairs','exhibit',20.02,-.63,1.66,.24,.74)
  // 복도.
  for(const [a,look,w,h,tall] of [[-37.4,'bench',.8,.2,.46],[-27,'bench',.8,.2,.46],[8.4,'bench',.8,.2,.46],[-23.9,'water',.24,.22,1.1],[1.6,'boxes',.4,.4,.9]])put('hall1',look,a,look==='boxes'?-9.52:-9.73,w,h,tall,{yaw:0,seed:6})
+ put('hall1','bench44',-42.985,-9.663,.932,.258,.61,{late:true})
+ put('hall1','bench44',-5.43,-9.66,.673,.257,.61,{late:true})
  put('hall1','corner43',-7.6,-9.73,1.42,.215,1.52,{late:true})
  put('hall1','corner43',-44.18,-8.65,.214,1.28,1.52,{late:true,yaw:-Math.PI/2});put('hall2','bench',30.4,-9.73,.8,.2,.46);put('hall2','plant',22.9,-9.62,.24,.24,1.1)
 }
@@ -155,7 +160,11 @@ function exit(id,a,b){
  if(id==='lobby')return [[-17.8,-6.4],[-17.8,LINE]]
  if(id==='hall1'||id==='hall2')return []
  const list=doors35.filter(q=>q.room===id),d=list.reduce((m,q)=>Math.hypot(q.a-a,q.b-b)<Math.hypot(m.a-a,m.b-b)?q:m)
- if(d.turned)return [[d.a+1,d.b],[d.a-1,d.b]]
+ if(d.turned){
+  // 창가와 다락 사이를 지난 뒤에는 열린 열람 통로를 거쳐 서가 서쪽 문으로 나선다.
+  const corner=a>43&&b>-3.3?[[42.46,-2.74]]:[]
+  return [...corner,...(a>37.85&&b>-6.12?[[40.53,-4.74],[36.46,-5.35]]:[]),[d.a+1,d.b],[d.a-1,d.b]]
+ }
  // 급식실 안쪽에서는 식탁 사이 통로로 나온다.
  const aisle=id==='cafe'&&b>-4.6?[-43.12,-41.2,-38.02,-34.87,-31.8].reduce((m,x)=>Math.abs(x-a)<Math.abs(m-a)?x:m):null
  if(aisle)return [[aisle,Math.max(b,-3.3)],[aisle,-6.4],[d.a,-6.3],[d.a,LINE]]
@@ -183,7 +192,7 @@ export function way35(a,b,to){
  }else{level=here.floor;if(here!==goal)path.push(...exit(here.id,a,b))}
  if(here!==goal){
   if(here?.id!=='stairs'&&level!==goal.floor)path.push(...(level?[...up].reverse():up))
-  path.push(...exit(goal.id,goal.id==='library'?a:to.a,to.b).reverse())
+  path.push(...exit(goal.id,to.a,to.b).reverse())
  }
  // 방송 책상 옆에서는 의자 뒤로 돌아간다.
  if(here===goal&&to.id==='cast'&&Math.abs(a-to.a)>1.3&&b>-1.75)path.push([to.a+Math.sign(a-to.a)*1.75,-2.3])

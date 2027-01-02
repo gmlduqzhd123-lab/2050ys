@@ -5,11 +5,15 @@ const blue=0x245694,cream=0xe8cb92,green=0x175f50,white=0xecece3,metal=0xaab4ba,
 const {door:D,half:R,edge:E,h:H,w:W,level:F}=court43
 const plane=(p,c,x0,y,z0,x1,z1)=>p.face([p.point(x0,y,z1),p.point(x1,y,z1),p.point(x1,y,z0),p.point(x0,y,z0)],c)
 function boards(p){
- const n=12,m=10
+ const n=34,m=25
  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
   const a=(2*i/n-1)*W,b=(2*j/m-1)*H,u=a+2*W/n,v=b+2*H/m
-  const shade=(k,l)=>.52+.48*Math.min(1,Math.min(W-Math.abs(k),H-Math.abs(l))*.71)
-  p.face([p.point(a,0,v),p.point(u,0,v),p.point(u,0,b),p.point(a,0,b)],[3.6,3.02,2.1],'wood',1.74,[shade(a,v),shade(u,v),shade(u,b),shade(a,b)],[[a*.36,v*.58],[u*.36,v*.58],[u*.36,b*.58],[a*.36,b*.58]])
+  const shade=(k,l)=>{
+    const wall=Math.min(1,Math.min(W-Math.abs(k),H-Math.abs(l))*.54)
+    const sun=Math.max(0,Math.cos((k+.22*l)*1.37))**4
+    return (.42+.58*wall)*(.88+.23*sun*Math.max(0,(4-l)*.085))
+   }
+  p.face([p.point(a,0,v),p.point(u,0,v),p.point(u,0,b),p.point(a,0,b)],[3.48,2.82,1.87],'wood',1.74,[shade(a,v),shade(u,v),shade(u,b),shade(a,b)],[[a*.36,v*.58],[u*.36,v*.58],[u*.36,b*.58],[a*.36,b*.58]])
  }
  const line=(x,z,w,d,c=blue)=>plane(p,c,x-w/2,c===blue?.009:.006,z-d/2,x+w/2,z+d/2)
  for(const d of [-1,1]){
@@ -46,13 +50,20 @@ function basket(p){
 function sash(p,x,wide){
  const w=wide?1.47:.83
  p.box(0x705537,x,3.8,.046,w+.09,3.98,.08)
- p.panel(0x95b7c1,x,3.8,.096,w,3.83)
+ p.face([p.point(x-w/2,1.89,.096),p.point(x+w/2,1.89,.096),p.point(x+w/2,5.712,.096),p.point(x-w/2,5.712,.096)],0xb4dfed,'',1,[.41,.61,1.59,1.84])
  for(const e of [-1,0,1])p.box(metal,x,3.8+e*.977,.109,w,.036,.037)
  p.box(metal,x,5.771,.117,w+.314,.112,.218,'',1,true)
  // 녹색 커튼에 접힌 주름을 넣는다.
- for(let e=0;e<6;e++){
-  const at=(t,v)=>p.point(x+(e-2)*.112+t,5.71-v,.162+(e%2)*.092)
-  p.face([at(-.12,3.974),at(-.002,3.892),at(.125,.02),at(-.011,.02)],e%2?0x55664c:0x757f60,'',1,[.53,.78,1,.81])
+ for(const e of [-1,1]){
+  const pleat=(t,k)=>{
+   const w0=wide?.52:.355,W=w0*(.63+.43*Math.cos(t*4.62)+t*.43)
+   return p.point(x+e*(w*.5+.092-k*W/8),5.684-t*(3.98+.06*Math.cos(k*2)),.152+(k%2)*.081)
+  }
+  for(let k=0;k<8;k++)for(const [a,b] of [[0,.657],[.657,1]]){
+   const v=[pleat(b,k),pleat(b,k+1),pleat(a,k+1),pleat(a,k)]
+   p.face(e===1?v.reverse():v,k%2?0x74795d:0x50583e,'',1,[.62,.86,1,.83])
+  }
+  p.box(0x969171,x+e*(w/2-.012),3.056,.215,.27,.066,.132,'',1,true)
  }
 }
 function wall(p,a,b){
@@ -74,6 +85,10 @@ function seat(p,x,z,c){
   p.box(0x727d81,side,.207,z+.151,.019,.412,.026)
  }
 }
+export function chairRow43(box){
+ const p={box}
+ for(const i of [-1,1])for(let j=-3;j<=3;j++)seat(p,j*.61,i*.346,(j*i+1)%3?0xc34b48:0x29659a)
+}
 export function* gymInside43(p,sign,box,level,board,plain){
  const set=(x,z,t=0)=>{const a=place35(box,x,z);for(const pen of [p,sign])pen.at(a.x,level+F,a.z,box.yaw+t)}
  set(0,0);boards(p)
@@ -81,10 +96,16 @@ export function* gymInside43(p,sign,box,level,board,plain){
  for(const e of [-1,1]){
   set(e*W,0,e*Math.PI/2)
   wall(p,-H,H)
+  // 양쪽 골대의 보호 패드와 벽면 음향 시설
+  for(const side of [-1,1]){
+   p.box(0x29323c,side*2.73,4.87,.182,.415,.702,.335,'',2,true)
+   for(let k=0;k<6;k++)p.panel(0x465059,side*2.73,4.637+k*.09,.359,.333,.027)
+   for(let k=0;k<5;k++)p.box(0x314c93,side*(1.64+k*.217),.82,.152,.21,1.56,.192,'',1,false,.68)
+  }
   basket(p)
   for(const side of [-1,1]){
    sash(p,side*5.4,false)
-   p.box(0x23272b,side*3.37,4.6,.14,.346,.536,.283,'',2,true)
+   p.box(0xb99f6f,side*3.85,3.94,.046,.039,4.81,.042)
   }
   yield
   set(0,e*H,e<0?0:Math.PI)
@@ -100,7 +121,20 @@ export function* gymInside43(p,sign,box,level,board,plain){
     p.box(k%2?0x526148:0x636f53,x,5.636-h/2,.076,.613,h,k%2?.174:.109,'',1,true)
    }
    p.box(metal,-1.98,5.714,.109,16.286,.094,.1)
-  }else wall(p,-W,W)
+  }else{
+   wall(p,-W,W)
+   // 한려관 쿠션 벽에 붙인 흰 행사 안내지. 실제 참가자 명단은 담지 않는다.
+   for(let i=-2;i<=2;i++){
+    const x=i*4.46+(i>0?-1.92:1.92)
+    if(Math.abs(x)<1.3)continue
+    for(const j of [-1,1]){
+     const a=x+j*.192
+     p.panel(0xe9e6db,a,1.11,.098,.339,.511)
+     p.panel(j===1?0x47809a:0xb75c41,a,1.294,.1,.291,.061)
+     for(let k=0;k<4;k++)p.panel(k===1?0xc99a66:0x929b9b,a,1.201-k*.073,.105,k===3?.143:.257,k===1?.051:.018)
+    }
+   }
+  }
   for(const u of e>0?[-11.7,9.88,11.86]:[-11.79,-8.34,-4.7,0,4.7,8.34,11.79])sash(p,u,u===0)
   yield
  }
@@ -114,10 +148,7 @@ export function* gymInside43(p,sign,box,level,board,plain){
    p.box([4.5,4.34,3.92],5.18*j,5.973,i*4.52,1.55,.062,.498,'',1,true)
   }
  }
- for(const [a,b]of tables43.slice(2,-1)){
-  for(const i of [-1,1])for(let j=-3;j<=3;j++)seat(p,a+j*.61,b+i*.346,(j*i+1)%3?0xc34b48:0x29659a)
-  yield
- }
+ // 의자는 좌석과 침상을 교대할 수 있도록 shelterScene44에서 같은 위치에 따로 그린다.
  // 입구와 반대편 관람석을 향하는 급수대
  const [x,z]=tables43.at(-1);set(x,z,Math.PI)
  p.box(0x909b9c,0,.494,0,2.65,.96,.66)

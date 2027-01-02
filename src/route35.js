@@ -1,3 +1,4 @@
+import {pulse44} from './fourth44.js'
 import {main35,portal35,trial35,places35,rotary35,plazas35,gatePath35,begin35,finish35,fork35,merge35,sidePortal35,westPortal35,side35,west35,alleys35,left35,right35,field35,clearance35,where35,at35,campus35,boxes35,supplies35,stops35} from './street35.js'
 import {stands35,first35,slim35,berth35,ride35} from './rides35.js'
 import {goalInside35,planInside35,tour35} from './relief35.js'
@@ -114,7 +115,7 @@ export function behind35(d,ok,back){
 }
 export function roadTick35(d,easy){
  const a=d.road33
- if(a.arrived)return tour35(d)
+ if(a.arrived){const room=tour35(d);return pulse44(d)||room}
  const p=position(d),{s,u}=where35(p.x,p.z)
  if(d.seat<0&&!d.air29&&!d.high29&&(distance(p,route35[last35])<3.4||onCampus35(p))){
   a.stage=last35;a.arrived=true;a.arrive35=d.clock

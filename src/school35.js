@@ -1,7 +1,7 @@
 import {T} from './art.js'
 import {court43} from './court43.js'
 import {gymInside43} from './hall43.js'
-import {heart43,shade43,braces43,entryTrim43} from './yard43.js'
+import {heart43,shade43,braces43,entryTrim43,canopy44,patina44,seesaw44} from './yard43.js'
 import {Pen35} from './pen35.js'
 import {at35,where35,right35,field35,campus35,ground35,level35,yard35,school35,halls35,wing35,pitch35,door35,place35,gatePath35,gate35,props35,goals35,places35,RISE,rise35,inFrame35 as inFrame} from './street35.js'
 // 여수한려초등학교의 겉모습. 건물 윤곽과 운동장, 통로의 자리와 크기는 공개
@@ -236,7 +236,7 @@ const edges=ring=>{
  return ring.map((p,i)=>{const q=ring[(i+1)%ring.length],[a,b]=area>0?[q,p]:[p,q],n=Math.hypot(b[0]-a[0],b[1]-a[1]);return {a,b,n,x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,yaw:Math.atan2(b[1]-a[1],b[0]-a[0])}})
 }
 function lid(pen,ring,y,color,name='stone',scale=4){lawn(pen,ring,y,color,name,scale)}
-const cream=0xf1ecdd,glassy=[0x9cc3d2,0xb4d3dc,0x8bb4c6,0xa8ccd8],red=[1.5,.26,.24],brick=[1.63,.93,.72]
+const cream=0xf1ecdd,glassy=[0x9cc3d2,0xb4d3dc,0x8bb4c6,0xa8ccd8],red=[1.5,.26,.24],brick=[2.08,1.15,.85]
 // 창 한 칸. 흰 틀에 위쪽 작은 창과 아래 미닫이창이 있다.
 function casement(pen,glass,pane,x,y,w,h,i,bars=4){
  pen.panel(white,x,y,.03,w+.16,h+.16);pane(glass,x,y,.05,w,h,i)
@@ -249,7 +249,11 @@ function casement(pen,glass,pane,x,y,w,h,i,bars=4){
 // 유리벽 한 줄. 하늘빛 유리를 흰 살이 나눈다.
 function curtain(pen,x,y0,y1,w,cols=4){
  const n=Math.round((y1-y0)/1.1),h=(y1-y0)/n
- for(let j=0;j<n;j++)for(let k=0;k<cols;k++)pen.panel(glassy[Math.floor(noise(j*7+x,k)*4)],x-w/2+w*(k+.5)/cols,y0+h*(j+.5),.1,w/cols,h)
+ for(let j=0;j<n;j++)for(let k=0;k<cols;k++){
+  const u=x-w/2+w*k/cols,v=y0+h*j,l=.51+.54*j/n+.09*noise(j,k),r=u+w/cols
+  pen.face([pen.point(u,v,.1),pen.point(r,v,.1),pen.point(r,v+h,.1),pen.point(u,v+h,.1)],glassy[Math.floor(noise(j*7+x,k)*4)],'',1,[l*.88,l*.95,l*1.24,l*1.11])
+  if(j===1||j===3)pen.panel(0x8aa0a7,(u+r)/2,v+.194,.108,w/cols,.04)
+ }
  for(let k=0;k<=cols;k++)pen.box(0xdfe5e4,x-w/2+w*k/cols,(y0+y1)/2,.12,.07,y1-y0,.07);for(let j=0;j<=n;j++)pen.box(0xdfe5e4,x,y0+h*j,.12,w,.06,.07)
 }
 function* mainHall(kit){
@@ -288,7 +292,8 @@ function* mainHall(kit){
     if(tower(j))continue
     if(pale(j))pen.panel(cream,x,y+1.6,.02,w-.4,FLOOR-.2)
     casement(pen,glass,pane,x,y+1.82,w-1,1.84,Math.floor(noise(i+f*3,j*5)*3.6)%4)
-    if(lit&&noise(i*3+f,j+50)>(f<2?.25:.6))lit.panel(noise(i+f,j+60)>.5?[1,.86,.55]:[1,.93,.74],x,y+1.82,.058,w-1,1.84)
+    if(long&&f<2&&!pale(j))patina44(pen,x,y,w-1,j)
+     if(lit&&noise(i*3+f,j+50)>(f<2?.25:.6))lit.panel(noise(i+f,j+60)>.5?[1,.86,.55]:[1,.93,.74],x,y+1.82,.058,w-1,1.84)
     pen.box(cream,x,y+.84,.1,w-.8,.08,.22)
     if(front){pen.box(0xdcdad0,x,y+2.92,.42,w-.36,.1,.84,'',3,true);for(const h of [1.05,1.3,1.55])pen.box(0x39444a,x,y+h,.2,w-1,.03,.03);for(const d of [-1,1])pen.box(0x39444a,x+d*(w-1)/2,y+1.24,.15,.03,.7,.14)}
     else pen.box(cream,x,y+2.82,.12,w-.8,.08,.26)
@@ -339,11 +344,11 @@ function* frontDoor({pens:{solid:pen,glass,sign},pane,board,plain},e){
  const at=place35(wing35,door35,0);for(const o of [pen,glass,sign])o.at(at.x,B,at.z,e.yaw)
  // 열어 둔 문 둘레의 흰 틀. 문짝은 안쪽으로 접혀 있다.
  for(const d of [-1,1])pen.box(cream,d*1.965,1.7,.03,.26,3.4,.14);pen.box(cream,0,3.04,.03,3.7,.72,.14,'',3,true);board(sign,plain.relief,0,2.83,.11,1.5,.22)
- for(const x of [-2.7,2.7])pen.tube(0xe6e8e4,x,1.5,2.4,.12,.12,3,9)
+ for(const x of [-2.7,2.7])pen.tube(0xe6e8e4,x,1.5,2.4,.144,.144,3,18)
  pen.box(0xf1efe6,0,3.29,1.4,6.86,.73,2.8,'',3,true)
  pen.box(0xc6cece,0,3.684,1.4,6.9,.07,2.88,'',3,true)
  board(sign,plain.motto43,0,3.29,2.816,6.73,.69)
- entryTrim43(pen)
+ entryTrim43(pen);canopy44(pen)
  yield
 }
 function* roofTop({pens:{solid:pen}}){
@@ -495,7 +500,7 @@ else if(look==='bars'){for(let j=0;j<4;j++)pen.tube(0xaab2b1,(-3+j*2)*.85,1.05,0
  else if(look==='swing'){
   for(const x of [-2.6,0,2.6])for(const d of [-1,1])pen.face([P(x-.05,0,d*.72),P(x+.05,0,d*.72),P(x+.05,2.4,0),P(x-.05,2.4,0)],0x9fa8a6),pen.face([P(x+.05,0,d*.72),P(x-.05,0,d*.72),P(x-.05,2.4,0),P(x+.05,2.4,0)],0x9fa8a6)
   pen.box(0x9fa8a6,0,2.4,0,5.4,.1,.1);for(const x of [-1.75,-.85,.85,1.75]){for(const d of [-.22,.22])pen.box(0x8d938f,x+d,1.45,0,.02,1.86,.02);pen.box(0x37474d,x,.52,0,.5,.05,.2)}
- }else if(look==='seesaw'){pen.box(steel,0,.25,0,.3,.5,.3);const v=[P(-.13,.82,-1.7),P(.13,.82,-1.7),P(.13,.28,1.7),P(-.13,.28,1.7)];pen.face([v[3],v[2],v[1],v[0]],0xc8452f,'wood',1.4);pen.face(v,0x8f3222);for(const [z,b] of [[-1.2,1],[1.2,.62]])pen.box(0xe0b64a,0,b,z,.5,.05,.05)}
+ }else if(look==='seesaw'){seesaw44(pen)}
  else if(look==='awning'){
   // 주차장과 운동장 사이 통로를 덮는 파란 줄무늬 차양.
   const L=q.long,n=Math.round(L*2),R=k=>{const t=k/6*2-1;return [t*1.5,2.2+.55*(1-t*t)]};for(let j=0;j<n;j++)for(let k=1;k<=6;k++){const [a,b]=R(k-1),[c,d]=R(k),z0=-L+L*2*j/n,z1=-L+L*2*(j+1)/n,v=[P(a,b,z1),P(c,d,z1),P(c,d,z0),P(a,b,z0)];pen.face(v,[0x2f7fd0,0xf2f5f4,0x4cc0dc,0x2f7fd0,0x2f7fd0,0xf2f5f4,0x4cc0dc][j%7]);pen.face([v[1],v[0],v[3],v[2]],[0x3f6f9f,0xc9ccca,0x5f9fae][j%3])}

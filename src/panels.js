@@ -1,3 +1,4 @@
+import {mission44} from './weather44.js'
 import {audioPanel43} from './listen43.js'
 import {stickName41,viewZone41,phoneTools41} from './touch41.js'
 import {cameraOptions} from './cameraOptions25.js'
@@ -40,20 +41,20 @@ export const displayKeys=key31
 const picture=(k)=>window.files?.[k]||'assets/'+k+'.webp'
 export function menu(load,mode='normal',front='',notice='',keys={keys:{}},touch=false,roadSave=null,farSave=null,best35=null){
  const old=load?.current,road=roadSave?.road33||roadSave?.return34?.road33
- const far=farSave?.road33,op=far?.campus43,ongoing=op?.step<10
- const first=ongoing?'학교에서 끊긴 신호를 찾아 구조 작전을 마치세요.':'감염자를 피해 이순신광장에서 여수한려초등학교까지 가세요.'
+ const far=farSave?.road33,signal=mission44(far),op=signal||far?.campus43,ongoing=op?.step<10
+ const first=signal?'학교 안에서 단서를 모아 귀항선에 답하세요.':far?.arrived&&!ongoing?'여수한려초에서 새로운 무전이 들어왔습니다.':ongoing?'학교에서 끊긴 신호를 찾아 구조 작전을 마치세요.':'감염자를 피해 이순신광장에서 여수한려초등학교까지 가세요.'
  // 첫 단추는 실제 거리로 가는 길이다. 줄인 도심 경로는 기록과 함께 아래 단추에 남긴다.
  // 새 작전에서는 방송 후에도 구호품 배분과 마지막 답장이 남아 있다.
  const over=far?.inside?.cast&&!ongoing,quick=best35?.time?'최고 '+minutes35(best35.time):keys.level35?'학교까지 약 4 km · '+names35[rank35(keys)]:'여수한려초까지 약 4 km'
- const journey=ongoing?button('resume35','구조 작전 이어하기','한려초 · '+(op.step+1)+'/10단계','play resume'):over?button('route35','<i></i>광장에서 다시 시작',quick,'play resume'):far?button('resume35',far.arrived?'학교 둘러보기':schoolRoute+' 이어하기',far.arrived?'여수한려초등학교':'학교 '+remain35(farSave),'play resume'):button('route35','<i></i>새 게임',quick,'play')
+ const journey=ongoing?button('resume35',signal?'네 번째 신호 이어하기':'구조 작전 이어하기','한려초 · '+(op.step+1)+'/10단계','play resume'):over?button('route35','<i></i>광장에서 다시 시작',quick,'play resume'):far?button('resume35',far.arrived?'학교 둘러보기':schoolRoute+' 이어하기',far.arrived?'여수한려초등학교':'학교 '+remain35(farSave),'play resume'):button('route35','<i></i>새 게임',quick,'play')
  const stick=touch?stickName41(keys):''
  const keysHint=touch?(stick==='이동 스틱'?'스틱':stick)+'으로 이동 · '+viewZone41(keys)+' 밀어 보기':hint31(keys)
  return '<div class="ys-top"><button type="button" data-ys-install><span class="ys-wide">앱 </span>설치</button><button type="button" data-qr aria-label="QR 코드로 접속">QR 코드</button></div><section class="entry21" aria-label="게임 시작"><div class="brand">YEOSU &nbsp; / &nbsp; 2050. 08. 12</div><h1><b>2050</b>뒤틀린 여수</h1><p class="story">'+first+'</p><p class="hint21">'+keysHint+'</p>'+
- notice+journey+front+(old?button('continue','<img src="'+picture(old.area[0])+'" alt=""> 이어하기',sites[old.area[0]][4]+' · '+duration(remaining(old)),'play resume'):'')+
+ notice+journey+(far?.arrived&&!ongoing?button('log44','학교 임무 보기',far.fourth44?'네 번째 신호':'새 이야기 · 네 번째 신호','restart33 log44'):'')+front+(old?button('continue','<img src="'+picture(old.area[0])+'" alt=""> 이어하기',sites[old.area[0]][4]+' · '+duration(remaining(old)),'play resume'):'')+
  (over?button('resume35','학교 둘러보기','','restart33'):far?button('route35','광장에서 다시 시작','','restart33'):'')+
  button('stroll35','감염자 없이 걷기','','restart33 stroll35')+
  button('route33',shortRoute,roadSave?.return34?'해상 보급 중':road?road.arrived?'도착함':'이어하기 '+road.stage+'/8':'8개 구간','restart33 trial35')+
- '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20',adventure)+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 43.6.3<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
+ '<nav class="menu20" aria-label="게임 메뉴">'+button('group20:exp','다른 임무')+button('group20:tools','기록 · 설정')+button('school20',adventure)+'</nav></section><footer>헤드폰 권장　 /　 여수 구항　·　1인 생존 어드벤처　 /　 44.6.0<span class="ys-copy">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></span></footer>'
 }
 export function levels(selected){
  return pane('하멜등대 탈출에 적용','난이도 선택',Object.entries(modes).map(([k,[n,time,d]])=>button('mode:'+k,(k===selected?'✓ ':'')+n,duration(time||Infinity))+'<p>'+d+'</p>').join('')+ret)

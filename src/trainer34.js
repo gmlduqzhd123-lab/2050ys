@@ -150,7 +150,8 @@ export function trainer34(){
    const at=d.cars[d.seat]||d,far=road&&Math.hypot(road.x-at.x,road.z-at.z)
    if(friendly&&!vehicle&&level>=2&&Math.abs(plan.theta)<1.94&&far>2&&clearance35(at.x+(road.x-at.x)*2/far,at.z+(road.z-at.z)*2/far)>=.37)guide.trail=road
    if(caption||vehicle)return guide
-   if(action==='relief35'||action==='find35'||action==='campus43')guide.text=press+reliefAction35(d)?.[1]
+   if(action==='signal44'&&touch)return guide
+   if(action==='signal44'||action==='relief35'||action==='find35'||action==='campus43')guide.text=press+reliefAction35(d)?.[1]
    else if(friendly&&level)guide.text=plan.arrow+' '+(guide.trail?'바닥의 화살표를 따라가세요':plan.title+' 방향으로 이동하세요')
    return guide
   }

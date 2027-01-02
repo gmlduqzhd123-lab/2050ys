@@ -1,3 +1,4 @@
+import {skies44} from './weather44.js'
 import {gathered35} from './ending35.js'
 import {footfall37} from './locomotion37.js'
 import {roof34} from './services34.js'
@@ -10,7 +11,7 @@ import {dark35,scenes35,scenesOf35,live35,fall35,cleared35} from './scenes35.js'
 import {jamSound35} from './jam35.js'
 const limit=n=>Math.max(0,Math.min(1,n))
 export function conditions25(d){
- if(follows35(d)){const m=mood35(d);return {...m,cut:dark35(d),soft:true}}
+ if(follows35(d)){const m=mood35(d);return skies44(d,{...m,cut:dark35(d),soft:true})}
  const f=d.field25,t=(d.clock-(f?.start||0))/30
  const wave=Math.sin(t*.027)
  const auto=f?.auto!==false

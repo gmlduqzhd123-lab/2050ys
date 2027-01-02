@@ -1,3 +1,5 @@
+import {target44} from './guide44.js'
+import {journal44} from './panel44.js'
 import {log43} from './campusPanel43.js'
 import {current43} from './campus43.js'
 import {station43} from './listen43.js'
@@ -54,16 +56,16 @@ export function relief35Panel(d,won){
 }
 // 본관 안내도. 게임에서 쓰는 가상 배치이며 실제 건물의 도면이 아니다.
 export function floors35Plan(d){
- const a=d.road33,q=a.inside,here=roomIn35(d),spot=here&&inFrame35(wing35,d.x,d.z),task=current43(a)||nextTask35(q),level=r=>rooms35.find(e=>e.id===r.room).floor,up=spot&&spot[0]>20.025?1:0
+ const a=d.road33,q=a.inside,here=roomIn35(d),spot=here&&inFrame35(wing35,d.x,d.z),t44=target44(a),task=t44||current43(a)||nextTask35(q),level=r=>rooms35.find(e=>e.id===r.room)?.floor,up=spot&&spot[0]>20.025?1:0
  const text=(r,x,y)=>{const words=r.name.replace(/^[12]층 |중앙 /,'').split(' '),thin=r.a1-r.a0<5&&words.length>1,size=r.a1-r.a0<5?1.45:2;return (thin?words:[words.join(' ')]).map((t,i)=>`<text x="${x.toFixed(2)}" y="${(y+.6+(thin?(i-.5)*1.7:0)).toFixed(2)}" style="font-size:${size}px">${t}</text>`).join('')}
  const room=(r,f)=>{const hall=r.id.startsWith('hall')||r.id==='stairs',on=here===r&&(r.id!=='stairs'||up===f);return `<rect x="${r.a0}" y="${r.b0}" width="${(r.a1-r.a0).toFixed(2)}" height="${(r.b1-r.b0).toFixed(2)}" fill="${on?'#3f8f86':hall?'#54706b':'#35554f'}" stroke="#a9c4bb" stroke-width=".16"/>${text(r,(r.a0+r.a1)/2,(r.b0+r.b1)/2+(r.id==='power'?1.6:0))}`}
  const mark=(t,fill,r)=>`<circle cx="${t.a}" cy="${t.b}" r="${r}" fill="${fill}" stroke="#0a2634" stroke-width=".18"/>`
  const plan=(f,box,name)=>`<figure><figcaption>${name}</figcaption><svg role="img" aria-label="${name} 가상 안내도${here&&up===f?', 지금 있는 곳 '+here.name:''}" viewBox="${box}">${rooms35.filter(r=>r.floor===f||r.id==='stairs').map(r=>room(r,f)).join('')}
   ${doors35.filter(r=>level(r)===f).map(r=>`<rect x="${(r.turned?r.a-.2:r.a-r.wide/2).toFixed(2)}" y="${(r.turned?r.b-r.wide/2:r.b-.2).toFixed(2)}" width="${r.turned?.4:r.wide}" height="${r.turned?r.wide:.4}" fill="#f2dfa8"/>`).join('')}${f?'':`<path d="M${entry35.a-1.2} 1.2L${entry35.a} -.3 ${entry35.a+1.2} 1.2Z" fill="#81ffe2"/>`}
-  ${finds35.filter(t=>level(t)===f&&!q?.taken.includes(t.id)).map(t=>mark(t,'#7bf4bb',.55)).join('')}${(current43(a)?[task]:tasks35).filter(t=>level(t)===f&&(current43(a)||!q?.[t.id])).map(t=>mark(t,t===task?'#ffd080':'#9aa8a2',t===task?1:.7)).join('')}
+  ${finds35.filter(t=>level(t)===f&&!q?.taken.includes(t.id)).map(t=>mark(t,'#7bf4bb',.55)).join('')}${(t44||current43(a)?[task]:tasks35).filter(t=>level(t)===f&&(t44||current43(a)||!q?.[t.id])).map(t=>mark(t,t===task?'#ffd080':'#9aa8a2',t===task?1:.7)).join('')}
   ${spot&&up===f?`<g transform="translate(${spot[0].toFixed(2)} ${spot[1].toFixed(2)}) rotate(${((d.yaw-wing35.yaw)*180/Math.PI).toFixed(0)})"><circle r="1.4" fill="#0a2634" stroke="#fff" stroke-width=".22"/><path fill="#62deff" d="M0 -1.1L.8 .8 0 .4 -.8 .8Z"/></g>`:''}</svg></figure>`
  return `<div class="inner35">${plan(0,'-45.2 -18 68.2 19.6','본관 1층')}${plan(1,'17.2 -11.6 28.2 13.2','본관 2층')}</div>
-  <div class="tasks35"><strong>게임 속 본관 안내도</strong>${a.campus43?log43(a):`<ol>${tasks35.map(t=>`<li${t===task?' aria-current="step"':''}>${q?.[t.id]?'✓ ':''}${t.goal}</li>`).join('')}</ol>`}<p>둘러본 곳 ${visited35(q)}/${places35Inside} · 찾은 아이템 ${q?.taken.length||0}/${finds35.length}</p>
+  <div class="tasks35"><strong>게임 속 본관 안내도</strong>${t44?journal44(a):a.campus43?log43(a):`<ol>${tasks35.map(t=>`<li${t===task?' aria-current="step"':''}>${q?.[t.id]?'✓ ':''}${t.goal}</li>`).join('')}</ol>`}<p>둘러본 곳 ${visited35(q)}/${places35Inside} · 찾은 아이템 ${q?.taken.length||0}/${finds35.length}</p>
   <p>▲ 현관　<span style="color:#ffd080">●</span> 다음 할 일　<span style="color:#7bf4bb">●</span> 쓸 만한 아이템. 정문 곁 한려관의 민트색 점은 급수대입니다. ${interiorNotice}</p></div>`
 }
 function nextLot43(d,s){
@@ -175,7 +177,7 @@ export function roadPanel33(d,b,map,o={},touch=false,tab=0){
   const car=d.cars[i],base=i?'SUV':'경차'
   return b('fleet34:'+i,(i?d.road33.map?'터미널 앞':'서시장':'광장')+' · '+variantName34(car,base),car.model34?base+'로 변경':i?'구급차로 변경 · 정차 중 응급 처치 1회':'오토바이로 변경 · 빠른 가속')
  }).join('')+'</div>':''
- if(map)return controls+(d.road33.map&&d.road33.arrived?b('result35','임무 결과 보기'):'')+(d.road33.map?radioLog35(d.road33)+dispatchLog43(d.road33,b)+map35(d):map33(d))+'<div id="mapTools41" tabindex="-1">'+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'장비와 보급품은 유지하고 차량은 두고 갑니다.')+'</div></div>'
+ if(map)return controls+(d.road33.map&&d.road33.arrived?b('result35',d.road33.map==='yeosu'?'학교 임무 결과 보기':'임무 결과 보기'):'')+(d.road33.map?radioLog35(d.road33)+dispatchLog43(d.road33,b)+map35(d):map33(d))+'<div id="mapTools41" tabindex="-1">'+garage+sailing+(d.road33.lessons?.deaths>=2&&!d.road33.rescue34?b('assist34','구조 지원 받기','한 번만 · 체력 회복과 보호구 2개'):'')+'<div class="routes18">'+b('restartGuide34','초보자 안내 다시 켜기')+b('tow23','최근 경유지로 복귀',d.road33.lessons?.deaths>=2?'재도전 도움 · 장비 유지':'장비와 보급품은 유지하고 차량은 두고 갑니다.')+'</div></div>'
  const medicine=b('aid24:med','붕대 사용','체력 '+a.health+' · 붕대 '+a.med)+b('aid24:food','식량 먹기','보유 '+a.food)
  const ride=v&&d.road33.map?ride35(v,d.seat):null,load=ride?ride.load:v?.model34==='bike'?1:d.seat===2?5:2
  if(v)return controls+(d.road33.map?station43(o)+share35(d,b):'')+(ride?'<p>'+ride.name+' · '+ride.note+(ride.open?'. 감염자가 붙으면 탄 사람이 다칩니다.':'.')+'</p>':'')+(v.model34==='medic'&&!v.treated34?b('medic34','구급차 응급 처치','정차 후 체력 전부 회복 · 1회'):'')+(load?b('stow23','연료통 싣기','적재 '+v.cargo+' / '+load)+b('cargo23','연료통 꺼내기','보관 '+v.cargo):'')+(ride?.fuel===0?'':b('fuel23',ride?.power35?'배터리 바꾸기':'연료 보충',Math.ceil(v.fuel)+'% · '+(ride?.power35?'예비 배터리 '+d.items.battery:'연료통 '+d.items.fuel)))+b('repair23','차량 수리',v.hp+'% · 수리 키트 '+d.items.repair)+medicine+(d.road33.map?['tools','aid','can','water'].filter(key=>d.field25.pack[key]>0).map(key=>b('item25:'+key,names25[key]+' '+d.field25.pack[key],uses35[key])).join(''):'')

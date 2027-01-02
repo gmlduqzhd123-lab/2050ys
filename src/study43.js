@@ -1,3 +1,4 @@
+import {writing44} from './carpentry44.js'
 // 제공된 학교 사진의 색과 가구를 본떠 만든 모형. 사람·작품·문서를 옮기지 않는다.
 // 눈에 들어오는 방을 처음 만들 때만 외곽선을 계산한다. 교구마다 별도 렌더 호출은 없다.
 const tau=Math.PI*2,steel=0xa7b1b4,coal=0x333d42,ivory=0xf5f0df
@@ -27,27 +28,59 @@ export function blind43(p,id,h,b,y){
  p.box(0xc7c1b2,x-w/2+.038,t-.49,z-.032,.009,.98,.009)
 }
 // 단단한 상자 모서리 대신 봉제선을 따라 앉은 자리와 두 봉우리를 잇는다.
-function bean(p,x,z,color,dir){
- const rings=[[.034,.85,.9,-.02],[.125,1,1,0],[.22,.82,.85,.045],[.32,.76,.5,.17],[.65,.56,.26,.33],[.77,.5,.08,.382]]
- let prev
+export function bean(p,x,z,color,dir,base=0,facing=1){
+ // 아래는 넓고 납작하게, 앞으로 파인 좌판과 뒤로 젖혀진 등은 다른 곡률로 잇는다.
+ const rings=[[.012,.85,.922,-.014],[.064,1,.99,-.004],[.101,.99,.962,.011],[.144,.949,.898,.031],
+  [.168,.902,.64,.12],[.217,.801,.413,.225],[.289,.757,.34,.265],[.421,.694,.275,.296],
+  [.561,.61,.217,.339],[.647,.534,.151,.36],[.665,.385,.086,.373]]
+ const tucked=facing<0,spread=tucked?.469:.389,aspect=tucked?.488:.462,n=20
+ // 0001의 창가 두 자리는 통로 쪽으로 비스듬히, 다락 아래 두 자리는 서로 조금 다르게 기울인다.
+ const turn=tucked?-dir*.45:dir>0?.94:.63,C=Math.cos(turn),S=Math.sin(turn)
+ const point=(u,h,v)=>p.point(x+C*u-S*v,base+(tucked?1.025:dir>0?.94:1.06)*h,z+S*u+C*v)
+ let prev,shade
  for(const [i,[y,width,depth,d]]of rings.entries()){
-  const row=Array.from({length:16},(_,j)=>{
-   const a=tau*j/16,u=Math.cos(a),v=-Math.sin(a),seam=j%4?.955:1.04
-   return p.point(x+dir*i*.012+.356*seam*width*u,y+(i<2?.02:i===2?.08:i===3?.16:.09)*(u*u-.5),z+d+.426*seam*depth*v)
-  })
-  for(let j=0;j<16;j++){
-   const k=(j+1)%16,light=i>2?.86:1
-   if(prev)p.face([prev[j],prev[k],row[k],row[j]],color,'',1,[i===1?.37:light,.73,1,.94])
-   if(i===5){const mid=p.point(x+.06*dir,.73,z+d);p.face([row[j],row[k],mid,mid],color)}
+  const row=[],s=[]
+  for(let j=0;j<n;j++){
+   const a=tau*j/n,u=Math.cos(a),v=-Math.sin(a),rise=i/10
+   const fold=.03*Math.sin(a*7+.59*i+dir)+.028*Math.cos(4*a-i*.3)+.012*Math.sin(11*a)
+   const pleat=j%5===0?.94:1,wrinkle=pleat+fold
+   const hollow=i<2?.013:i>7?.05:.098-.017*Math.cos(i*3)
+   const xx=spread*width*u*wrinkle+dir*rise*.046
+   const zz=facing*d+aspect*depth*v*wrinkle
+   // 좌석 아래쪽과 봉제선을 어둡게 하고, 위쪽 모서리에 닿는 빛은 이웃 면과 공유한다.
+   const h=y+hollow*(u*u-.32)+rise*(.048*dir*u+.36*fold)+Math.min(0,v*facing)*-.025
+   row.push(point(xx,h,zz))
+   const edge=i===0?.16:i===1?.44:i===2?.83:i===3?.94:.95
+   const dent=i>3&&i<7?.26*(1-u*u):0
+   s.push((edge-dent)*(j%5?.99:.72)+fold)
   }
-  prev=row
+  for(let j=0;j<n;j++){
+   const k=(j+1)%n
+   if(prev)p.face([prev[j],prev[k],row[k],row[j]],color,'',1,[shade[j],shade[k],s[k],s[j]])
+   if(i===rings.length-1){
+    const mid=point(.046*dir,.648,facing*d)
+    p.face([row[j],row[k],mid,mid],color,'',1,[s[j],s[k],.98,.98])
+   }
+  }
+  prev=row;shade=s
  }
 }
 export function reading43(p){
- const green=0xb9cc54,gold=0xf6bd26
- wood(p,0xd7ab72,0,.046,0,3.42,.092,1.805)
+ const green=0x83a934,gold=0xdfa711
+ wood(p,0xf1c890,0,.042,0,3.42,.084,1.805)
+ // 단 윗면의 접촉 음영은 책상의 다리와 천 밑에서만 짙어진다. 방을 만들 때 한 번 계산한다.
+ const top=(a,b)=>[1.71*(a/10-1),.9025*(b/5-1)]
+ const shadow=([x,z])=>{
+  const blob=(u,v,r)=>Math.exp(-((x-u)**2+(z-v)**2)/r)
+  return 1-.83*(blob(-.45,-.395,.141)+blob(-1.24,-.395,.148))-.37*(blob(.093,-.245,.06)+blob(.66,-.33,.06))
+ }
+ for(let a=0;a<20;a++)for(let b=0;b<10;b++){
+  const v=[top(a,b+1),top(a+1,b+1),top(a+1,b),top(a,b)]
+  p.face(v.map(([x,z])=>p.point(x,.09,z)),0xf1c890,'wood',1,v.map(shadow),v.map(([x,z])=>[(x+1.71)/1.12,(.9025-z)/1.12]))
+ }
+ for(let k=-4;k<=4;k++)p.box(0xb59062,k*.368,.091,0,.005,.002,1.79)
  for(const [y,h,c,w,d,z]of [[.215,.25,0x93a937,3.4,.745,.48],[.373,.085,green,3.4,.765,.48],[.577,.315,gold,3.4,.245,.715],[.75,.06,0xffcf45,3.4,.26,.71]]){
-  p.box(c,0,y,z,w,h,d,'',2,false,.69)
+  p.box(c,0,y,z,w,h,d,'',2,false,.54)
   const edge=y>.4?1.57:1.31
   p.box(c,edge,y,(z-d/2-.88)/2,d,h,z-d/2+.88,'',2,false,.69)
  }
@@ -57,7 +90,7 @@ export function reading43(p){
   p.tube(ivory,x,.54,z,.271,.264,.036,14)
   for(let j=0;j<3;j++)p.tube(steel,x+Math.sin(tau*j/3)*.176,.307,z+Math.cos(tau*j/3)*.176,.015,.022,.436,5,'',false)
  }
- bean(p,-.49,-.374,0xf26f53,1);bean(p,-1.264,-.397,0x178aaf,-1)
+ bean(p,-.45,-.395,0xc45052,1,.077);bean(p,-1.24,-.395,0x0b738c,-1,.077)
 }
 // 폭이 다른 두 복도에 같은 무늬를 맞춘다. 책장은 위칸에서 아래로 내려가며 가운데가 낮아진다.
 export function corner43(p,q){
@@ -66,7 +99,8 @@ export function corner43(p,q){
   const pt=([x,h])=>p.point(x*L,h,-.172),e=pt(d)
   p.face([pt(a),pt(b),e,e],c)
  }
- p.box(0xeedfbf,0,1.4,-.197,L*2,2.8,.04)
+ p.box(0xc9d0c8,0,1.4,-.197,L*2,2.8,.04)
+ tri(0x116473,[-1,2.76],[-1,.07],[-.13,.03]);tri(0x9fc6bd,[.3,1.59],[.95,.1],[1,2.7])
  tri(0x178999,[-1,0],[-.5,0],[-1,2.74])
  tri(0x99cfb3,[-1,2.74],[-.49,0],[-.53,1.94])
  tri(0xd8517d,[-.52,2.1],[0,.62],[.38,1.55])
@@ -76,9 +110,30 @@ export function corner43(p,q){
   const P=a=>p.point(x*L+Math.cos(a)*r,y+Math.sin(a)*r,-.165),m=p.point(x*L,y,-.165)
   for(let i=0;i<14;i++)p.face([P(tau*i/14),P(tau*(i+1)/14),m,m],c)
  }
+ // 모서리에 이어지는 벽화와 바닥의 작은 나침반 무늬.
+ if(q.yaw){
+  let depth=-L-.012
+  // 급식실 문이 열리는 지점 전까지의 벽에만 그린다.
+  const wall=(y,z)=>p.point(depth,y,z*.682)
+  const mural=(c,v)=>{depth+=.003;p.face(v.map(q=>wall(...q)),c)}
+  mural(0x86b5a4,[[.072,2.64],[.072,-.144],[2.74,-.144],[2.74,2.64]])
+  mural(0x196977,[[.135,2.51],[1.34,-.023],[2.71,.874],[1.439,2.631]])
+  mural(0xb2cab0,[[.123,2.51],[.122,-.047],[1.34,-.023],[1.34,-.023]])
+  mural(0x739da5,[[2.73,2.64],[2.73,.42],[1.337,2.64],[1.337,2.64]])
+  depth+=.003
+  const cen=wall(1.488,1.073),edge=t=>wall(1.488+.16*Math.cos(t),1.073+.16*Math.sin(t))
+  for(let i=0;i<18;i++)p.face([cen,edge(i*tau/18),edge((i+1)*tau/18),cen],0xbee1e1)
+  for(let i=0;i<3;i++){
+   const x=-L+.354,z=.53+i*.611,tip=t=>p.point(x+.242*Math.cos(t),.004,z+.242*Math.sin(t))
+   for(let j=0;j<8;j++){
+    const m=p.point(x,.004,z)
+    p.face([m,tip((j+1)*tau/8),tip(j*tau/8),m],j%2?0x443932:0xb4a899)
+   }
+  }
+ }
  circle(-.865,1.44,.108,0xeafaf1);circle(.78,1.92,.052,0xecf3c7)
- p.box(0x63463c,0,2.107,-.146,.985,.99,.05)
- for(let i=0;i<8;i++)p.panel(0xeadfce,0,1.69+i*.117,-.117,.95,.04)
+ p.box(0x513f37,0,2.107,-.146,1.045,.99,.05)
+ for(let i=0;i<8;i++)p.panel(i%3?0xc9c3b8:0xf6e6cf,0,1.69+i*.117,-.117,1.022,.027)
  p.box(0x4d3630,0,2.638,-.119,1.05,.094,.11)
  const col=[0xc04d4a,0xffdc73,0x45797b,0x768448,0xd2bb98,0x5d6ba3]
  for(let i=0;i<6;i++){
@@ -100,7 +155,11 @@ export function corner43(p,q){
     }
    }
   }
-  if(i!==3)flower(p,x,h+.016,.012,[0xe4dbc0,0xcf8250,0xddd9af][i%3],.106)
+  if(i===2||i===3||i===4){
+   p.box([0x90aeca,0xf4dd97,0x9aa97d][i-2],x,h+.148,.063,.204,.267,.038)
+   p.panel(ivory,x,h+.185,.085,.142,.029)
+   p.panel(col[i],x,h+.108,.085,.072,.076)
+  }else flower(p,x,h+.016,.012,[0xe4dbc0,0xcf8250,0xddd9af][i%3],.106)
  }
 }
 export function readerDesks43(p,tall,w){
@@ -123,7 +182,8 @@ export function readerDesks43(p,tall,w){
 }
 // 파란색 등받이는 위아래로 나누어 손잡이 홈을 남긴다.
 export function pupil43(p,seed,y){
- const blue=seed%3?0x457ba0:0x678eaa,rim=0x789096
+ const blue=seed%3?0x244e85:0x315f8f,rim=0x5b676e
+ writing44(p,seed,y)
  p.box(0xf4f2e5,0,y-.018,0,.466,.034,.674,'',1,true)
  p.box(rim,0,y-.041,0,.462,.014,.67)
  p.box(0xcdd2cc,-.04,y-.103,0,.35,.12,.574,'',1,true)
@@ -167,19 +227,22 @@ export function tv43(p,y){
 // 움직이는 그림자나 새 텍스처 없이 실내를 만들 때 한 번만 계산한다.
 export function boards43(p,a0,a1,b0,b1,y,props){
  const n=Math.ceil((a1-a0)/.315),m=Math.ceil((b1-b0)/.322)
- const color=[1.91,1.58,1.21]
+ const classroom=props.some(q=>q.look==='pupil'),color=classroom?[2.52,1.78,1.04]:[1.95,1.66,1.31]
  let row=[]
  for(let j=0;j<=m;j++){
   const z=b0+(b1-b0)*j/m,v=(b1-z)/1.7,next=[]
   for(let i=0;i<=n;i++){
    const x=a0+(a1-a0)*i/n,u=(x-a0)/1.7
-   let shadow=Math.min(.61,Math.min(x-a0,a1-x,z-b0,b1-z))*.49+.705
+   let shadow=.38+.62*Math.min(1,Math.min(x-a0,a1-x,z-b0,b1-z)/.91)
    for(const q of props){
     const dx=Math.max(0,Math.abs(x-q.a)-q.w),dz=Math.max(0,Math.abs(z-q.b)-q.h)
-    const w=q.look==='pupil'||q.look==='table'?.74:.47
+    const w=q.look==='pupil'||q.look==='table'?.48:.27
     shadow=Math.min(shadow,w+(dx*dx+dz*dz)*2.35)
    }
-   next.push([p.point(x,y,z),[u,v],shadow])
+   // 창문 쪽의 밝은 면과 창틀의 그림자는 바닥 꼭짓점에 굽는다.
+    const across=Math.cos((x-.24*z)*Math.PI*2/4.45),light=Math.max(0,1-(b1-z)/3.6)
+    shadow*=.86+light*(.28-.225*across)
+    next.push([p.point(x,y,z),[u,v],shadow])
    if(i&&j){
     const f=[next[i-1],next[i],row[i],row[i-1]]
     p.face(f.map(k=>k[0]),color,'wood',1.7,f.map(k=>k[2]),f.map(k=>k[1]))

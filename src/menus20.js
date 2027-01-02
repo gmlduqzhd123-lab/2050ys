@@ -9,9 +9,10 @@ export const groups20={
  tools:['기록 · 설정',['settings','환경 설정'],['help','플레이 방법'],['drill','전투 연습'],['record','생존 기록'],['album','여수의 기억'],['data20','저장 관리','백업 · 공용 기기 모드'],['credits','제작진과 출처']]
 }
 export const parent20=id=>id==='story'||id==='short'?'exp':''
-export function group20(id){
+export function group20(id,guest=false){
  const [title,...actions]=groups20[id],up=parent20(id)
- return pane('2050　/　'+(up?groups20[up][0]:'여수'),title,actions.map(args=>b(...args)).join('')+b(up?'group20:'+up:'home',up?groups20[up][0]:'제목 화면','ESC','ret'))
+ const school=id==='exp'&&!globalThis.files?'<a class="sample44" href="?hallyeo=1'+(guest?'&amp;guest=1':'')+'" target="_blank" rel="noopener">한려초 임무 바로 체험 <small>새 탭 · 저장 안 함 ↗</small></a>':''
+ return pane('2050　/　'+(up?groups20[up][0]:'여수'),title,school+actions.map(args=>b(...args)).join('')+b(up?'group20:'+up:'home',up?groups20[up][0]:'제목 화면','ESC','ret'))
 }
 export function manage20(guest,notice=''){
  return pane('이 브라우저에서만 관리','저장 관리','<p role="status" id="dataStatus21">'+(notice||'진행과 설정은 이 기기의 현재 브라우저에만 저장합니다. 백업 파일은 직접 보관하세요. 계정과 서버 동기화는 없습니다.')+'</p>'+

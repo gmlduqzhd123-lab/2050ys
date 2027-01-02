@@ -1,3 +1,4 @@
+import {present44} from './weather44.js'
 // 학교 무전(기존 8건)은 길을 가리킨다. 이쪽은 활동마다 한 번, 위험이 지나간 뒤에만 들려준다.
 // 첫 줄은 실제 녹음의 자막, 둘째 줄은 지도에서 다시 읽을 수 있는 상황별 안내다.
 export const messages43={
@@ -63,6 +64,12 @@ export function dispatch43(){
    return
   }
   if(a.arrived){
+   const op=present44(a)
+   if(op){
+    const key=['squad','find','screen','','next','join','','rain','','mission',''][op.step]
+    if(key)cue(d,key)
+    return
+   }
    const q=a.inside,c=a.campus43
    // 이어하기 때는 지금 유효한 무전만 한 번 보낸다. 지난 위치의 안내는 지도에 남는다.
    const key=c?['squad','three','next','screen','stamp','code','password','mission','','',''][c.step]:
@@ -89,7 +96,7 @@ export function dispatch43(){
   if(active!==d||t<last||t-seen>=4){
    if(active!==d||t<last){active=d;now='';until=gap=0;queue=[]}
    const a=d.road33,q=a.inside
-   const stage=a.arrived?a.campus43?.step??(q?.cast?17:q?.sheet?15:q?.power?13:q?12:11):air?20:21
+   const stage=present44(a)?30+a.fourth44.step:a.arrived?a.campus43?.step??(q?.cast?17:q?.sheet?15:q?.power?13:q?12:11):air?20:21
    if(stage!==segment){
     if(now&&t<until)stop()
     if(segment!==undefined)queue=queue.filter(q=>q.air===air&&q.expires>=t+366)

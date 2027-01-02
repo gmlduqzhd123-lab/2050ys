@@ -1818,3 +1818,112 @@ body:not(.shortcuts43) #hud kbd,body:not(.shortcuts43) #tourBar20 .screenButton 
  .task43 .bottom43{margin-top:4px}
  .task43 .tiles43.endings43 .used43{min-height:45px;font-size:13px}
 }
+
+/* 한려초 야간 수색 */
+#layer.signal44{background:linear-gradient(0deg,#0511145c,transparent)}
+#layer .brief43.choice44{position:relative;isolation:isolate;margin:14px 0 10px;background:#112123;border-radius:6px}
+.choice44>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% 53%;border-radius:inherit;pointer-events:none;z-index:-1}
+#layer .choice44 button.primary{min-height:76px;margin:0;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;padding:10px 16px;color:#fff8e3;border:1px solid #d8ad71;border-radius:inherit;background:linear-gradient(100deg,#081619fa 15%,#0d1d20dc 48%,#06131840 94%);font-size:1.12em}
+#layer .choice44 button.primary em{color:#ffdfab;font-weight:600;line-height:1.43}
+#layer .choice44 button.primary:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px #fbdfab}
+#layer .choice44+.brief43 button.primary{margin-top:8px;background:#233637;color:#f1f5ed;border:1px solid #83979570;border-radius:6px}
+#layer .choice44+.brief43 button.primary em{color:#c9dcd8}
+#layer .choice44+.brief43 button.primary:is(:hover,:focus-visible){background:#364d4e}
+@media(max-height:480px){#layer .choice44 button.primary{min-height:54px;padding:6px 12px;font-size:1em}#layer .brief43.choice44{margin:6px 0}}
+.pane.chapter44 .bottom43{margin-top:14px;align-items:center}
+.pane.chapter44 .bottom43 span,.pane.chapter44 .guide44{color:#b6ded4;font-size:.9em}
+.pane.chapter44 .bottom43 button em{display:block;color:#afc8c4;margin-top:2px}
+.pane.chapter44 .tiles43.single44{grid-template-columns:1fr}
+.pane.chapter44 .tiles43 button em{line-height:1.4}
+.morse44{display:flex;align-items:center;justify-content:center;gap:9px;height:46px;margin:5px auto 12px;padding:0 10px;background:#081c20;border-radius:5px;max-width:100%}
+.morse44 i{width:12px;height:12px;border-radius:9px;background:#fdd790;box-shadow:0 0 14px #ffdc7455}
+.morse44 i.long{width:40px}
+.tiles43 .morse44{gap:5px;margin:3px 0;height:32px}.tiles43 .morse44 i{width:8px;height:8px}
+.tiles43 .morse44 i.long{width:24px}
+.film44{text-align:center}.film44>div:first-child{margin:0 auto 10px;max-width:410px}
+.frame44{display:block;width:100%;border-radius:7px;aspect-ratio:336/114}
+.film44 small{display:block;color:var(--lamp43);font-variant-numeric:tabular-nums;margin-top:5px}
+.chapter44 .guide44{display:flex;align-items:center;gap:10px}
+.pane.chapter44 .guide44 button{margin:0;width:auto;border:0;min-height:44px}
+.log44{border-left:2px solid #ffcd87;padding-inline-start:12px}.log44 b{color:#ffda9e}
+@media (max-height:500px) and (min-width:560px){
+ #layer .pane.chapter44{padding:11px 17px;font-size:15px}
+ .pane.chapter44 .stages43{margin:4px 0 12px}
+ .pane.chapter44 h2{margin:2px 0 5px;font-size:21px}
+ .chapter44 .film44{display:flex;align-items:center;gap:12px}
+ .chapter44 .film44>div:first-child{width:42%;margin:0}
+ .chapter44 .film44>.tiles43{flex:1}
+ .chapter44 .bottom43,.chapter44 .feedback43{margin:4px 0}
+}
+.bearing44{display:flex;align-items:center;justify-content:center;gap:20px;padding:5px 0 17px}
+.bearing44 svg{width:min(110px,22vh);height:auto}
+.bearing44 :is(b,small,meter){display:block;font-variant-numeric:tabular-nums}
+.bearing44 b{color:#ffda96;font-size:1.25em}.bearing44 meter{margin:6px 0;width:clamp(90px,32vw,218px)}
+.bearing44 small{color:#b3d9d2}
+.choose44 .lock44{display:grid;place-items:center;background:#0d1f23;border:1px dashed #51706e;color:#b6cbca;font-size:.91em;text-align:center;padding:10px;line-height:1.45;border-radius:8px}
+.pane.chapter44 .score44{display:flex;align-items:center;justify-content:space-around;margin:13px 0;text-align:center;padding:12px 0;border-block:1px solid #61828070}
+.score44 dd{margin:0;color:#ffce92;font-size:1.35em;font-weight:700;font-variant-numeric:tabular-nums}
+.chapter44 details{margin:10px 0;border:0;background:transparent}
+.chapter44 details summary{padding:12px 0;color:#b3eddd;cursor:pointer}
+@media(max-width:370px){.pane.chapter44 .choose44{grid-template-columns:1fr}}
+
+/* 한려초 학교 임무 체험. 배경은 실제 게임에서 찍은 구조 장면 한 장이다. */
+#layer .sample44{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.9rem .85rem;min-height:48px;border:1px solid #cb9f62;background:#322d25;color:#ffe4ad;text-decoration:none;font-weight:700;word-break:keep-all}
+#layer .sample44 small{font-size:.78em;color:#f6ead6;font-weight:500}
+#layer .sample44:hover,#layer .sample44:focus-visible{background:#594331;outline:2px solid #ffe8b8;outline-offset:1px}
+#layer.home .log44 em{color:#ffda98;font-size:.82em;margin-left:.8em;font-style:normal}
+#layer.home:has(.visit44){display:block;padding:0;background:#0b171b;overflow-y:auto;overscroll-behavior:contain}
+#layer .visit44{position:relative;isolation:isolate;display:flex;align-items:center;min-height:100%;width:100%;overflow:hidden;word-break:keep-all;color:#fff6e8}
+.visit44>img,.visit44:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:67% 50%;z-index:-2}
+.visit44:after{content:"";background:linear-gradient(90deg,#061216f7,#09171de8 19%,#0c181fae 42%,#0b13181a 70%),linear-gradient(0deg,#051219b5,transparent 49%);z-index:-1}
+#layer .arrival44{margin:0;padding:max(38px,env(safe-area-inset-top)) 0 max(38px,env(safe-area-inset-bottom)) max(6.5vw,calc(env(safe-area-inset-left) + 18px));width:min(670px,62vw);text-align:left}
+#layer .arrival44 header{display:flex;align-items:center;gap:12px;color:#ffda99;font-size:clamp(13px,1.1vw,17px);letter-spacing:.07em;font-weight:800}
+.arrival44 header i{width:34px;height:1px;background:currentColor}
+#layer .visit44 h1{font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-weight:900;position:static;transform:none;margin:clamp(15px,3.2vh,48px) 0 17px;font-size:clamp(45px,min(6.5vw,10vh),106px);letter-spacing:-.055em;line-height:1.08;color:#fff5dc;white-space:normal}
+#layer .visit44 p{font:500 clamp(14px,1.2vw,19px)/1.7 "Malgun Gothic",sans-serif;color:#fff7ec;margin:0 0 1.8em}
+#layer .arrival44>div{display:grid;gap:10px;width:min(100%,420px)}
+#layer .arrival44 .play{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;justify-content:space-between;border:1px solid #e1d4b9a6;background:#11222cdb;color:#f6fffc;text-shadow:none;border-radius:4px;min-height:58px;padding:11px 17px;font:800 clamp(16px,1.24vw,20px)/1.4 "Malgun Gothic",sans-serif}
+#layer .arrival44 .play em{display:inline;font:600 13px/1.42 "Malgun Gothic",sans-serif;color:inherit}
+#layer .arrival44 .play:first-child{background:#ffd18c;color:#251d17;border-color:#ffe3b8}
+#layer .arrival44 .play:is(:hover,:focus-visible),#layer .arrival44 a:focus-visible{outline:3px solid #fff;outline-offset:3px;transform:none}
+.arrival44 small,.arrival44 aside,.arrival44 a{display:block;font-size:clamp(13px,.98vw,16px);line-height:1.62;max-width:34em;text-shadow:0 1px 5px #000}
+.arrival44 small{margin:1.3em 0 .34em;color:#c2f1e2}
+.arrival44 aside{color:#f1efe3}
+#layer .arrival44 a{display:inline-flex;align-items:center;color:#ffda99;font-weight:700;min-height:44px;margin-top:6px;text-decoration:underline;text-underline-offset:.28em}
+#layer .visit44 footer{color:white;bottom:max(26px,env(safe-area-inset-bottom));right:max(4%,env(safe-area-inset-right))}
+@media (max-aspect-ratio:1/1){
+ #layer .visit44{align-items:flex-end}
+ #layer .visit44>img{height:63%;object-position:69% 34%}
+ #layer .visit44:after{background:linear-gradient(0deg,#07151b 0%,#07151b 40%,#07151bcb 60%,#06131912 83%)}
+ #layer .arrival44{width:100%;padding:clamp(126px,31vh,37vh) 6vw max(18px,env(safe-area-inset-bottom))}
+ #layer .visit44 h1{font-size:clamp(34px,9.8vw,66px);margin:15px 0}
+ #layer .visit44 p{margin:0 0 1.2em}
+ #layer .arrival44 .play{padding:9px 11px;min-height:51px}
+ #layer .visit44 footer{display:none}
+}
+@media (max-height:570px) and (orientation:landscape){
+ #layer .arrival44{width:min(65vw,500px);padding:max(10px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom)) max(3.8vw,calc(env(safe-area-inset-left) + 12px))}
+ #layer .arrival44 h1{font-size:clamp(27px,7.6vh,40px);margin:8px 0 10px}
+ #layer .arrival44 h1 br{display:none}
+ #layer .arrival44 p{font-size:13px;line-height:1.47;margin-bottom:12px}
+ #layer .arrival44>div{gap:7px;width:min(90%,368px)}
+ #layer .arrival44 .play{min-height:45px;padding:6px 12px}
+ #layer .arrival44 small,#layer .arrival44 aside{font-size:12px;line-height:1.5}
+ #layer .arrival44 small{margin:9px 0 3px}
+ #layer .arrival44 a{margin:0;font-size:13px}
+ #layer .visit44 footer{display:none}
+}
+@media (max-width:359px) and (orientation:portrait){
+ #layer .arrival44 .play em{font-size:12px}
+ #layer .arrival44{padding-top:clamp(124px,27vh,168px);padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ #layer .visit44 h1{margin:10px 0}
+ #layer .arrival44 small,#layer .arrival44 aside{font-size:12px}
+ #layer .arrival44 small{margin:10px 0 2px}
+ #layer .visit44 p{font-size:13px;line-height:1.55;margin-bottom:12px}
+ #layer .arrival44 .play{gap:3px 5px}
+ #layer .arrival44 a{margin-top:1px}
+}
+@media (max-height:345px) and (orientation:landscape){
+ #layer .arrival44 p{margin-bottom:7px}
+ #layer .arrival44 small{margin-top:6px}
+}

@@ -1,3 +1,4 @@
+import {validFourth44} from './fourth44.js'
 import {brakeAssist43,pavement43,reverse43,torque43,steering43,braking43,speedValid43,sweep43} from './traffic43.js'
 import {validFleet34,variantName34} from './fleet34.js'
 import {velocity37} from './locomotion37.js'
@@ -672,7 +673,7 @@ export function broadcast43(d){
 export function use23(d,choice,interact){
  if(d.held35)return tug35(d)
  const [action,,i]=action23(d,choice)
- if(action==='campus43')return ''
+ if(action==='campus43'||action==='signal44')return ''
  if(action==='salvage34'){d.lift34=true;return '보급품 인양 · 지도에서 도심으로 복귀하세요.'}
  if(action==='hangar43')return boardAir43(d,i)
  if(action==='air43')return d.flight43.mode==='deck'?leaveAir43(d,walkable):autoPilot43(d,true)
@@ -1041,7 +1042,7 @@ function tick35(d,x,up,brake,wet,basis,easy){
  return msg
 }
 export function validCoast(d){
- if(d&&(!validLots43(d)||!validFlight43(d)||!validCampus43(d)))return false
+ if(d&&(!validLots43(d)||!validFlight43(d)||!validCampus43(d)||!validFourth44(d)))return false
  const num=(n,l=-1e6,h=1e6)=>Number.isFinite(n)&&n>=l&&n<=h
  const list=(a,allow)=>Array.isArray(a)&&a.length===new Set(a).size&&a.every(v=>allow.includes(v))
  if(!d||!validFleet34(d)||d.road33!==undefined&&!validRoad33(d))return false

@@ -55,7 +55,7 @@ export function engineUI(d,touch,opts,choice,showGoal=true){
  const action=action23(d,choice)
  const v=d.cars[d.seat]
  return {
-  actionId:action[0],where:v?variantName34(v,fleet[d.seat][0]):d.run24?'야간 구조 · 체력 '+d.run24.health:'해안 구조대',
+  actionId:action[0],wait:action[0]==='wait'?action[2]:'',where:v?variantName34(v,fleet[d.seat][0]):d.run24?'야간 구조 · 체력 '+d.run24.health:'해안 구조대',
   info:d.seat===-1&&d.kit?.slot?'도보 · '+arms24[d.kit.slot].name+(d.kit.reload?' 장전 중':arms24[d.kit.slot].cap?' '+d.kit.clip[d.kit.slot]+'/'+d.kit.reserve[d.kit.slot]:''):v?(d.seat>=3?speed28(v.v):Math.round(Math.abs(v.v)*3.6))+' km/h　연료 '+Math.ceil(v.fuel)+'%　내구 '+v.hp+'%':'도보　·　구조 '+d.done.length+'/3',
   action:action[1]&&action[0]!=='slow'?(touch?'':key31(opts,'KeyS')+'　')+action[1]:'',goal:!showGoal?null:action[0]==='slow'?action[1]:mission23(d)
  }

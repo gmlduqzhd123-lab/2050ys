@@ -1,4 +1,6 @@
-import {at35,where35,place35,wing35,gatePath35,places35} from './street35.js'
+import {present44} from './weather44.js'
+import {crews44,entrance44} from './shelter44.js'
+import {at35,halls35,where35,place35,wing35,gatePath35,places35} from './street35.js'
 import {haven35,nestsOf35,course35} from './route35.js'
 import {scenesOf35,pull35} from './scenes35.js'
 import {spots35} from './spots35.js'
@@ -89,6 +91,17 @@ export function people35(d,moment=d.clock){
  const a=d.road33;list.length=0
  if(a?.map!=='yeosu'||!a.arrived)return list
  if(a.scenes35?.help?.done)put(d,3,'B',friend.x,friend.z,friend.yaw,0)
+ const c=present44(a)
+ if(c&&c.step>=6){
+  const h=halls35.hall.box
+  for(let i=0;i<3;i++){
+   const {x,z,t,turn}=entrance44(c,i,moment-d.clock),end=crews44[i].x
+   if(!t)continue
+   const q=place35(h,x,z)
+   put(d,i,crew[i].kind,q.x,q.z,h.yaw+Math.atan2(end-1.45,9.44),t<1?1.5:0,h.yaw+Math.PI,turn)
+  }
+  return list
+ }
  if(a.cast35===undefined)return list
  const age=moment-a.cast35
  for(let i=0;i<crew.length;i++){
@@ -109,7 +122,7 @@ export const helped35Count=d=>(d.road33.scenes35?.help?.done?1:0)+(d.road33.cast
 const told=new WeakMap()
 export function crewTick35(d){
  const a=d.road33
- if(!a.arrived)return ''
+ if(!a.arrived||present44(a)?.step>=6)return ''
  const age=a.cast35===undefined?-1:d.clock-a.cast35
  if(age===75)return '무전 · “방송 들었어요. 지금 학교로 갈게요.”'
  if(age===gathered35)return '생존자 '+helped35Count(d)+'명이 학교에 모였습니다'

@@ -15,6 +15,7 @@ import {drawSchool35,pieces35,from35} from './school35.js'
 import {drawProp35,drawHut35,drawSlide35} from './props35.js'
 import {fronts35} from './spots35.js'
 import {breaker35} from './scenes35.js'
+import {scenes44} from './scene44.js'
 import {inside35Parts,drawInside35,insideSigns35,insideLight35} from './inside35.js'
 // 가까운 구간만 조각으로 나눠 만들고 멀어지면 지운다. 전체 길이가 4km로
 // 늘어나도 기억 공간과 그리기 수가 늘지 않게 하는 것이 목적이다.
@@ -319,7 +320,7 @@ function facade(pens,q,e){
  for(const p of [pen,glass,sign,word])p.at(mx,q.door,mz,flip)
  const lift=q.shop?.45:0,shop=q.shop&&front,near=e.far<34&&!(e.seen&&!front)
  // 한 채 안에서는 같은 색 처마와 배수관을 사용한다. 길에서 보이는 벽만 대상이다.
- if(e.n>4&&e.far<86&&!q.gable){
+ if(e.n>4&&(e.far<86||e.seen)&&!q.gable){
   const height=q.top-q.door,frame=[0x6a726d,0x786559,0x53626a,0x877862][q.id%4]
   pen.panel(frame,0,height-.08,.065,e.n-.12,.24)
   pen.panel(0xc2baa8,0,height+.08,.07,e.n-.12,.055)
@@ -348,7 +349,7 @@ function facade(pens,q,e){
   if(q.kind!==4&&front)for(let j=0;j<Math.min(3,n);j++)pen.panel(0x4c5654,(j-1)*w*2,1.05,.07,1.3,2.1)
   return
  }
- if(near&&e.n>5)for(let f=1;f<q.floors;f++)pen.panel(0x8f8c82,0,f*3.05+lift-.06,.03,e.n-.1,.17)
+ if((near||e.seen)&&e.n>5)for(let f=1;f<q.floors;f++)pen.panel(0x8f8c82,0,f*3.05+lift-.06,.03,e.n-.1,.17)
  const count=Math.floor((e.n-.5)/(near?2.7:3.3))
  if(shop){
   const shut=noise(q.id,11)>.6,list=shopKeys[q.zone],name=nameOf(q),wide=Math.min(6.6,e.n-.45)
@@ -412,9 +413,17 @@ function facade(pens,q,e){
   if(noise(q.id*7+f,j+e.n)>.86)continue
   const i=Math.floor(noise(q.id+f*3,j*5)*3.4)%4
   if(!near){
-   if(e.far<86)pen.panel(0x514f47,x,y-.035,.026,1.66,1.49)
+   if(e.seen||e.far<86)pen.panel(0x514f47,x,y-.035,.026,1.66,1.49)
    pane(glass,x,y,.048,1.5,1.3,i)
-   if(e.far<86)pen.panel(0xb0b6aa,x-.09,y,.076,.075,1.34)
+   if(e.seen||e.far<86)pen.panel(0xb0b6aa,x-.09,y,.076,.075,1.34)
+   if(e.seen){
+    pen.panel(0xd3c9b4,x,y-.727,.088,1.841,.104)
+    pen.panel(0x555044,x,y+.706,.073,1.791,.081)
+    if(j===0&&f>0&&q.id%2){
+     pen.box(0xcdc8ba,x+.702,y-.953,.194,.709,.443,.32)
+     pen.panel(0x5a6361,x+.731,y-.955,.362,.421,.313)
+    }
+   }
    continue
   }
   pen.panel(0xc9c7bd,x,y,.03,1.62,1.42);pane(glass,x,y,.05,1.44,1.24,i)
@@ -1380,7 +1389,7 @@ function* campus(pens,i){
 export const plan35Town={nameOf,words,litter,mural35,campus,get design(){return houses35.map(design)},edgeKind,bank35,rim}
 
 import {distant35} from './lightBudget35.js'
-export function* buildTown35(scene,high=true){
+export function* buildTown35(scene,high=true,prime44=null){
  const road=mat('rock:55595a').clone();asphalt29(road)
  const leaves=new T.MeshStandardMaterial({map:leafMap(),vertexColors:true,side:T.DoubleSide,alphaTest:.42,roughness:1})
  // 잎 카드는 뒷면도 위에서 빛을 받은 것처럼 밝힌다.
@@ -1459,8 +1468,8 @@ export function* buildTown35(scene,high=true){
  })
  const bulbs=[0,1].map(()=>{const l=new T.PointLight(0xffa04a,0,21,1.35);scene.add(l);return l})
  const spots=lamps35.filter(q=>q.on).map(q=>({...q,glow:flare(scene,q.x,q.y-.12,q.z,1.9,0xffac5a)}))
- const rooms=insideLight35(scene),jets=jets43(scene)
- let last=null
+ const rooms=insideLight35(scene),jets=jets43(scene),schoolStory=scenes44(scene,prime44)
+ let last=null,prepared44=false
  const water=scene.userData.sea35={x:-150,y:sea35,z:-551,on:true}
  const stand=v=>campus35(v.x,v.z)>0?gate:where35(v.x,v.z).s,round=(t,s)=>t.b>s-70&&t.a<s+95
  // 처음 설 자리 둘레를 조금씩 미리 만든다. 남은 것이 있으면 참을 준다.
@@ -1486,7 +1495,16 @@ export function* buildTown35(scene,high=true){
   const approaching=velocity>19?Math.sign((s-last)||v.v):0
   if(jump)for(const t of tiles)if(round(t,s))complete(t)
   last=s
-  rooms.look(d,v)
+  // 저장에서 바로 교정으로 돌아와도 창문 점등·실내 재질을 처음 볼 때 멈추지 않게 한다.
+  if(!prepared44&&prime44&&d.road33?.arrived&&d.road33.fourth44){
+   const seen=new Set()
+   for(const t of tiles)if((t.school!==undefined||t.inside!==undefined)&&t.p)for(const o of t.p.children){
+    if(!o.material||seen.has(o.material))continue
+    seen.add(o.material);prime44(o)
+   }
+   prepared44=seen.size>0
+  }
+  rooms.look(d,v);schoolStory(d,v,sky.reduced)
   // 발전기를 켠 뒤에는 밖에서도 본관 창에 불이 보인다.
   for(const t of tiles)if(t.school!==undefined&&t.p)for(const o of t.p.children)if(o.userData.lit35)o.visible=rooms.now.power
   let next=null,best=Infinity,released=false

@@ -579,7 +579,7 @@ export async function init(canvas,high,onLoad,quality='auto',wide=high){
   return step.value
  }
  const prepareWorld=(s,ask)=>chunks.fill(s,high,ask)
- return {motion,viewport,prepareCoast,prepareTitle,prepareWorld,setQuality,get pace(){return pace.level},inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
+ return {motion,viewport,prepareCoast,prepareCrew44:()=>bays[2]?.prepareCrew44(),prepareTitle,prepareWorld,setQuality,get pace(){return pace.level},inspectModel,foot:effects.step,draw,project,renderer,cam,scene,present,resize,maxPhotoEdge:high?1920:1280}
 }
 
 function limitView(s,from,to){

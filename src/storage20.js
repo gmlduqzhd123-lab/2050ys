@@ -72,7 +72,7 @@ export function validPrefs(v){
 const unique=v=>Array.isArray(v)&&new Set(v).size===v.length
 const count=n=>Number.isSafeInteger(n)&&n>=0
 function validRecord(v){
- return (!('endings43' in v)||unique(v.endings43)&&v.endings43.every(i=>count(i)&&i<5))&&(!('road35' in v)||validBest35(v.road35))&&['wins','kills','max'].every(f=>!(f in v)||count(v[f]))&&(!('max' in v)||v.max<=3)
+ return ['endings43','endings44'].every(k=>!(k in v)||unique(v[k])&&v[k].every(i=>count(i)&&i<5))&&(!('road35' in v)||validBest35(v.road35))&&['wins','kills','max'].every(f=>!(f in v)||count(v[f]))&&(!('max' in v)||v.max<=3)
   &&['awards','album','outcomes','ends','missions','calls'].every(f=>!(f in v)||unique(v[f])&&v[f].every(x=>typeof x==='string'||count(x)))
   &&(!v.album||v.album.every(c=>/^(?:[A-F]|memory[0-8])$/.test(c)))
   &&(!('times' in v)||object(v.times)&&Object.values(v.times).every(t=>Number.isFinite(t)&&t>=0))

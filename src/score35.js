@@ -1,3 +1,4 @@
+import {skies44,mission44} from './weather44.js'
 import {conditions25} from './tide25.js'
 import {mood35,follows35} from './mood35.js'
 import {roof34} from './services34.js'
@@ -25,7 +26,7 @@ export function threat35(d){
  return near*(.55+.15*Math.min(3,n))*(d.seat<0?1:.7)
 }
 export function bed35(d,tense=0,warn=false,low=false){
- const p=d.cars[d.seat]||d,m=mood35(d),roof=roof34(p),wet=follows35(d)?m.rain:conditions25(d).rain,[ground,hz,wind]=airs[m.zone],hush=low?.65:1,far=(1-.45*tense)*hush
+ const p=d.cars[d.seat]||d,m=skies44(d,mood35(d)),roof=roof34(p),wet=follows35(d)?m.rain:conditions25(d).rain,[ground,hz,wind]=airs[m.zone],hush=low?.65:1,far=(1-.45*tense)*hush
  q.surf=.532;q.send=.08;q.delay=.117;q.rain=q.roof=q.wet=0
  if(roof==='tunnel'){
   // 어귀에서는 바깥 빗소리가 벽에 울려 들리다가 스무 걸음쯤 들어가면 사라진다.
@@ -69,6 +70,10 @@ export function score35(){
    const air35=bed35(d,tense,t<duck,low);wet=air35.wet;air(air35)
   }
   // 휴대폰 스피커는 낮은 소리를 못 내므로 맥박과 심장마다 또렷한 가운데 소리를 하나씩 겹친다.
+  const c=mission44(d.road33)
+  if(c?.step===8&&!c.free&&!c.assist&&c.remaining>0&&c.remaining<=300&&c.remaining%30===0)note(852,.098,.042,0,570,0,1710)
+  if(c?.step===9&&!c.part&&c.phase===419){note(0,.57,.077,0,275);note(89,.39,.052,0,49)}
+  if(c?.step===7&&c.phase===54&&d.road33.sky35!==false){note(0,2.6,.131,0,247,-.31);note(0,1.92,.092,.35,168,.21)}
   const up=1+.6*wet
   if(low){
    // 심장 소리는 맥박을 대신한다. 쫓기지 않은 채 15초가 지나면 작아진다.

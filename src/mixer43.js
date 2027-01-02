@@ -165,6 +165,12 @@ export function mixer43(ctx,master,clips=library43(ctx)){
    hp=v?.hp??100;gear=0;host=who;boardTime=t
   }
   if(air)return run('rotor',.55+air.rpm*.54+speed*.0017,.16+.46*air.rpm,600+air.rpm*3100)
+  const rescue=d.road33?.fourth44
+  if(!land&&rescue&&!rescue.parked&&rescue.step===9&&!rescue.part&&rescue.phase<700){
+   // 7초 접근, 14초에 착지, 23초에 철수. 플레이어의 헬기와 같은 효과음 채널을 이어 쓴다.
+   const k=cap(Math.min(rescue.phase/210,(700-rescue.phase)/195))
+   return run('rotor',.95+.11*k,.05+.31*k,650+2410*k)
+  }
   if(!land)return run('',0,0,0)
   if(v.hp<hp)sound(hp-v.hp>9?'crash':'bump',cap(.21+(hp-v.hp)*.022,.22,.88),.96+speed*.003)
   hp=v.hp

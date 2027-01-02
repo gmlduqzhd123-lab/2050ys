@@ -20,6 +20,7 @@ import {delta} from './rules.js'
 import {clearFraction} from './clearance.js'
 import {bodyDistance,frameWeight,roomFov,clearPlayerView,warmGhost33} from './camera23.js'
 import {lightCycle} from './evening.js'
+import {mission44,torch44} from './weather44.js'
 import {conditions25} from './tide25.js'
 import {facade25,shop25,debris25} from './street25.js'
 import {arcadeDetail26,rollingGate26,stairway26} from './market26.js'
@@ -309,7 +310,9 @@ export function* buildBay32(renderer,high,road=false){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.055,520)
  scene.userData.rescueBay=true
  const sky=skySea(scene,high),shower=hill?shower35(scene,high):null
- const {segments,layout32,visit33,near}=hill?yield* buildTown35(scene,high):road?yield* buildTown33(scene):yield* waterfront(scene)
+ // 미션 물체가 처음 화면에 들어올 때 셰이더 연결을 기다리지 않도록 현장 조명으로 미리 준비한다.
+ const prime44=hill&&renderer.compileAsync?root=>renderer.compileAsync(root,cam,scene).catch(()=>{}):null
+ const {segments,layout32,visit33,near}=hill?yield* buildTown35(scene,high,prime44):road?yield* buildTown33(scene):yield* waterfront(scene)
  yield hill?'이순신광장 주변을 준비하고 있습니다.':road?'이순신광장과 도심 경로를 준비하고 있습니다.':'시장 통로와 정박지를 준비하고 있습니다.'
  const trail=road?floorTrail34(scene):null
  const marketDetails=road?flat:arcadeDetail26(scene),gate=road?flat:rollingGate26(scene),updateMarkers=road?flat:markers(scene)
@@ -383,7 +386,10 @@ export function* buildBay32(renderer,high,road=false){
   if(passengers[n])return passengers[n]
   if(made35===frames)return null
   made35=frames
-  const p=passengers[n]=actor(n?crew35[n-1].kind:'B',false);p.rig.visible=false;scene.add(p.rig);return p
+  const p=passengers[n]=actor(n?crew35[n-1].kind:'B',false);p.rig.visible=false;scene.add(p.rig)
+  // 무전대까지 걸어 돌아오면 화면 앞을 가리는 구조대원이 반투명해진다.
+  if(n&&prime44)warmGhost33(renderer,scene,cam,p.rig)?.catch(()=>{})
+  return p
  }
  const fairlead=new V(),floatAt=new V(-112,-1.26,53),axis27=new V(0,1,0),tether=new V()
  let assist27=0,rail27=1,lowLight27=1
@@ -996,7 +1002,8 @@ export function* buildBay32(renderer,high,road=false){
   const tip=firstTool(!scope&&showHands&&armed,combat,ui,dt,stride.stride||0,Math.min(1,speed/5))||carried
   flash.intensity=armed&&weapon.cap&&clock<3&&!ui.reduced?({9:26,16:21,14:18,15:10,10:0,17:0}[weapon.id]??14)*(1-clock/3)**2:0
   fx(combat,armed&&!!tip&&!ui.reduced,tip?.getWorldPosition(muzzle35)||pos,forward,cam,stressed,flash)
-  const sky25=conditions25(d)
+  const sky25=conditions25(d),story=mission44(d.road33)
+  if(story&&!riding)beamLight.intensity*=torch44(story)
   if(hill){
    // 메뉴에서 날씨를 바꾸거나 되돌아가도 하늘이 한 장 만에 바뀌지 않는다.
    const veil=veilOf35(sky25.veil,sky25.rain),snap=wash35<0
@@ -1056,6 +1063,12 @@ export function* buildBay32(renderer,high,road=false){
    // 가까운 벽과 종이가 하얗게 날아가지 않도록 건물 안에서는 손전등을 약하게 비춘다.
    beamLight.intensity*=1-(power?.75:.4)*k
    if(power){sky.color.lerp(tube35,k*.8);sky.groundColor.lerp(tube35,k*.45)}
+   if(cave.room.grid!==null){
+    const amount=k*(1-cave.room.grid)
+    sun.intensity*=1-.91*amount;back.intensity*=1-.8*amount;fill.intensity*=1-.87*amount
+    sky.intensity=sky.intensity*(1-amount)+.15*amount;cabinLight.intensity*=1-.79*amount
+    sky.color.lerp(dusk35,amount*.52)
+   }
   }
   shower?.draw(cam,v,dx,dz,t,sky25.rain,sky25.sky,riding&&interior?3:1.2,!!ui.reduced,renderer.domElement.height,ui.ultra35?2:ui.detail42?Math.min(2,ui.detail42-1):ui.pressure35||0)
   frames++
@@ -1074,12 +1087,17 @@ export function* buildBay32(renderer,high,road=false){
   renderer.render(scene,cam)
  }
  // 처음 설 자리의 길과, 그 자리에서 보일 사람들을 조금씩 미리 만든다. 남은 것이 있으면 참이다.
+ drawBay.prepareCrew44=()=>{
+  const i=crew35.findIndex((_,i)=>!passengers[i+1])
+  if(i<0)return false
+  made35=-1;person35(i+1)
+  return true
+ }
  drawBay.near=!hill?near:v=>{
   if(near(v))return true
   const a=v.road33;if(!a?.arrived)return false
-  const n=a.scenes35?.help?.done&&!passengers[0]?0:a.cast35===undefined?-1:crew35.findIndex((q,i)=>!passengers[i+1])+1||-1
-  if(n<0)return false
-  made35=-1;person35(n);return true
+  if(a.scenes35?.help?.done&&!passengers[0]){made35=-1;person35(0);return true}
+  return (a.cast35!==undefined||a.fourth44?.step>=5&&!a.fourth44.parked)&&drawBay.prepareCrew44()
  }
  // Start program compilation before the first interactive frame.
  // Older WebGL drivers can still compile at the first real render.

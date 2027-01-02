@@ -1,3 +1,6 @@
+import {mission44,percent44} from './weather44.js'
+import {seconds44,noClock44,wind44} from './storm44.js'
+import {target44} from './guide44.js'
 import {gardens43,promenade43} from './garden43.js'
 import {court43,tables43} from './court43.js'
 import {current43} from './campus43.js'
@@ -133,13 +136,13 @@ export function hillMap(p){
 }
 // 본관 안에서는 지금 있는 층의 방과 문을 그린다. 게임에서 지어낸 배치다.
 function floorMap(c,d,up,k){
- const q=d.road33.inside,task=current43(d.road33)||nextTask35(q),on=r=>r.floor===up||r.id==='stairs',at=id=>rooms35.find(r=>r.id===id)
+ const q=d.road33.inside,task=target44(d.road33)||current43(d.road33)||nextTask35(q),on=r=>r.floor===up||r.id==='stairs',at=id=>rooms35.find(r=>r.id===id)
  c.save();c.translate(wing35.x,wing35.z);c.rotate(wing35.yaw)
  c.fillStyle='#14292a';c.fillRect(-46,-18,92,18.4);c.lineWidth=.24;c.strokeStyle='#b9d2c9'
  for(const r of rooms35)if(on(r)){c.fillStyle=r.id.startsWith('hall')||r.id==='stairs'?'#5a7a74':'#3a5d57';c.fillRect(r.a0,r.b0,r.a1-r.a0,r.b1-r.b0);c.strokeRect(r.a0,r.b0,r.a1-r.a0,r.b1-r.b0)}
  c.fillStyle='#f2dfa8';for(const r of doors35)if(on(at(r.room)))r.turned?c.fillRect(r.a-.22,r.b-r.wide/2,.44,r.wide):c.fillRect(r.a-r.wide/2,r.b-.22,r.wide,.44)
  for(const f of finds35)if(on(at(f.room))&&!q?.taken.includes(f.id)){c.fillStyle=mint;c.fillRect(f.a-3/k,f.b-3/k,6/k,6/k)}
- if(task&&on(at(task.room)))dot(c,task.a,task.b,4.5/k,gold)
+ if(task&&at(task.room)&&on(at(task.room)))dot(c,task.a,task.b,4.5/k,gold)
  c.restore()
 }
 function baseMap(road){
@@ -192,11 +195,17 @@ export function miniMap34($,text){
   if(!show||!c)return plan
   const room=d.road33?.map?roomIn35(d):null,gym=d.road33?.map&&i<0&&inGym43(p.x,p.z),k=room||gym?3.3:road?(i>=0?.91:1.55):i>=3?.55:i>=0?.85:1.42
   const y=q=>q.z+(road?0:curve24(q.x,q.z)),a=p.yaw+(d.look||0)
-  const title=gym?'한려관 · 급수대':road?plan.title:d.return34?(d.lift34?'도심 복귀':'부표 '+Math.ceil(gap(p,buoy34))+' m'):i>=3?'해상 · '+d.done.length+'/3':towns[nearestDock(p)]
+  const title=gym&&!target44(d.road33)?'한려관 · 급수대':road?plan.title:d.return34?(d.lift34?'도심 복귀':'부표 '+Math.ceil(gap(p,buoy34))+' m'):i>=3?'해상 · '+d.done.length+'/3':towns[nearestDock(p)]
   text('dist34',title)
   // 다음 경유지 아래에 학교까지 남은 거리를 늘 보여 준다.
-  const left=road&&d.road33.map==='yeosu'&&!d.road33.arrived,row=$('left35')
-  if(row){if(row.hidden===left)row.hidden=!left;if(left)text('left35','학교 '+remain35(d))}
+  const signal=mission44(d.road33),extra=signal&&signal.step>0&&signal.step<9
+  const left=!!extra||road&&d.road33.map==='yeosu'&&!d.road33.arrived,row=$('left35')
+  if(row){
+   if(row.hidden===left)row.hidden=!left
+   if(left)text('left35',!extra?'학교 '+remain35(d):signal.step===8?
+    (noClock44(signal)?wind44(signal):seconds44(signal)+'초')+' · '+signal.part+'/3':
+    (signal.step+1)+'/10 · '+(d.lights?'전지 ':'충전 ')+percent44(signal)+'%')
+  }
   const label='미니맵 · '+title+' · 전체 경로 열기'
   if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label)
   const hill=!!d.road33?.map,base=hill?hillMap(p):bases[road?1:0]??=baseMap(road)

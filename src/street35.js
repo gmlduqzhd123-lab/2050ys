@@ -718,6 +718,8 @@ const G=gatePath35.road
  by(M,-28.62,5.18,0,1.52,.3,2.26,'heart43',{late:true})
  show(M,-24.48,5.55,0,'shade43')
  for(const a of [-1.42,1.42])for(const b of [-1.17,1.17])by(M,-24.48+a,5.55+b,0,.082,.082,2.62,'',{late:true})
+ // 현관 오른쪽 입간판은 그려진 받침 너비까지만 막는다.
+ by(M,door35+2.64,2.647,0,.297,.11,1.535,'',{late:true})
 }
 // 운동장 구호소 옆 보급함. 번호가 밀리지 않게 맨 뒤에 붙인다.
 {const p=place35(pitch35,-53.9,-12.6);supplies35.push({x:p.x,z:p.z,s:mark([p.x,p.z]).s,yaw:pitch35.yaw,kit:false});block(p,.52,.39,.92,'supply',pitch35.yaw)}

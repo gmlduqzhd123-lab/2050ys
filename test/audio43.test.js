@@ -104,3 +104,24 @@ test('43.4 음악 다운로드가 실패하면 즉시 반복하지 않고 재연
  assert.match(await mix.preview('yeop','missing',()=>{}),/자막/)
  mix.cut()
 })
+
+test('44.5 정전·폭풍·헬기·일출과 기존 무전 자막, 실제 조종 음원과의 교대',async()=>{
+ const {mix,ctx,started}=fake(),o={...audioDefaults43},d=road()
+ d.road33.arrived=true
+ const c=d.road33.fourth44={step:2,part:0,phase:22,parked:false}
+ assert.equal(track43(d,o,0),'shelter')
+ const heard=[],radio=dispatch43(),line=()=>radio.line(d,false,key=>heard.push(key),()=>{})
+ assert.match(line(),/TV/);assert.deepEqual(heard,['screen'])
+ c.step=8;d.clock+=9
+ assert.equal(line(),'');assert.equal(track43(d,o,0),'chase')
+ c.step=9;c.phase=134;assert.equal(track43(d,o,0),'flight')
+ assert(mix.update(d,o,0,0,0));await Promise.resolve()
+ assert.equal(started.filter(v=>v.from===effects43.rotor[0]).length,1)
+ ctx.currentTime+=.2;c.phase=370
+ assert(mix.update(d,o,0,0,0))
+ assert.equal(started.filter(v=>v.from===effects43.rotor[0]).length,1)
+ ctx.currentTime+=.2;c.phase=701
+ assert(!mix.update(d,o,0,0,0));assert.equal(track43(d,o,0),'dawn')
+ c.part=1;c.step=10;assert.equal(track43(d,o,0),'beacon')
+ d.seat=0;o.station43='off';assert.equal(track43(d,o,0),'')
+})
